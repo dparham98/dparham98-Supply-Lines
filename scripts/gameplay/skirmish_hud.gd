@@ -1234,7 +1234,8 @@ Flies only where its Keep sent it" % node.cargo_text()
 				explain(card.get_node("DropMaterials"),node.cargo <= 0,"Nothing carried to drop.")
 			if node.can_repair:
 				show_button("Repair","Repair")
-				card.get_node("Repair").tooltip_text = "Restore up to %d HP every %.1fs for %d energy / %d iron from the selected local supply source. No wood is spent." % [node.engineering_rules.repair_hp,node.engineering_rules.repair_interval,node.engineering_rules.repair_energy,node.engineering_rules.repair_iron]
+				var fix: EngineeringRules = node.engineering_rules
+				card.get_node("Repair").tooltip_text = "Restore up to %d HP every %.1fs from the selected local supply source: %d energy / %d iron from a Depot or Cargo truck, %d wood / %d iron from a Keep." % [fix.repair_hp,fix.repair_interval,fix.repair_energy,fix.repair_iron,fix.repair_wood,fix.repair_iron]
 			if node.can_heal:
 				show_button("Heal","Heal")
 				var k := KnightHousing.rules()
