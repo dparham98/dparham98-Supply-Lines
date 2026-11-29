@@ -45,7 +45,7 @@ func run() -> void:
 	if not await heals_on_the_way(strip): return
 	if not steady_bar(spot): return
 	if not dragon_aim(spot): return
-	print("PLAYTEST_FIXES_NOV29_OK")
+	print("PLAYTEST_FIXES_NOV29_PASSED")
 	quit(0)
 
 ## A point with open ground for 34 m east of it and 5 m either side, so a walk east meets no forest, water or building.
