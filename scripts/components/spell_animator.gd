@@ -18,6 +18,10 @@ func play_cast(kind: StringName) -> void:
 	elif kind == &"slow":
 		play_action(&"Slow")
 		hourglass.add_child(slow_fx.instantiate())
+	elif kind == &"stimulus":
+		# Round 3's Stimulus (docs/ROUND3_SPELLS_AND_RESEARCH.md) lifts the grail like Mist, with Mist's burst.
+		play_action(&"Mist")
+		grail.add_child(mist_fx.instantiate())
 
 func pulse_heal(patient: Node3D) -> void:
 	var pulse: Node3D = heal_fx.instantiate()
