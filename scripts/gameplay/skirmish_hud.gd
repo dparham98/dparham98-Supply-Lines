@@ -494,6 +494,11 @@ func show_raw_ceiling(depot: Node3D, section: Control) -> void:
 	section.visible = cap > 0
 	if cap <= 0: return
 	var total: int = depot.raw_material_total()
+	# A Keep's ceiling is its whole store, which the bar above already shows: only the warning, once full.
+	var keep: bool = depot.is_in_group("keeps")
+	section.get_node("Head").visible = not keep
+	section.get_node("Bar").visible = not keep
+	if keep: section.visible = depot.raw_ceiling_reached()
 	section.get_node("Head/Label").text = "Ceiling · %s" % depot.raw_ceiling_label()
 	section.get_node("Head/Value").text = "%s / %s" % [grouped(total),grouped(cap)]
 	var bar: ProgressBar = section.get_node("Bar")
@@ -501,7 +506,7 @@ func show_raw_ceiling(depot: Node3D, section: Control) -> void:
 	bar.value = mini(total,cap)
 	var note: Label = section.get_node("Note")
 	note.visible = depot.raw_ceiling_reached()
-	note.text = "Full: Iron and Wood drop-offs wait here until some is spent."
+	note.text = "Full: drop-offs wait here until some is spent." if keep else "Full: Iron and Wood drop-offs wait here until some is spent."
 ## Your production building's power slider, under the Depot panel (docs/PRODUCTION_POWER.md).
 func update_production_panel(depot: Node3D) -> void:
 	var building: Node3D = shown if is_instance_valid(shown) and shown.is_in_group("production_buildings") and shown.team == "player" and not shown.stats.unit_scenes.is_empty() and shown.stats.max_power > 1.0 else null

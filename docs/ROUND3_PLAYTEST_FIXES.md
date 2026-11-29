@@ -2,15 +2,18 @@
 
 Asked for on 2026-11-29, after playing the Round 3 Knights exercise. These changes sit on top of the Round 3 stack: item 7's branch, with item 1 merged in.
 
-## Keep raw-material ceiling: 2,000, on the panel
+## Keep storage: 2,000 in all
 
 - **What was wrong:** Foresters stood at the Keep, holding their iron, once its Iron and Wood reached 1,400. That was item 4's Depot ceiling, which also applied to Keeps. The exercise Keep started at 1,200, so iron stopped after about 200.
-- **Ceiling:** a Keep now has its own ceiling, `DepotRules.keep_raw_material_ceiling`, which is 2,000 (`assets/economy/depot_rules.tres`). It still counts Iron and Wood only. A Depot keeps 1,400, counting Iron, Wood and Coal.
-  - `depot.gd` has `raw_ceiling()` and `raw_ceiling_label()`, which `keep.gd` overrides.
-- **Message:** the holding worker's state names what is full, for example "Keep full: Iron + Wood at its 2000 ceiling · holding iron".
-- **On screen:** the storage panel of a Depot or Keep has a **Ceiling** row under its bar:
-  - it reads, for example, "Ceiling · Iron + Wood" with "1,500 / 2,000" and a thin bar;
-  - once the ceiling is reached it adds "Full: Iron and Wood drop-offs wait here until some is spent."
+- **Ceiling:** a Keep's ceiling is its whole store. It holds 2,000 of everything together: Food, Iron, Wood and Coal (`DepotRules.keep_storage_capacity`, `assets/economy/depot_rules.tres`).
+  - At 2,000, every drop-off waits beside it until some is spent.
+  - A Depot keeps its 1,400 ceiling of Iron, Wood and Coal within its own storage.
+  - `depot.gd` has `raw_ceiling()`, `raw_ceiling_label()`, `holds_dropoff()` and `default_storage_capacity()`, which `keep.gd` overrides.
+  - The first fix (2,000 of Iron and Wood only, on a larger store) was changed on 2026-11-29, after the next play.
+- **Message:** the holding worker's state names what is full, for example "Keep full: all resources at its 2000 ceiling · holding iron".
+- **On screen:**
+  - A Keep's storage panel reads its total against 2,000, for example "1,500 / 2,000", and adds "Full: drop-offs wait here until some is spent." once full.
+  - A Depot's panel has a **Ceiling** row under its bar ("Ceiling · Iron, Wood and Coal", "900 / 1,400", a thin bar, and the warning).
   - The row is a saved node in `scenes/ui/skirmish_hud.tscn` (`StoragePanel/Storage/Ceiling`), filled by `show_raw_ceiling`.
 - **No Energy on a Keep:** a Keep's storage panel no longer lists Energy, and its crate page has no Energy crate.
 
@@ -49,6 +52,17 @@ This replaces "the Forester Maiden fights back" from item 2 (`docs/ROUND3_UNIT_S
 - **Spread goals:** when two or more Dragons are sent to one point, by right-click or the Move card, `skirmish.gd` `spread_goals` gives each its own spot. The spots are on a grid 5 m apart round the point, nearest Dragon in the middle.
 - Other units are unchanged.
 
+## Groups settle where they're sent
+
+- **What was wrong:** a group sent to a point all went to the point itself. A unit counts as there within 1.5 m of it, and only 9 cells lie that close.
+  - The rest re-planned every half second to the open cell nearest the point, which kept changing as others arrived. They ran round each other and never stopped: in a test of 16, half were still "Waiting for route" after 30 s.
+- **Now:** two or more units sent together, by right-click, Move or Attack on open ground (attack-move), each get their own cell round the point (`skirmish.gd` `spread_goals`).
+  - Cells are taken nearest the point first, the unit nearest the point first.
+  - Small units keep a free cell between them.
+  - Big units (the Dragon's room) are placed first, 5 m apart.
+- **Taken goals:** a unit already standing on the open cell nearest a goal that another unit holds stops there (`unit_agent.gd` `_settled_near`).
+- **Result:** in the test, 16 Infantry settle in about 8 s, each on its own cell, and stay put.
+
 ## Hover shows the selection marker
 
 - **What was wrong:** hovering a unit drew an ellipse sized from its whole model's screen box. On a Dragon that was huge.
@@ -60,11 +74,12 @@ This replaces "the Forester Maiden fights back" from item 2 (`docs/ROUND3_UNIT_S
 ## Checks
 
 `tests/round3_playtest_fixes_test.gd` (headless) covers:
-- the Keep's 2,000 ceiling, the Forester's message and the panel row, the missing Energy, and the Depot's 1,400;
+- the Keep's 2,000 in all (Food and Coal counted), the Forester's message, the panel's / 2,000 and warning, the missing Energy, and the Depot's 1,400;
 - the Warhound leaving a Deforester alone, being refused one and biting a Forester;
 - a Forester running to the Keep and going idle, and running from her mine and going back to it;
 - the Dragon's room, spread goals, two Dragons arriving 5 m apart;
-- the hover outline matching the marker.
+- the hover outline matching the marker;
+- 16 Infantry sent to one point settling on their own cells and staying put, and a unit sent onto a held cell stopping beside it.
 
 These tests were updated:
 - `tests/stage3_bugfixes_test.gd`: no Knights repair; the Warhound ignores a Scout and runs down a Forester who runs.

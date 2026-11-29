@@ -382,37 +382,47 @@ func pick_friendly(screen: Vector2) -> Node3D:
 	return closest
 # Shift-held orders join each unit's queue; plain orders replace it (docs/COMMAND_QUEUE.md).
 signal order_given(kind: String, point: Vector3, target: Node3D, queued: bool)
-## Where each of the selected big units (UnitStats.body_cells, the Azure Dragon) goes for a move to `point`, when two or
-## more are sent at once: spread round it on a grid as wide as their room, nearest unit to the middle, so they don't
-## pile into one another (docs/ROUND3_PLAYTEST_FIXES.md). Other units go to `point` itself, as before.
+## Goals for a group order on open ground, by right-click, Move or Attack (docs/ROUND3_PLAYTEST_FIXES.md): two or
+## more selected units each get their own cell round the point, nearest first, so none arrives to find its goal
+## held and circles looking for another. Small units keep a free cell between them; a big unit keeps its room.
 func spread_goals(point) -> Dictionary:
 	var goals := {}
 	if point == null: return goals
-	var big: Array = []
-	var spacing := 0
-	for unit in get_tree().get_nodes_in_group("units"):
-		if unit.team != "player" or not unit.is_selected or not unit.has_method("body_cells") or unit.body_cells() <= 0: continue
-		big.append(unit)
-		spacing = maxi(spacing,unit.body_cells()*2+1)
 	var centre = ground.get_tile_at_position(point)
-	if big.size() < 2 or centre == null: return goals
-	big.sort_custom(func(a,b): return a.global_position.distance_squared_to(point) < b.global_position.distance_squared_to(point))
-	var slots: Array[Vector2i] = [centre]
-	var ring := 1
-	while slots.size() < big.size()*3 and ring <= 8:
-		var cells: Array[Vector2i] = []
-		for dz in range(-ring,ring+1):
-			for dx in range(-ring,ring+1):
-				if maxi(absi(dx),absi(dz)) == ring: cells.append(centre+Vector2i(dx,dz)*spacing)
-		cells.sort_custom(func(a,b): return Vector2(a-centre).length_squared() < Vector2(b-centre).length_squared())
-		slots.append_array(cells)
-		ring += 1
-	var i := 0
-	for unit in big:
-		while i < slots.size() and not ground.can_traverse(slots[i],unit.mobility_layer(),unit._owner_key()): i += 1
-		if i >= slots.size(): break
-		goals[unit] = ground.tile_to_world(slots[i])
-		i += 1
+	if centre == null: return goals
+	var group: Array = []
+	for unit in get_tree().get_nodes_in_group("units"):
+		if unit.team != "player" or not unit.is_selected or unit.is_in_group("rail_trains") or not unit.has_method("body_cells"): continue
+		group.append(unit)
+	if group.size() < 2: return goals
+	# Big units first, so their room stays near the point; then the unit nearest the point takes the nearest cell.
+	group.sort_custom(func(a,b):
+		if a.body_cells() != b.body_cells(): return a.body_cells() > b.body_cells()
+		return a.global_position.distance_squared_to(point) < b.global_position.distance_squared_to(point))
+	var area := 0
+	for unit in group: area += (unit.body_cells()*2+2)*(unit.body_cells()*2+2)
+	var reach := mini(30,ceili(sqrt(float(area)))+4)
+	var cells: Array[Vector2i] = []
+	for dz in range(-reach,reach+1):
+		for dx in range(-reach,reach+1): cells.append(centre+Vector2i(dx,dz))
+	cells.sort_custom(func(a,b): return Vector2(a-centre).length_squared() < Vector2(b-centre).length_squared())
+	# Cells inside a goal already given (a big unit's whole room).
+	var held := {}
+	for unit in group:
+		var r: int = unit.body_cells()
+		# A small unit keeps one free cell round it; a big unit's room is its margin.
+		var keep: int = r+(1 if r == 0 else 0)
+		for cell in cells:
+			var clear := true
+			for dz in range(-keep,keep+1):
+				for dx in range(-keep,keep+1):
+					if held.has(cell+Vector2i(dx,dz)): clear = false; break
+				if not clear: break
+			if not clear or not ground.can_traverse(cell,unit.mobility_layer(),unit._owner_key()): continue
+			goals[unit] = ground.tile_to_world(cell)
+			for dz in range(-r,r+1):
+				for dx in range(-r,r+1): held[cell+Vector2i(dx,dz)] = true
+			break
 	return goals
 func give_order(unit: Node3D, entry: Dictionary, queued: bool) -> void:
 	var target: Node3D = entry.get("target")
@@ -728,8 +738,9 @@ func issue_card_order(screen, queued := false) -> void:
 	var ground_point = ground_at(screen)
 	# Attack on open ground is attack-move.
 	if pending_unit_command == "attack" and not is_instance_valid(target) and ground_point != null:
+		var spread_attack := spread_goals(ground_point)
 		for unit in get_tree().get_nodes_in_group("units"):
-			if unit.team == "player" and unit.is_selected: give_order(unit,{kind = "attack_move", point = ground_point},queued)
+			if unit.team == "player" and unit.is_selected: give_order(unit,{kind = "attack_move", point = spread_attack.get(unit,ground_point)},queued)
 		notify("Attack-move %s. Units fire at anything in range on the way." % ("queued" if queued else "ordered"))
 		if not queued: pending_unit_command = ""
 		return

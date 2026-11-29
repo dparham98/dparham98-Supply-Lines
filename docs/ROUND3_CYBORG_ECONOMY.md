@@ -44,7 +44,7 @@ Before this, 2x cost 200%. The scale is on each building's stats (`ProductionBui
 
 **What counts:**
 - a Depot: its Iron, Wood and Coal together (`depot.raw_material_total()`);
-- a Keep: its Iron and Wood only (`keep.gd` overrides it). That leaves room for Food and Coal. Since 2026-11-29 a Keep's ceiling is its own 2,000 (`keep_raw_material_ceiling`), and both show on the storage panel (docs/ROUND3_PLAYTEST_FIXES.md).
+- a Keep: its Iron and Wood only (`keep.gd` overrides it). That leaves room for Food and Coal. Since 2026-11-29 a Keep's ceiling is its whole store instead: 2,000 of every resource together (`keep_storage_capacity`), shown as its storage total (docs/ROUND3_PLAYTEST_FIXES.md).
 
 **What it stops:** at the ceiling, a worker bringing Iron or Wood waits at the stockpile and keeps its load. Its state reads "Depot full: Iron, Wood and Coal at its 1400 ceiling · holding iron". It drops the load once the total falls below the ceiling.
 

@@ -86,7 +86,7 @@ func _ready() -> void:
 	ownership_changed.connect(paint_team)
 	construction_infantry_pending = grant_construction_infantry and SupplySource.plays(team)
 	if construction_infantry_pending: call_deferred("try_construction_infantry")
-	stockpile = ResourceStockpile.new(storage_capacity_override if storage_capacity_override > 0 else rules.storage_capacity)
+	stockpile = ResourceStockpile.new(storage_capacity_override if storage_capacity_override > 0 else default_storage_capacity())
 	health = max_health
 	add_to_group("selectable_buildings")
 	# Startup priority reserves the enabled testing iron grant before other authored stock.
@@ -272,6 +272,12 @@ func raw_ceiling_label() -> String:
 ## Whether workers' Iron and Wood drop-offs wait here: its raw materials are at the ceiling (DepotRules).
 func raw_ceiling_reached() -> bool:
 	return raw_ceiling() > 0 and raw_material_total() >= raw_ceiling()
+## Whether a worker's drop-off of `kind` waits here: Iron and Wood, at the ceiling.
+func holds_dropoff(kind: StringName) -> bool:
+	return kind in [&"iron",&"wood"] and raw_ceiling_reached()
+## Its storage when the scene sets none (DepotRules).
+func default_storage_capacity() -> int:
+	return rules.storage_capacity
 func spend_resources(costs: Dictionary) -> bool:
 	return stockpile.spend(costs)
 func request_truck() -> bool:

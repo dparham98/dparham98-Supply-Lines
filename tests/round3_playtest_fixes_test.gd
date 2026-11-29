@@ -1,8 +1,8 @@
 extends SceneTree
 # Headless (docs/ROUND3_PLAYTEST_FIXES.md), the fixes asked for after the Round 3 play-test on 2026-11-29:
-# - A Keep's raw-material ceiling is its own 2,000 of Iron + Wood; a Depot keeps 1,400 of Iron, Wood and Coal. A
-#   Forester holding iron at a full Keep says what is full. The Keep's storage panel shows the ceiling and no Energy,
-#   and its crate page offers no Energy crate.
+# - A Keep stores 2,000 of every resource together, its ceiling; a Depot keeps 1,400 of Iron, Wood and Coal. A
+#   Forester holding iron at a full Keep says what is full. The Keep's storage panel reads / 2,000, warns when full and
+#   lists no Energy, and its crate page offers no Energy crate.
 # - A Warhound attacks only Forester Maidens: left idle beside an enemy Deforester it leaves it be, and ordered at one
 #   it runs to it; beside an enemy Forester it bites.
 # - A Forester hit while idle runs to the Keep whose range she is in and, once nothing has hit her for 5 s, stands
@@ -10,6 +10,7 @@ extends SceneTree
 # - A Dragon standing still holds the cells round it, so another stops 3 m off; three sent to one point get goals at
 #   least 5 m apart, and two sent there end apart.
 # - Hovering a unit outlines its selection marker: the outline spans the marker's projected size.
+# - 16 units sent to one point each get their own cell, settle and stay put; a unit sent onto a held cell stops beside it.
 var game: Node3D
 var hud: Node
 func _initialize() -> void: call_deferred("run")
@@ -53,38 +54,44 @@ func run() -> void:
 	if not await foresters_run(): return
 	if not await hounds(): return
 	if not await dragons(): return
+	if not await groups_settle(): return
 	print("ROUND3_PLAYTEST_FIXES_TEST_PASSED")
 	quit()
 func keep_ceiling() -> bool:
 	await open("res://scenes/maps/arthurian_skirmish.tscn")
 	var keep = game.get_node("Entities/Buildings/Keep")
-	if not check(keep.raw_ceiling() == 2000 and keep.raw_ceiling_label() == "Iron + Wood","A Keep's ceiling should be 2,000 of Iron + Wood, not %d of %s" % [keep.raw_ceiling(),keep.raw_ceiling_label()]): return false
-	keep.stockpile.resize(6000)
-	keep.stockpile.set_amount(&"iron",1500)
+	# Its ceiling is its whole store: 2,000, every resource counted.
+	if not check(keep.stockpile.capacity == 2000 and keep.raw_ceiling() == 2000 and keep.raw_ceiling_label() == "all resources","A Keep should store 2,000 of everything together: capacity %d, ceiling %d of %s" % [keep.stockpile.capacity,keep.raw_ceiling(),keep.raw_ceiling_label()]): return false
+	for kind in [&"food",&"iron",&"wood",&"coal"]: keep.stockpile.set_amount(kind,0)
+	keep.stockpile.set_amount(&"iron",900)
 	keep.stockpile.set_amount(&"wood",400)
 	keep.stockpile.set_amount(&"coal",300)
-	if not check(not keep.raw_ceiling_reached(),"1,900 of Iron + Wood is under the Keep's 2,000; Coal doesn't count"): return false
-	keep.stockpile.set_amount(&"wood",500)
-	if not check(keep.raw_ceiling_reached(),"2,000 of Iron + Wood reaches the Keep's ceiling"): return false
-	# A Forester bringing iron to the full Keep waits beside it, saying what is full.
+	keep.stockpile.set_amount(&"food",350)
+	if not check(not keep.raw_ceiling_reached() and keep.raw_material_total() == 1950,"1,950 in all is under the Keep's 2,000: %d" % keep.raw_material_total()): return false
+	keep.stockpile.set_amount(&"food",400)
+	if not check(keep.raw_ceiling_reached(),"2,000 in all, Food and Coal counted, fills the Keep"): return false
+	# A Forester bringing iron to the full Keep waits beside it, saying what is full; so does one bringing Food.
 	var maiden = spawn("forester_maiden",keep.global_position+Vector3(10,0,10))
 	maiden.cargo = 10
 	maiden.cargo_kind = &"iron"
 	maiden.command_return(keep)
 	var waiting := func(): return maiden.state.contains("ceiling")
 	step([maiden],15.0,waiting)
-	if not check(waiting.call() and maiden.state.contains("Iron + Wood") and maiden.state.contains("2000") and maiden.cargo == 10,"The Forester should hold her iron at the full Keep and say so: '%s', carrying %d" % [maiden.state,maiden.cargo]): return false
-	# The Keep's storage panel: the ceiling full, no Energy; then with room again, no warning.
+	if not check(waiting.call() and maiden.state.contains("all resources") and maiden.state.contains("2000") and maiden.cargo == 10,"The Forester should hold her iron at the full Keep and say so: '%s', carrying %d" % [maiden.state,maiden.cargo]): return false
+	if not check(keep.holds_dropoff(&"food") and keep.holds_dropoff(&"coal"),"A full Keep holds back Food and Coal too"): return false
+	# The Keep's storage panel: its total reads / 2,000, with the warning under it once full; no Energy.
 	for unit in get_nodes_in_group("units"): unit.set_selected(false)
 	game.selected_building = keep
 	hud._process(0)
 	var ceiling: Control = hud.storage_panel.get_node("Storage/Ceiling")
-	if not check(hud.storage_panel.visible and ceiling.visible,"The Keep's storage panel should show its ceiling"): return false
-	if not check(ceiling.get_node("Head/Label").text == "Ceiling · Iron + Wood" and ceiling.get_node("Head/Value").text == "2,000 / 2,000" and ceiling.get_node("Note").visible,"Full ceiling shown wrong: '%s' '%s', note %s" % [ceiling.get_node("Head/Label").text,ceiling.get_node("Head/Value").text,ceiling.get_node("Note").visible]): return false
+	var value: String = hud.storage_panel.get_node("Storage/Head/Value").text
+	if not check(hud.storage_panel.visible and value == "2,000 / 2,000","The Keep's storage should read 2,000 / 2,000: '%s'" % value): return false
+	if not check(ceiling.visible and ceiling.get_node("Note").visible and not ceiling.get_node("Head").visible and not ceiling.get_node("Bar").visible,"A full Keep shows only the warning under its bar"): return false
 	if not check(not hud.storage_panel.get_node("Storage/Legend/Energy").visible,"A Keep's storage shouldn't list Energy"): return false
-	keep.stockpile.set_amount(&"iron",1000)
+	keep.stockpile.set_amount(&"iron",400)
 	hud._process(0)
-	if not check(ceiling.get_node("Head/Value").text == "1,500 / 2,000" and not ceiling.get_node("Note").visible,"With room the ceiling should read 1,500 / 2,000 with no warning: '%s'" % ceiling.get_node("Head/Value").text): return false
+	value = hud.storage_panel.get_node("Storage/Head/Value").text
+	if not check(value == "1,500 / 2,000" and not ceiling.visible,"With room the Keep reads 1,500 / 2,000 with no warning: '%s', warning %s" % [value,ceiling.visible]): return false
 	hud.update_crate_page()
 	if not check(not hud.load_tiles.get_node("Energy").visible and hud.load_tiles.get_node("Iron").visible,"A Keep's crate page shouldn't offer an Energy crate"): return false
 	maiden.queue_free()
@@ -220,4 +227,44 @@ func dragons() -> bool:
 		widths.append(drawn.size.x/half.x)
 	# Both outlines are drawn to the same scale as their markers: the Dragon's is not a box round its range.
 	if not check(absf(widths[0]/widths[1]-1.0) < 0.25,"Outlines should scale with their markers: %s" % [widths]): return false
+	return true
+
+## A group of 16 sent to one point settles (more than fit within 1.5 m of it, which is all a unit going to the point
+## itself would accept), each on its own cell, and stays put; a unit whose goal another unit holds stops
+## beside it rather than circling.
+func groups_settle() -> bool:
+	await open("res://scenes/maps/resource_skirmish.tscn")
+	var near := open_ground(game.depot.global_position+Vector3(-24,0,6),12)
+	if not check(near != Vector3.INF,"No open ground for the group"): return false
+	var group: Array = []
+	for i in range(16): group.append(spawn("infantry",near+Vector3(-16+(i%4)*2,0,-3+(i/4)*2)))
+	for unit in get_nodes_in_group("units"): unit.set_selected(unit in group)
+	var point: Vector3 = near+Vector3(8,0,0)
+	var goals: Dictionary = game.spread_goals(point)
+	if not check(goals.size() == 16,"Sixteen units should get sixteen goals: %d" % goals.size()): return false
+	var cells := {}
+	for unit in goals:
+		var cell: Vector2i = game.ground.get_tile_at_position(goals[unit])
+		for other in cells:
+			if not check(maxi(absi(cell.x-other.x),absi(cell.y-other.y)) >= 2,"Goals should keep a free cell between them: %s and %s" % [cell,other]): return false
+		cells[cell] = true
+		if not check(goals[unit].distance_to(point) < 6.0,"Goals should stay near the point: %.1f m" % goals[unit].distance_to(point)): return false
+	# Sent by right-click, they arrive, go idle and stay put.
+	game.issue_map_order(point,1.5,false)
+	var settled := func(): return group.all(func(u): return u.order == "idle" and not u.is_moving())
+	var took := step(group,30.0,settled)
+	if not check(settled.call(),"The group should settle: %s" % [group.map(func(u): return "%s %s" % [u.order,u.state])]): return false
+	var spots: Array = group.map(func(u): return u.global_position)
+	step(group,3.0)
+	for i in range(group.size()):
+		if not check(group[i].global_position.distance_to(spots[i]) < 0.05 and group[i].order == "idle","A settled unit should stay put: moved %.2f m, '%s'" % [group[i].global_position.distance_to(spots[i]),group[i].order]): return false
+	print("Sixteen Infantry settled in %.1f s, each on its own cell" % took)
+	# A unit whose goal another unit holds stops on the nearest open cell and goes idle.
+	for unit in get_nodes_in_group("units"): unit.set_selected(false)
+	var blocker = group[0]
+	var late = spawn("infantry",near+Vector3(-10,0,6))
+	late.command_move(blocker.global_position)
+	var stopped := func(): return late.order == "idle" and not late.is_moving()
+	step([late],20.0,stopped)
+	if not check(stopped.call() and late.global_position.distance_to(blocker.global_position) < 2.5,"A unit sent onto a held cell should stop beside it: '%s' '%s', %.1f m off" % [late.order,late.state,late.global_position.distance_to(blocker.global_position)]): return false
 	return true

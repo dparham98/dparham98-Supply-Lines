@@ -538,7 +538,8 @@ func _order_process(delta: float) -> void:
 		"attack_move":
 			if global_position.distance_to(move_goal) < 1.5: order = "idle"; state = "Attack-move complete"
 			elif _retry <= 0:
-				if not _route_to_point(move_goal): state = "No route"; order = "idle"
+				if _settled_near(move_goal): order = "idle"; state = "Attack-move complete"
+				elif not _route_to_point(move_goal): state = "No route"; order = "idle"
 		"deploy":
 			if global_position.distance_to(move_goal) < 2.0:
 				order = "idle"
@@ -548,7 +549,8 @@ func _order_process(delta: float) -> void:
 		"move":
 			if global_position.distance_to(move_goal) < 1.5: order = "idle"
 			elif _retry <= 0:
-				if not _route_to_point(move_goal): state = "No route"; order = "idle"
+				if _settled_near(move_goal): order = "idle"
+				elif not _route_to_point(move_goal): state = "No route"; order = "idle"
 		"gather": _gather(delta)
 		"fell": _fell(delta)
 		"return": _return_cargo()
@@ -627,6 +629,13 @@ func waypoint_points() -> Array[Vector3]:
 		var point = order_point(entry)
 		if point != null: points.append(point)
 	return points
+## Whether it already stands on the open cell nearest `point`: another unit holds the goal, so it stops here rather
+## than circling for a cell that won't free up (docs/ROUND3_PLAYTEST_FIXES.md).
+func _settled_near(point: Vector3) -> bool:
+	var cell = ground.get_tile_at_position(point)
+	var here = ground.get_tile_at_position(global_position)
+	if cell == null or here == null: return false
+	return ground.nearest_actor_cell(cell,mobility_layer(),_owner_key()) == here
 func _route_to_point(point: Vector3) -> bool:
 	var cell = ground.get_tile_at_position(point)
 	if cell == null: return false
@@ -1000,8 +1009,9 @@ func _return_cargo() -> void:
 			state = "Delivering to "+str(depot.name)
 			if not _route_to_interaction(depot,depot.dropoff_range): state = "Supply stockpile unreachable"
 		return
-	# Iron and Wood wait while the stockpile is at its raw-material ceiling (docs/ROUND3_CYBORG_ECONOMY.md).
-	if cargo > 0 and cargo_kind in [&"iron",&"wood"] and depot.has_method("raw_ceiling_reached") and depot.raw_ceiling_reached():
+	# Iron and Wood wait while a Depot is at its raw-material ceiling (docs/ROUND3_CYBORG_ECONOMY.md); every drop-off
+	# waits at a full Keep (docs/ROUND3_PLAYTEST_FIXES.md).
+	if cargo > 0 and depot.has_method("holds_dropoff") and depot.holds_dropoff(cargo_kind):
 		state = "%s full: %s at its %d ceiling · holding %s" % [depot.name,depot.raw_ceiling_label(),depot.raw_ceiling(),cargo_kind]
 		return
 	if cargo > 0:
