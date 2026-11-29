@@ -397,6 +397,7 @@ func selected_truck() -> Node3D:
 		if unit.team == "player" and unit.is_selected and unit.is_depot_truck: return unit
 	return null
 # Armed commands: an icon beside the pointer; Deploy also previews its footprint.
+const REFUSED := Color(1,0.5,0.44)
 func draw_armed(camera: Camera3D, font: Font) -> void:
 	var kind := armed_kind()
 	if kind.is_empty(): return
@@ -424,6 +425,10 @@ func draw_armed(camera: Camera3D, font: Font) -> void:
 	draw_circle(at+Vector2(9,9),12,TRACK)
 	draw_texture_rect(_armed_icons[icon_name],Rect2(at,Vector2(18,18)),false,color)
 	draw_string(font,at+Vector2(24,14),kind.replace("_","-").capitalize(),HORIZONTAL_ALIGNMENT_LEFT,-1,12,color)
+	# Where a spell's ghost is red, why (docs/SPELL_PREVIEWS.md).
+	var ghost = game.get_node_or_null("SpellPreview")
+	if ghost != null and ghost.visible and not ghost.refusal.is_empty():
+		draw_string(font,at+Vector2(24,30),ghost.refusal,HORIZONTAL_ALIGNMENT_LEFT,320,12,REFUSED)
 func hud_name(node: Node) -> String:
 	if node.is_in_group("supply_crates"): return "Empty crate" if node.amount == 0 else "%s crate" % str(node.material_kind).capitalize()
 	if node.is_in_group("material_piles"): return "%s pile" % str(node.material_kind).capitalize()
