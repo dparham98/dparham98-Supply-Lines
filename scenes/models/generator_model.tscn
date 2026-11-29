@@ -9,3 +9,12 @@ script = ExtResource("rig_script")
 death_fx_scene = ExtResource("death_fx")
 
 [node name="Rig" parent="." instance=ExtResource("rig")]
+
+[node name="puff_1" parent="Rig/generator_root/chimney" index="1"]
+metadata/not_selectable = true
+
+[node name="puff_2" parent="Rig/generator_root/chimney" index="2"]
+metadata/not_selectable = true
+
+[node name="puff_3" parent="Rig/generator_root/chimney" index="3"]
+metadata/not_selectable = true

@@ -1,6 +1,6 @@
 # Play-test fixes, 2026-11-29 (on main)
 
-Asked for while playing the Round 3 Knights exercise. The causes are on main: the unarmed Grail Sentinel (PR #167), the Azure Dragon's model (PR #140) and Knights housing. So these fixes sit on main, apart from the Round 3 stack.
+Asked for while playing the Round 3 Knights exercise. The causes are on main: the unarmed Grail Sentinel (PR #167), the Azure Dragon's model (PR #140), the Forge's model and Knights housing. So these fixes sit on main, apart from the Round 3 stack.
 
 ## Grail Sentinels take Attack orders
 
@@ -32,6 +32,14 @@ Asked for while playing the Round 3 Knights exercise. The causes are on main: th
   - A click in front of its head picked it.
 - **Now:** the nine breath meshes are tagged `not_selectable` in `scenes/models/azure_dragon_model.tscn`. Aiming, hit points, picking, the hover outline and bars all use its real body.
 
+## A Forge's bar holds still over its smoke
+
+- **What was wrong:** once damaged, the Forge's health bar jumped up and down.
+  - A building's bar sits on the top of its on-screen box. The Forge's chimney smoke (eight puffs) rises up to 2.5 m above its roof and starts again, and the puffs counted as part of the building, so the bar rode up with them and dropped back.
+  - The Foundry's smoke (nine puffs, up to 2 m) and the Energy Generator's chimney puffs (three, up to 1.5 m) did the same.
+  - A probe of every building and vehicle model found no other moving part rising above its model's top while it works.
+- **Now:** those puffs are tagged `not_selectable` in `forge_model.tscn`, `foundry_model.tscn` and `generator_model.tscn`. The bar, the hover outline and picking use the building itself.
+
 ## Housing shows at the top left
 
 - **What was wrong:** a Knights side's housing is shared by all its Keeps and Houses, but it only showed on a Keep's or a House's panel, so you had to select one to see it.
@@ -52,6 +60,7 @@ Asked for while playing the Round 3 Knights exercise. The causes are on main: th
 - a forced Attack;
 - a Dragon's bar not moving as it turns or shows its breath;
 - shots at a Dragon ending on its body, and a click in front of its head missing it;
+- the Forge's, Foundry's and Generator's bars holding still while their smoke rises, the smoke left out of their bodies;
 - the housing plaque: at the top left with the play-test panel under it, shown with nothing selected, amber when full, following units in and out, refreshed every quarter second, hidden while spectating or with no Keep.
 
 `tests/mist_slow_test.gd` was updated: an Attack on the Sentinel now attack-moves it, and its card shows Attack.

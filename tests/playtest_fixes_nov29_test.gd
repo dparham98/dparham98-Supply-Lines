@@ -6,6 +6,7 @@ extends SceneTree
 #   the unarmed Sentinel walking with the others, healing hurt friends on the way, instead of refusing.
 # - A unit's life bar hangs at a fixed height over it, so a Dragon's bar doesn't move as it turns or breathes.
 # - A Knights side's housing, shared by all its Keeps and Houses, shows at the top left whatever is selected.
+# - A Forge's, Foundry's or Generator's rising smoke no longer counts as the building, so its bar holds still.
 var game: Node3D
 var hud: CanvasLayer
 func _initialize() -> void: call_deferred("run")
@@ -47,6 +48,7 @@ func run() -> void:
 	if not await heals_on_the_way(strip): return
 	if not steady_bar(spot): return
 	if not dragon_aim(spot): return
+	if not await smoke_free_bars(spot): return
 	print("PLAYTEST_FIXES_NOV29_PASSED")
 	quit(0)
 
@@ -110,6 +112,43 @@ func housing_header(spot: Vector3) -> bool:
 	for unit in aside: unit.add_to_group("units")
 	hud.update_housing(1.0)
 	return check(panel.visible,"Housing should show again with the Keep back")
+## The smoke over a Forge, Foundry and Generator is left out of the building's body, so its bar, which sits on the
+## top of its on-screen box, holds still while the smoke rises and resets.
+func smoke_free_bars(spot: Vector3) -> bool:
+	var Bounds = preload("res://scripts/units/selection_bounds.gd")
+	var overlay = hud.get_node("MapOverlay")
+	var camera: Camera3D = root.get_viewport().get_camera_3d()
+	for pair in [["forge","smoke_",8],["foundry","smoke_",9],["energy_generator","puff_",3]]:
+		var site := clear_site(spot,Vector2i(10,10))
+		if not check(site != Vector3.INF,"No clear site for a %s" % pair[0]): return false
+		var building: Node3D = load("res://scenes/gameplay/%s.tscn" % pair[0]).instantiate()
+		building.team = "player"
+		building.position = site
+		game.get_node("Entities/Buildings").add_child(building,true)
+		if not check(is_instance_valid(building) and not building.is_queued_for_deletion(),"The %s should stand at %s" % [pair[0],site]): return false
+		building.set_process(false)
+		var smoke: Array = building.find_children(pair[1]+"*","MeshInstance3D",true,false)
+		if not check(smoke.size() == pair[2],"%s should have %d smoke meshes: %d" % [pair[0],pair[2],smoke.size()]): return false
+		if not check(Bounds.meshes(building).all(func(m): return not str(m.name).begins_with(pair[1])),"%s's smoke should not count as its body" % pair[0]): return false
+		var tops: Array = []
+		for i in range(90):
+			await process_frame
+			# The camera rig moves the camera each frame: put it back before measuring.
+			camera.global_position = site+Vector3(0,24,24)
+			camera.look_at(site)
+			tops.append(overlay.top_of(building,camera).y)
+		if not check(tops.max()-tops.min() < 0.5,"%s's bar should hold still as its smoke rises: it moved %.1f px" % [pair[0],tops.max()-tops.min()]): return false
+		building.queue_free()
+	print("Forge, Foundry and Generator bars hold still over their smoke")
+	return true
+## The centre of an empty `size` footprint near `near`, or Vector3.INF.
+func clear_site(near: Vector3, size: Vector2i) -> Vector3:
+	var ground = game.ground
+	for r in range(0,160,4):
+		for a in range(0,360,30):
+			var centre = ground.get_tile_at_position(near+Vector3(cos(deg_to_rad(a))*r,0,sin(deg_to_rad(a))*r))
+			if centre != null and ground.is_footprint_valid(centre-size/2,size): return ground.tile_to_world(centre)
+	return Vector3.INF
 ## A point with open ground for 34 m east of it and 5 m either side, so a walk east meets no forest, water or building.
 func open_strip(near: Vector3) -> Vector3:
 	var ground = game.ground
