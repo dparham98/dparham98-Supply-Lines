@@ -643,6 +643,13 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "SUPPLY LINES · Select a unit or building"
 clip_text = true
+[node name="Housing" type="Label" parent="Bottom/Body/Header"]
+visible = false
+layout_mode = 2
+mouse_filter = 1
+theme_override_colors/font_color = Color(0.855, 0.69, 0.4, 1)
+text = "Housing 0 / 0"
+tooltip_text = "Housing for your whole side."
 [node name="GlobalBuild" type="Button" parent="Bottom/Body/Header"]
 shortcut = SubResource("shortcut_command_global_build")
 custom_minimum_size = Vector2(0,26)

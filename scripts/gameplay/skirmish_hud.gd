@@ -129,6 +129,10 @@ var global_payer: Node3D
 var global_pinned := false
 var shown: Node3D
 var desired_buttons: Array[String] = []
+# Seconds to the next refresh of the side's housing count in the header.
+var _housing_wait := 0.0
+const HOUSING_EVERY := 0.25
+const HOUSING_FULL := Color(1,0.72,0.2)
 func _ready() -> void:
 	$Bottom/Body/Header/GlobalBuild.pressed.connect(open_global_build)
 	for i in portraits.get_child_count():
@@ -343,6 +347,7 @@ func nearest_depot(node: Node3D) -> Node3D:
 		if depot.team == node.team and d < distance: nearest = depot; distance = d
 	return nearest
 func _process(_delta: float) -> void:
+	update_housing(_delta)
 	var manager = get_node("/root/SelectionManager")
 	$SelectionBox.visible = manager.selecting and manager.drag_distance >= 6.0
 	var rect := Rect2(manager.start_pos,manager.end_pos-manager.start_pos).abs()
@@ -486,6 +491,28 @@ func update_production_panel(depot: Node3D) -> void:
 	body.get_node("Note").text = note
 static func _seconds(value: float) -> String:
 	return ("%.1f" % value).trim_suffix(".0")
+# A Knights side's housing is shared by every Keep and House, so the header shows it whatever is selected
+# (docs/PLAYTEST_FIXES_NOV29.md). Amber when full. Hidden for a side without Keeps, and while spectating.
+func update_housing(delta: float) -> void:
+	_housing_wait -= delta
+	if _housing_wait > 0.0: return
+	_housing_wait = HOUSING_EVERY
+	var label: Label = $Bottom/Body/Header/Housing
+	var show: bool = not game.spectating and KnightHousing.applies(get_tree(),"player")
+	if label.visible != show: label.visible = show
+	if not show: return
+	var used: int = KnightHousing.used(get_tree(),"player")
+	var cap: int = KnightHousing.cap(get_tree(),"player")
+	var text := "Housing %d / %d" % [used,cap]
+	if label.text != text: label.text = text
+	var full: bool = used >= cap
+	var colour: Color = HOUSING_FULL if full else GLYPH_TINT
+	if label.get_theme_color("font_color") != colour: label.add_theme_color_override("font_color",colour)
+	var r := KnightHousing.rules()
+	var tip := "Housing for your whole side: each Keep gives %d, each House inside a Keep's range %d. Forester and Warhound take 1, Marines and Sentinel 2, Azure Dragon 4; units in training count too." % [r.keep_room,r.house_room]
+	if full: tip += "
+Full: build a House inside a Keep's range to train more."
+	if label.tooltip_text != tip: label.tooltip_text = tip
 # Fuel and cargo bars under health. Fuel turns amber when low and red when empty.
 func update_bars(node: Node3D) -> void:
 	if node.fuel_active():
