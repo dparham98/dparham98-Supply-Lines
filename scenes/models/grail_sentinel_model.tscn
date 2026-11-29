@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/components/spell_animator.gd" id="animator"]
+[ext_resource type="Script" path="res://scripts/components/grail_heal_aim.gd" id="heal_aim"]
 [ext_resource type="PackedScene" path="res://scenes/models/sentinel_heal_pulse.tscn" id="heal_fx"]
 [ext_resource type="PackedScene" path="res://scenes/models/sentinel_cast_mist_fx.tscn" id="mist_fx"]
 [ext_resource type="PackedScene" path="res://scenes/models/sentinel_cast_slow_fx.tscn" id="slow_fx"]
@@ -19,6 +20,16 @@ heal_fx = ExtResource("heal_fx")
 [node name="Rig" parent="." instance=ExtResource("rig")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
 
+[node name="HealAim" type="SkeletonModifier3D" parent="Rig/Marine_Rig/Skeleton3D"]
+script = ExtResource("heal_aim")
+
+[node name="Halo_Energy_Aura" parent="Rig/Marine_Rig/Skeleton3D"]
+metadata/not_selectable = true
+
+[node name="Heal_Light_Stream" parent="Rig/Marine_Rig/Skeleton3D"]
+metadata/not_selectable = true
+cast_shadow = 0
+
 [node name="GrailLip" type="BoneAttachment3D" parent="."]
 use_external_skeleton = true
 external_skeleton = NodePath("../Rig/Marine_Rig/Skeleton3D")
@@ -28,3 +39,5 @@ bone_name = "GrailLip"
 use_external_skeleton = true
 external_skeleton = NodePath("../Rig/Marine_Rig/Skeleton3D")
 bone_name = "Hourglass"
+
+[editable path="Rig"]

@@ -15,4 +15,10 @@ blender -b --factory-startup -P Blender/Characters/Infantry/Astra_Cyborg/source/
 blender -b --factory-startup -P Blender/Characters/Infantry/Astra_Cyborg/source/render_hud_portrait.py -- --unit motorcycle
 ```
 
+The Grail Sentinel also uses a composed 720 × 408 portrait. Its hood, closed visor and halo sit in the center crop. To render it again, open the saved working model and render its Rest pose with Blender:
+
+```text
+blender -b Blender/Characters/GrailSentinel/GrailSentinel.blend -P Blender/Characters/GrailSentinel/render_sentinel.py -- portrait assets/ui/portraits/grail_sentinel.png
+```
+
 `tests/unit_portraits_test.gd` checks that a selected Deforester's portrait covers the frame with its whole helmet at narrow and wide windows, that a Depot's render shows whole and centred, and that nothing selected shows none.

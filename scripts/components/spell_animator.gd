@@ -5,6 +5,10 @@ extends "res://scripts/components/character_animator.gd"
 @export var heal_fx: PackedScene
 @onready var grail: BoneAttachment3D = $GrailLip
 @onready var hourglass: BoneAttachment3D = $ShieldGlass
+@onready var heal_aim := $Rig/Marine_Rig/Skeleton3D/HealAim
+
+func set_heal_target(patient: Node3D) -> void:
+	heal_aim.patient_body = patient.get_node("Visuals") if is_instance_valid(patient) and not _dying and not acting() else null
 
 func _clip_for(kind: StringName) -> StringName:
 	if kind == &"heal": return &"Heal"
@@ -28,7 +32,15 @@ func pulse_heal(patient: Node3D) -> void:
 	add_child(pulse)
 	pulse.top_level = true
 	pulse.global_position = grail.global_position
+	var origin := pulse.global_position
+	var body: Node3D = patient.get_node("Visuals")
 	var tween := pulse.create_tween()
-	tween.tween_property(pulse,"global_position",patient.global_position + Vector3.UP,0.32)
+	tween.tween_method(func(progress: float) -> void:
+		if not is_instance_valid(body) or not body.is_inside_tree():
+			pulse.queue_free()
+			return
+		var mouth := grail.global_position if heal_aim.patient_body == body else origin
+		pulse.global_position = mouth.lerp(body.global_position + Vector3.UP, progress)
+	, 0.0, 1.0, 0.32)
 	tween.tween_property(pulse,"scale",Vector3.ONE * 0.01,0.12)
 	tween.tween_callback(pulse.queue_free)

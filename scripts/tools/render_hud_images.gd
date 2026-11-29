@@ -73,7 +73,12 @@ const CARD_ONLY := ["derailer_mines","derailer_buy_mine","sentinel_stimulus","qu
 const BLENDER_PORTRAITS := ["warhound","azure_dragon"]
 ## Parts shown only in action, hidden for the picture: the Azure Dragon's breath cones, whose meshes would otherwise
 ## stretch its framing 9 m ahead of it.
-const HIDDEN_PARTS := {"azure_dragon": ["Dragon_Fire_Cone_Outer","Dragon_Fire_Cone_Mid","Dragon_Fire_Cone_Core"]}
+const GRAIL_CAST_EFFECTS := ["Heal_Light_Stream","Halo_Energy_Aura"]
+const HIDDEN_PARTS := {
+	"azure_dragon": ["Dragon_Fire_Cone_Outer","Dragon_Fire_Cone_Mid","Dragon_Fire_Cone_Core"],
+	"grail_sentinel": GRAIL_CAST_EFFECTS,
+	"sentinel_stimulus": GRAIL_CAST_EFFECTS,
+}
 ## Calls made on an entry's model root before it is shot: method name and arguments.
 const POSES := {"land_mine": ["set_age",[1.6,3.0]],"derailer_mines": ["set_mines",[2]],"derailer_buy_mine": ["pose_mine_drop",[1,0.05]]}
 ## Cards drawn in Blender (Blender/UI/UpgradeCards/render_upgrade_cards.py) and only framed here: the Foundry's
