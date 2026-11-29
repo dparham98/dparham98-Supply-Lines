@@ -1,9 +1,13 @@
 extends "res://scripts/components/character_animator.gd"
 ## Drives the Forester Maiden GLB inside Supply Lines: strips baked glTF scale keys on
 ## replaceable KIT meshes so outfit/tool visibility matches gathering, carrying, and constructing.
+## A Farmer's assignment selects her outfit; her activity and cargo select the tool or load (PR #136). A Farmer
+## picks grapes by hand and carries them in the willow basket (PR #169).
 
-const KIT := [&"Kerchief", &"Sunhat", &"WoodcuttingAxe", &"FarmingTool", &"MaterialLoad", &"BuildingHammer"]
-const WORK_CLIPS := [&"Walk", &"Chop", &"Gather", &"Carry", &"Build", &"Till"]
+const KIT := [&"Kerchief", &"Sunhat", &"WoodcuttingAxe", &"FarmingTool", &"MaterialLoad", &"FoodBasket", &"HarvestGrapes", &"BuildingHammer"]
+const WORK_CLIPS := [&"Walk", &"Chop", &"Gather", &"Carry", &"CarryFood", &"PickFruit", &"Build", &"Till"]
+## The speed the Carry and CarryFood clips are authored at (Blender/Characters/ForesterMaiden/README.md).
+const CARRY_REFERENCE_SPEED := 0.84
 static var _clean_libraries: Dictionary = {}
 
 var _kit_meshes: Dictionary = {}
@@ -46,37 +50,71 @@ func _is_carrying() -> bool:
 	var cargo = unit.get("cargo")
 	return cargo is int and cargo > 0
 
+func _food_load() -> bool:
+	return _is_carrying() and _owner_unit().get("cargo_kind") == &"food"
+
 func _is_constructing() -> bool:
 	var unit := _owner_unit()
 	if unit == null: return false
 	return str(unit.get("order")) == "construct"
 
-## A Farmer (unit_agent.gd, docs/KNIGHTS_ECONOMY.md) wears the sun hat and carries the farming tool.
+## A Farmer (unit_agent.gd, docs/KNIGHTS_ECONOMY.md) wears the sun hat while working and delivering grapes.
 func _is_farmer() -> bool:
 	var unit := _owner_unit()
 	return unit != null and unit.get("farmer") == true
 
-func _is_tilling() -> bool:
+## Her hands at work (PR #136): the axe for standing timber, the hammer to build or repair, and bare hands for a
+## loose pile or any resource but wood.
+func _working_clip() -> StringName:
 	var unit := _owner_unit()
-	if unit == null: return false
+	if unit == null: return work_clip
+	if str(unit.get("state")).begins_with("Felling"): return &"Chop"
+	if _is_constructing() or str(unit.get("order")) == "repair": return &"Build"
 	var source = unit.get("source")
-	return is_instance_valid(source) and source.is_in_group("farms")
+	if str(unit.get("order")) == "gather" and is_instance_valid(source) and not source.is_in_group("farms"):
+		if source.is_in_group("material_piles") or source.get("resource_kind") != &"wood": return &"Gather"
+	return work_clip
+
+## Whether she shows her load: she finishes gathering before taking it into her arms, and puts it by to build,
+## repair or fell (PR #136).
+func _shows_load(kind: StringName) -> bool:
+	if not _is_carrying(): return false
+	var unit := _owner_unit()
+	var source = unit.get("source")
+	if str(unit.get("order")) == "gather" and is_instance_valid(source) and unit.get("cargo_kind") == source.get("resource_kind"): return false
+	if kind == &"work" and (str(unit.get("order")) in ["construct", "repair", "fell"] or str(unit.get("state")).begins_with("Felling")): return false
+	return true
+
+## Grapes show in the basket once she has picked some (PR #169); any other Food once its load is shown.
+func _shows_grapes(kind: StringName) -> bool:
+	return _food_load() and (_is_farmer() or _shows_load(kind))
 
 func _clip_for(kind: StringName) -> StringName:
-	match kind:
-		&"run": return &"Carry" if _is_carrying() else run_clip
-		&"work":
-			if _is_constructing(): return &"Build"
-			return &"Till" if _is_tilling() and player != null and player.has_animation(&"Till") else work_clip
-	return idle_clip
+	if kind == &"pick": return &"PickFruit"
+	if _shows_load(kind): return &"CarryFood" if _food_load() else &"Carry"
+	# A Farmer walks the vineyard and waits with her basket in both hands (PR #169).
+	if _is_farmer() and kind in [&"run", &"idle"]: return &"CarryFood"
+	if kind == &"work": return _working_clip()
+	return super._clip_for(kind)
+
+## A load is carried at the Carry clips' own pace and held still at rest; gathering takes one clip a work beat, and
+## a pick one PickFruit.
+func _pace(kind: StringName, clip: StringName) -> float:
+	if clip in [&"Carry", &"CarryFood"]:
+		return clampf(_value / CARRY_REFERENCE_SPEED, 0.5, 2.0) if kind == &"run" else 0.0
+	if clip in [&"Till", &"Gather", &"PickFruit"] and _value > 0.0:
+		return player.get_animation(clip).length / _value
+	return super._pace(kind, clip)
 
 func _process(delta: float) -> void:
 	super._process(delta)
 	_update_kit(motion())
 
 func _update_kit(kind: StringName) -> void:
-	var loaded := _is_carrying()
-	var building := _is_constructing() and kind == &"work"
+	var loaded := _shows_load(kind)
+	var grapes := _shows_grapes(kind)
+	var activity := _working_clip() if kind == &"work" else &""
+	var building := activity == &"Build"
 	var farming := _is_farmer()
 	for key: StringName in _kit_meshes:
 		var mesh: MeshInstance3D = _kit_meshes[key]
@@ -85,7 +123,10 @@ func _update_kit(kind: StringName) -> void:
 		match key:
 			&"Kerchief": mesh.visible = not farming
 			&"Sunhat": mesh.visible = farming
-			&"FarmingTool": mesh.visible = farming and not loaded
-			&"MaterialLoad": mesh.visible = loaded
+			# The vineyard is picked by hand.
+			&"FarmingTool": mesh.visible = false
+			&"MaterialLoad": mesh.visible = loaded and not grapes
+			&"FoodBasket": mesh.visible = farming or grapes or kind == &"pick"
+			&"HarvestGrapes": mesh.visible = grapes
 			&"BuildingHammer": mesh.visible = building
-			&"WoodcuttingAxe": mesh.visible = not (loaded or building or farming)
+			&"WoodcuttingAxe": mesh.visible = not (loaded or building or farming) and activity != &"Gather"

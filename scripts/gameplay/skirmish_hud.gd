@@ -1,4 +1,6 @@
 extends CanvasLayer
+const KNIGHTS_HUD_FRAME := preload("res://assets/ui/knights_hud_frame.png")
+const KNIGHTS_HEADER_COLOR := Color("#122138")
 @onready var game = get_parent()
 @onready var network = game.get_node("DepotNetwork")
 @onready var commands = $Bottom/Body/Row/Commands
@@ -78,6 +80,12 @@ const UNIT_BUTTONS := {
 const ARTHURIAN_UNIT_IDS := [&"forester_maiden",&"warhound",&"round_table_marine",&"grail_sentinel",&"questing_marine",&"azure_dragon"]
 func production_button_id(unit_id: StringName) -> String:
 	return UNIT_BUTTONS.get(unit_id, "Produce"+str(unit_id).capitalize())
+## Command cards: the ruby set, and the Knights' cobalt copies that match their HUD frame (docs/COMMAND_CARDS.md).
+const CARD_FOLDER := "res://assets/ui/command_cards/"
+const KNIGHTS_CARD_FOLDER := "res://assets/ui/command_cards/knights/"
+const KNIGHTS_SLOT: StyleBox = preload("res://assets/ui/knights_slot_empty.tres")
+## Where set_card() looks first: the Knights' folder in a Knights match.
+var card_folder := CARD_FOLDER
 func has_arthurian_faction() -> bool:
 	if not is_inside_tree(): return false
 	for node in get_tree().get_nodes_in_group("keeps"):
@@ -137,6 +145,10 @@ var _housing_wait := 0.0
 const HOUSING_EVERY := 0.25
 const HOUSING_FULL := Color(1,0.72,0.2)
 func _ready() -> void:
+	if knights_build():
+		$HudFrame/Left.texture = KNIGHTS_HUD_FRAME
+		$HudFrame/Right.texture = KNIGHTS_HUD_FRAME
+		$Bottom/HeaderBand/Strip.color = KNIGHTS_HEADER_COLOR
 	$Bottom/Body/Header/GlobalBuild.pressed.connect(open_global_build)
 	for i in portraits.get_child_count():
 		portraits.get_child(i).pressed.connect(pick_portrait.bind(i))
@@ -306,6 +318,20 @@ func _ready() -> void:
 		if is_instance_valid(shown): game.get_node("CameraRig").focus_position(shown.global_position))
 	$Bottom/Body/Header/Restart.pressed.connect(func(): get_tree().reload_current_scene())
 	$Bottom/Body/Header/Menu.pressed.connect(func(): $PauseMenu.open())
+	if knights_build(): use_knights_cards()
+## A Knights player's command grid, build page and pick prompt show the cobalt cards, and the empty slots are blue.
+func use_knights_cards() -> void:
+	card_folder = KNIGHTS_CARD_FOLDER
+	for button in commands.find_children("*","Button",true,false):
+		if button.theme_type_variation != &"CommandCard" or button.icon == null: continue
+		var twin := cobalt_card(button.icon.resource_path)
+		if twin != button.icon.resource_path: button.icon = load(twin)
+	for slot in card.get_node("Slots").get_children(): slot.add_theme_stylebox_override("panel",KNIGHTS_SLOT)
+## The Knights' copy of a ruby card, or the card itself where there is no copy.
+func cobalt_card(path: String) -> String:
+	if not path.begins_with(CARD_FOLDER) or path.begins_with(KNIGHTS_CARD_FOLDER): return path
+	var twin := KNIGHTS_CARD_FOLDER+path.get_file()
+	return twin if ResourceLoader.exists(twin) else path
 func toggle_refuel() -> void:
 	if not is_instance_valid(shown) or not shown.is_in_group("units"): return
 	var enable: bool = not shown.auto_refuel
@@ -588,13 +614,20 @@ func update_bars(node: Node3D) -> void:
 		cargo_bar.value = carried
 		bars.get_node("CargoValue").text = "%d / %d%s" % [carried,capacity," "+str(node.cargo_kind) if carried > 0 else ""]
 		for id in ["CargoLabel","Cargo","CargoValue"]: bars.get_node(id).visible = true
+	# A Grail Sentinel's mana (docs/SENTINEL_MANA.md): what it heals and casts from.
+	if node.can_heal and node.med_reserve_capacity > 0:
+		var mana_bar: ProgressBar = bars.get_node("Mana")
+		mana_bar.max_value = node.med_reserve_capacity
+		mana_bar.value = node.med_reserve
+		bars.get_node("ManaValue").text = "%d / %d" % [node.med_reserve,node.med_reserve_capacity]
+		for id in ["ManaLabel","Mana","ManaValue"]: bars.get_node(id).visible = true
 const DEPOT_PRODUCTS := {"infantry":"Deforester","truck":"Depot truck","cargo":"Cargo vehicle","train":"Train","forester_maiden":"Forester Maiden","warhound":"Warhound","sky_pavilion":"Sky-Pavilion"}
 ## Rendered pictures of the units and buildings (docs/HUD_RENDERS.md), made by scripts/tools/render_hud_images.gd.
 const RENDER_PATH := "res://assets/ui/renders/%s.png"
 const PORTRAIT_PATH := "res://assets/ui/portraits/%s.png"
 ## Portraits composed for the frame itself, which fill it and trim to fit (docs/UNIT_PORTRAITS.md); every other
 ## portrait is a render, shown whole and centred (docs/HUD_RENDERS.md).
-const COMPOSED_PORTRAITS := ["infantry"]
+const COMPOSED_PORTRAITS := ["infantry","motorcycle"]
 const GLYPH_TINT := Color(0.855,0.69,0.4)
 func set_icon(id: String) -> void:
 	var icon: TextureRect = info.get_node("Head/Icon")
@@ -635,6 +668,8 @@ func update_portrait(node) -> void:
 	frame.texture = _icons[path]
 	frame.visible = true
 func icon_name(node: Node) -> String:
+	# A Keep is in the depots group too, but has its own model.
+	if node.is_in_group("keeps"): return "keep"
 	if node.is_in_group("depots"): return "depot"
 	if node.is_in_group("farms"): return "farm"
 	if node.is_in_group("houses"): return "house"
@@ -645,7 +680,10 @@ func icon_name(node: Node) -> String:
 		var building_id := str(node.stats.building_id) if node.get("stats") != null else ""
 		return building_id if building_id in ["foundry","forge"] else "temple"
 	if node.is_in_group("production_buildings"):
-		if node.stats.building_id == &"dragon_yard": return "dragon_yard"
+		# The Knights' Chapterhouse and Dragon Yard have models of their own; a Barracks and a Tank Factory are told
+		# apart by their scenes.
+		var production_id := str(node.stats.building_id) if node.get("stats") != null else ""
+		if production_id in ["chapterhouse","dragon_yard"]: return production_id
 		return "barracks" if str(node.scene_file_path).ends_with("barracks.tscn") else "tank_factory"
 	if node.is_in_group("energy_generators"): return "generator"
 	if node.is_in_group("hydro_dams"): return "hydro_dam"
@@ -747,7 +785,7 @@ func update_unit_sections(node: Node3D, inspect := false) -> void:
 	elif node.can_heal: abilities.append("Unarmed support")
 	else: abilities.append("Unarmed worker" if node.can_gather else "Attack unavailable · unresolved stats")
 	if node.get("armoured") == true: abilities.append("Armoured")
-	if node.can_heal: abilities.append("Heal · %d HP/s at %.0f m, by itself (%d/%d HP reserve)" % [roundi(node.heal_hp/node.heal_interval),node.heal_range,node.med_reserve,node.med_reserve_capacity])
+	if node.can_heal: abilities.append("Heal · %d HP/s at %.0f m, by itself (%d/%d mana)" % [roundi(node.heal_hp/node.heal_interval),node.heal_range,node.med_reserve,node.med_reserve_capacity])
 	if node.mobility_layer() == MobilityRules.Layer.AIR: abilities.append("Flies on a separate air layer")
 	elif node.unit_stats != null and node.unit_stats.mobility != null and node.unit_stats.mobility.clears_forest: abilities.append("Clears forest")
 	elif node.mobility_layer() == MobilityRules.Layer.FOREST: abilities.append("Moves through forest")
@@ -1198,13 +1236,13 @@ the one shown while it can, else another that can."
 	elif node.is_in_group("farms"):
 		commands.get_node("Title").text = "LAKESIDE FARM · %d Food/beat" % node.food_per_beat() if node.lakeside else "FARM · FOOD"
 		var tiller = node.worker if node.worker_busy() else null
-		var status: String = ("tilled by "+str(tiller.name)) if tiller != null else "no Farmer"
+		var status: String = ("harvested by "+str(tiller.name)) if tiller != null else "no Farmer"
 		if node.raided: status = "enemy on the field: no Food"
 		if not node.covered(): status = "Dormant · needs Keep or Hearth-Wain in range"
 		elif node._since_provision < 1.5: status += " · Provisioning Grail"
 		state_label.text = "%s · %s" % [team_label(node),status]
-		set_stats([["Food a beat","%d / 1.2 s%s" % [node.food_per_beat()," · lakeside" if node.lakeside else ""]],["Farmer","%d / 1" % (1 if tiller != null else 0)]])
-		info.get_node("Details").text = "A field any unit can walk over. Its Farmer tills it and carries the Food to a Keep or pitched Hearth-Wain. While an enemy ground unit stands on it, it yields nothing. With no Keep or pitched Hearth-Wain covering it, it lies dormant. A Grail Sentinel on or beside it while it works refills its reserve, a Food off each payout."
+		set_stats([["Food a pick","%d%s" % [node.food_per_beat()," · lakeside" if node.lakeside else ""]],["Farmer","%d / 1" % (1 if tiller != null else 0)]])
+		info.get_node("Details").text = "A field any unit can walk over. Its Farmer picks grapes along the rows and carries the basket to a Keep or pitched Hearth-Wain. While an enemy ground unit stands on it, it yields nothing. With no Keep or pitched Hearth-Wain covering it, it lies dormant. A Grail Sentinel on or beside it while it works refills its mana, a Food off each payout."
 		hint_text = "Right-click the Farm with one Forester Maiden: she becomes its Farmer for good and no longer builds, fells or fights. A Farm takes one Farmer; she may leave a dormant one for another Farm. The Food goes to the nearest Keep or pitched Hearth-Wain."
 	elif node.is_in_group("railheads"):
 		commands.get_node("Title").text = "RAILHEAD · TRAIN STOP"
@@ -1231,7 +1269,6 @@ the one shown while it can, else another that can."
 		var notes: Array[String] = []
 		notes.append("Nearest %s: %s · %.1f units away" % ["Keep" if nearest.is_in_group("keeps") else "Depot",nearest.name,node.global_position.distance_to(nearest.global_position)] if nearest != null else "No friendly Depot or Keep")
 		if node.fuel_rules != null: notes.append(fuel_note(node))
-		if node.can_heal: notes.append("Medical reserve: %d / %d HP" % [node.med_reserve,node.med_reserve_capacity])
 		if node.is_cargo_vehicle and not node.manifest.is_empty(): notes.append("Manifest: "+node.manifest_text())
 		if node.can_gather:
 			var sources := SupplySource.candidates(get_tree(),node.global_position,node.team)
@@ -1278,8 +1315,8 @@ Flies only where its Keep sent it" % node.cargo_text()
 			hint_text = "Worksite places a building and fetches exactly its materials. Right-click a build site to fetch for it. Load sets a manifest of crates, then picks a Depot. Unload at a Depot to unpack, or on open ground to set crates down. Shift queues stops. Trips: %s." % TRIP_LABELS[node.trips]
 			if wain:
 				var r := KnightHousing.rules()
-				card.get_node("DeployCargo").set_meta("detail","Pitched (%s s), it is a Knights supply of %.0f m paid from its hold: plans, Chapterhouse and Forge costs, Stoke Braziers and drop-offs. Farms may stand and work in its range, and Grail Sentinels within %.0f m refill from its Food: %d points for %d Food." % [_seconds(node.mobile_rules.deploy_seconds),r.hearth_radius,r.hearth_medic_radius,r.hearth_medic_points,r.hearth_medic_food])
-				hint_text = "Pitch Hearth to make it a %.0f m Knights supply from its 100-unit hold: Forward Farms stand and work in its range, and Sentinels near it refill from its Food. Load sets a manifest of crates, then picks a Keep. Packing it up leaves its Forward Farms dormant. Trips: %s." % [r.hearth_radius,TRIP_LABELS[node.trips]]
+				card.get_node("DeployCargo").set_meta("detail","Pitched (%s s), it is a Knights supply of %.0f m paid from its hold: plans, Academy and Forge costs, Stoke Braziers and drop-offs. Farms may stand and work in its range, and Grail Sentinels within %.0f m refill their mana from its Food: %d mana for %d Food." % [_seconds(node.mobile_rules.deploy_seconds),r.hearth_radius,r.hearth_medic_radius,r.hearth_medic_points,r.hearth_medic_food])
+				hint_text = "Pitch Hearth to make it a %.0f m Knights supply from its 100-unit hold: Forward Farms stand and work in its range, and Sentinels near it refill their mana from its Food. Load sets a manifest of crates, then picks a Keep. Packing it up leaves its Forward Farms dormant. Trips: %s." % [r.hearth_radius,TRIP_LABELS[node.trips]]
 		elif node.is_depot_truck:
 			show_button("DeployTruck","Deploy")
 			hint_text = "Deploy on an empty Depot footprint. This vehicle does not carry transferable cargo."
@@ -1305,17 +1342,17 @@ Flies only where its Keep sent it" % node.cargo_text()
 			if node.can_heal:
 				show_button("Heal","Heal")
 				var k := KnightHousing.rules()
-				card.get_node("Heal").tooltip_text = "Heal: %d HP every %.1fs from the carried reserve (%d / %d HP), one point for one HP. Idle or attack-moving, it heals the most hurt friend within %.0f m by itself. A Keep doesn't refill the reserve: it refills on or beside a working Farm (%d points a %s s beat, a Food off the Farm's next payout), within %.0f m of a pitched Hearth-Wain (%d points for %d of its Food) or beside a %s crate (%d points for %d). Does not heal vehicles." % [node.heal_hp,node.heal_interval,node.med_reserve,node.med_reserve_capacity,node.heal_range,k.draught_points,_seconds(k.draught_beat_seconds),k.hearth_medic_radius,k.hearth_medic_points,k.hearth_medic_food,str(node.med_refill_kind).capitalize(),node.med_refill_points,node.med_refill_cost]
+				card.get_node("Heal").tooltip_text = "Heal: %d HP every %.1fs from its mana (%d / %d), one mana for one HP. Idle or attack-moving, it heals the most hurt friend within %.0f m by itself. A Keep doesn't refill mana: it refills on or beside a working Farm (%d mana a %s s beat, a Food off the Farm's next payout), within %.0f m of a pitched Hearth-Wain (%d mana for %d of its Food) or beside a %s crate (%d mana for %d). Does not heal vehicles." % [node.heal_hp,node.heal_interval,node.med_reserve,node.med_reserve_capacity,node.heal_range,k.draught_points,_seconds(k.draught_beat_seconds),k.hearth_medic_radius,k.hearth_medic_points,k.hearth_medic_food,str(node.med_refill_kind).capitalize(),node.med_refill_points,node.med_refill_cost]
 			if node.can_heal and node.get("spell_rules") != null:
 				var spells: SpellRules = node.spell_rules
 				show_button("Mist","Mist")
-				card.get_node("Mist").set_meta("detail","Mist · %d reserve points: for %.0f s, units inside an %.0f m circle can be seen only from within %.0f m. Cast up to %.0f m away." % [spells.mist_cost,spells.mist_seconds,spells.mist_radius,spells.mist_reveal,spells.cast_range])
+				card.get_node("Mist").set_meta("detail","Mist · %d mana: for %.0f s, units inside an %.0f m circle can be seen only from within %.0f m. Cast up to %.0f m away." % [spells.mist_cost,spells.mist_seconds,spells.mist_radius,spells.mist_reveal,spells.cast_range])
 				explain(card.get_node("Mist"),not node.spell_blocker("mist").is_empty(),node.spell_blocker("mist"))
 				show_button("Slow","Slow")
-				card.get_node("Slow").set_meta("detail","Slow · %d reserve points: enemy units within %.0f m move %d%% slower for %.0f s. Cast up to %.0f m away. Research it at a Forge." % [spells.slow_cost,spells.slow_radius,roundi((1.0-spells.slow_factor)*100),spells.slow_seconds,spells.cast_range])
+				card.get_node("Slow").set_meta("detail","Slow · %d mana: enemy units within %.0f m move %d%% slower for %.0f s. Cast up to %.0f m away. Research it at a Forge." % [spells.slow_cost,spells.slow_radius,roundi((1.0-spells.slow_factor)*100),spells.slow_seconds,spells.cast_range])
 				explain(card.get_node("Slow"),not node.spell_blocker("slow").is_empty(),node.spell_blocker("slow"))
 				show_button("Stimulus","Stimulus")
-				card.get_node("Stimulus").set_meta("detail","Stimulus · %d reserve points: your units within %.0f m that aren't vehicles, the Dragon too, move and attack %d%% faster for %.0f s. Another Stimulus restarts the time. Cast up to %.0f m away." % [spells.stimulus_cost,spells.stimulus_radius,roundi(spells.stimulus_boost*100),spells.stimulus_seconds,spells.stimulus_cast_range])
+				card.get_node("Stimulus").set_meta("detail","Stimulus · %d mana: your units within %.0f m that aren't vehicles, the Dragon too, move and attack %d%% faster for %.0f s. Another Stimulus restarts the time. Cast up to %.0f m away." % [spells.stimulus_cost,spells.stimulus_radius,roundi(spells.stimulus_boost*100),spells.stimulus_seconds,spells.stimulus_cast_range])
 				explain(card.get_node("Stimulus"),not node.spell_blocker("stimulus").is_empty(),node.spell_blocker("stimulus"))
 			if node.can_capture_depots: show_button("Capture","Capture")
 			if node.has_ability(&"derail"):
@@ -1336,7 +1373,8 @@ Flies only where its Keep sent it" % node.cargo_text()
 			if node.get("farmer") == true: hint_text = "A Farmer works its Farm for good and carries the Food to the nearest Keep. It does not build, fell or fight. If its Farm is lost, right-click an empty Farm."
 # Card art that follows the state of a button. Unchanged art is not reassigned, so buttons do not redraw each frame.
 func set_card(button: Button, id: String) -> void:
-	var path := "res://assets/ui/command_cards/sl_%s.png" % id
+	var path := CARD_FOLDER+"sl_%s.png" % id
+	if card_folder != CARD_FOLDER: path = cobalt_card(path)
 	if not _icons.has(path): _icons[path] = load(path)
 	if button.icon != _icons[path]: button.icon = _icons[path]
 func show_button(id: String, text: String) -> void:
@@ -1763,7 +1801,7 @@ func refresh_global_menu() -> void:
 		elif pair[0] == &"forge":
 			set_tile(button,spec.title,"%d W · %d I · from a covering Keep's stock, else on site · researches Arms and Mail" % [spec.wood,spec.iron])
 		elif pair[0] == &"farm":
-			set_tile(button,spec.title,"%d W · inside a Keep's range, from its stock · one Forester tills it for Food" % spec.wood)
+			set_tile(button,spec.title,"%d W · inside a Keep's range, from its stock · one Forester picks grapes for Food" % spec.wood)
 		elif pair[0] == &"dragon_yard":
 			set_tile(button,spec.title,"%d W · %d I · inside a Keep's range, from its stock · raises Azure Dragons and Hearth-Wains, builds coal trains and lets your Keeps lay track" % [spec.wood,spec.iron])
 		elif pair[0] == &"house":

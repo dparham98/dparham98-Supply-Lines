@@ -45,6 +45,14 @@
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_produce_cargo.png" id="card_produce_cargo"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_produce_train.png" id="card_produce_train"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_produce_knights_train.png" id="card_produce_knights_train"]
+[ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_produce_forester_maiden.png" id="card_produce_forester_maiden"]
+[ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_produce_warhound.png" id="card_produce_warhound"]
+[ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_produce_round_table_marine.png" id="card_produce_round_table_marine"]
+[ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_produce_grail_sentinel.png" id="card_produce_grail_sentinel"]
+[ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_produce_questing_marine.png" id="card_produce_questing_marine"]
+[ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_produce_azure_dragon.png" id="card_produce_azure_dragon"]
+[ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_launch_balloon.png" id="card_launch_balloon"]
+[ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_build_chapterhouse.png" id="card_build_chapterhouse"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_build_dragon_yard.png" id="card_build_dragon_yard"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_deploy_depot.png" id="card_deploy_depot"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_auto_refuel_on.png" id="card_auto_refuel_on"]
@@ -61,6 +69,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_slow.png" id="card_slow"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_stimulus.png" id="card_stimulus"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_build_depot.png" id="card_build_depot"]
+[ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_build_keep.png" id="card_build_keep"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_build_generator.png" id="card_build_generator"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_build_hydro_dam.png" id="card_build_hydro_dam"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_build_barracks.png" id="card_build_barracks"]
@@ -3566,7 +3575,7 @@ shortcut = SubResource("shortcut_produce_forester_maiden")
 layout_mode = 0
 custom_minimum_size = Vector2(46,46)
 text = ""
-icon = ExtResource("card_produce_infantry")
+icon = ExtResource("card_produce_forester_maiden")
 expand_icon = true
 icon_alignment = 1
 [node name="Key" type="Label" parent="Bottom/Body/Row/Commands/Main/TrainForester"]
@@ -3590,7 +3599,7 @@ shortcut = SubResource("shortcut_produce_warhound")
 layout_mode = 0
 custom_minimum_size = Vector2(46,46)
 text = ""
-icon = ExtResource("card_produce_scout")
+icon = ExtResource("card_produce_warhound")
 expand_icon = true
 icon_alignment = 1
 [node name="Key" type="Label" parent="Bottom/Body/Row/Commands/Main/TrainWarhound"]
@@ -3638,7 +3647,7 @@ shortcut = SubResource("shortcut_command_launch_balloon")
 layout_mode = 0
 custom_minimum_size = Vector2(46,46)
 text = ""
-icon = ExtResource("card_deliver")
+icon = ExtResource("card_launch_balloon")
 expand_icon = true
 icon_alignment = 1
 [node name="Key" type="Label" parent="Bottom/Body/Row/Commands/Main/LaunchBalloon"]
@@ -3686,7 +3695,7 @@ shortcut = SubResource("shortcut_produce_round_table_marine")
 layout_mode = 0
 custom_minimum_size = Vector2(46,46)
 text = ""
-icon = ExtResource("card_produce_infantry")
+icon = ExtResource("card_produce_round_table_marine")
 expand_icon = true
 icon_alignment = 1
 [node name="Key" type="Label" parent="Bottom/Body/Row/Commands/Main/ProduceRoundTableMarine"]
@@ -3710,7 +3719,7 @@ shortcut = SubResource("shortcut_produce_grail_sentinel")
 layout_mode = 0
 custom_minimum_size = Vector2(46,46)
 text = ""
-icon = ExtResource("card_repair")
+icon = ExtResource("card_produce_grail_sentinel")
 expand_icon = true
 icon_alignment = 1
 [node name="Key" type="Label" parent="Bottom/Body/Row/Commands/Main/ProduceGrailSentinel"]
@@ -3734,7 +3743,7 @@ shortcut = SubResource("shortcut_produce_questing_marine")
 layout_mode = 0
 custom_minimum_size = Vector2(46,46)
 text = ""
-icon = ExtResource("card_produce_grenadier")
+icon = ExtResource("card_produce_questing_marine")
 expand_icon = true
 icon_alignment = 1
 [node name="Key" type="Label" parent="Bottom/Body/Row/Commands/Main/ProduceQuestingMarine"]
@@ -3758,7 +3767,7 @@ shortcut = SubResource("shortcut_produce_azure_dragon")
 layout_mode = 0
 custom_minimum_size = Vector2(46,46)
 text = ""
-icon = ExtResource("card_produce_ubermech")
+icon = ExtResource("card_produce_azure_dragon")
 expand_icon = true
 icon_alignment = 1
 [node name="Key" type="Label" parent="Bottom/Body/Row/Commands/Main/ProduceAzureDragon"]
@@ -5112,7 +5121,7 @@ shortcut = SubResource("shortcut_build_keep")
 layout_mode = 2
 text = ""
 custom_minimum_size = Vector2(46,46)
-icon = ExtResource("card_build_depot")
+icon = ExtResource("card_build_keep")
 expand_icon = true
 icon_alignment = 1
 [node name="Key" type="Label" parent="Bottom/Body/Row/Commands/BuildMenu/Actions/Keep"]
@@ -5137,7 +5146,7 @@ shortcut = SubResource("shortcut_build_chapterhouse")
 layout_mode = 2
 text = ""
 custom_minimum_size = Vector2(46,46)
-icon = ExtResource("card_build_barracks")
+icon = ExtResource("card_build_chapterhouse")
 expand_icon = true
 icon_alignment = 1
 [node name="Key" type="Label" parent="Bottom/Body/Row/Commands/BuildMenu/Actions/Chapterhouse"]

@@ -39,9 +39,13 @@ func run() -> void:
 	# Hydro Dam's build tile (docs/ROUND3_CYBORG_ECONOMY.md). 82 with Stoke Brazier (docs/ROUND3_KNIGHTS_COAL.md). 83 with the Dragon Yard's Hearth-Wain (docs/ROUND3_HEARTH_WAIN.md). 84 with a train's Disembark and 85 with the Build page's Railhead (docs/ROUND3_TROOP_TRAINS.md). 86 with the Keep's Found Keep (docs/ROUND3_SKY_PAVILION.md).
 	if not check(tiles == 86,"Expected 86 card tiles, found %d" % tiles): return
 	# Commands with their own art.
-	var names := {"Return":"sl_deliver.png","DropMaterials":"sl_drop.png","DeployTruck":"sl_deploy_depot.png","ProduceUbermech":"sl_produce_ubermech.png","PrintTruck":"sl_produce_truck.png","Derail":"sl_derail.png","Research":"sl_research_mining_trains.png","MineIron":"sl_mine_iron.png","LayMine":"sl_lay_mine.png","BuyMine":"sl_buy_mine.png","ResearchMines":"sl_research_minelaying.png","Upgrade1":"sl_upgrade_infantry_weapons.png","Upgrade2":"sl_upgrade_infantry_armour.png","Upgrade3":"sl_upgrade_vehicle_weapons.png","Upgrade4":"sl_upgrade_vehicle_armour.png","KeepTrain":"sl_produce_knights_train.png"}
+	var names := {"Return":"sl_deliver.png","DropMaterials":"sl_drop.png","DeployTruck":"sl_deploy_depot.png","ProduceUbermech":"sl_produce_ubermech.png","PrintTruck":"sl_produce_truck.png","Derail":"sl_derail.png","Research":"sl_research_mining_trains.png","MineIron":"sl_mine_iron.png","LayMine":"sl_lay_mine.png","BuyMine":"sl_buy_mine.png","ResearchMines":"sl_research_minelaying.png","Upgrade1":"sl_upgrade_infantry_weapons.png","Upgrade2":"sl_upgrade_infantry_armour.png","Upgrade3":"sl_upgrade_vehicle_weapons.png","Upgrade4":"sl_upgrade_vehicle_armour.png","KeepTrain":"sl_produce_knights_train.png","TrainForester":"sl_produce_forester_maiden.png","TrainWarhound":"sl_produce_warhound.png","ProduceRoundTableMarine":"sl_produce_round_table_marine.png","ProduceGrailSentinel":"sl_produce_grail_sentinel.png","ProduceQuestingMarine":"sl_produce_questing_marine.png","ProduceAzureDragon":"sl_produce_azure_dragon.png","LaunchBalloon":"sl_launch_balloon.png"}
 	for id in names:
 		if not check(art(hud.card.get_node(id)) == names[id],"%s has the wrong card" % id): return
+	# The Knights' Build tiles show their own buildings (docs/HUD_RENDERS.md).
+	for id in ["Keep","Chapterhouse","Farm","House","DragonYard","Forge"]:
+		var expected := "sl_build_%s.png" % ("dragon_yard" if id == "DragonYard" else id.to_lower())
+		if not check(art(hud.build_menu.get_node("Actions/"+id)) == expected,"Build %s has the wrong card" % id): return
 	# Cargo: supplies, refuelling and trips each show the art for their state.
 	var cargo: Node3D
 	for unit in get_nodes_in_group("units"):

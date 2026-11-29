@@ -1,5 +1,5 @@
 extends "res://scripts/gameplay/resource_node.gd"
-## A Knights Farm (docs/KNIGHTS_ECONOMY.md). One Forester Maiden tills it and carries the Food to a Keep, as a
+## A Knights Farm (docs/KNIGHTS_ECONOMY.md). One Forester Maiden harvests grapes and carries the Food to a Keep, as a
 ## worker mines: each work beat gives `farm_food_per_beat` Food, and it never runs out. A second worker is refused.
 ## It is a flat field: any unit walks over it and nothing is built on it. While an enemy ground unit stands on it,
 ## it yields nothing. With `farmers_permanent` its worker is its Farmer for good (unit_agent.gd).
@@ -16,6 +16,33 @@ var cells: Array[Vector2i] = []
 ## The Forester working it, if any.
 var worker: Node3D
 var _work_left := 0.0
+# Tile centres in the aisles of the six-row model in vineyard_rows.py.
+const PICK_AISLES := [1, 3, 6, 8]
+const PICK_STOPS := [1, 2, 3, 4, 6, 7, 8]
+const VINE_X := [-4.05, -2.43, -0.81, 0.81, 2.43, 4.05]
+const VINE_Z := [-4.06, -2.77, -1.48, 0.0, 1.48, 2.77, 4.06]
+var _pick_index := 0
+
+func pick_cell() -> Vector2i:
+	var stop := _pick_index / 2
+	var aisle := stop / PICK_STOPS.size()
+	var along := stop % PICK_STOPS.size()
+	if aisle % 2 == 1: along = PICK_STOPS.size() - 1 - along
+	return _rect.position + Vector2i(PICK_AISLES[aisle], PICK_STOPS[along])
+
+func fruit_position() -> Vector3:
+	# Two bunches per vine, on either side of its trunk. Alternate the row
+	# visited from an aisle on successive stops.
+	var stop := _pick_index / 2
+	var along := stop % PICK_STOPS.size()
+	var aisle := stop / PICK_STOPS.size()
+	var row: int = [0, 1, 3, 4][aisle] + along % 2
+	if aisle % 2 == 1: along = PICK_STOPS.size() - 1 - along
+	var offset := 0.18 if _pick_index % 2 else -0.18
+	return global_position + Vector3(VINE_X[row], 0, VINE_Z[along] + offset)
+
+func next_vine() -> void:
+	_pick_index = (_pick_index + 1) % (PICK_AISLES.size() * PICK_STOPS.size() * 2)
 ## An enemy ground unit stands on the field, so it yields nothing (checked every `farm_raid_check_seconds`).
 var raided := false
 var _raid_wait := 0.0
@@ -67,10 +94,19 @@ static func lakeside_at(grid: Node, start: Vector2i, size: Vector2i) -> bool:
 ## Food a work beat gives: more on a lakeside Farm.
 func food_per_beat() -> int:
 	return RULES.lakeside_food_per_beat if lakeside else RULES.farm_food_per_beat
-## Whether `unit` may work it: the side's own worker, and no other worker already on it.
+## Why `unit` may not work it, or "" when it may: a Forester Maiden of its own side, while no other worker is on it
+## (PR #136).
+func worker_refusal(unit: Node3D) -> String:
+	if health <= 0 or is_queued_for_deletion(): return "Farm unavailable"
+	if not is_instance_valid(unit) or unit.get("team") != team: return "Farm belongs to the other side"
+	var stats = unit.get("unit_stats")
+	if stats == null or stats.unit_id != &"forester_maiden" or unit.get("health") <= 0 or unit.is_queued_for_deletion():
+		return "A Farm requires a Forester Maiden"
+	if worker_busy() and worker != unit: return "Farm already has a worker"
+	return ""
+## Whether `unit` may work it.
 func accepts(unit: Node3D) -> bool:
-	if not is_instance_valid(unit) or unit.get("team") != team: return false
-	return not worker_busy() or worker == unit
+	return worker_refusal(unit).is_empty()
 func worker_busy() -> bool:
 	if not is_instance_valid(worker) or worker.health <= 0 or worker.is_queued_for_deletion(): return false
 	# A Farmer stays this Farm's worker on its way to the Keep and back.
@@ -104,7 +140,7 @@ func distance_to_field(point: Vector3) -> float:
 func provision(healer: Node3D) -> void:
 	_provisioned[healer.get_instance_id()] = true
 	_since_provision = 0.0
-## The field's cells; its Farmer tills it from the near edge (unit_agent.gd).
+## The field footprint used for raids and placement.
 func field_rect() -> Rect2i:
 	return _rect
 ## Whether `point` lies on the field.
@@ -126,7 +162,7 @@ func extract(requested: int, asking := "") -> int:
 	return mini(maxi(0,requested),maxi(0,food_per_beat()-cut))
 func update_label() -> void:
 	if not has_node("Label"): return
-	var status := "Dormant · needs Keep or Hearth-Wain in range" if dormant else ("enemy on the field: no Food" if raided else ("tilled" if worker_busy() else "no worker"))
+	var status := "Dormant · needs Keep or Hearth-Wain in range" if dormant else ("enemy on the field: no Food" if raided else ("harvesting" if worker_busy() else "no worker"))
 	if not dormant and not raided and _since_provision < 1.5: status += " · Provisioning Grail"
 	$Label.text = "%s · %s · %d/%d HP" % ["LAKESIDE FARM · %d Food/beat" % food_per_beat() if lakeside else "FARM",status,health,max_health]
 func _process(delta: float) -> void:
@@ -144,7 +180,7 @@ func _process(delta: float) -> void:
 func take_damage(hit: int) -> void:
 	health = maxi(0,health-maxi(0,hit))
 	update_label()
-	if health <= 0:
+	if health <= 0 and not is_queued_for_deletion():
 		set_process(false)
 		for group in get_groups(): remove_from_group(group)
 		_leave_wreck()

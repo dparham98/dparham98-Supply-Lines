@@ -12,7 +12,7 @@ extends SceneTree
 ## Pass ids after `--` to render only those.
 const TeamPaint = preload("res://scripts/components/team_paint.gd")
 const HUD = preload("res://scripts/gameplay/skirmish_hud.gd")
-## id: [gameplay scene, production card or "", build card or "", yaw of the view in degrees, portrait framing].
+## id: [gameplay scene, production card or "", build card or "", yaw in degrees, portrait framing, optional portrait fill].
 ## Portrait framing: the share of the model's height, from the top, the portrait shows (1 is the whole model).
 const ENTRIES := {
 	"infantry": ["res://scenes/gameplay/infantry.tscn","produce_infantry","",35.0,0.55],
@@ -31,6 +31,18 @@ const ENTRIES := {
 	"tank_factory": ["res://scenes/gameplay/tank_factory.tscn","","build_factory",35.0,1.0],
 	"generator": ["res://scenes/gameplay/energy_generator.tscn","","build_generator",35.0,1.0],
 	"hydro_dam": ["res://scenes/gameplay/hydro_dam.tscn","","build_hydro_dam",35.0,1.0], # docs/ROUND3_CYBORG_ECONOMY.md; placeholder model
+	# The Arthurian Knights (docs/ARTHURIAN_KNIGHTS.md): the Keep, Chapterhouse and House face +Z, toward the RTS camera.
+	"keep": ["res://scenes/gameplay/keep.tscn","","build_keep",215.0,1.0,1.02],
+	"chapterhouse": ["res://scenes/gameplay/chapterhouse.tscn","","build_chapterhouse",215.0,1.0],
+	"farm": ["res://scenes/gameplay/farm.tscn","","build_farm",35.0,1.0,0.98],
+	"house": ["res://scenes/gameplay/house.tscn","","build_house",215.0,1.0],
+	"forester_maiden": ["res://scenes/gameplay/forester_maiden.tscn","produce_forester_maiden","",35.0,0.55],
+	"warhound": ["res://scenes/gameplay/warhound.tscn","produce_warhound","",55.0,1.0],
+	"round_table_marine": ["res://scenes/gameplay/round_table_marine.tscn","produce_round_table_marine","",35.0,0.55],
+	"grail_sentinel": ["res://scenes/gameplay/grail_sentinel.tscn","produce_grail_sentinel","",35.0,0.55],
+	"questing_marine": ["res://scenes/gameplay/questing_marine.tscn","produce_questing_marine","",35.0,0.55],
+	"azure_dragon": ["res://scenes/gameplay/azure_dragon.tscn","produce_azure_dragon","",35.0,1.0],
+	"air_balloon": ["res://scenes/gameplay/air_balloon.tscn","launch_balloon","",35.0,1.0], # the Keep's Launch balloon card
 	"mine": ["res://scenes/gameplay/site_mine.tscn","","build_mine",20.0,1.0],
 	"pithead": ["res://scenes/gameplay/iron_mine.tscn","","build_coal_mine",35.0,1.0],
 	"temple": ["res://scenes/gameplay/temple_of_science.tscn","","build_temple",215.0,1.0], # its door faces +Z
@@ -56,6 +68,12 @@ const ENTRIES := {
 }
 ## Entries shot only for their cards: no selection icon or portrait is written for them.
 const CARD_ONLY := ["derailer_mines","derailer_buy_mine","sentinel_stimulus","questing_sundering","warhound_camouflage","forge_brazier"]
+## Portraits made in Blender for a model that has not changed since: the tool writes their render and card but keeps
+## the portrait (the Warhound's from PR #145, the Azure Dragon's from PR #140).
+const BLENDER_PORTRAITS := ["warhound","azure_dragon"]
+## Parts shown only in action, hidden for the picture: the Azure Dragon's breath cones, whose meshes would otherwise
+## stretch its framing 9 m ahead of it.
+const HIDDEN_PARTS := {"azure_dragon": ["Dragon_Fire_Cone_Outer","Dragon_Fire_Cone_Mid","Dragon_Fire_Cone_Core"]}
 ## Calls made on an entry's model root before it is shot: method name and arguments.
 const POSES := {"land_mine": ["set_age",[1.6,3.0]],"derailer_mines": ["set_mines",[2]],"derailer_buy_mine": ["pose_mine_drop",[1,0.05]]}
 ## Cards drawn in Blender (Blender/UI/UpgradeCards/render_upgrade_cards.py) and only framed here: the Foundry's
@@ -179,6 +197,7 @@ func render(id: String, entry: Array) -> void:
 	viewport.add_child(model)
 	TeamPaint.apply(model.get_node_or_null("Model"),"player")
 	if POSES.has(id): model.get_node("Model").callv(POSES[id][0],POSES[id][1])
+	for part in HIDDEN_PARTS.get(id,[]): model.find_child(part,true,false).visible = false
 	for player in model.find_children("*","AnimationPlayer",true,false):
 		for clip in ["idle","Idle","idle_loop"]:
 			if player.has_animation(clip): player.play(clip); player.seek(0.4,true); break
@@ -198,13 +217,14 @@ func render(id: String, entry: Array) -> void:
 	var share: float = entry[4]
 	top.position.y += box.size.y*(1.0-share)
 	top.size.y = box.size.y*share
-	frame_box(top,entry[3]-10.0,float(PORTRAIT_SIZE.x)/PORTRAIT_SIZE.y,1.7 if share < 1.0 else 1.2)
+	var portrait_fill: float = entry[5] if entry.size() > 5 else (1.7 if share < 1.0 else 1.2)
+	frame_box(top,entry[3]-10.0,float(PORTRAIT_SIZE.x)/PORTRAIT_SIZE.y,portrait_fill)
 	var portrait := await shoot(PORTRAIT_SIZE)
 	# Cut to what is drawn, so a long vehicle fills the frame's height as a figure does.
 	var used := portrait.get_used_rect().grow(6).intersection(Rect2i(Vector2i.ZERO,portrait.get_size()))
 	if used.size.x > 0 and used.size.y > 0: portrait = portrait.get_region(used)
-	# A portrait composed for the frame by hand (the Deforester's, from Blender) is kept.
-	if not HUD.COMPOSED_PORTRAITS.has(id) and not CARD_ONLY.has(id): portrait.save_png("res://assets/ui/portraits/%s.png" % id)
+	# A portrait composed for the frame by hand (the Deforester's and Derailer's, from Blender) is kept, as are BLENDER_PORTRAITS.
+	if not HUD.COMPOSED_PORTRAITS.has(id) and not BLENDER_PORTRAITS.has(id) and not CARD_ONLY.has(id): portrait.save_png("res://assets/ui/portraits/%s.png" % id)
 	# Cards: the render inside the card's own frame.
 	for card in [entry[1],entry[2]]+EXTRA_CARDS.get(id,[]):
 		if not card.is_empty(): card_image("res://assets/ui/command_cards/sl_%s.png" % card,icon)

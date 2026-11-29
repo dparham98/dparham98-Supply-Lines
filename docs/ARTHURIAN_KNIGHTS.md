@@ -38,6 +38,10 @@ same day it was moved onto its own branch from main and merged onto main's newer
 | Questing Marine | 75 | 35 | 65 | Range 21, sight 15 |
 | Azure Dragon | 160 | 60 | 240 | Breath 32 every 2.4 s at 9 m; a giant, not armoured; its Breath_Light shows only while breathing |
 
+Round Table Marines plant their boots and fire independently when a squad receives one attack order: taking up a target, each waits up to 0.3 s before its first shot, by its place among the Marines made in the match (`scripts/units/round_table_marine.gd`). Each half-second attack is one shot with a muzzle flash and sparks on the target, and applies one hit (PR #171).
+
+PR #134's planted-stance model fired a three-round burst in a 3 s Shoot clip. The rebuilt model from PR #171 replaced it, and its own Shoot clip (one shot, 0.42 s) keeps the boots planted, so only #134's staggered start is carried into the game. #134's editable model, scripts and [squad-firing recording](../Blender/Characters/ArthurianMarines/preview/round_table_squad_fire.mp4) are kept in `Blender/Characters/ArthurianMarines`.
+
 ## Mechanics
 
 **Food:** a new resource, alongside energy, iron, wood and coal. It is in stockpiles, crates, piles, the crate pips,
@@ -87,4 +91,4 @@ with the faction. The full headless suite runs on the branch.
 
 ## Next
 
-All three items from the original report are now in: the Farm and House (Round 2), the Air Balloon (`docs/AIR_BALLOON.md`) and the Chapterhouse model.
+All three items from the original report are now in: the Farm and House (Round 2), the Air Balloon (`docs/AIR_BALLOON.md`) and the Chapterhouse model. Since 2026-11-29 the building is shown as the Academy (`Blender/Buildings/Chapterhouse/README.md`), built from the owner's Arthurian-Academy outputs. It replaced the Marine armory yard, which had replaced the chapel-barracks of PR #143 earlier that day.
