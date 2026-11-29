@@ -266,7 +266,12 @@ func plan_outline(plan: Node3D, camera: Camera3D) -> PackedVector2Array:
 		if camera.is_position_behind(corner): return PackedVector2Array()
 		corners.append(camera.unproject_position(corner))
 	return corners
+## Where an actor's bars and pop-ups sit: over its model. A unit's hang at a fixed height over its origin, the top of
+## its model as first measured, so they don't jump as it animates or turns (a Dragon's long body and breath moved them).
 func top_of(node: Node3D, camera: Camera3D) -> Vector2:
+	if node.is_in_group("units"):
+		var height: float = Bounds.model_top(node)
+		if height > 0.0: return camera.unproject_position(node.global_position+Vector3.UP*height)
 	var rect: Rect2 = Bounds.screen_rect(node,camera)
 	if rect.size == Vector2.ZERO: return camera.unproject_position(node.global_position+Vector3.UP*2)
 	return Vector2(rect.get_center().x,rect.position.y)

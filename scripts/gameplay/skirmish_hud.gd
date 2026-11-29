@@ -132,6 +132,10 @@ var global_payer: Node3D
 var global_pinned := false
 var shown: Node3D
 var desired_buttons: Array[String] = []
+# Seconds to the next refresh of the side's housing count at the top left.
+var _housing_wait := 0.0
+const HOUSING_EVERY := 0.25
+const HOUSING_FULL := Color(1,0.72,0.2)
 func _ready() -> void:
 	$Bottom/Body/Header/GlobalBuild.pressed.connect(open_global_build)
 	for i in portraits.get_child_count():
@@ -367,6 +371,7 @@ func nearest_depot(node: Node3D) -> Node3D:
 		if depot.team == node.team and d < distance: nearest = depot; distance = d
 	return nearest
 func _process(_delta: float) -> void:
+	update_housing(_delta)
 	var manager = get_node("/root/SelectionManager")
 	$SelectionBox.visible = manager.selecting and manager.drag_distance >= 6.0
 	var rect := Rect2(manager.start_pos,manager.end_pos-manager.start_pos).abs()
@@ -455,8 +460,7 @@ func update_depot_panels() -> void:
 	if depot == null:
 		panel_depot = null
 		return
-	var playtest: Control = get_node_or_null("PlaytestPanel")
-	var panel_top: float = playtest.position.y+playtest.size.y+PANEL_GAP if playtest != null and playtest.visible else 12.0
+	var panel_top: float = stack_top([$HousingPanel,get_node_or_null("PlaytestPanel")])
 	if not is_equal_approx(depot_panel.offset_top,panel_top): depot_panel.offset_top = panel_top
 	var body = depot_panel.get_node("Body")
 	body.get_node("Title").text = "%s · ENERGY" % str(depot.name).to_upper()
@@ -513,8 +517,9 @@ func update_production_panel(depot: Node3D) -> void:
 	production_panel.visible = building != null
 	panel_building = building
 	if building == null: return
-	# Under the Depot panel when it shows, which sizes itself a frame after its contents change.
-	var top: float = depot_panel.position.y+depot_panel.size.y+PANEL_GAP if depot != null and depot_panel.visible else 12.0
+	# Under the Depot panel when it shows, which sizes itself a frame after its contents change; else under the housing
+	# and play-test panels.
+	var top: float = stack_top([$HousingPanel,get_node_or_null("PlaytestPanel"),depot_panel if depot != null else null])
 	if not is_equal_approx(production_panel.offset_top,top): production_panel.offset_top = top
 	var body = production_panel.get_node("Body")
 	body.get_node("Title").text = "%s · PRODUCTION SPEED" % building.stats.display_name.to_upper()
@@ -531,6 +536,39 @@ func update_production_panel(depot: Node3D) -> void:
 	body.get_node("Note").text = note
 static func _seconds(value: float) -> String:
 	return ("%.1f" % value).trim_suffix(".0")
+# A Knights side's housing is shared by every Keep and House, so a plaque at the top left shows it whatever is
+# selected (docs/PLAYTEST_FIXES_NOV29.md). Amber when full. Hidden for a side without Keeps, and while spectating.
+# The play-test, Depot and production panels stack under it.
+func update_housing(delta: float) -> void:
+	var panel: Control = $HousingPanel
+	var playtest: Control = get_node_or_null("PlaytestPanel")
+	if playtest != null:
+		var top := stack_top([panel])
+		if not is_equal_approx(playtest.offset_top,top): playtest.offset_top = top
+	_housing_wait -= delta
+	if _housing_wait > 0.0: return
+	_housing_wait = HOUSING_EVERY
+	var label: Label = panel.get_node("Text")
+	var show: bool = not game.spectating and KnightHousing.applies(get_tree(),"player")
+	if panel.visible != show: panel.visible = show
+	if not show: return
+	var used: int = KnightHousing.used(get_tree(),"player")
+	var cap: int = KnightHousing.cap(get_tree(),"player")
+	var text := "HOUSING  %d / %d" % [used,cap]
+	if label.text != text: label.text = text
+	var full: bool = used >= cap
+	var colour: Color = HOUSING_FULL if full else GLYPH_TINT
+	if label.get_theme_color("font_color") != colour: label.add_theme_color_override("font_color",colour)
+	var r := KnightHousing.rules()
+	var tip := "Housing for your whole side: each Keep gives %d, each House inside a Keep's range %d. Forester and Warhound take 1, Marines and Sentinel 2, Azure Dragon 4; units in training count too." % [r.keep_room,r.house_room]
+	if full: tip += "\nFull: build a House inside a Keep's range to train more."
+	if panel.tooltip_text != tip: panel.tooltip_text = tip
+## Where the next panel at the top left starts: under the lowest of `above` that shows, else at the top.
+func stack_top(above: Array) -> float:
+	var top := 12.0
+	for control in above:
+		if control != null and control.visible: top = maxf(top,control.position.y+control.size.y+PANEL_GAP)
+	return top
 # Fuel and cargo bars under health. Fuel turns amber when low and red when empty.
 func update_bars(node: Node3D) -> void:
 	if node.fuel_active():
@@ -1246,7 +1284,10 @@ Flies only where its Keep sent it" % node.cargo_text()
 			show_button("DeployTruck","Deploy")
 			hint_text = "Deploy on an empty Depot footprint. This vehicle does not carry transferable cargo."
 		else:
-			if node._attack_enabled: show_button("Attack","Attack")
+			# An unarmed healer takes Attack too, so a group with Sentinels in it can be sent (docs/PLAYTEST_FIXES_NOV29.md).
+			if node._attack_enabled or node.can_heal:
+				card.get_node("Attack").set_meta("detail","" if node._attack_enabled else "%s doesn't fire: it walks with the attack to the target or point, healing hurt friends on the way." % (node.unit_stats.display_name if node.unit_stats != null else "This unit"))
+				show_button("Attack","Attack")
 			if node.get("farmer") == true:
 				# A Farmer works only a Farm (docs/KNIGHTS_ECONOMY.md).
 				show_button("Gather","Work an empty Farm")

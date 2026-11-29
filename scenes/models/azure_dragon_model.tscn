@@ -26,4 +26,31 @@ light_energy = 0.0
 omni_range = 8.0
 omni_attenuation = 1.0
 
+[node name="Dragon_Fire_Cone_Core" parent="Rig/Azure_Dragon_Rig/Skeleton3D" index="21"]
+metadata/not_selectable = true
+
+[node name="Dragon_Fire_Cone_Mid" parent="Rig/Azure_Dragon_Rig/Skeleton3D" index="22"]
+metadata/not_selectable = true
+
+[node name="Dragon_Fire_Cone_Outer" parent="Rig/Azure_Dragon_Rig/Skeleton3D" index="23"]
+metadata/not_selectable = true
+
+[node name="Dragon_Fire_Plume_0" parent="Rig/Azure_Dragon_Rig/Skeleton3D" index="24"]
+metadata/not_selectable = true
+
+[node name="Dragon_Fire_Plume_1" parent="Rig/Azure_Dragon_Rig/Skeleton3D" index="25"]
+metadata/not_selectable = true
+
+[node name="Dragon_Fire_Plume_2" parent="Rig/Azure_Dragon_Rig/Skeleton3D" index="26"]
+metadata/not_selectable = true
+
+[node name="Dragon_Fire_Plume_3" parent="Rig/Azure_Dragon_Rig/Skeleton3D" index="27"]
+metadata/not_selectable = true
+
+[node name="Dragon_Fire_Plume_4" parent="Rig/Azure_Dragon_Rig/Skeleton3D" index="28"]
+metadata/not_selectable = true
+
+[node name="Dragon_Fire_Plume_5" parent="Rig/Azure_Dragon_Rig/Skeleton3D" index="29"]
+metadata/not_selectable = true
+
 [editable path="Rig"]

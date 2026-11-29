@@ -5372,6 +5372,20 @@ visible = false
 mouse_filter = 2
 theme_override_styles/panel = SubResource("selection_box")
 
+[node name="HousingPanel" type="PanelContainer" parent="."]
+visible = false
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 12.0
+offset_bottom = 12.0
+tooltip_text = "Housing for your whole side."
+theme = ExtResource("ui_theme")
+theme_override_styles/panel = SubResource("hover_card")
+[node name="Text" type="Label" parent="HousingPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.855, 0.69, 0.4, 1)
+theme_override_font_sizes/font_size = 14
+text = "HOUSING  0 / 0"
 [node name="DepotPanel" type="PanelContainer" parent="."]
 visible = false
 offset_left = 12.0
