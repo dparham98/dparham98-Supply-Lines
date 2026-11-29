@@ -53,12 +53,12 @@ func run() -> void:
 	if not await foresters(): return
 	print("TIERED_VISION_AND_DRAGON_TEST_PASSED")
 	quit()
-## unit: [vision, range, damage, interval, attack bonus, heavy damage, heavy bonus]
+## unit: [vision, range, damage, interval, attack bonus, heavy damage, heavy bonus]. The Grail Sentinel is unarmed (#167).
 const TABLE := {
 	"infantry": [20.0,15.0,8,1.0,1,-1,1], "scout": [42.0,10.0,8,2.0,1,-1,1], "grenadier": [14.0,19.0,20,3.0,2,40,4],
 	"motorcycle": [26.0,12.0,16,2.0,2,-1,1], "drone": [32.0,-1.0,-1,-1.0,1,-1,1], "tank": [18.0,30.0,12,1.5,2,50,5],
 	"ubermech": [24.0,16.0,40,1.5,4,8,1], "forester_maiden": [24.0,2.4,5,1.2,0,-1,1], "warhound": [44.0,3.2,5,1.0,1,-1,1],
-	"round_table_marine": [19.0,18.0,6,0.5,1,3,1], "grail_sentinel": [22.0,10.0,5,1.0,1,-1,1],
+	"round_table_marine": [19.0,18.0,6,0.5,1,3,1], "grail_sentinel": [22.0,0.0,-1,-1.0,1,-1,1],
 	"questing_marine": [15.0,21.0,16,2.0,2,38,4], "azure_dragon": [28.0,9.0,32,2.4,3,45,5],
 }
 func table() -> bool:
