@@ -44,6 +44,21 @@ static func hit_distance(actor: Node3D, camera: Camera3D, screen: Vector2) -> fl
 			var world: Vector3 = mesh.global_transform * hit
 			if (world-origin).dot(direction) >= 0: distance = minf(distance,origin.distance_to(world))
 	return distance
+## The top of an actor's pickable model, in metres above its origin, or -1 with nothing to measure. Measured once and
+## kept on the actor (looked at again when Visuals gains or loses a child), so a mark hung there stays put while the
+## model animates, turns or shows a part only in action, such as the Azure Dragon's breath.
+static func model_top(actor: Node3D) -> float:
+	var visuals = actor.get_node_or_null("Visuals")
+	if visuals == null: return -1.0
+	var kept = actor.get_meta(&"_model_top") if actor.has_meta(&"_model_top") else null
+	if kept != null and kept[0] == visuals.get_child_count(): return kept[1]
+	var to_actor := actor.global_transform.affine_inverse()
+	var top := -INF
+	for mesh in meshes(actor):
+		for i in range(8): top = maxf(top,(to_actor * (mesh.global_transform * mesh.get_aabb().get_endpoint(i))).y)
+	if top == -INF: return -1.0
+	actor.set_meta(&"_model_top",[visuals.get_child_count(),top])
+	return top
 static func screen_rect(actor: Node3D, camera: Camera3D) -> Rect2:
 	var rect := Rect2()
 	var initialized := false

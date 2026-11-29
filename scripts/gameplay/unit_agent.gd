@@ -322,6 +322,11 @@ func _fell(delta: float) -> void:
 ## `forced`: the player's explicit Attack command, which may target friendly units and buildings.
 func command_attack(node: Node3D, forced := false) -> void:
 	if _farmer_refuses(): return
+	# An unarmed healer (the Grail Sentinel) goes with the attack instead of refusing it: it attack-moves to where the
+	# target stands, healing hurt friends on the way (docs/PLAYTEST_FIXES_NOV29.md).
+	if not _attack_enabled and can_heal and not is_depot_truck and not is_cargo_vehicle:
+		if is_instance_valid(node): command_attack_move(node.global_position)
+		return
 	if is_depot_truck or is_cargo_vehicle or not _attack_enabled or not CombatResolver.can_attack(self,node,forced): return
 	attack_forced = forced
 	if carrying() and is_instance_valid(game): game.notify("A Deforester carrying cargo can't fire: drop it (X) first.")

@@ -1158,7 +1158,10 @@ Flies only where its Keep sent it" % node.cargo_text()
 			show_button("DeployTruck","Deploy")
 			hint_text = "Deploy on an empty Depot footprint. This vehicle does not carry transferable cargo."
 		else:
-			if node._attack_enabled: show_button("Attack","Attack")
+			# An unarmed healer takes Attack too, so a group with Sentinels in it can be sent (docs/PLAYTEST_FIXES_NOV29.md).
+			if node._attack_enabled or node.can_heal:
+				card.get_node("Attack").set_meta("detail","" if node._attack_enabled else "%s doesn't fire: it walks with the attack to the target or point, healing hurt friends on the way." % (node.unit_stats.display_name if node.unit_stats != null else "This unit"))
+				show_button("Attack","Attack")
 			if node.get("farmer") == true:
 				# A Farmer works only a Farm (docs/KNIGHTS_ECONOMY.md).
 				show_button("Gather","Work an empty Farm")

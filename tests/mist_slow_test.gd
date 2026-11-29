@@ -46,8 +46,10 @@ func run() -> void:
 	place(marine,spot)
 	var watcher := spawn("infantry","enemy",spot+Vector3(0,0,14))
 	place(watcher,spot+Vector3(0,0,14))
+	# An Attack order, forced too, sends the unarmed Sentinel walking there without firing (docs/PLAYTEST_FIXES_NOV29.md).
 	sentinel.command_attack(watcher,true)
-	if not check(sentinel.order == "idle" and not sentinel.fires_at(watcher) and sentinel.projectile_scene == null,"Sentinel must refuse even forced fire"): return
+	if not check(sentinel.order == "attack_move" and not sentinel.fires_at(watcher) and sentinel.projectile_scene == null,"Sentinel must not fire even on a forced Attack: '%s'" % sentinel.order): return
+	sentinel._stop_route(); sentinel.order = "idle"
 	marine.health -= 10
 	place(marine,sentinel.global_position + Vector3.RIGHT * 3.0)
 	sentinel.command_heal(marine)
@@ -105,7 +107,8 @@ func run() -> void:
 	game.selected_building = null
 	for node in get_nodes_in_group("units"): node.set_selected(node == sentinel)
 	hud._process(0)
-	if not check(not hud.desired_buttons.has("Attack") and hud.desired_buttons.has("Mist") and hud.desired_buttons.has("Slow"),"The Sentinel card should show Mist and Slow: %s" % [hud.desired_buttons]): return
+	# Attack is on the card so a group with Sentinels can be sent; the Sentinel walks with it (docs/PLAYTEST_FIXES_NOV29.md).
+	if not check(hud.desired_buttons.has("Attack") and hud.desired_buttons.has("Mist") and hud.desired_buttons.has("Slow"),"The Sentinel card should show Attack, Mist and Slow: %s" % [hud.desired_buttons]): return
 	for id in {"Mist":"sl_mist.png","Slow":"sl_slow.png"}.keys():
 		var icon: Texture2D = hud.card.get_node(id).icon
 		if not check(icon != null and icon.resource_path.get_file() == "sl_%s.png" % id.to_lower(),"The %s tile should show its own card" % id): return
