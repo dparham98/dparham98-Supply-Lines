@@ -18,6 +18,13 @@ extends Resource
 @export var combat_notation: String = ""
 ## Combat abilities. Splash radius is provisional balance, measured in map units.
 @export var fire_while_moving := false
+## Melee pursuit (docs/MELEE_PURSUIT.md): a unit that fires on the move with an attack range up to `melee_range`
+## keeps closing on an attack order's target until it is within `pursuit_stop_distance` m, striking as it goes, and
+## re-plans its way every `pursuit_replan_seconds` while within `pursuit_replan_within` m of a moving target.
+@export_range(0, 20, 0.1) var melee_range: float = 4.0
+@export_range(0, 10, 0.1) var pursuit_stop_distance: float = 1.6
+@export_range(0.05, 2, 0.05) var pursuit_replan_seconds: float = 0.15
+@export_range(0, 100, 0.5) var pursuit_replan_within: float = 12.0
 @export_range(0, 100, 0.1) var splash_radius: float = 0.0
 ## -1 uses the base attack. Heavy targets are armoured units and buildings (CombatResolver.is_heavy).
 @export var heavy_target_damage: int = -1
@@ -30,6 +37,10 @@ extends Resource
 ## A giant (the Azure Dragon): a light target, so heavy damage doesn't apply, but big enough that Sundering Lances
 ## mark it and it can't ride a troop train (Round 3 handoff, docs/ROUND3_UNIT_STATS.md).
 @export var giant := false
+## Cells a big unit keeps clear round its own while it stands (docs/ROUND3_PLAYTEST_FIXES.md): other units stop that
+## far off, so its model doesn't sink into theirs, and a group of them sent to one point is spread that far apart. 0
+## holds just its own cell, as most units do. The Azure Dragon keeps 2.
+@export_range(0, 4, 1) var body_cells: int = 0
 ## What the main weapon fires at (CombatResolver target classes). All four by default.
 @export_flags("Light", "Armoured", "Flyer", "Building") var targets: int = 15
 ## A second weapon (the Ubermech's missile pods), fired at the targets it suits instead of the main weapon, between
@@ -53,11 +64,16 @@ extends Resource
 @export_range(0, 100, 1) var attack_upgrade_bonus: int = 1
 @export_range(0, 100, 1) var heavy_upgrade_bonus: int = 1
 @export_range(0, 100, 1) var second_upgrade_bonus: int = 1
-## Defensive only (the Forester Maiden): it never picks a target by itself, idle or working. It fights back when hit,
-## and attacks when ordered to.
+## Defensive only (the Forester Maiden): it never picks a target by itself, and attacks only when ordered to. Hit by a
+## hostile on any other order, it runs (docs/ROUND3_PLAYTEST_FIXES.md): to the Keep or pitched Hearth-Wain whose
+## range it stands in, else `flee_distance` straight away from what hit it. Once nothing has hit it for `flee_seconds`
+## it goes back to what it was doing.
 @export var defensive_only := false
-## Seconds a defensive unit remembers who hit it, to fight back.
-@export_range(0, 30, 0.5) var retaliate_seconds: float = 5.0
+@export_range(0, 30, 0.5) var flee_seconds: float = 5.0
+@export_range(0, 60, 0.5) var flee_distance: float = 16.0
+## The only units it attacks, by unit id; empty for anything (docs/ROUND3_PLAYTEST_FIXES.md). The Warhound hunts
+## Forester Maidens and nothing else: no other unit, and no building.
+@export var prey: Array[StringName] = []
 ## Seconds a production building takes to print this unit at its base energy cost (1x power;
 ## docs/PRODUCTION_POWER.md). More power divides it.
 @export_range(0.5, 600, 0.5) var build_seconds: float = 10.0

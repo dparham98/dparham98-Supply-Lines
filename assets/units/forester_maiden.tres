@@ -22,3 +22,5 @@ attack_interval = 1.2
 abilities = Array[StringName]([])
 attack_upgrade_bonus = 0
 defensive_only = true
+flee_seconds = 5.0
+flee_distance = 16.0

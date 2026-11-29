@@ -105,8 +105,8 @@ func ceiling() -> bool:
 	var worker := spawn("infantry",depot.global_position+Vector3(0,0,10))
 	worker.cargo = 10; worker.cargo_kind = &"iron"
 	worker.command_return(depot)
-	step([worker],20.0,func(): return worker.state.contains("raw-material ceiling"))
-	if not check(worker.state.contains("raw-material ceiling") and worker.cargo == 10 and depot.iron == 1000,"Iron should wait at the ceiling: %s, %d carried, %d iron" % [worker.state,worker.cargo,depot.iron]): return false
+	step([worker],20.0,func(): return worker.state.contains("1400 ceiling"))
+	if not check(worker.state.contains("1400 ceiling") and worker.cargo == 10 and depot.iron == 1000,"Iron should wait at the ceiling: %s, %d carried, %d iron" % [worker.state,worker.cargo,depot.iron]): return false
 	worker.cargo_kind = &"wood"
 	step([worker],1.0)
 	if not check(worker.cargo == 10 and depot.wood == 300,"Wood should wait at the ceiling too"): return false

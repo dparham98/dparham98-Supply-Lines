@@ -6,8 +6,11 @@ extends Resource
 @export_range(1,60) var capture_seconds := 8.0
 @export_range(1,100000) var storage_capacity := 2000
 ## Round 3 (docs/ROUND3_CYBORG_ECONOMY.md): workers stop dropping Iron and Wood into a Depot once its Iron, Wood
-## and Coal together reach this, and into a Keep once its Iron and Wood do, so Energy and Food keep room.
+## and Coal together reach this, so Energy keeps room.
 @export_range(0,100000) var raw_material_ceiling := 1400
+## A Keep's whole store, every resource counted: its storage and its ceiling (asked for on 2026-11-29: 2,000). At it,
+## every drop-off waits.
+@export_range(1,100000) var keep_storage_capacity := 2000
 @export var initial_energy := 500
 ## Testing grant applied once at spawn to every Depot. -1 restores normal inventories.
 @export var testing_starting_iron := -1

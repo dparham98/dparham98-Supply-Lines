@@ -1,7 +1,7 @@
 extends SceneTree
-# Headless (docs/VEHICLE_REPAIR.md): Infantry repair friendly vehicles as they do buildings, paid by a Depot or
-# deployed Cargo truck whose range covers both; not people, not enemy vehicles, not out of range. Right-click and
-# the Repair card both order it.
+# Headless (docs/VEHICLE_REPAIR.md): Infantry repair friendly vehicles and people as they do buildings, paid by a Depot
+# or deployed Cargo truck whose range covers both; not enemy units, not out of range. Right-click and the Repair card
+# both order it.
 var game: Node3D
 func _initialize() -> void: call_deferred("run")
 func check(value: bool, message: String) -> bool:
@@ -50,11 +50,13 @@ func run() -> void:
 	tank.global_position += Vector3(0,0,10)
 	step([worker],12.0)
 	if not check(tank.health == tank.max_health,"The worker should follow the Tank to repair it: %d, '%s'" % [tank.health,worker.state]): return
-	# Not people, not an enemy's vehicle, not itself.
+	# People too (asked for on 2026-11-29): a Deforester repairs another, from the Depot. Not an enemy's vehicle.
 	var other = spawn("infantry",near+Vector3(-3,0,0))
 	other.health = other.max_health-10
 	worker.command_repair(other)
-	if not check(worker.order != "repair","Infantry are not repaired like vehicles"): return
+	if not check(worker.order == "repair" and worker.repair_payer == depot,"A Deforester should repair a damaged Deforester: %s, '%s'" % [worker.order,worker.state]): return
+	step([worker],4.0)
+	if not check(other.health == other.max_health,"The Deforester should be repaired: %d / %d, '%s'" % [other.health,other.max_health,worker.state]): return
 	var enemy_tank = spawn("tank",near+Vector3(0,0,-4),"hostile")
 	enemy_tank.health = enemy_tank.max_health-30
 	worker.command_repair(enemy_tank)
@@ -90,5 +92,12 @@ func run() -> void:
 	game.pending_unit_command = "repair"
 	game.issue_map_order(tank.global_position,1.5,true)
 	if not check(worker.order == "repair" and worker.order_target == tank,"The Repair card should take a damaged Tank: %s" % worker.order): return
+	# Right-click on a damaged Deforester orders repair too.
+	tank.health = tank.max_health
+	other.health = other.max_health-10
+	worker.order = "idle"
+	game.pending_unit_command = ""
+	game.issue_map_order(other.global_position,1.5,false)
+	if not check(worker.order == "repair" and worker.order_target == other,"Right-click on a damaged Deforester should order repair: %s" % worker.order): return
 	print("VEHICLE_REPAIR_TEST_PASSED")
 	quit(0)

@@ -86,7 +86,7 @@ func _ready() -> void:
 	ownership_changed.connect(paint_team)
 	construction_infantry_pending = grant_construction_infantry and SupplySource.plays(team)
 	if construction_infantry_pending: call_deferred("try_construction_infantry")
-	stockpile = ResourceStockpile.new(storage_capacity_override if storage_capacity_override > 0 else rules.storage_capacity)
+	stockpile = ResourceStockpile.new(storage_capacity_override if storage_capacity_override > 0 else default_storage_capacity())
 	health = max_health
 	add_to_group("selectable_buildings")
 	# Startup priority reserves the enabled testing iron grant before other authored stock.
@@ -263,9 +263,21 @@ func spend_local(energy_cost: int, iron_cost: int) -> bool:
 ## The raw materials that count toward the ceiling: Iron, Wood and Coal (a Keep counts only Iron and Wood).
 func raw_material_total() -> int:
 	return iron+wood+coal
+## The ceiling its raw materials stop at (DepotRules), 0 for none.
+func raw_ceiling() -> int:
+	return rules.raw_material_ceiling if rules != null else 0
+## The raw materials it counts toward the ceiling, for the HUD.
+func raw_ceiling_label() -> String:
+	return "Iron, Wood and Coal"
 ## Whether workers' Iron and Wood drop-offs wait here: its raw materials are at the ceiling (DepotRules).
 func raw_ceiling_reached() -> bool:
-	return rules != null and rules.raw_material_ceiling > 0 and raw_material_total() >= rules.raw_material_ceiling
+	return raw_ceiling() > 0 and raw_material_total() >= raw_ceiling()
+## Whether a worker's drop-off of `kind` waits here: Iron and Wood, at the ceiling.
+func holds_dropoff(kind: StringName) -> bool:
+	return kind in [&"iron",&"wood"] and raw_ceiling_reached()
+## Its storage when the scene sets none (DepotRules).
+func default_storage_capacity() -> int:
+	return rules.storage_capacity
 func spend_resources(costs: Dictionary) -> bool:
 	return stockpile.spend(costs)
 func request_truck() -> bool:
