@@ -28,6 +28,15 @@ func stand(kind: StringName, point: Vector3, team := "player") -> Node3D:
 	var building = network.finish_plan(plan)
 	plan.queue_free()
 	return building
+func building_art(hud: CanvasLayer, id: String) -> bool:
+	var card := hud.build_menu.get_node("Actions/" + id.capitalize()) as Button
+	var icon := hud.info.get_node("Head/Icon") as TextureRect
+	var portrait := hud.get_node("Bottom/Body/Row/Ornament/Portrait") as TextureRect
+	if not check(card.icon != null and card.icon.resource_path == "res://assets/ui/command_cards/sl_build_%s.png" % id, id + " should have its own Build card"): return false
+	if not check(icon.texture != null and icon.texture.resource_path == "res://assets/ui/renders/%s.png" % id, id + " should have its own selection icon"): return false
+	return check(portrait.visible and portrait.texture != null and portrait.texture.resource_path == "res://assets/ui/portraits/%s.png" % id,
+			id + " should have its own selection portrait")
+
 func run() -> void:
 	var rules: KnightsRules = load("res://assets/economy/knights_rules.tres")
 	# The start and training times.
@@ -177,6 +186,7 @@ func run() -> void:
 		game.selected_building = node
 		hud.update_contents()
 		if not check(not hud.state_label.text.is_empty(),"%s should show a panel" % node.name): return
+		if node == keep and not building_art(hud, "keep"): return
 	if not check(hud.state_label.text.contains("housing"),"The Keep panel should show housing: '%s'" % hud.state_label.text): return
 	# A Keep trains for the enemy side too (away from the player's units, which would capture it).
 	var enemy_keep = load("res://scenes/gameplay/keep.tscn").instantiate()

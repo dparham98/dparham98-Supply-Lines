@@ -51,3 +51,4 @@ Copy provenance and SHA256 verification are in migration_manifest.json. Scout re
 - [Azure Dragon](Characters/AzureDragon/README.md) is the Round Table's armoured dragon mount with its knight. Its editable file is `Characters/AzureDragon/source/Azure_Dragon.blend`; the build, animation (Rest, Walk, FireBreath), export and render scripts are beside it.
 - [Farm](Buildings/Farm/README.md) is a 10 × 10 m walkable vineyard with six rows and two hovering irrigation carriages. Its Work loop waters the vines while a Farmer tends the field.
 - [House](Buildings/House/README.md) is a 4 × 4 m dwelling with laminated timber arches, blue shutters and two continuous cedar-shingle roof slopes. Both buildings include construction and destruction clips.
+- [Keep](Buildings/Keep/README.md) is the Knights headquarters. Laminated oak portals, armored iron corners and a blue standing-seam roof enclose the sally port, receiving bay and rooftop balloon mooring.
