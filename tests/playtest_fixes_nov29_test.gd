@@ -5,7 +5,7 @@ extends SceneTree
 # - A group with Grail Sentinels in it can be sent to attack: the Sentinel's card has Attack, and an Attack order sends
 #   the unarmed Sentinel walking with the others, healing hurt friends on the way, instead of refusing.
 # - A unit's life bar hangs at a fixed height over it, so a Dragon's bar doesn't move as it turns or breathes.
-# - A Knights side's housing, shared by all its Keeps and Houses, shows in the header whatever is selected.
+# - A Knights side's housing, shared by all its Keeps and Houses, shows at the top left whatever is selected.
 var game: Node3D
 var hud: CanvasLayer
 func _initialize() -> void: call_deferred("run")
@@ -40,7 +40,7 @@ func run() -> void:
 	for node in get_nodes_in_group("keeps"):
 		if node.team == "player": keep = node
 	var spot: Vector3 = keep.global_position+Vector3(40,0,30)
-	if not housing_header(spot): return
+	if not await housing_header(spot): return
 	if not await attack_card(spot): return
 	var strip := open_strip(spot)
 	if not check(strip != Vector3.INF,"No open strip of ground for the walk"): return
@@ -50,18 +50,28 @@ func run() -> void:
 	print("PLAYTEST_FIXES_NOV29_PASSED")
 	quit(0)
 
-## The header shows the side's housing with nothing selected, turns amber when full, follows units in and out, and
-## hides while spectating or for a side with no Keep.
+## The top-left plaque shows the side's housing with nothing selected, turns amber when full, follows units in and
+## out, hides while spectating or for a side with no Keep, and the play-test panel stacks under it.
 func housing_header(spot: Vector3) -> bool:
-	var label: Label = hud.get_node_or_null("Bottom/Body/Header/Housing")
-	if not check(label != null,"The HUD header should have a saved Housing label"): return false
-	var header: Node = label.get_parent()
-	if not check(label.get_index() == header.get_node("Message").get_index()+1,"Housing should sit after the header's message"): return false
+	var panel: Control = hud.get_node_or_null("HousingPanel")
+	if not check(panel != null and panel.get_node_or_null("Text") is Label,"The HUD should have a saved HousingPanel with its Text"): return false
+	var label: Label = panel.get_node("Text")
 	select([])
 	hud.update_housing(1.0)
+	await process_frame
+	if not check(panel.visible and panel.position.x <= 16 and panel.position.y <= 16,"Housing should sit at the top left: %s" % panel.position): return false
 	var used: int = KnightHousing.used(self,"player")
 	var cap: int = KnightHousing.cap(self,"player")
-	if not check(label.visible and label.text == "Housing %d / %d" % [used,cap],"The header should show housing with nothing selected: '%s'" % label.text): return false
+	if not check(label.text == "HOUSING  %d / %d" % [used,cap],"The plaque should show housing with nothing selected: '%s'" % label.text): return false
+	# The play-test panel, Depot panel and production panel start under it.
+	var playtest: Control = hud.get_node_or_null("PlaytestPanel")
+	if playtest != null:
+		var was: bool = playtest.visible
+		playtest.visible = true
+		hud.update_housing(0.0)
+		if not check(is_equal_approx(playtest.offset_top,panel.position.y+panel.size.y+hud.PANEL_GAP),"The play-test panel should sit under the housing: %.0f" % playtest.offset_top): return false
+		playtest.visible = was
+	if not check(hud.stack_top([panel]) >= panel.position.y+panel.size.y,"Panels should start under the housing"): return false
 	if not check(label.get_theme_color("font_color") == (hud.HOUSING_FULL if used >= cap else hud.GLYPH_TINT),"Housing should be amber only when full"): return false
 	print("The Knights start at Housing %d / %d" % [used,cap])
 	# Set starting Knights aside (out of the units group) until there's room for two.
@@ -73,33 +83,33 @@ func housing_header(spot: Vector3) -> bool:
 	used = KnightHousing.used(self,"player")
 	if not check(cap > 0 and used <= cap-2,"There should be room after setting units aside: %d / %d" % [used,cap]): return false
 	hud.update_housing(1.0)
-	if not check(label.text == "Housing %d / %d" % [used,cap] and label.get_theme_color("font_color") == hud.GLYPH_TINT,"Housing with room should be the plain header colour: '%s'" % label.text): return false
+	if not check(label.text == "HOUSING  %d / %d" % [used,cap] and label.get_theme_color("font_color") == hud.GLYPH_TINT,"Housing with room should be the plain colour: '%s'" % label.text): return false
 	var r := KnightHousing.rules()
-	if not check(label.tooltip_text.contains("each Keep gives %d" % r.keep_room) and label.tooltip_text.contains("House inside a Keep's range %d" % r.house_room),"The tooltip should give the Keep and House room: %s" % label.tooltip_text): return false
+	if not check(panel.tooltip_text.contains("each Keep gives %d" % r.keep_room) and panel.tooltip_text.contains("House inside a Keep's range %d" % r.house_room),"The tooltip should give the Keep and House room: %s" % panel.tooltip_text): return false
 	# Fill it with Foresters (1 each). The count refreshes every quarter second, not every frame.
 	var extra: Array = []
 	for i in range(cap-used): extra.append(spawn("forester_maiden","player",spot+Vector3(i%6*1.5,0,i/6*1.5)))
 	hud.update_housing(0.1)
-	if not check(label.text == "Housing %d / %d" % [used,cap],"The count should wait for its quarter second"): return false
+	if not check(label.text == "HOUSING  %d / %d" % [used,cap],"The count should wait for its quarter second"): return false
 	hud.update_housing(0.2)
-	if not check(label.text == "Housing %d / %d" % [cap,cap],"The header should count the new units: '%s'" % label.text): return false
-	if not check(label.get_theme_color("font_color") == hud.HOUSING_FULL and label.tooltip_text.contains("Full"),"Full housing should turn amber and say so"): return false
-	print("The header shows Housing %d / %d, amber at %d / %d" % [used,cap,cap,cap])
+	if not check(label.text == "HOUSING  %d / %d" % [cap,cap],"The plaque should count the new units: '%s'" % label.text): return false
+	if not check(label.get_theme_color("font_color") == hud.HOUSING_FULL and panel.tooltip_text.contains("Full"),"Full housing should turn amber and say so"): return false
+	print("The top left shows Housing %d / %d, amber at %d / %d" % [used,cap,cap,cap])
 	for unit in extra: unit.queue_free()
 	hud.update_housing(1.0)
-	if not check(label.text == "Housing %d / %d" % [used,cap] and label.get_theme_color("font_color") == hud.GLYPH_TINT,"Losing units should free the room: '%s'" % label.text): return false
+	if not check(label.text == "HOUSING  %d / %d" % [used,cap] and label.get_theme_color("font_color") == hud.GLYPH_TINT,"Losing units should free the room: '%s'" % label.text): return false
 	game.spectating = true
 	hud.update_housing(1.0)
-	if not check(not label.visible,"A spectator sees no housing"): return false
+	if not check(not panel.visible,"A spectator sees no housing"): return false
 	game.spectating = false
 	var keeps: Array = get_nodes_in_group("keeps").filter(func(k): return k.team == "player")
 	for k in keeps: k.remove_from_group("keeps")
 	hud.update_housing(1.0)
-	if not check(not label.visible,"A side with no Keep has no housing to show"): return false
+	if not check(not panel.visible,"A side with no Keep has no housing to show"): return false
 	for k in keeps: k.add_to_group("keeps")
 	for unit in aside: unit.add_to_group("units")
 	hud.update_housing(1.0)
-	return check(label.visible,"Housing should show again with the Keep back")
+	return check(panel.visible,"Housing should show again with the Keep back")
 ## A point with open ground for 34 m east of it and 5 m either side, so a walk east meets no forest, water or building.
 func open_strip(near: Vector3) -> Vector3:
 	var ground = game.ground

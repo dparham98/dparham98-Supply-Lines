@@ -32,17 +32,17 @@ Asked for while playing the Round 3 Knights exercise. The causes are on main: th
   - A click in front of its head picked it.
 - **Now:** the nine breath meshes are tagged `not_selectable` in `scenes/models/azure_dragon_model.tscn`. Aiming, hit points, picking, the hover outline and bars all use its real body.
 
-## Housing shows in the header
+## Housing shows at the top left
 
 - **What was wrong:** a Knights side's housing is shared by all its Keeps and Houses, but it only showed on a Keep's or a House's panel, so you had to select one to see it.
 - **Now:**
-  - The bottom bar's header shows `Housing used / room` for your side, after the hint and before Build, whatever is selected or with nothing selected.
+  - A plaque at the top left of the screen shows `HOUSING used / room` for your side, whatever is selected or with nothing selected. That corner was empty unless a Depot or production building was selected; their panels, and an exercise's play-test panel, now stack under the plaque.
   - It is amber when full, and its tooltip then says to build a House inside a Keep's range.
   - The tooltip gives the rules: each Keep gives 10, each House inside a Keep's range 8; Forester and Warhound take 1, Marines and Sentinel 2, Azure Dragon 4; units in training count too.
   - Hidden for a side with no Keep (Cyborgs) and while spectating. It refreshes four times a second.
 - **Code:**
-  - `scenes/ui/skirmish_hud.tscn`: the saved `Bottom/Body/Header/Housing` label.
-  - `skirmish_hud.gd` `update_housing`: fills it from `KnightHousing.used` and `cap`.
+  - `scenes/ui/skirmish_hud.tscn`: the saved `HousingPanel` and its `Text`.
+  - `skirmish_hud.gd` `update_housing`: fills it from `KnightHousing.used` and `cap`. `stack_top` places the panels under it.
 
 ## Checks
 
@@ -52,6 +52,6 @@ Asked for while playing the Round 3 Knights exercise. The causes are on main: th
 - a forced Attack;
 - a Dragon's bar not moving as it turns or shows its breath;
 - shots at a Dragon ending on its body, and a click in front of its head missing it;
-- the header's housing: shown with nothing selected, amber when full, following units in and out, refreshed every quarter second, hidden while spectating or with no Keep.
+- the housing plaque: at the top left with the play-test panel under it, shown with nothing selected, amber when full, following units in and out, refreshed every quarter second, hidden while spectating or with no Keep.
 
 `tests/mist_slow_test.gd` was updated: an Attack on the Sentinel now attack-moves it, and its card shows Attack.
