@@ -44,6 +44,10 @@ Phase 4 of the approved HUD plan, on branch `feature/hud-layout` from main `5762
   - The tabs moved into the header row, and the check is back to its old failure point.
 - Needs a human playtest.
 
-## Bronze frame
+## Faction frames
 
 `HudFrame` in `scenes/ui/skirmish_hud.tscn` draws the bronze and red border over the bottom panel, which is now 272 px tall with 30 px side padding and 20 px bottom padding to clear it. The original art is `Blender/UI/hud_frame_source.webp`; `assets/ui/hud_frame.png` is that art at 22% (440 x 147). Two `NinePatchRect` nodes split it down the middle and stretch only plain rail sections, so the crest, bottom ornament and corners keep their shape at any width. The frame ignores the mouse.
+
+The Arthurian Knights use a cobalt shield bearing the Keep's sword and star, set into ivory plates with gold edging. The 2000 × 667 master is `Blender/UI/knights_hud_frame_source.webp`. Resize the whole canvas, including its transparent bottom margin, to 440 × 147 for `assets/ui/knights_hud_frame.png`.
+
+Both frames stretch horizontally at x = 90–100 and 339–349, and vertically at y = 88–93 (inclusive). Keep heraldry outside these strips. The HUD chooses the frame from the player's faction when the map opens.
