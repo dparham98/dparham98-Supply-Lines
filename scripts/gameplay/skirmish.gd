@@ -349,13 +349,13 @@ func pick_distance(node: Node3D, camera: Camera3D, screen) -> float:
 		var nearest := at.clamp(Vector2(box.position.x,box.position.z),Vector2(box.end.x,box.end.z))
 		d = minf(d,nearest.distance_to(at))
 	return d if d <= screen.radius else INF
-## A damaged vehicle of yours under the pointer, for Infantry to repair (docs/VEHICLE_REPAIR.md).
-func pick_vehicle_to_repair(screen) -> Node3D:
+## A damaged unit of yours under the pointer, for a Deforester to repair (docs/VEHICLE_REPAIR.md).
+func pick_unit_to_repair(screen) -> Node3D:
 	var camera := get_viewport().get_camera_3d()
 	var closest: Node3D
 	var distance := INF
 	for node in get_tree().get_nodes_in_group("units"):
-		if node.get("team") != "player" or node.health >= node.max_health or not EngineeringWork.is_vehicle(node): continue
+		if node.get("team") != "player" or node.health >= node.max_health or not EngineeringWork.repairable(node,"player"): continue
 		var d: float = pick_distance(node,camera,screen)
 		if d < distance: distance = d; closest = node
 	return closest
@@ -382,6 +382,38 @@ func pick_friendly(screen: Vector2) -> Node3D:
 	return closest
 # Shift-held orders join each unit's queue; plain orders replace it (docs/COMMAND_QUEUE.md).
 signal order_given(kind: String, point: Vector3, target: Node3D, queued: bool)
+## Where each of the selected big units (UnitStats.body_cells, the Azure Dragon) goes for a move to `point`, when two or
+## more are sent at once: spread round it on a grid as wide as their room, nearest unit to the middle, so they don't
+## pile into one another (docs/ROUND3_PLAYTEST_FIXES.md). Other units go to `point` itself, as before.
+func spread_goals(point) -> Dictionary:
+	var goals := {}
+	if point == null: return goals
+	var big: Array = []
+	var spacing := 0
+	for unit in get_tree().get_nodes_in_group("units"):
+		if unit.team != "player" or not unit.is_selected or not unit.has_method("body_cells") or unit.body_cells() <= 0: continue
+		big.append(unit)
+		spacing = maxi(spacing,unit.body_cells()*2+1)
+	var centre = ground.get_tile_at_position(point)
+	if big.size() < 2 or centre == null: return goals
+	big.sort_custom(func(a,b): return a.global_position.distance_squared_to(point) < b.global_position.distance_squared_to(point))
+	var slots: Array[Vector2i] = [centre]
+	var ring := 1
+	while slots.size() < big.size()*3 and ring <= 8:
+		var cells: Array[Vector2i] = []
+		for dz in range(-ring,ring+1):
+			for dx in range(-ring,ring+1):
+				if maxi(absi(dx),absi(dz)) == ring: cells.append(centre+Vector2i(dx,dz)*spacing)
+		cells.sort_custom(func(a,b): return Vector2(a-centre).length_squared() < Vector2(b-centre).length_squared())
+		slots.append_array(cells)
+		ring += 1
+	var i := 0
+	for unit in big:
+		while i < slots.size() and not ground.can_traverse(slots[i],unit.mobility_layer(),unit._owner_key()): i += 1
+		if i >= slots.size(): break
+		goals[unit] = ground.tile_to_world(slots[i])
+		i += 1
+	return goals
 func give_order(unit: Node3D, entry: Dictionary, queued: bool) -> void:
 	var target: Node3D = entry.get("target")
 	order_given.emit(entry.kind,target.global_position if is_instance_valid(target) else entry.get("point",Vector3.ZERO),target if is_instance_valid(target) else null,queued)
@@ -436,7 +468,7 @@ func issue_order(screen, queued := false) -> void:
 	var plan := pick_target(screen,"construction_plans",50)
 	if is_instance_valid(plan) and (plan.finished or plan.kind == &"rail"): plan = null
 	var crate := pick_crate(screen)
-	var vehicle := pick_vehicle_to_repair(screen)
+	var damaged := pick_unit_to_repair(screen)
 	var patient := pick_unit_to_heal(screen)
 	var point = ground_at(screen)
 	if plan == null and point != null:
@@ -444,6 +476,7 @@ func issue_order(screen, queued := false) -> void:
 		if coal_cell != null and ground.get_terrain(coal_cell) == 6 and ground.harvesting_rules.coal_needs_mine:
 			plan = _coal_plan_at(coal_cell)
 	var selected := 0
+	var spread := spread_goals(point)
 	var forest_ordered := false
 	var coal_ordered: Node3D
 	for unit in get_tree().get_nodes_in_group("units"):
@@ -455,8 +488,8 @@ func issue_order(screen, queued := false) -> void:
 		elif plan and unit.can_construct and not unit.is_cargo_vehicle and not unit.is_depot_truck: give_order(unit,{kind = "construct", target = plan},queued)
 		elif crate and unit.is_cargo_vehicle and not unit.is_in_group("rail_trains"): give_order(unit,{kind = "load", target = crate, point = crate.global_position},queued)
 		elif crate and unit.can_gather and unit.cargo > 0 and crate.accepts(unit.cargo_kind): give_order(unit,{kind = "return", target = crate},queued)
-		# A damaged vehicle of yours: workers repair it, unless they are bringing cargo to it.
-		elif vehicle and vehicle != unit and unit.can_repair and not (unit.cargo > 0 and vehicle == dropoff): give_order(unit,{kind = "repair", target = vehicle},queued)
+		# A damaged unit of yours: Deforesters repair it, unless they are bringing cargo to it.
+		elif damaged and damaged != unit and unit.can_repair and not (unit.cargo > 0 and damaged == dropoff): give_order(unit,{kind = "repair", target = damaged},queued)
 		elif patient and patient != unit and unit.can_heal: give_order(unit,{kind = "heal", target = patient},queued)
 		# A friendly train: foot soldiers and workers with nothing carried board it (docs/ROUND3_TROOP_TRAINS.md).
 		elif is_instance_valid(mobile) and mobile.is_in_group("rail_trains") and mobile.team == unit.team and unit.cargo <= 0 and TroopCars.eligible(unit): give_order(unit,{kind = "board", target = mobile},queued)
@@ -483,7 +516,7 @@ func issue_order(screen, queued := false) -> void:
 			notify("Build an Iron Mine on this deposit before gathering iron.")
 		elif point != null:
 			var cell = ground.get_tile_at_position(point)
-			if cell != null and ground.can_traverse(cell,unit.mobility_layer(),unit._owner_key()): give_order(unit,{kind = "move", point = point},queued)
+			if cell != null and ground.can_traverse(cell,unit.mobility_layer(),unit._owner_key()): give_order(unit,{kind = "move", point = spread.get(unit,point)},queued)
 			else: notify("That terrain is blocked. Right-click open land, resources, or a hostile.")
 	if selected == 0: notify("Left-click a Deforester first.")
 	elif queued: notify("Order queued. Shift-right-click adds more; a plain order replaces the queue.")
@@ -664,7 +697,7 @@ func issue_card_order(screen, queued := false) -> void:
 		if point != null and ground.get_tile_at_position(point) != null: order_fell(ground.get_tile_at_position(point),Rect2i(),point,queued)
 		return
 	elif pending_unit_command == "repair":
-		target = pick_vehicle_to_repair(screen)
+		target = pick_unit_to_repair(screen)
 		if target == null: target = pick_target(screen,"selectable_buildings",50)
 	elif pending_unit_command == "heal":
 		target = pick_unit_to_heal(screen)
@@ -734,10 +767,11 @@ func issue_card_order(screen, queued := false) -> void:
 		notify("Click an appropriate target for "+pending_unit_command+".")
 		return
 	var point = ground_at(screen)
+	var spread := spread_goals(point) if pending_unit_command == "move" else {}
 	for unit in get_tree().get_nodes_in_group("units"):
 		if unit.team != "player" or not unit.is_selected: continue
 		if pending_unit_command == "move":
-			if point != null: give_order(unit,{kind = "move", point = point},queued)
+			if point != null: give_order(unit,{kind = "move", point = spread.get(unit,point)},queued)
 		elif pending_unit_command == "attack" and target.get("team") == unit.team: give_order(unit,{kind = "attack", target = target, forced = true},queued)
 		elif pending_unit_command == "derail" and not unit.has_ability(&"derail"): continue
 		elif pending_unit_command == "mine_rail" and not unit.is_in_group("rail_trains"): continue

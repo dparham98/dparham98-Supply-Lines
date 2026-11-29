@@ -29,5 +29,6 @@ armoured = false
 abilities = Array[StringName]([])
 mobility = ExtResource("mobility")
 giant = true
+body_cells = 2
 attack_upgrade_bonus = 3
 heavy_upgrade_bonus = 5

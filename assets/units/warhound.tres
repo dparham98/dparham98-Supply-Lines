@@ -25,3 +25,4 @@ mobility = ExtResource("mobility")
 detect_range = 15.0
 attack_upgrade_bonus = 1
 fire_while_moving = true
+prey = Array[StringName]([&"forester_maiden"])

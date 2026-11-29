@@ -1,10 +1,11 @@
 extends SceneTree
 # Headless (item 1 of the Round 3 handoff; docs/VEHICLE_REPAIR.md, docs/BASTION_TANK.md, docs/MELEE_PURSUIT.md):
-# - A Forester Maiden repairs a damaged Keep, Farm and House, each tick 1 Wood and 1 Iron from the Keep, which holds
-#   no energy.
+# - The Knights don't repair (docs/ROUND3_PLAYTEST_FIXES.md, which replaced the Forester's Wood-and-Iron repairs): a
+#   Forester Maiden can't, and no Keep pays for one.
 # - The Bastion's roof gun deals 3 before armour with Vehicle Weapons I, 4 with II; Mail III takes that to 1, Mail II
 #   to 2.
-# - A Warhound ordered to attack a Scout fleeing at 8 m/s lands its bites on the move and kills it within 10 s.
+# - A Warhound ordered at a Scout runs to it but never bites (it hunts only Forester Maidens). Ordered at a Forester
+#   who runs, it lands its bites on the move and kills her within 15 s.
 var game: Node3D
 var network: Node
 func _initialize() -> void: call_deferred("run")
@@ -70,23 +71,14 @@ func repairs() -> bool:
 	if not check(farm != null and house != null,"A Farm and a House should stand by the Keep"): return false
 	for node in [farm,house]: node.set_process(false)
 	var maiden = spawn("forester_maiden",keep.global_position+Vector3(8,0,8))
+	if not check(not maiden.can_repair,"A Forester Maiden shouldn't repair"): return false
 	for target in [keep,farm,house]:
-		if not check(EngineeringWork.payer_for(target,"player") == keep,"%s should be repaired from the Keep" % target.name): return false
+		if not check(EngineeringWork.payer_for(target,"player") == null,"Nothing should pay to repair %s" % target.name): return false
 		target.health = target.max_health-30
-		var wood: int = keep.wood
-		var iron: int = keep.iron
 		maiden.command_repair(target)
-		if not check(maiden.order == "repair" and maiden.repair_payer == keep,"The Forester should repair %s from the Keep: %s, payer %s" % [target.name,maiden.order,maiden.repair_payer]): return false
-		step([maiden],30.0,func(): return target.health >= target.max_health)
-		if not check(target.health == target.max_health,"%s should be repaired by the Forester: %d / %d, '%s'" % [target.name,target.health,target.max_health,maiden.state]): return false
-		var ticks := ceili(30.0/rules.repair_hp)
-		if not check(wood-keep.wood == ticks*rules.repair_wood and iron-keep.iron == ticks*rules.repair_iron and keep.energy == 0,"Repairing %s should cost %d W and %d I, not %d W and %d I" % [target.name,ticks*rules.repair_wood,ticks*rules.repair_iron,wood-keep.wood,iron-keep.iron]): return false
-	# No Wood, no repair.
-	keep.stockpile.spend({&"wood":keep.wood})
-	house.health = house.max_health-30
-	maiden.command_repair(house)
-	step([maiden],5.0)
-	if not check(house.health == house.max_health-30 and maiden.state.contains("funds"),"Without Wood the repair should wait: %d, '%s'" % [house.health,maiden.state]): return false
+		if not check(maiden.order != "repair","The Forester shouldn't take a repair order for %s" % target.name): return false
+		step([maiden],3.0)
+		if not check(target.health == target.max_health-30,"%s shouldn't be repaired: %d" % [target.name,target.health]): return false
 	return true
 func roof_gun() -> bool:
 	await open("res://scenes/maps/resource_skirmish.tscn")
@@ -113,12 +105,27 @@ func pursuit() -> bool:
 	var hound = spawn("warhound",start)
 	var scout = spawn("scout",start+Vector3(-3,0,0),"enemy")
 	scout._attack_enabled = false
-	scout.command_move(start+Vector3(-60,0,0))
-	scout._process(1.0/60)
-	if not check(scout.is_moving(),"The Scout should be running: '%s'" % scout.state): return false
 	hound.command_attack(scout)
-	var dead := func(): return not is_instance_valid(scout) or scout.health <= 0
-	var seconds := step([hound,scout],10.0,dead)
-	if not check(dead.call(),"The Warhound should kill the fleeing Scout within 10 s: Scout %s, hound '%s' %.1f m behind" % [str(scout.health) if is_instance_valid(scout) else "gone",hound.state,hound.global_position.distance_to(scout.global_position) if is_instance_valid(scout) else 0.0]): return false
-	print("Warhound killed the fleeing Scout in %.1f s" % seconds)
+	if not check(hound.order == "move","A Warhound ordered at a Scout should run to it, not attack: %s" % hound.order): return false
+	var scout_health: int = scout.health
+	step([hound,scout],4.0)
+	if not check(scout.health == scout_health,"The Warhound shouldn't bite a Scout: %d / %d" % [scout.health,scout_health]): return false
+	scout.queue_free()
+	hound.queue_free()
+	await process_frame
+	# A Forester walking off west, the Warhound 3 m behind her: hit, she runs, and it bites her on the move.
+	hound = spawn("warhound",start)
+	var maiden = spawn("forester_maiden",start+Vector3(-3,0,0),"enemy")
+	maiden.command_move(start+Vector3(-60,0,0))
+	maiden._process(1.0/60)
+	if not check(maiden.is_moving(),"The Forester should be walking: '%s'" % maiden.state): return false
+	hound.command_attack(maiden)
+	var fled := [false]
+	var dead := func():
+		if is_instance_valid(maiden) and maiden.order == "flee": fled[0] = true
+		return not is_instance_valid(maiden) or maiden.health <= 0
+	var seconds := step([hound,maiden],15.0,dead)
+	if not check(dead.call(),"The Warhound should kill the fleeing Forester within 15 s: Forester %s, hound '%s' %.1f m behind" % [str(maiden.health) if is_instance_valid(maiden) else "gone",hound.state,hound.global_position.distance_to(maiden.global_position) if is_instance_valid(maiden) else 0.0]): return false
+	if not check(fled[0],"The Forester should have run once bitten"): return false
+	print("Warhound killed the fleeing Forester in %.1f s" % seconds)
 	return true

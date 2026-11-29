@@ -302,6 +302,11 @@ func _train_tick(delta: float, model: Node) -> void:
 	progress = 0.0
 	if model != null and model.has_method("unit_left"): model.unit_left()
 	game.notify("Train ready at %s." % name,team)
-## A Keep's ceiling counts Iron and Wood only, leaving room for Food and Coal (docs/ROUND3_CYBORG_ECONOMY.md).
+## A Keep's ceiling counts Iron and Wood only, leaving room for Food and Coal (docs/ROUND3_CYBORG_ECONOMY.md), and is
+## its own (DepotRules.keep_raw_material_ceiling).
 func raw_material_total() -> int:
 	return iron+wood
+func raw_ceiling() -> int:
+	return rules.keep_raw_material_ceiling if rules != null else 0
+func raw_ceiling_label() -> String:
+	return "Iron + Wood"

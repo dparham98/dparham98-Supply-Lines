@@ -4,7 +4,7 @@ Item 1 of the Round 3 handoff, 2026-11-25. A Warhound sent to attack a unit on t
 
 ## Who
 
-A **melee pursuer** is a unit that fires on the move (`fire_while_moving`) with an attack range of at most `melee_range` (4 m). For now that is the Warhound only: `fire_while_moving` is now on in `assets/units/warhound.tres`.
+A **melee pursuer** is a unit that fires on the move (`fire_while_moving`) with an attack range of at most `melee_range` (4 m). For now that is the Warhound only: `fire_while_moving` is now on in `assets/units/warhound.tres`. Since 2026-11-29 the Warhound attacks Forester Maidens only (`UnitStats.prey`, docs/ROUND3_PLAYTEST_FIXES.md), so the target it runs down is a Forester who runs.
 
 ## What it does
 
@@ -19,4 +19,4 @@ The numbers are on `UnitStats` (`scripts/units/unit_stats.gd`); the code is `_me
 
 ## Checked
 
-`tests/stage3_bugfixes_test.gd`: a Warhound starting 3 m behind a Scout running at 8 m/s kills it within 10 s (about 5 s). With the old behaviour it landed 3 bites in 10 s.
+`tests/stage3_bugfixes_test.gd`: a Warhound starting 3 m behind a Forester who runs kills her within 15 s (about 8 s). When this was first checked, against a Scout running at 8 m/s, it killed it in about 5 s; with the old behaviour it landed 3 bites in 10 s.

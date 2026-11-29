@@ -6,8 +6,8 @@ extends SceneTree
 #   the other side sees its spot for 1.2 s.
 # - The Azure Dragon is a light giant: a Grenadier deals it 20 (not 40), a Tank 12 (not 50); a Grail Sentinel can heal
 #   it; two breaths kill a 60 HP Grenadier.
-# - The Forester Maiden is defensive: idle she picks no target, hit she fights back. One Warhound beats one Forester
-#   that fights back, and loses to two.
+# - The Forester Maiden is defensive: idle she picks no target, and hit she runs (docs/ROUND3_PLAYTEST_FIXES.md). One
+#   Warhound runs one down unhurt, and loses to two Foresters ordered to fight it.
 var game: Node3D
 func _initialize() -> void: call_deferred("run")
 func check(value: bool, message: String) -> bool:
@@ -154,21 +154,21 @@ func foresters() -> bool:
 	if not check(deforester.health == health and maiden.order == "idle","An idle Forester shouldn't attack by herself: '%s'" % maiden.state): return false
 	deforester.queue_free()
 	await process_frame
-	# One Warhound against one Forester who fights back: the Warhound wins.
+	# One Warhound against one Forester, who runs rather than fight: the Warhound runs her down unhurt.
 	var hound = spawn("warhound",near+Vector3(-6,0,0))
 	hound.command_attack(maiden)
 	var over := func(): return not alive(maiden) or not alive(hound)
 	step([hound,maiden],30.0,over)
-	if not check(alive(hound) and not alive(maiden),"One Warhound should beat one Forester: hound %s, Forester %s" % [hound.health if is_instance_valid(hound) else "gone",maiden.health if is_instance_valid(maiden) else "gone"]): return false
-	print("Warhound beat one Forester with %d of %d HP left" % [hound.health,hound.max_health])
-	if not check(hound.health < hound.max_health,"The Forester should have fought back"): return false
+	if not check(alive(hound) and not alive(maiden),"One Warhound should run down one Forester: hound %s, Forester %s" % [hound.health if is_instance_valid(hound) else "gone",maiden.health if is_instance_valid(maiden) else "gone"]): return false
+	if not check(hound.health == hound.max_health,"The Forester should have run, not fought back: hound %d / %d" % [hound.health,hound.max_health]): return false
 	hound.queue_free()
 	await process_frame
-	# Against two (the second ordered in), it loses.
+	# Against two ordered to fight it, it loses: on an attack order a Forester stands and fights.
 	var a = spawn("forester_maiden",near,"enemy")
 	var b = spawn("forester_maiden",near+Vector3(0,0,3),"enemy")
 	var dog = spawn("warhound",near+Vector3(-6,0,0))
 	dog.command_attack(a)
+	a.command_attack(dog)
 	b.command_attack(dog)
 	var done := func(): return not alive(dog) or (not alive(a) and not alive(b))
 	step([dog,a,b],30.0,done)

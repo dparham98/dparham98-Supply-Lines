@@ -52,6 +52,8 @@ func _process(_delta: float) -> void:
 	if game == null: return
 	hide_actor_labels()
 	var mouse := get_viewport().get_mouse_position()
+	# What was under the pointer may have been freed since (a unit killed, a plan built).
+	if not is_instance_valid(hovered): hovered = null
 	if get_viewport().gui_get_hovered_control() != null: hovered = null; _hover_mouse = Vector2.INF
 	elif mouse != _hover_mouse or Engine.get_process_frames()-_hover_frame >= HOVER_EVERY or (hovered != null and not is_instance_valid(hovered)):
 		hovered = hover_target(mouse)
@@ -282,9 +284,12 @@ func _draw() -> void:
 		var ready: bool = plan.kind != &"rail" and plan.materials_covered()
 		for i in range(corners.size()-1): draw_dashed_line(corners[i],corners[i+1],Color(0.45,0.95,0.55,0.9) if ready else Color(0.91,0.96,0.98,0.8),1.5,6)
 	if is_instance_valid(hovered) and hovered.is_in_group("units") and not camera.is_position_behind(hovered.global_position):
-		var rect: Rect2 = Bounds.screen_rect(hovered,camera)
 		var color := Color(1,1,1,0.75) if hovered.team == "player" else Color(RED,0.85)
-		draw_ring(Vector2(rect.get_center().x,rect.end.y),Vector2(maxf(12,rect.size.x*0.6),maxf(5,rect.size.x*0.22)),color,1.5)
+		var outline := marker_outline(hovered,camera)
+		if not outline.is_empty(): draw_polyline(outline,color,1.5,true)
+		else:
+			var rect: Rect2 = Bounds.screen_rect(hovered,camera)
+			draw_ring(Vector2(rect.get_center().x,rect.end.y),Vector2(maxf(12,rect.size.x*0.6),maxf(5,rect.size.x*0.22)),color,1.5)
 	var now_pings := Time.get_ticks_msec()/1000.0
 	for ping in pings:
 		var age: float = now_pings-ping.time
@@ -426,8 +431,31 @@ func hud_name(node: Node) -> String:
 	if node.is_in_group("coal_cells"): return "Coal deposit · Deforesters dig it directly"
 	if node.is_in_group("forest_cells"): return "Forest"
 	if node.is_in_group("resources"): return str(node.get("resource_name")) if node.get("resource_name") != null else "Resource"
-	if node.is_in_group("construction_plans"): return node.spec.title+" plan"
+	if is_plan(node): return node.spec.title+" plan"
 	return get_parent().object_name(node)
+## A hovered unit's outline on screen: the rim of its selection marker (docs/TEAM_MARKERS.md), the rounded shape on the
+## ground under it, at its size and facing, so hovering shows the same simple shape selecting does
+## (docs/ROUND3_PLAYTEST_FIXES.md). Empty when it has no marker.
+const OUTLINE_POINTS := 40
+func marker_outline(unit: Node3D, camera: Camera3D) -> PackedVector2Array:
+	var outline := PackedVector2Array()
+	var marker := unit.get_node_or_null("Visuals/TeamMarker") as MeshInstance3D
+	if marker == null or not marker.mesh is PlaneMesh: return outline
+	var half = marker.get_instance_shader_parameter(&"half_size")
+	if not half is Vector2: half = (marker.mesh as PlaneMesh).size*0.5
+	var radius := minf(half.x,half.y)
+	var straight := Vector2(half.x-radius,half.y-radius)
+	for i in range(OUTLINE_POINTS+1):
+		var angle := TAU*i/OUTLINE_POINTS
+		var dir := Vector2(cos(angle),sin(angle))
+		var local := Vector2(signf(dir.x)*straight.x,signf(dir.y)*straight.y)+dir*radius
+		var world: Vector3 = marker.global_transform*Vector3(local.x,0,local.y)
+		if camera.is_position_behind(world): return PackedVector2Array()
+		outline.append(camera.unproject_position(world))
+	return outline
+## A construction plan, still standing or just finished (it leaves the plans group when built or cancelled).
+func is_plan(node: Node) -> bool:
+	return node.is_in_group("construction_plans") or node.has_method("materials_covered")
 # Name, owner and health, plus remaining amounts or storage, beside the pointer.
 func update_hover_card(mouse: Vector2) -> void:
 	card.visible = is_instance_valid(hovered)
@@ -448,7 +476,7 @@ func update_hover_card(mouse: Vector2) -> void:
 	elif node.is_in_group("resources") or node.is_in_group("material_piles") or node.is_in_group("iron_deposits"):
 		line = "%d left" % node.remaining
 		if node.get("amount") != null and node.amount > 0: ratio = float(node.remaining)/node.amount
-	elif node.is_in_group("construction_plans"):
+	elif is_plan(node):
 		line = ("Unpaid · %d E · %d I · %s" % [node.spec.energy,node.spec.iron,node.state]) if node.kind == &"rail" else "%s\n%s" % [node.site_text(),node.state]
 	else:
 		line = "%s · health %d / %d" % [str(node.get("team")).capitalize(),node.health,node.max_health]

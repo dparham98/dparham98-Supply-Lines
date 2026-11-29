@@ -263,9 +263,15 @@ func spend_local(energy_cost: int, iron_cost: int) -> bool:
 ## The raw materials that count toward the ceiling: Iron, Wood and Coal (a Keep counts only Iron and Wood).
 func raw_material_total() -> int:
 	return iron+wood+coal
+## The ceiling its raw materials stop at (DepotRules), 0 for none.
+func raw_ceiling() -> int:
+	return rules.raw_material_ceiling if rules != null else 0
+## The raw materials it counts toward the ceiling, for the HUD.
+func raw_ceiling_label() -> String:
+	return "Iron, Wood and Coal"
 ## Whether workers' Iron and Wood drop-offs wait here: its raw materials are at the ceiling (DepotRules).
 func raw_ceiling_reached() -> bool:
-	return rules != null and rules.raw_material_ceiling > 0 and raw_material_total() >= rules.raw_material_ceiling
+	return raw_ceiling() > 0 and raw_material_total() >= raw_ceiling()
 func spend_resources(costs: Dictionary) -> bool:
 	return stockpile.spend(costs)
 func request_truck() -> bool:

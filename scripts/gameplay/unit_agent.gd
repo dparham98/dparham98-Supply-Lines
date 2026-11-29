@@ -92,9 +92,12 @@ var _attack_enabled := true
 @export var armoured := false
 ## The weapon of the shot being resolved: 0 the main weapon, 1 the second (UnitStats.second_*).
 var firing_weapon := 0
-## The last hostile that hit it, for a defensive unit to fight back against (docs/ROUND3_UNIT_STATS.md).
-var _provoker: Node3D
-var _provoked_left := 0.0
+## A defensive unit running from what hit it (docs/ROUND3_PLAYTEST_FIXES.md): the hostile, the seconds until it may
+## stop, the order it goes back to, and whether it has set off yet.
+var _flee_from: Node3D
+var _flee_left := 0.0
+var _flee_resume: Dictionary = {}
+var _flee_planned := false
 @export var attack_damage := 16
 @export var shot_interval := 0.7
 ## What a shot looks like in flight; empty uses the map's plain tracer.
@@ -171,6 +174,30 @@ func _claim(cell: Vector2i) -> void:
 	if mobility_layer() == MobilityRules.Layer.AIR: ground.set_air_occupant(cell,_owner_key(),true)
 	else: ground.set_tile_feature(cell,"occupied_by",_owner_key())
 	if not _claimed.has(cell): _claimed.append(cell)
+## A big unit's room (UnitStats.body_cells): the open cells round its own that it holds while it stands idle or fires
+## where it stands, claimed as it comes to rest and looked at again every half second for cells its neighbours have
+## left. Claimed cells are closed to every route search, so it lets go of them before it plans a route or moves.
+const BODY_RECHECK_SECONDS := 0.5
+var _body_claimed := false
+var _body_wait := 0.0
+func body_cells() -> int:
+	return unit_stats.body_cells if unit_stats != null else 0
+func _claim_body() -> void:
+	var here = ground.get_tile_at_position(global_position)
+	if here == null: return
+	var r := body_cells()
+	for dz in range(-r,r+1):
+		for dx in range(-r,r+1):
+			var cell: Vector2i = here+Vector2i(dx,dz)
+			# Only open cells nobody holds: a unit already standing there keeps its cell.
+			if cell != here and not _claimed.has(cell) and ground.can_traverse(cell,mobility_layer(),_owner_key()): _claim(cell)
+	_body_claimed = true
+## Lets go of its room, keeping the cell it stands in.
+func _release_body() -> void:
+	var here = ground.get_tile_at_position(global_position)
+	for cell in _claimed.duplicate():
+		if cell != here: _release(cell)
+	_body_claimed = false
 func _release(cell: Vector2i) -> void:
 	if mobility_layer() == MobilityRules.Layer.AIR: ground.set_air_occupant(cell,_owner_key(),false)
 	elif _is_ours(cell): ground.set_tile_feature(cell,"occupied_by",null)
@@ -178,6 +205,8 @@ func _release(cell: Vector2i) -> void:
 func _stop_route() -> void:
 	_route.clear()
 	_moving_to = Vector2i(-1,-1)
+	_body_claimed = false
+	_body_wait = 0.0
 	# Snap to the current occupied cell when changing orders mid-step.
 	var cell = ground.get_tile_at_position(global_position)
 	for claimed in _claimed.duplicate():
@@ -338,6 +367,14 @@ func _fell(delta: float) -> void:
 func command_attack(node: Node3D, forced := false) -> void:
 	if _farmer_refuses(): return
 	if is_depot_truck or is_cargo_vehicle or not _attack_enabled or not CombatResolver.can_attack(self,node,forced): return
+	# A Warhound sent at anything but its prey runs to it instead, and says why.
+	if not hunts(node):
+		if team == "player" and is_instance_valid(game) and game.has_method("notify"):
+			var names: Array[String] = []
+			for id in unit_stats.prey: names.append(str(id).capitalize()+"s")
+			game.notify("%ss attack only %s." % [unit_stats.display_name," and ".join(names)])
+		command_move(node.global_position)
+		return
 	attack_forced = forced
 	if carrying() and is_instance_valid(game): game.notify("A Deforester carrying cargo can't fire: drop it (X) first.")
 	_stop_route()
@@ -433,10 +470,12 @@ func _order_process(delta: float) -> void:
 		if _farm_resume <= 0.0: _farm_resume = 1.0; command_gather(farm)
 	_cooldown = maxf(0,_cooldown-delta)
 	_retry = maxf(0,_retry-delta)
+	# A big unit standing idle, or firing where it stands, keeps its room round it.
+	if body_cells() > 0 and _route.is_empty() and _moving_to.x < 0 and (order == "idle" or (order == "attack" and is_instance_valid(order_target) and in_attack_range(order_target))):
+		_body_wait -= delta
+		if _body_wait <= 0.0: _body_wait = BODY_RECHECK_SECONDS; _claim_body()
 	_scan_wait -= delta
-	_provoked_left = maxf(0,_provoked_left-delta)
-	# A defensive unit (the Forester Maiden) fights back when hit, leaving its work.
-	if _retaliates(): command_attack(_provoker); _provoker = null
+	_flee_left = maxf(0,_flee_left-delta)
 	if order == "attack" and (not is_instance_valid(order_target) or not _may_hit(order_target)):
 		_stop_route()
 		order = "idle"
@@ -518,6 +557,7 @@ func _order_process(delta: float) -> void:
 		"heal": _heal(delta)
 		"capture": _capture_order()
 		"construct": _construct(delta)
+		"flee": _flee_order()
 		"derail": _derail_order(delta)
 		"board": _board_order()
 		"lay_mine": _lay_mine_order(delta)
@@ -594,6 +634,8 @@ func _route_to_point(point: Vector3) -> bool:
 	return _plan(goal)
 func _plan(goal: Vector2i) -> bool:
 	_retry = 0.5
+	# A big unit's room is closed to every route search, its own too: it lets go before it plans.
+	if _body_claimed: _release_body()
 	var current = ground.get_tile_at_position(global_position)
 	if current == goal: return true
 	var path: Array[Vector2i] = ground.actor_path(current,goal,mobility_layer(),_owner_key())
@@ -606,6 +648,7 @@ func _route_to_interaction(target: Node3D, radius: float) -> bool:
 ## To the nearest open cell within `radius` of the target, not standing on `keep_off`.
 func _route_to_standing(target: Node3D, radius: float, keep_off := Rect2i()) -> bool:
 	_retry = 0.5
+	if _body_claimed: _release_body()
 	var path: Array[Vector2i] = preload("res://scripts/units/interaction_approach.gd").path(self,target,radius,keep_off)
 	if path.is_empty():
 		_retry = 1.0
@@ -688,6 +731,8 @@ const LANE_HALF_WIDTH := 0.35
 ## of the next route cells in a straight, clear lane, so open ground is crossed in straight runs rather
 ## than cell to cell. The unit claims each cell as it crosses into it and lets go of the one it left.
 func _walk(delta: float) -> void:
+	# A big unit setting off gives up its room: it holds only its own cell on the move.
+	if _body_claimed: _release_body()
 	if _moving_to.x < 0:
 		_moving_to = _route.pop_front()
 		_aim_ahead()
@@ -957,7 +1002,7 @@ func _return_cargo() -> void:
 		return
 	# Iron and Wood wait while the stockpile is at its raw-material ceiling (docs/ROUND3_CYBORG_ECONOMY.md).
 	if cargo > 0 and cargo_kind in [&"iron",&"wood"] and depot.has_method("raw_ceiling_reached") and depot.raw_ceiling_reached():
-		state = "%s at its %d raw-material ceiling · holding %s" % [depot.name,depot.rules.raw_material_ceiling,cargo_kind]
+		state = "%s full: %s at its %d ceiling · holding %s" % [depot.name,depot.raw_ceiling_label(),depot.raw_ceiling(),cargo_kind]
 		return
 	if cargo > 0:
 		var accepted: int = depot.stockpile.deposit(cargo_kind,cargo)
@@ -1030,6 +1075,7 @@ func in_attack_range(target: Node3D) -> bool:
 ## The weapon to fire at `target` from here: the second weapon when it suits the target's class and the target is in
 ## its range band, else the main weapon when it fires at that class and is in range; -1 when neither can.
 func weapon_for(target: Node3D) -> int:
+	if not hunts(target): return -1
 	var d := global_position.distance_to(target.global_position)
 	var cls := CombatResolver.target_class(target)
 	if unit_stats != null and unit_stats.second_damage >= 0 and unit_stats.second_targets & cls and d <= unit_stats.second_range and d >= unit_stats.second_min_range: return 1
@@ -1038,8 +1084,15 @@ func weapon_for(target: Node3D) -> int:
 ## Whether any of its weapons fires at the target's class, at some range.
 func fires_at(target: Node3D) -> bool:
 	if unit_stats == null: return true
+	if not hunts(target): return false
 	var cls := CombatResolver.target_class(target)
 	return bool(unit_stats.targets & cls) or (unit_stats.second_damage >= 0 and bool(unit_stats.second_targets & cls))
+## Whether it may turn its weapons on `target` at all: a unit with prey (UnitStats.prey, the Warhound) attacks only
+## those units.
+func hunts(target: Node3D) -> bool:
+	if unit_stats == null or unit_stats.prey.is_empty(): return true
+	var stats = target.get("unit_stats") if target.is_in_group("units") else null
+	return stats != null and stats.unit_id in unit_stats.prey
 ## Its longest reach, over both weapons.
 func weapon_reach() -> float:
 	if unit_stats != null and unit_stats.second_damage >= 0: return maxf(attack_range,unit_stats.second_range)
@@ -1204,17 +1257,61 @@ func _in_moving_arc(target: Node3D, facing: float) -> bool:
 	if unit_stats == null or unit_stats.moving_fire_arc >= 360.0: return true
 	var to: Vector3 = target.global_position-global_position
 	return absf(angle_difference(facing,atan2(-to.x,-to.z))) <= deg_to_rad(unit_stats.moving_fire_arc*0.5)
-## A hostile hit it (CombatResolver): a defensive unit remembers it, to fight back.
+## A hostile hit it (CombatResolver): a defensive unit on any order but an attack runs (docs/ROUND3_PLAYTEST_FIXES.md).
 func provoked_by(attacker: Node3D) -> void:
 	if unit_stats == null or not unit_stats.defensive_only or not is_instance_valid(attacker) or attacker.get("team") in [null,team,"neutral"]: return
-	_provoker = attacker
-	_provoked_left = unit_stats.retaliate_seconds
-## A defensive unit hit lately by a hostile unit it can fight, when idle or working and not a Farmer or carrying.
-func _retaliates() -> bool:
-	if unit_stats == null or not unit_stats.defensive_only or not _attack_enabled or farmer or carrying(): return false
-	if _provoked_left <= 0.0 or not is_instance_valid(_provoker) or _provoker.get("health") == null or _provoker.health <= 0: return false
-	if not _provoker.is_in_group("units") or not order in ["idle","gather","fell","construct","repair"]: return false
-	return _may_hit(_provoker)
+	if _dead or order in ["attack","attack_move"]: return
+	_flee_from = attacker
+	_flee_left = unit_stats.flee_seconds
+	if order == "flee":
+		# Hit again where it stopped: it runs on, away from this attacker.
+		if _route.is_empty() and _moving_to.x < 0: _flee_planned = false
+		return
+	_flee_resume = _resume_entry()
+	_stop_route()
+	order = "flee"
+	order_target = null
+	_flee_planned = false
+	state = "Fleeing"
+## The order to go back to after running: the work it was doing, or nothing.
+func _resume_entry() -> Dictionary:
+	match order:
+		"gather": return {kind = "gather", target = source} if is_instance_valid(source) else {}
+		"return": return {kind = "return", target = return_depot}
+		"fell": return {kind = "fell", cell = _fell_origin, area = _fell_area}
+		"construct", "repair", "board": return {kind = order, target = order_target} if is_instance_valid(order_target) else {}
+		"move": return {kind = "move", point = move_goal}
+	return {}
+## Where a running unit makes for: the Keep or pitched Hearth-Wain whose range it stands in, nearest first.
+func _flee_shelter() -> Node3D:
+	for node in SupplySource.candidates(get_tree(),global_position,team):
+		if node.is_in_group("keeps") or node.is_in_group("hearth_wains"): return node
+	return null
+## Runs to shelter, or straight away from what hit it, then waits there until nothing has hit it for `flee_seconds`.
+func _flee_order() -> void:
+	var shelter := _flee_shelter()
+	var near: float = KnightHousing.rules().farm_raid_shelter_distance
+	var safe := shelter != null and global_position.distance_to(shelter.global_position) <= near
+	if safe or _flee_planned:
+		# There, or at the end of its run (the walk above runs the route out).
+		state = "Sheltering at "+str(shelter.name) if safe else "Fled"
+		if _flee_left <= 0.0: _flee_done()
+		return
+	if _retry > 0: return
+	_flee_planned = true
+	if shelter != null and _route_near(shelter,near): state = "Fleeing to "+str(shelter.name); return
+	var away := global_position-(_flee_from.global_position if is_instance_valid(_flee_from) else global_position-global_transform.basis.z)
+	away.y = 0.0
+	if away.length_squared() < 0.01: away = global_transform.basis.z
+	if _route_to_point(global_position+away.normalized()*unit_stats.flee_distance): state = "Fleeing"
+	else: state = "Cornered"
+## Done running: back to the work it left, else idle.
+func _flee_done() -> void:
+	order = "idle"
+	state = "Idle"
+	_flee_from = null
+	if not _flee_resume.is_empty(): order_queue.push_front(_flee_resume)
+	_flee_resume = {}
 ## A Farmer whose Farm is raided walks to the Keep (or pitched Hearth-Wain) covering it and waits there until the
 ## raid clears, then goes back to work (docs/ROUND3_UNIT_STATS.md).
 func _shelter_from_raid(delta: float) -> void:
@@ -1335,9 +1432,9 @@ func command_repair(target: Node3D, payer: Node3D = null) -> void:
 	order_target = target
 	source = null
 	# Without an explicit payer, pay from the nearest stockpile covering this unit, as delivery does.
-	var nearest := SupplySource.candidates(get_tree(),global_position,team)
-	# A vehicle needs a stockpile covering both ends, so take the nearest one that does.
-	if EngineeringWork.is_vehicle(target): nearest.assign(nearest.filter(func(node): return SupplySource.covers(node,target.global_position,team)))
+	var nearest := SupplySource.candidates(get_tree(),global_position,team).filter(func(node): return EngineeringWork.pays_for_repair(node))
+	# A unit needs a stockpile covering both ends, so take the nearest one that does.
+	if target.is_in_group("units"): nearest = nearest.filter(func(node): return SupplySource.covers(node,target.global_position,team))
 	repair_payer = payer if is_instance_valid(payer) else (supply_payer if supply_payer_explicit else (nearest[0] if not nearest.is_empty() else EngineeringWork.payer_for(target,team)))
 	_work_timer = 0
 	order = "repair"

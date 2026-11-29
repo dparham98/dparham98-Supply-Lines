@@ -486,6 +486,22 @@ func update_depot_panels() -> void:
 	note_label.visible = not note.is_empty()
 	note_label.text = note
 	show_storage("%s storage" % depot.name,depot.stockpile,storage_panel.get_node("Storage"))
+	show_raw_ceiling(depot,storage_panel.get_node("Storage/Ceiling"))
+## The stockpile's raw-material ceiling under its storage bar (docs/ROUND3_CYBORG_ECONOMY.md): what counts, how full,
+## and that Iron and Wood drop-offs wait once it is reached.
+func show_raw_ceiling(depot: Node3D, section: Control) -> void:
+	var cap: int = depot.raw_ceiling() if depot.has_method("raw_ceiling") else 0
+	section.visible = cap > 0
+	if cap <= 0: return
+	var total: int = depot.raw_material_total()
+	section.get_node("Head/Label").text = "Ceiling · %s" % depot.raw_ceiling_label()
+	section.get_node("Head/Value").text = "%s / %s" % [grouped(total),grouped(cap)]
+	var bar: ProgressBar = section.get_node("Bar")
+	bar.max_value = cap
+	bar.value = mini(total,cap)
+	var note: Label = section.get_node("Note")
+	note.visible = depot.raw_ceiling_reached()
+	note.text = "Full: Iron and Wood drop-offs wait here until some is spent."
 ## Your production building's power slider, under the Depot panel (docs/PRODUCTION_POWER.md).
 func update_production_panel(depot: Node3D) -> void:
 	var building: Node3D = shown if is_instance_valid(shown) and shown.is_in_group("production_buildings") and shown.team == "player" and not shown.stats.unit_scenes.is_empty() and shown.stats.max_power > 1.0 else null
@@ -612,14 +628,17 @@ func show_storage(title: String, stockpile: ResourceStockpile, section: Control 
 	section.get_node("Legend").visible = true
 	section.get_node("Head/Value").text = "%s / %s" % [grouped(stockpile.total()+stockpile.reserved),grouped(stockpile.capacity)]
 	var segments = section.get_node("Track/Segments")
+	# A Keep holds no Energy, so its storage doesn't list it (asked for on 2026-11-29).
+	var keep: bool = (is_instance_valid(shown) and shown.is_in_group("keeps")) or (section == storage_panel.get_node("Storage") and is_instance_valid(panel_depot) and panel_depot.is_in_group("keeps"))
 	for kind in RESOURCE_KINDS:
 		var amount := stockpile.amount(kind)
 		var segment: Control = segments.get_node(str(kind).capitalize())
 		segment.visible = amount > 0
 		segment.size_flags_stretch_ratio = maxf(amount,0.001)
 		var entry := section.get_node("Legend/%s" % str(kind).capitalize())
+		if kind == &"energy": entry.visible = amount > 0 or not keep
 		if kind == &"food":
-			entry.visible = amount > 0 or (is_instance_valid(shown) and shown.is_in_group("keeps"))
+			entry.visible = amount > 0 or keep
 		entry.get_node("Amount").text = "%s %s" % [str(kind).capitalize(),grouped(amount)]
 	var crates_segment: Control = segments.get_node("Crates")
 	crates_segment.visible = stockpile.reserved > 0
@@ -1235,7 +1254,7 @@ Flies only where its Keep sent it" % node.cargo_text()
 			if node.can_repair:
 				show_button("Repair","Repair")
 				var fix: EngineeringRules = node.engineering_rules
-				card.get_node("Repair").tooltip_text = "Restore up to %d HP every %.1fs from the selected local supply source: %d energy / %d iron from a Depot or Cargo truck, %d wood / %d iron from a Keep." % [fix.repair_hp,fix.repair_interval,fix.repair_energy,fix.repair_iron,fix.repair_wood,fix.repair_iron]
+				card.get_node("Repair").tooltip_text = "Restore up to %d HP every %.1fs to a building or any unit of yours, for %d energy and %d iron from the Depot or deployed Cargo truck covering it." % [fix.repair_hp,fix.repair_interval,fix.repair_energy,fix.repair_iron]
 			if node.can_heal:
 				show_button("Heal","Heal")
 				var k := KnightHousing.rules()
@@ -1627,6 +1646,9 @@ func update_crate_page() -> void:
 		var button: Button = load_tiles.get_node(pair[0])
 		if pair[1] == &"food":
 			button.visible = has_arthurian_faction() or (is_instance_valid(shown) and shown.stockpile.amount(&"food") > 0)
+		# A Keep holds no Energy.
+		if pair[1] == &"energy":
+			button.visible = not (is_instance_valid(shown) and shown.is_in_group("keeps"))
 		var short: bool = shown.stockpile.amount(pair[1]) < ResourceStockpile.CRATE
 		set_tile(button,pair[0]+" crate","Sets down a full %d-unit %s crate beside the %s. Shift makes %d." % [ResourceStockpile.CRATE,pair[1],"Keep" if is_instance_valid(shown) and shown.is_in_group("keeps") else "Depot",CRATE_BATCH])
 		explain(button,short,"Needs %d %s here." % [ResourceStockpile.CRATE,pair[1]])

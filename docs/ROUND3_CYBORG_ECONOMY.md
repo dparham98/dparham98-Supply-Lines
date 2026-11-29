@@ -44,9 +44,9 @@ Before this, 2x cost 200%. The scale is on each building's stats (`ProductionBui
 
 **What counts:**
 - a Depot: its Iron, Wood and Coal together (`depot.raw_material_total()`);
-- a Keep: its Iron and Wood only (`keep.gd` overrides it). That leaves room for Food and Coal.
+- a Keep: its Iron and Wood only (`keep.gd` overrides it). That leaves room for Food and Coal. Since 2026-11-29 a Keep's ceiling is its own 2,000 (`keep_raw_material_ceiling`), and both show on the storage panel (docs/ROUND3_PLAYTEST_FIXES.md).
 
-**What it stops:** at the ceiling, a worker bringing Iron or Wood waits at the stockpile and keeps its load. Its state reads "Depot at its 1400 raw-material ceiling · holding iron". It drops the load once the total falls below the ceiling.
+**What it stops:** at the ceiling, a worker bringing Iron or Wood waits at the stockpile and keeps its load. Its state reads "Depot full: Iron, Wood and Coal at its 1400 ceiling · holding iron". It drops the load once the total falls below the ceiling.
 
 **What it doesn't stop:**
 - Coal still drops off, so a Depot can pass 1,400 with coal.
@@ -143,5 +143,5 @@ Existing tests updated:
 
 - **Dam art:** the model is a placeholder. There's no water flow, and no animation when it runs.
 - **AI dams in play:** the AI's dam hasn't been watched being built. Its Cargo truck must reach the site through the lane its builder fells.
-- **Keep ceiling:** the Keep's ceiling (Iron and Wood only) isn't covered by the test.
+- **Keep ceiling:** the Keep's ceiling (Iron and Wood only, 2,000) is covered by `tests/round3_playtest_fixes_test.gd`.
 - **Not played by a person:** the new economy's feel.

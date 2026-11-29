@@ -47,13 +47,13 @@ A unit that fires is revealed to the other side for 1.2 s, in a 3 m disc round w
 
 `FogOfWar.reveal_shot(shooter)` stamps the disc at once and keeps it until it expires; each fog update stamps the live ones again. On a map with no fog nothing changes.
 
-## The Forester Maiden fights back
+## The Forester Maiden
 
 The Forester is now armed: 5 every 1.2 s at 2.4 m, with no Attack bonus. She is `defensive_only`:
 - she never picks a target on her own, and doesn't fire on the move;
-- when something hits her (`provoked_by`), she attacks it, unless she is a Farmer, carrying a load, or under an order other than idle, gather, fell, construct or repair;
-- the urge lasts `retaliate_seconds` (5 s) after the hit;
 - an attack order works as for any unit.
+
+When this was written, a Forester hit by a hostile fought back. Since 2026-11-29 she runs instead, to the Keep or Hearth-Wain covering her (docs/ROUND3_PLAYTEST_FIXES.md).
 
 ## Raided Farmers shelter
 
