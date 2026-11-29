@@ -115,7 +115,7 @@ func forge_and_dragon() -> bool:
 func brazier() -> bool:
 	await open("res://scenes/maps/arthurian_skirmish.tscn")
 	var keep = game.get_node("Entities/Buildings/Keep")
-	var hall = game.get_node("Entities/Buildings/Chapterhouse")
+	var hall = game.get_node("Entities/Buildings/Academy")
 	for kind in [&"food",&"iron"]: keep.stockpile.deposit(kind,600)
 	empty(keep,&"coal")
 	var hud = game.get_node("Interface")

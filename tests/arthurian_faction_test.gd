@@ -139,7 +139,7 @@ func run() -> void:
 	for node in get_nodes_in_group("depots"): node.set_process(false)
 
 	var keep := game.get_node("Entities/Buildings/Keep")
-	var chapterhouse := game.get_node("Entities/Buildings/Chapterhouse")
+	var chapterhouse := game.get_node("Entities/Buildings/Academy")
 	var forester := game.get_node("Entities/Units/ForesterMaiden1")
 	var warhound := game.get_node("Entities/Units/Warhound")
 	var marine := game.get_node("Entities/Units/RoundTableMarine")
@@ -261,7 +261,7 @@ func run() -> void:
 	for _t in range(4):
 		sentinel._work_timer = sentinel.heal_interval
 		sentinel._process(0.0)
-	if not check(marine.health == 40 and sentinel.med_reserve == 0 and sentinel.state.begins_with("Medical reserve empty"), "Sentinel should heal 10 HP from reserve then stop with zero free regen (hp=%d, res=%d, state=%s)" % [marine.health, sentinel.med_reserve, sentinel.state]): return
+	if not check(marine.health == 40 and sentinel.med_reserve == 0 and sentinel.state.begins_with("Out of mana"), "Sentinel should heal 10 HP from reserve then stop with zero free regen (hp=%d, res=%d, state=%s)" % [marine.health, sentinel.med_reserve, sentinel.state]): return
 	sentinel._process(5.0)
 	if not check(sentinel.med_reserve == 0, "Away from a Keep and a Food crate the reserve should not refill (res=%d)" % sentinel.med_reserve): return
 

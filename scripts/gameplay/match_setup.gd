@@ -126,7 +126,7 @@ func _knights_start(game: Node, team := "player") -> void:
 	if team != "player": return
 	game.depot = keep
 	game.get_node("DepotNetwork").select_depot(keep)
-	game.message = "Your Keep holds the West start. Forester Maidens gather and build; B → Chapterhouse trains knights."
+	game.message = "Your Keep holds the West start. Forester Maidens gather and build; B → Academy trains knights."
 ## Replaces a Cyborg AI node with the Knights AI (scripts/ai/knights_player.gd), keeping its name, side and whether it
 ## is switched on. A node is replaced rather than given a new script, so its ready-time lookups run again.
 func _knights_ai(old: Node) -> Node:

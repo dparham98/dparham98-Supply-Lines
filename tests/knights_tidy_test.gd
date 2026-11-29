@@ -27,7 +27,7 @@ func run() -> void:
 	var setup = root.get_node("MatchSetup")
 	# 1. The Chapterhouse: no speed setting, and a Marine takes its listed time.
 	await load_map("res://scenes/maps/arthurian_skirmish.tscn")
-	var chapterhouse = game.get_node("Entities/Buildings/Chapterhouse")
+	var chapterhouse = game.get_node("Entities/Buildings/Academy")
 	if not check(chapterhouse.stats.max_power == 1.0,"The Chapterhouse should have no speed above 1x: %s" % chapterhouse.stats.max_power): return
 	chapterhouse.set_power(4.0)
 	if not check(chapterhouse.power == 1.0,"Setting the Chapterhouse to 4x should leave it at 1x: %s" % chapterhouse.power): return

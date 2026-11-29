@@ -101,7 +101,7 @@ func run() -> void:
 	if not check(is_equal_approx(near.speed_scale(),1.0),"The Slow wears off after 5 s"): return
 	# Not enough reserve.
 	sentinel.med_reserve = 20
-	if not check(sentinel.spell_blocker("mist").contains("reserve") and sentinel.spell_blocker("slow").contains("reserve"),"Casting needs the reserve points"): return
+	if not check(sentinel.spell_blocker("mist").contains("mana") and sentinel.spell_blocker("slow").contains("mana"),"Casting needs the reserve points"): return
 	# The card.
 	var hud = game.get_node("Interface")
 	game.selected_building = null

@@ -97,7 +97,7 @@ func spells(spot: Vector3) -> bool:
 	if not check(preview.refusal.is_empty() and not tinted(slow) and is_equal_approx(slow.get_node("Area").scale.x,rules.slow_radius),"Slow once researched: '%s'" % preview.refusal): return false
 	sentinel.med_reserve = 0
 	ghost_at("mist",point)
-	if not check(preview.refusal.contains("reserve") and tinted(preview.get_node("Mist")),"An empty reserve should turn Mist red: '%s'" % preview.refusal): return false
+	if not check(preview.refusal.contains("mana") and tinted(preview.get_node("Mist")),"No mana should turn Mist red: '%s'" % preview.refusal): return false
 	select([])
 	ghost_at("mist",point)
 	if not check(preview.refusal == "Select a Grail Sentinel.","With no Sentinel Mist is refused: '%s'" % preview.refusal): return false

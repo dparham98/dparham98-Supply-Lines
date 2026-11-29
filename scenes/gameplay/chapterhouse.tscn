@@ -10,7 +10,7 @@
 material = ExtResource("team_marker")
 size = Vector2(8.8, 8.8)
 
-[node name="Chapterhouse" type="Node3D"]
+[node name="Academy" type="Node3D"]
 script = ExtResource("script")
 stats = ExtResource("stats")
 
@@ -34,4 +34,4 @@ billboard = 1
 no_depth_test = true
 font_size = 30
 pixel_size = 0.035
-text = "Chapterhouse"
+text = "Academy"

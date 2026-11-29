@@ -111,7 +111,7 @@ func team_color(node: Node) -> Color:
 	return TEAM_COLORS.get(str(node.get("team")),TEAM_COLORS["neutral"])
 # What to draw for one actor; tests read this instead of pixels.
 func status_for(node: Node3D) -> Dictionary:
-	var entry := {node = node, health = -1.0, health_text = "", progress = -1.0, icons = [], capture = -1.0, carry = {}, storage = {}, crate = {}, pips = [], readout = {}}
+	var entry := {node = node, health = -1.0, health_text = "", mana = -1.0, progress = -1.0, icons = [], capture = -1.0, carry = {}, storage = {}, crate = {}, pips = [], readout = {}}
 	# Crates on the map always show their fill; vehicles show one pip per crate slot.
 	if node.is_in_group("supply_crates"):
 		entry.crate = {color = RESOURCE_COLORS.get(node.resource_kind,CRATE_COLOR), ratio = float(node.amount)/node.CAPACITY}
@@ -141,6 +141,9 @@ func status_for(node: Node3D) -> Dictionary:
 	if game.recently_attacked(node): entry.icons.append(["attack",RED])
 	# An enemy unit shows its health only: not what it carries or its fuel (docs/SELECTION_INSPECT.md).
 	if node.is_in_group("units") and node.get("team") != "player": return entry
+	# A Grail Sentinel's mana, under its health, whenever it isn't full, or selected or hovered (docs/SENTINEL_MANA.md).
+	if node.get("can_heal") == true and node.get("med_reserve_capacity") != null and node.med_reserve_capacity > 0:
+		if node.med_reserve < node.med_reserve_capacity or is_selected(node) or node == hovered or show_all(): entry.mana = float(node.med_reserve)/node.med_reserve_capacity
 	if stockpile is ResourceStockpile and (node.is_in_group("depots") or node.get("is_cargo_vehicle") == true) and (node == hovered or is_selected(node) or show_all()):
 		entry.storage = {stockpile = stockpile}
 	# Your Depots always show what they hold above them (docs/DEPOT_STOCK_PLATE.md).
@@ -182,7 +185,7 @@ func entries(camera: Camera3D = null) -> Array[Dictionary]:
 		for node in get_tree().get_nodes_in_group(group):
 			if camera != null and (camera.is_position_behind(node.global_position) or not view.has_point(camera.unproject_position(node.global_position))): continue
 			var entry := status_for(node)
-			if entry.health >= 0 or entry.progress >= 0 or not entry.icons.is_empty() or entry.capture >= 0 or not entry.carry.is_empty() or not entry.storage.is_empty() or not entry.crate.is_empty() or not entry.pips.is_empty() or not entry.readout.is_empty(): out.append(entry)
+			if entry.health >= 0 or entry.mana >= 0 or entry.progress >= 0 or not entry.icons.is_empty() or entry.capture >= 0 or not entry.carry.is_empty() or not entry.storage.is_empty() or not entry.crate.is_empty() or not entry.pips.is_empty() or not entry.readout.is_empty(): out.append(entry)
 	return out
 # Route lines for selected friendly vehicles on a supply route.
 func route_lines() -> Array[Array]:
@@ -347,6 +350,10 @@ func _draw() -> void:
 			if not entry.health_text.is_empty(): draw_string_outline(font,Vector2(x+bar_width+4,y+6),entry.health_text,HORIZONTAL_ALIGNMENT_LEFT,-1,11,3,Color(0.08,0.06,0.05))
 			if not entry.health_text.is_empty(): draw_string(font,Vector2(x+bar_width+4,y+6),entry.health_text,HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color(0.96,0.94,0.83))
 			if show_all(): draw_string(font,Vector2(x,y-4),hud_name(node),HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color(0.9,0.93,0.94))
+		if entry.mana >= 0:
+			var mana_y: float = y+5 if entry.health >= 0 else y
+			draw_rect(Rect2(x,mana_y,bar_width,3),TRACK)
+			draw_rect(Rect2(x,mana_y,bar_width*clampf(entry.mana,0,1),3),MANA)
 		if not entry.readout.is_empty(): draw_readout(entry.readout.stockpile,Vector2(top.x,y-(18 if entry.health >= 0 and show_all() else 8)),font)
 		if not entry.storage.is_empty():
 			draw_storage(entry.storage.stockpile,Rect2(x,y+(10 if entry.progress >= 0 else 6),bar_width,4))
@@ -403,6 +410,8 @@ func selected_truck() -> Node3D:
 	return null
 # Armed commands: an icon beside the pointer; Deploy also previews its footprint.
 const REFUSED := Color(1,0.5,0.44)
+## A Grail Sentinel's mana bar, as on its HUD row.
+const MANA := Color(0.36,0.56,1)
 func draw_armed(camera: Camera3D, font: Font) -> void:
 	var kind := armed_kind()
 	if kind.is_empty(): return

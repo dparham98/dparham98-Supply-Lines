@@ -26,7 +26,7 @@ static func most_hurt(healer: Node3D) -> Node3D:
 static func tick(healer: Node3D, target: Node3D) -> String:
 	if not can_heal(target, healer.team): return "No valid patient"
 	var step := mini(healer.heal_hp, mini(healer.med_reserve, target.max_health - target.health))
-	if step <= 0: return "Medical reserve empty · refill at a working Farm, Hearth-Wain or Food crate"
+	if step <= 0: return "Out of mana · refill at a working Farm, Hearth-Wain or Food crate"
 	healer.med_reserve -= step
 	target.health += step
 	target._update_display()

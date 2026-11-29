@@ -45,7 +45,7 @@ script = ExtResource("game")
 tracer_scene = ExtResource("tracer")
 pile_scene = ExtResource("pile")
 playtest_tools = true
-message = "Select your Keep, Chapterhouse, or Knights. B -> K plans a Forward Keep (50W + 50I)."
+message = "Select your Keep, Academy, or Knights. B -> K plans a Forward Keep (50W + 50I)."
 
 [node name="DepotNetwork" type="Node" parent="."]
 script = ExtResource("network")
@@ -84,7 +84,7 @@ preview_zoom = 72.0
 [node name="Keep" parent="Entities/Buildings" instance=ExtResource("keep")]
 position = Vector3(170, 0, 150)
 
-[node name="Chapterhouse" parent="Entities/Buildings" instance=ExtResource("chapterhouse")]
+[node name="Academy" parent="Entities/Buildings" instance=ExtResource("chapterhouse")]
 position = Vector3(156, 0, 138)
 assigned_depot_path = NodePath("../Keep")
 

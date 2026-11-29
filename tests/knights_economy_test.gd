@@ -248,7 +248,7 @@ func run() -> void:
 	if not check(not KnightHousing.room(self,"player",&"forester_maiden"),"Housing should be full"): return
 	keep.queue_limit = 999
 	if not check(not keep.request_forester() and game.message.contains("No housing"),"A full side should not train, saying why: '%s'" % game.message): return
-	var chapterhouse = game.get_node("Entities/Buildings/Chapterhouse")
+	var chapterhouse = game.get_node("Entities/Buildings/Academy")
 	if not check(not chapterhouse.request_unit(&"round_table_marine") and game.message.contains("No housing"),"A Chapterhouse should not train without housing: '%s'" % game.message): return
 	keep.pending.clear(); keep.queue = 0
 	# The HUD: Farm and House on the Knights' Build page; a Farm, a House and the Keep show their panels.
