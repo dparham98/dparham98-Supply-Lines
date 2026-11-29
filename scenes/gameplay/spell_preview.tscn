@@ -1,0 +1,220 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/spell_preview.gd" id="script"]
+
+[sub_resource type="CylinderMesh" id="disc"]
+top_radius = 1.0
+bottom_radius = 1.0
+height = 0.04
+radial_segments = 72
+rings = 1
+
+[sub_resource type="TorusMesh" id="rim_8"]
+inner_radius = 0.96
+outer_radius = 1.0
+rings = 96
+ring_segments = 4
+
+[sub_resource type="TorusMesh" id="rim_5"]
+inner_radius = 0.94
+outer_radius = 1.0
+rings = 80
+ring_segments = 4
+
+[sub_resource type="TorusMesh" id="rim_3"]
+inner_radius = 0.92
+outer_radius = 1.0
+rings = 64
+ring_segments = 4
+
+[sub_resource type="TorusMesh" id="rim_2"]
+inner_radius = 0.88
+outer_radius = 1.0
+rings = 48
+ring_segments = 4
+
+[sub_resource type="TorusMesh" id="rim_35"]
+inner_radius = 0.992
+outer_radius = 1.0
+rings = 128
+ring_segments = 4
+
+[sub_resource type="BoxMesh" id="slab"]
+size = Vector3(1, 0.15, 1)
+
+[sub_resource type="StandardMaterial3D" id="refused_area"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.25, 0.2, 0.28)
+
+[sub_resource type="StandardMaterial3D" id="refused_rim"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.32, 0.26, 0.9)
+
+[sub_resource type="StandardMaterial3D" id="mist_area"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.82, 0.9, 1, 0.26)
+
+[sub_resource type="StandardMaterial3D" id="mist_rim"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.88, 0.95, 1, 0.9)
+
+[sub_resource type="StandardMaterial3D" id="slow_area"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.55, 0.38, 1, 0.24)
+
+[sub_resource type="StandardMaterial3D" id="slow_rim"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.72, 0.56, 1, 0.9)
+
+[sub_resource type="StandardMaterial3D" id="stimulus_area"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.78, 0.25, 0.24)
+
+[sub_resource type="StandardMaterial3D" id="stimulus_rim"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.86, 0.4, 0.9)
+
+[sub_resource type="StandardMaterial3D" id="mine_area"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.45, 0.15, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="mine_rim"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.55, 0.2, 0.9)
+
+[sub_resource type="StandardMaterial3D" id="mine_body"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.16, 0.13, 0.1, 0.85)
+
+[sub_resource type="StandardMaterial3D" id="balloon_area"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.45, 0.8, 1, 0.22)
+
+[sub_resource type="StandardMaterial3D" id="balloon_rim"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.55, 0.86, 1, 0.9)
+
+[sub_resource type="StandardMaterial3D" id="site_slab"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.2, 1, 0.4, 0.45)
+
+[sub_resource type="StandardMaterial3D" id="site_range"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.2, 0.8, 1, 0.6)
+
+[node name="SpellPreview" type="Node3D"]
+visible = false
+script = ExtResource("script")
+refused_area = SubResource("refused_area")
+refused_rim = SubResource("refused_rim")
+
+[node name="Mist" type="Node3D" parent="."]
+visible = false
+
+[node name="Area" type="MeshInstance3D" parent="Mist"]
+transform = Transform3D(8, 0, 0, 0, 1, 0, 0, 0, 8, 0, 0, 0)
+cast_shadow = 0
+mesh = SubResource("disc")
+surface_material_override/0 = SubResource("mist_area")
+
+[node name="Rim" type="MeshInstance3D" parent="Mist"]
+transform = Transform3D(8, 0, 0, 0, 1, 0, 0, 0, 8, 0, 0, 0)
+cast_shadow = 0
+mesh = SubResource("rim_8")
+surface_material_override/0 = SubResource("mist_rim")
+
+[node name="Slow" type="Node3D" parent="."]
+visible = false
+
+[node name="Area" type="MeshInstance3D" parent="Slow"]
+transform = Transform3D(5, 0, 0, 0, 1, 0, 0, 0, 5, 0, 0, 0)
+cast_shadow = 0
+mesh = SubResource("disc")
+surface_material_override/0 = SubResource("slow_area")
+
+[node name="Rim" type="MeshInstance3D" parent="Slow"]
+transform = Transform3D(5, 0, 0, 0, 1, 0, 0, 0, 5, 0, 0, 0)
+cast_shadow = 0
+mesh = SubResource("rim_5")
+surface_material_override/0 = SubResource("slow_rim")
+
+[node name="Stimulus" type="Node3D" parent="."]
+visible = false
+
+[node name="Area" type="MeshInstance3D" parent="Stimulus"]
+transform = Transform3D(5, 0, 0, 0, 1, 0, 0, 0, 5, 0, 0, 0)
+cast_shadow = 0
+mesh = SubResource("disc")
+surface_material_override/0 = SubResource("stimulus_area")
+
+[node name="Rim" type="MeshInstance3D" parent="Stimulus"]
+transform = Transform3D(5, 0, 0, 0, 1, 0, 0, 0, 5, 0, 0, 0)
+cast_shadow = 0
+mesh = SubResource("rim_5")
+surface_material_override/0 = SubResource("stimulus_rim")
+
+[node name="Mine" type="Node3D" parent="."]
+visible = false
+
+[node name="Area" type="MeshInstance3D" parent="Mine"]
+transform = Transform3D(2, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0)
+cast_shadow = 0
+mesh = SubResource("disc")
+surface_material_override/0 = SubResource("mine_area")
+
+[node name="Rim" type="MeshInstance3D" parent="Mine"]
+transform = Transform3D(2, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0)
+cast_shadow = 0
+mesh = SubResource("rim_2")
+surface_material_override/0 = SubResource("mine_rim")
+
+[node name="Body" type="MeshInstance3D" parent="Mine"]
+transform = Transform3D(0.45, 0, 0, 0, 2, 0, 0, 0, 0.45, 0, 0.02, 0)
+cast_shadow = 0
+mesh = SubResource("disc")
+surface_material_override/0 = SubResource("mine_body")
+
+[node name="Balloon" type="Node3D" parent="."]
+visible = false
+
+[node name="Area" type="MeshInstance3D" parent="Balloon"]
+transform = Transform3D(3, 0, 0, 0, 1, 0, 0, 0, 3, 0, 0, 0)
+cast_shadow = 0
+mesh = SubResource("disc")
+surface_material_override/0 = SubResource("balloon_area")
+
+[node name="Rim" type="MeshInstance3D" parent="Balloon"]
+transform = Transform3D(3, 0, 0, 0, 1, 0, 0, 0, 3, 0, 0, 0)
+cast_shadow = 0
+mesh = SubResource("rim_3")
+surface_material_override/0 = SubResource("balloon_rim")
+
+[node name="KeepSite" type="Node3D" parent="."]
+visible = false
+
+[node name="Footprint" type="MeshInstance3D" parent="KeepSite"]
+transform = Transform3D(8, 0, 0, 0, 1, 0, 0, 0, 8, 0, 0.05, 0)
+cast_shadow = 0
+mesh = SubResource("slab")
+surface_material_override/0 = SubResource("site_slab")
+
+[node name="Rim" type="MeshInstance3D" parent="KeepSite"]
+transform = Transform3D(35, 0, 0, 0, 1, 0, 0, 0, 35, 0, 0, 0)
+cast_shadow = 0
+mesh = SubResource("rim_35")
+surface_material_override/0 = SubResource("site_range")
