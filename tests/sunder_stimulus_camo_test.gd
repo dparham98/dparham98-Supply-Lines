@@ -240,11 +240,13 @@ func camouflage() -> bool:
 	step([hound],0.1)
 	fog.update_now()
 	if not check(hound.camouflaged(),"Back in the forest it is hidden"): return false
+	# It bites only Forester Maidens (docs/ROUND3_PLAYTEST_FIXES.md): one stands beside it.
+	var prey = spawn("forester_maiden",game.ground.tile_to_world(at+Vector2i(0,1)))
 	hound._attack_enabled = true
-	var health: int = watcher.health
-	hound._shoot(watcher)
+	var health: int = prey.health
+	hound._shoot(prey)
 	hound._attack_enabled = false
-	if not check(watcher.health < health and not hound.camouflaged() and watcher.team_sees(hound),"A bite should show the Warhound: '%s'" % hound.state): return false
+	if not check(prey.health < health and not hound.camouflaged() and watcher.team_sees(hound),"A bite should show the Warhound: '%s'" % hound.state): return false
 	step([hound],1.8)
 	if not check(not hound.camouflaged(),"For 2 s after the bite it shows"): return false
 	step([hound],0.3)
