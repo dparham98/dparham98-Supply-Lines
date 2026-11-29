@@ -1,9 +1,12 @@
 extends "res://scripts/components/character_animator.gd"
 ## Drives the Forester Maiden GLB inside Supply Lines: strips baked glTF scale keys on
 ## replaceable KIT meshes so outfit/tool visibility matches gathering, carrying, and constructing.
+## A Farmer's assignment selects her outfit; her activity and cargo select the tool or load (PR #136).
 
-const KIT := [&"Kerchief", &"Sunhat", &"WoodcuttingAxe", &"FarmingTool", &"MaterialLoad", &"BuildingHammer"]
-const WORK_CLIPS := [&"Walk", &"Chop", &"Gather", &"Carry", &"Build", &"Till"]
+const KIT := [&"Kerchief", &"Sunhat", &"WoodcuttingAxe", &"FarmingTool", &"MaterialLoad", &"FoodBasket", &"BuildingHammer"]
+const WORK_CLIPS := [&"Walk", &"Chop", &"Gather", &"Carry", &"CarryFood", &"Build", &"Till"]
+## The speed the Carry and CarryFood clips are authored at (Blender/Characters/ForesterMaiden/README.md).
+const CARRY_REFERENCE_SPEED := 0.84
 static var _clean_libraries: Dictionary = {}
 
 var _kit_meshes: Dictionary = {}
@@ -62,21 +65,56 @@ func _is_tilling() -> bool:
 	var source = unit.get("source")
 	return is_instance_valid(source) and source.is_in_group("farms")
 
-func _clip_for(kind: StringName) -> StringName:
-	match kind:
-		&"run": return &"Carry" if _is_carrying() else run_clip
-		&"work":
-			if _is_constructing(): return &"Build"
+## Her hands at work (PR #136): the axe for standing timber, the hammer to build or repair, the farming tool at a
+## Farm, and bare hands for a loose pile or any resource but wood.
+func _working_clip() -> StringName:
+	var unit := _owner_unit()
+	if unit == null: return work_clip
+	if str(unit.get("state")).begins_with("Felling"): return &"Chop"
+	if _is_constructing() or str(unit.get("order")) == "repair": return &"Build"
+	var source = unit.get("source")
+	if str(unit.get("order")) == "gather" and is_instance_valid(source):
+		if source.is_in_group("farms"):
 			return &"Till" if _is_tilling() and player != null and player.has_animation(&"Till") else work_clip
-	return idle_clip
+		if source.is_in_group("material_piles") or source.get("resource_kind") != &"wood": return &"Gather"
+	return work_clip
+
+## Whether she shows her load: she finishes gathering before taking it into her arms, and puts it by to build,
+## repair or fell (PR #136).
+func _shows_load(kind: StringName) -> bool:
+	if not _is_carrying(): return false
+	var unit := _owner_unit()
+	var source = unit.get("source")
+	if str(unit.get("order")) == "gather" and is_instance_valid(source) and unit.get("cargo_kind") == source.get("resource_kind"): return false
+	if kind == &"work" and (str(unit.get("order")) in ["construct", "repair", "fell"] or str(unit.get("state")).begins_with("Felling")): return false
+	return true
+
+func _shows_food(kind: StringName) -> bool:
+	return _shows_load(kind) and _owner_unit().get("cargo_kind") == &"food"
+
+func _clip_for(kind: StringName) -> StringName:
+	if _shows_load(kind): return &"CarryFood" if _shows_food(kind) and player != null and player.has_animation(&"CarryFood") else &"Carry"
+	if kind == &"work": return _working_clip()
+	return super._clip_for(kind)
+
+## A load is carried at the Carry clips' own pace and held still at rest; tilling and gathering take one clip a
+## work beat.
+func _pace(kind: StringName, clip: StringName) -> float:
+	if clip in [&"Carry", &"CarryFood"]:
+		return clampf(_value / CARRY_REFERENCE_SPEED, 0.5, 2.0) if kind == &"run" else 0.0
+	if clip in [&"Till", &"Gather"] and _value > 0.0:
+		return player.get_animation(clip).length / _value
+	return super._pace(kind, clip)
 
 func _process(delta: float) -> void:
 	super._process(delta)
 	_update_kit(motion())
 
 func _update_kit(kind: StringName) -> void:
-	var loaded := _is_carrying()
-	var building := _is_constructing() and kind == &"work"
+	var loaded := _shows_load(kind)
+	var food := _shows_food(kind)
+	var activity := _working_clip() if kind == &"work" else &""
+	var building := activity == &"Build"
 	var farming := _is_farmer()
 	for key: StringName in _kit_meshes:
 		var mesh: MeshInstance3D = _kit_meshes[key]
@@ -85,7 +123,8 @@ func _update_kit(kind: StringName) -> void:
 		match key:
 			&"Kerchief": mesh.visible = not farming
 			&"Sunhat": mesh.visible = farming
-			&"FarmingTool": mesh.visible = farming and not loaded
-			&"MaterialLoad": mesh.visible = loaded
+			&"FarmingTool": mesh.visible = farming and not loaded and not building
+			&"MaterialLoad": mesh.visible = loaded and not food
+			&"FoodBasket": mesh.visible = food
 			&"BuildingHammer": mesh.visible = building
-			&"WoodcuttingAxe": mesh.visible = not (loaded or building or farming)
+			&"WoodcuttingAxe": mesh.visible = not (loaded or building or farming) and activity != &"Gather"

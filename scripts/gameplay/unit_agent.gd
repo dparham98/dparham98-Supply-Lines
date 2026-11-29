@@ -197,10 +197,10 @@ func command_gather(node: Node3D) -> void:
 		if not node.is_in_group("farms"): _farmer_refuses(); return
 		if is_instance_valid(farm) and farm != node and farm.health > 0 and not farm.is_queued_for_deletion():
 			state = "A Farmer stays on its Farm"; return
-	# A Farm takes one worker (docs/KNIGHTS_ECONOMY.md).
+	# A Farm takes one worker, a Forester Maiden of its side (docs/KNIGHTS_ECONOMY.md); the state says why not.
 	if node.has_method("take_worker") and not node.take_worker(self):
-		state = "Farm already has a worker"
-		game.notify("%s already has a worker: a Farm takes one." % node.name,team)
+		state = node.worker_refusal(self) if node.has_method("worker_refusal") else "Farm already has a worker"
+		game.notify("%s already has a worker: a Farm takes one." % node.name if state == "Farm already has a worker" else "%s: %s." % [node.name,state],team)
 		return
 	if node.is_in_group("farms") and KnightHousing.rules().farmers_permanent:
 		farmer = true
@@ -398,7 +398,7 @@ func _animate(delta: float = 1.0/60) -> void:
 	if _animated_from != Vector3.INF and here != _animated_from: kind = &"run"; value = move_speed
 	elif order == "heal" and med_reserve > 0 and is_instance_valid(order_target) and here.distance_to(order_target.global_position) <= heal_range: kind = &"heal"
 	elif _aimed_frame == Engine.get_process_frames(): kind = &"aim"
-	elif state in ["Gathering","Felling","Farming"] or state.begins_with("Constructing"): kind = &"work"; value = harvest_interval
+	elif state in ["Gathering","Farming"] or state.begins_with("Felling") or state.begins_with("Constructing"): kind = &"work"; value = harvest_interval
 	elif state.begins_with("Repairing"): kind = &"work"; value = engineering_rules.repair_interval if engineering_rules else 0.0
 	model.set_motion(kind,value)
 	if kind == &"work" and _work_timer == 0.0 and model.has_method("sync_work"): model.sync_work()

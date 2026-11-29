@@ -38,10 +38,19 @@ func _ready() -> void:
 	if not is_in_group("resources"): add_to_group("resources")
 	preload("res://scripts/components/team_paint.gd").apply(get_node_or_null("Visuals/Model"),team)
 func _key() -> String: return "farm_%s" % get_instance_id()
-## Whether `unit` may work it: the side's own worker, and no other worker already on it.
+## Why `unit` may not work it, or "" when it may: a Forester Maiden of its own side, while no other worker is on it
+## (PR #136).
+func worker_refusal(unit: Node3D) -> String:
+	if health <= 0 or is_queued_for_deletion(): return "Farm unavailable"
+	if not is_instance_valid(unit) or unit.get("team") != team: return "Farm belongs to the other side"
+	var stats = unit.get("unit_stats")
+	if stats == null or stats.unit_id != &"forester_maiden" or unit.get("health") <= 0 or unit.is_queued_for_deletion():
+		return "A Farm requires a Forester Maiden"
+	if worker_busy() and worker != unit: return "Farm already has a worker"
+	return ""
+## Whether `unit` may work it.
 func accepts(unit: Node3D) -> bool:
-	if not is_instance_valid(unit) or unit.get("team") != team: return false
-	return not worker_busy() or worker == unit
+	return worker_refusal(unit).is_empty()
 func worker_busy() -> bool:
 	if not is_instance_valid(worker) or worker.health <= 0 or worker.is_queued_for_deletion(): return false
 	# A Farmer stays this Farm's worker on its way to the Keep and back.
@@ -89,7 +98,7 @@ func _process(delta: float) -> void:
 func take_damage(hit: int) -> void:
 	health = maxi(0,health-maxi(0,hit))
 	update_label()
-	if health <= 0:
+	if health <= 0 and not is_queued_for_deletion():
 		set_process(false)
 		for group in get_groups(): remove_from_group(group)
 		_leave_wreck()

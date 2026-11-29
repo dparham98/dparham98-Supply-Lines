@@ -31,6 +31,7 @@ Yield stays at 2 Food a beat, the handoff's settled figure: size sets how much l
 - **Keep panel:** "housing used / cap" on its status line. **Chapterhouse panel:** a Housing row.
 - **Farm panel:** who tills it, Food a beat, Farmer 0 or 1, and "enemy on the field: no Food" while raided. **Farmer panel:** one Gather tile ("Work an empty Farm"); no Fell, Deliver or Drop. **House panel:** whether it is housed, and the side's housing.
 - A Forester tilling shows the state "Farming"; a Farmer waiting out a raid shows "Enemy on the Farm".
+- **A Forester at other work** (PR #136, `scripts/components/forester_animator.gd`): the axe for a tree or wood stand, bare hands (Gather) for a loose pile or any resource but wood, the hammer (Build) to build or repair. She takes her load into her arms only once she stops gathering, walks it at the Carry clips' authored 0.84 m/s and holds it still at rest; a Food load goes in the harvest basket (CarryFood). A Farm refuses any gatherer but a Forester Maiden of its side and says why ("A Farm requires a Forester Maiden").
 - **Models (2026-11-24, the owner's art):**
   - **Farm:** a walkable 10 x 10 m vineyard (`scenes/models/farm_model.tscn`, `assets/models/buildings/farm.glb`, Blender source in `Blender/Buildings/Farm/`). Its two irrigation carriages water the rows (Work) while its Farmer works it, it rises through Build while it is built, and it plays Die with an irrigation-rupture effect when destroyed.
   - **House:** a 4 x 4 m timber dwelling (`scenes/models/house_model.tscn`, `assets/models/buildings/house.glb`, `Blender/Buildings/House/`), with Idle, Build and Die. The GLB's front door faces −Z, so `house_model.tscn` turns its `Rig` half round to face +Z, toward the RTS camera, like the Keep and Chapterhouse (2026-11-25; until then the camera saw the plain back). `tests/house_facing_check.gd` (rendered) checks it.
@@ -47,6 +48,7 @@ Yield stays at 2 Food a beat, the handoff's settled figure: size sets how much l
   - the field 10 x 10, walkable, with no building, House plan or track allowed on it;
   - an enemy Scout on the field stopping the Food while the Farmer waits, and the Food resuming once it leaves;
   - the Farmer refusing move, Fell, build and Fell autocast, and shown as "Farmer";
+  - the builder's Build stroke and hammer at the Farm plan, a Cyborg gatherer refused by the Farm, and a Forester's clip and tools at a tree, a wood stand and loose wood and iron piles, with and without her load (PR #136);
   - with her Farm destroyed, the Farmer refused a Farm that has a Farmer and taking an empty one;
   - a House covering 4 x 4 cells;
   - a Keep giving 10 housing, a House in range adding 8 and one outside adding nothing;

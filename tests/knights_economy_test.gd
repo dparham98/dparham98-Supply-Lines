@@ -37,6 +37,50 @@ func building_art(hud: CanvasLayer, id: String) -> bool:
 	return check(portrait.visible and portrait.texture != null and portrait.texture.resource_path == "res://assets/ui/portraits/%s.png" % id,
 			id + " should have its own selection portrait")
 
+## Check the visible outfit on this instance; touching the shared imported scene would change both workers (PR #136).
+func wears(model: Node3D, visible_parts: Array) -> bool:
+	for part in ["Kerchief", "Sunhat", "WoodcuttingAxe", "FarmingTool", "MaterialLoad", "FoodBasket", "BuildingHammer"]:
+		var item := model.find_child(part, true, false) as MeshInstance3D
+		if not check(item != null and item.is_visible_in_tree() == visible_parts.has(part),
+				"Unexpected %s visibility on %s; expected %s" % [part, model.get_path(), visible_parts]): return false
+	return true
+
+## A Forester's hands at other work (PR #136): the axe for a tree or wood stand, bare hands for a loose pile, her
+## load in her arms once she stops gathering, and the axe again once she drops it.
+func check_material_jobs(worker: Node3D) -> bool:
+	var model = worker.get_node("Visuals/Model")
+	var tree: Node3D = game.ground.forest_source(Vector2i(345,275))
+	if not check(tree != null, "The test needs a standing forest cell"): return false
+	var resources := game.get_node("Entities/Resources")
+	for source: Node3D in [tree, resources.get_node("WoodStand"), resources.get_node("StarterWoodPile"), resources.get_node("StarterIronPile")]:
+		place(worker, source.global_position + Vector3(1, 0, 0))
+		worker.command_gather(source)
+		step([worker, model], worker.harvest_interval + 0.2)
+		var partial_load: int = worker.cargo
+		if not check(partial_load > 0 and partial_load < worker.carry_capacity and worker.order == "gather",
+				"The Forester should be partway through gathering from %s" % source.name): return false
+		var loose := source.is_in_group("material_piles")
+		if not check(model.current_clip() == (&"Gather" if loose else &"Chop"),
+				"The work clip should match %s, got %s" % [source.name, model.current_clip()]): return false
+		if not wears(model, ["Kerchief"] if loose else ["Kerchief", "WoodcuttingAxe"]): return false
+		if source == tree:
+			var before_felling: int = tree.remaining
+			worker.command_fell(tree.cell, Rect2i(tree.cell, Vector2i.ONE))
+			step([worker, model], worker.harvest_interval + 0.2)
+			if not check(model.current_clip() == &"Chop" and tree.remaining < before_felling and worker.cargo == partial_load,
+					"Felling with a retained load should cut the tree and leave the carried wood alone"): return false
+			if not wears(model, ["Kerchief", "WoodcuttingAxe"]): return false
+		worker.command_move(worker.global_position)
+		step([worker, model], 0.1)
+		if not check(worker.cargo == partial_load and model.current_clip() == &"Carry",
+				"Interrupting %s should put the retained load in her hands" % source.name): return false
+		if source.resource_kind == &"wood" and not wears(model, ["Kerchief", "MaterialLoad"]): return false
+		var dropped = game.drop_material(worker)
+		if not check(dropped != null and dropped.remaining == partial_load and dropped.resource_kind == source.resource_kind,
+				"Dropping the interrupted load should preserve its kind and amount"): return false
+		step([worker, model], 0.1)
+		if not wears(model, ["Kerchief", "WoodcuttingAxe"]): return false
+	return true
 func run() -> void:
 	var rules: KnightsRules = load("res://assets/economy/knights_rules.tres")
 	# The start and training times.
@@ -75,11 +119,23 @@ func run() -> void:
 	var builder = game.get_node("Entities/Units/ForesterMaiden1")
 	place(builder,spot+Vector3(0,0,4))
 	builder.command_construct(plan)
+	var builder_model = builder.get_node("Visuals/Model")
+	step([builder,plan,builder_model],1.0)
+	if not check(builder_model.current_clip() == &"Build", "The Forester should use her building stroke at the Farm plan"): return
+	if not wears(builder_model, ["Kerchief", "BuildingHammer"]): return
 	step([builder,plan],40.0)
 	var farms := get_nodes_in_group("farms")
 	if not check(farms.size() == 1,"The Farm should be built from the Keep's stock: '%s', state '%s'" % [builder.state,plan.state if is_instance_valid(plan) else "done"]): return
 	if not check(wood_before-keep.stockpile.amount(&"wood") == rules.farm_wood_cost,"The Farm should take %d wood from the Keep, took %d" % [rules.farm_wood_cost,wood_before-keep.stockpile.amount(&"wood")]): return
 	var farm = farms[0]
+	# A friendly gatherer other than a Forester Maiden is refused, saying why (PR #136).
+	var cyborg = load("res://scenes/gameplay/infantry.tscn").instantiate()
+	cyborg.position = farm.global_position + Vector3(4,0,2)
+	game.get_node("Entities/Units").add_child(cyborg)
+	cyborg.command_gather(farm)
+	if not check(cyborg.can_gather and cyborg.team == farm.team and cyborg.order != "gather" and farm.worker == null and cyborg.state == "A Farm requires a Forester Maiden",
+			"A friendly Cyborg gatherer must leave the Farm open for a Forester Maiden: '%s'" % cyborg.state): return
+	cyborg.free()
 	# One Forester tills it and carries the Food home: 80 to 90 a minute.
 	var farmer = builder
 	place(farmer,farm.global_position+Vector3(0,0,4))
@@ -199,5 +255,12 @@ func run() -> void:
 	if not check(enemy_keep.request_forester(),"An enemy Keep should accept training: '%s'" % game.message): return
 	for i in range(30): enemy_keep._process(1.0)
 	if not check(enemy_units.call() == before+1,"An enemy Keep should train its Forester: '%s', queue %d" % [enemy_keep.get_node("Progress").text,enemy_keep.queue]): return
+	# A Forester who is not a Farmer, at other work.
+	var worker = load("res://scenes/gameplay/forester_maiden.tscn").instantiate()
+	worker.team = "player"
+	game.get_node("Entities/Units").add_child(worker)
+	worker.set_process(false)
+	worker.get_node("Visuals/Model").set_process(false)
+	if not check_material_jobs(worker): return
 	print("KNIGHTS_ECONOMY_TEST_PASSED")
 	quit(0)
