@@ -1,28 +1,29 @@
 # Arthurian Chapterhouse
 
-[Chapterhouse.blend](Chapterhouse.blend) is the Knights' Marine armory yard. It trains Round Table Marines, Grail Sentinels and Questing Marines. An armored guardroom with a viewing gallery stands at the back of the 6 x 6 m plot. Its double doors open onto a sandstone training forecourt. The forecourt holds an upright sword stand with two kite shields on the left and two marine rifle cradles on the right. The enamel roof carries two dragon charges, and a dragon crest hangs over the gate. A faceted range-control booth with a shuttered ready signal sits on the ridge. Squad standards, roof fields and shields take the owner's team color. It replaced PR #143's fortified chapel-barracks on 2026-11-29.
+[Chapterhouse.blend](Chapterhouse.blend) is the Knights' Chapterhouse, now shown as the Academy. It trains Round Table Marines, Grail Sentinels and Questing Marines. It was built from the owner's Arthurian-Academy outputs on 2026-11-29 and replaced the Marine armory yard of that morning, which had itself replaced PR #143's fortified chapel-barracks. The file, the collection, the exports and the game scenes keep the `chapterhouse` name.
 
-The gate faces Blender −Y and Godot +Z, toward the RTS camera, so `scenes/models/chapterhouse_model.tscn` uses the model unturned. The plinth fills 5.7 x 5.73 m of the 6 x 6 footprint, and the booth reaches 4.61 m.
+An open teaching hall stands at the back of the 6 x 6 m plot. Its pocket doors open onto a paved parade court. Inside, a tactical instruction table stands against the rear briefing wall. A cantilevered glass command gallery runs across the front, with "ACADEMY" lettered on its brow. Above it, a blade canopy shelters the entry. The roof has a team-colored enamel field with a gilded dragon in flight. Behind the dragon, a sweep of north-light studio windows rises toward the back. Two low glazed wings flank the court: a simulation wing to the west and a taller tactics wing to the east. Each has folded sunshades and team-colored stripes. Observation classrooms line the rear facade. In the court, a sword stand on the east side and two kite shields on the west frame inlaid rank marks. The door panels, roof field, wing stripes and shields take the owner's team color.
+
+The gate faces Blender −Y and Godot +Z, toward the RTS camera, so `scenes/models/chapterhouse_model.tscn` uses the model unturned. The plinth fills 5.76 x 5.74 m of the 6 x 6 footprint and stands on the ground at 0. The dragon's wingtips reach 3.92 m.
 
 | Clip | Length | Action |
 | --- | --- | --- |
-| Idle | 4 s, looping | The standards sway, and the ready signal and the hearth glow behind the gate pulse. |
-| Build | 4.17 s | Scrubbed by construction progress. The forecourt, guardroom, arms and gate rise first. The doors and hearth glow appear, the roof settles on, and then the signal and standards appear. |
-| Print | 3 s | The doors swing outward. They are open at 1.85 s, when the trained unit steps out (`print_spawn_seconds`), and closed again by 3 s. |
-| Die | 2.67 s | The building breaks up and sinks below grade. The separate `chapterhouse_death_fx` collection plays its `Death` clip (`Flash_Spire`) alongside. |
+| Idle | 4 s, looping | The entry lamps pulse; the rest stands still. |
+| Build | 4.17 s | Scrubbed by construction progress. The plinth rises first, then the hall, wings, studio and classrooms, and then the doors. The gallery and canopy settle on next, then the court's arms. The dragon and the lettering come last. |
+| Print | 3 s | The pocket doors slide apart into the side bays. They are fully open from 1.75 s to 2.17 s, so they are open at 1.85 s, when the trained unit steps out (`print_spawn_seconds`). They are closed again by 3 s. |
+| Die | 2.67 s | The parts slip apart, and the roof pieces tip and slump. Then the whole building sinks below grade. The separate `chapterhouse_death_fx` collection plays its `Death` clip (`Flash_Spire`) alongside. |
 
-The node names (`plinth`, `nave_walls`, `armory_rack`, `portal_frame` with `portal_door_L/R` and `portal_hearth_glow`, `roof` with `belfry_beacon`, `banner_front_L/R`) and the four clips are the ones `scripts/components/production_rig.gd` plays.
+The 14 objects are `plinth`, `Teaching_hall`, `Command_gallery`, `Sky_canopy`, `Northlight_studio`, `portal_door_L` and `portal_door_R`, `Entry_lamps`, `West_simulation_wing`, `East_tactics_wing`, `Rear_learning_gallery`, `Academy_fascia_lettering`, `Roof_Dragon_in_Flight` and `Court_Formation_Marks_and_Honors`. All are top-level in the `chapterhouse` collection; there is no root empty. `scripts/components/production_rig.gd` plays the four clips through `Rig/AnimationPlayer` and needs no node names. The armory yard's `chapterhouse_root` hierarchy is gone.
 
 ### Source and export
 
-Run these commands from this folder with Blender 4.5. The first two rebuild the editable model. `build_chapterhouse.py` draws its parts from the `chapter_*.py` modules beside it. The third command writes the game exports into the project's asset folders.
+Run these commands from this folder with Blender 4.5. The first command rebuilds everything. It builds the model, animates it, saves `Chapterhouse.blend` and writes [chapterhouse.glb](export/chapterhouse.glb) here. It also imports the shared [chapterhouse_death_fx.glb](export/chapterhouse_death_fx.glb) into an excluded `chapterhouse_death_fx` collection. `build_chapterhouse.py` draws the dragon and the court's arms from `academy_herald.py`; add `-- --bare` to leave them out. The second command re-exports from the saved file and copies the export into `assets/models/buildings/chapterhouse.glb`.
 
 ```text
 blender -b --factory-startup --python-exit-code 1 -P build/build_chapterhouse.py
-blender -b Chapterhouse.blend --python-exit-code 1 -P build/animate_chapterhouse.py
 blender -b Chapterhouse.blend --python-exit-code 1 -P build/export_chapterhouse.py -- --to-assets
 ```
 
-Without `-- --to-assets` the exporter writes [chapterhouse.glb](export/chapterhouse.glb) and [chapterhouse_death_fx.glb](export/chapterhouse_death_fx.glb) here and checks them by reimporting. `blender -b Chapterhouse.blend -P build/render_review.py` renders the turnaround and clip sheets into `Blender/Previews/Chapterhouse`. `blender -b -P build/render_architecture.py -- <glb> <folder> front,training,rts` renders studio plates from an exported GLB (the other shots are `reverse`, `east`, `armory` and `heraldry`; add `--draft` for a quick pass). Re-run `scripts/tools/render_hud_images.gd -- chapterhouse` after a change to refresh the HUD render, portrait and Build card (docs/HUD_RENDERS.md).
+`animate_chapterhouse.py` rebakes the clips on the saved file on its own (`blender -b Chapterhouse.blend -P build/animate_chapterhouse.py`). The death effect is unchanged since PR #143, and the Academy scripts do not export it. `assets/models/effects/chapterhouse_death_fx.glb` is the same file as the copy here. `blender -b Chapterhouse.blend -P build/render_review.py` renders the turnaround and clip sheets into `Blender/Previews/Chapterhouse`. Re-run `scripts/tools/render_hud_images.gd -- chapterhouse` after a change to refresh the HUD render, portrait and Build card (docs/HUD_RENDERS.md).
 
 [Turnaround](../../Previews/Chapterhouse/turnaround.png) · [Training clip](../../Previews/Chapterhouse/clip_print.png)

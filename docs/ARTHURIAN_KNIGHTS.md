@@ -86,4 +86,4 @@ with the faction. The full headless suite runs on the branch.
 
 ## Next
 
-All three items from the original report are now in: the Farm and House (Round 2), the Air Balloon (`docs/AIR_BALLOON.md`) and the Chapterhouse model. Since 2026-11-29 that model is the Marine armory yard (`Blender/Buildings/Chapterhouse/README.md`), which replaced the chapel-barracks of PR #143.
+All three items from the original report are now in: the Farm and House (Round 2), the Air Balloon (`docs/AIR_BALLOON.md`) and the Chapterhouse model. Since 2026-11-29 the building is shown as the Academy (`Blender/Buildings/Chapterhouse/README.md`), built from the owner's Arthurian-Academy outputs. It replaced the Marine armory yard, which had replaced the chapel-barracks of PR #143 earlier that day.

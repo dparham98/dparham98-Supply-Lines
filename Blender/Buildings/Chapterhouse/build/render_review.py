@@ -82,7 +82,7 @@ cam_d = bpy.data.cameras.new("review_cam")
 cam = bpy.data.objects.new("review_cam", cam_d)
 scene.collection.objects.link(cam)
 scene.camera = cam
-CENTRE = V((0.0, 0.0, 1.85))
+CENTRE = V((0.0, 0.0, 1.55))
 
 
 def aim(pos, target) -> None:
@@ -94,11 +94,11 @@ def set_camera(name: str, res: tuple[int, int]) -> None:
     asp = res[0] / max(1, res[1])
     cam_d.type = "ORTHO"
     if name == "front":
-        cam_d.ortho_scale = 8.85 * asp / 1.333
-        aim((0.0, -18.0, 2.24), (0.0, 0.0, 2.24))
+        cam_d.ortho_scale = 8.8 * asp / 1.333
+        aim((0.0, -18.0, 1.75), (0.0, 0.0, 1.75))
     elif name == "side":
-        cam_d.ortho_scale = 8.85 * asp / 1.333
-        aim((-18.0, 0.0, 2.24), (0.0, 0.0, 2.24))
+        cam_d.ortho_scale = 8.8 * asp / 1.333
+        aim((-18.0, 0.0, 1.75), (0.0, 0.0, 1.75))
     elif name == "top":
         cam_d.ortho_scale = 7.4 * asp
         cam.location = (0.0, 0.0, 18.0)
@@ -106,7 +106,7 @@ def set_camera(name: str, res: tuple[int, int]) -> None:
     elif name == "front34":
         cam_d.type = "PERSP"
         cam_d.lens = 50.0
-        aim((-7.1, -13.4, 10.4), CENTRE)
+        aim((-10.5, -12.0, 8.2), CENTRE)
     elif name == "back34":
         cam_d.type = "PERSP"
         cam_d.lens = 50.0
@@ -166,7 +166,7 @@ def unmute_rest() -> None:
             continue
         ad.action = None
         for t in ad.nla_tracks:
-            t.mute = False
+            t.mute = not any(s.name == "Idle" for s in t.strips)
     scene.frame_set(0)
     bpy.context.view_layer.update()
 

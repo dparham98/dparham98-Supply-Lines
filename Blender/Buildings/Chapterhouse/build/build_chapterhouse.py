@@ -1,451 +1,372 @@
-"""Builds Blender/Buildings/Chapterhouse/Chapterhouse.blend procedurally.
+"""Build the Knights Academy, animate its training gates, save the source and export the game model.
 
-Run in headless Blender 4.5:
-  blender --background --python build_chapterhouse.py
-
-Conventions:
-- Forward / academy gate: -Y in Blender (+Z in Godot after glTF export)
-- Base grounded at Z = 0, Z up, world metres
-- Footprint 6 x 6 m: outer geometry strictly inside X, Y in [-2.88, +2.88]
-- Max height strictly < 6.75 m (distinctly lower than Keep's 7.53 m, well below 12 m Drones)
-- Flat PBR materials only; `team_color` & `team_color_shadow` match scripts/components/team_paint.gd
+    blender -b --factory-startup -P build/build_chapterhouse.py
 """
-
-from __future__ import annotations
-
-import os
+from pathlib import Path
+from math import cos, sin, pi, atan2
 import sys
-from types import SimpleNamespace
-from math import cos, pi, radians, sin
-
-import bmesh
 import bpy
-from mathutils import Matrix, Vector as V
-
-HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.normpath(os.path.join(HERE, "..", "Chapterhouse.blend"))
-
-X = V((1.0, 0.0, 0.0))
-Y = V((0.0, 1.0, 0.0))
-Z = V((0.0, 0.0, 1.0))
-
-MATERIAL_SPECS = {
-    "Ivory_Armor":        ((0.83, 0.82, 0.73), 0.35, 0.43, None, 0.0),
-    "Satin_Silver":       ((0.69, 0.72, 0.73), 0.55, 0.40, None, 0.0),
-    "Recessed_Steel":     ((0.25, 0.29, 0.32), 0.65, 0.43, None, 0.0),
-    "Heraldic_Brass":     ((0.71, 0.44, 0.12), 0.65, 0.37, None, 0.0),
-    "team_color":         ((0.025, 0.075, 0.38), 0.08, 0.64, None, 0.0),
-    "team_color_shadow":  ((0.013, 0.033, 0.18), 0.04, 0.70, None, 0.0),
-    "Harness_Leather":    ((0.044, 0.034, 0.027), 0.00, 0.64, None, 0.0),
-    "Sack_Cloth":         ((0.34, 0.28, 0.20), 0.00, 0.85, None, 0.0),
-    "Visor_Amber":        ((1.00, 0.69, 0.29), 0.14, 0.20, (1.0, 0.65, 0.22), 2.2),
-    "Keep_Interior_Dark": ((0.022, 0.025, 0.030), 0.10, 0.85, None, 0.0),
-}
-
-
-sys.path.insert(0, HERE)
-from chapter_gate import PALETTE, wall_shell
-from chapter_academy import armored_leaf, fit_hall, guardroom_gate, inner_armory, side_cladding, squad_standard
-from chapter_range_control import STATION_PALETTE, decorate_signal
-from chapter_yard import decorate_floor
-from chapter_muster import decorate_armory
-from chapter_roof import decorate_roof
-from chapter_gallery import decorate_rear_gable
-
-MATERIAL_SPECS.update(PALETTE)
-MATERIAL_SPECS.update(STATION_PALETTE)
-art_api = SimpleNamespace(V=V, Matrix=Matrix)
-
-
-def build_materials() -> dict[str, bpy.types.Material]:
-    mats: dict[str, bpy.types.Material] = {}
-    for name, (col, met, rough, emis, strength) in MATERIAL_SPECS.items():
-        mat = bpy.data.materials.new(name)
-        mat.use_nodes = True
-        bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-        bsdf.inputs["Base Color"].default_value = (*col, 1.0)
-        bsdf.inputs["Metallic"].default_value = met
-        bsdf.inputs["Roughness"].default_value = rough
-        if emis is not None and strength > 0.0:
-            bsdf.inputs["Emission Color"].default_value = (*emis, 1.0)
-            bsdf.inputs["Emission Strength"].default_value = strength
-        mat.diffuse_color = (*col, 1.0)
-        mats[name] = mat
-    return mats
-
-
-class PartBuilder:
-    """Accumulates flat-shaded sub-meshes with per-face materials under one pivot."""
-
-    def __init__(self, name: str, origin: tuple[float, float, float] = (0.0, 0.0, 0.0)):
-        self.name = name
-        self.origin = V(origin)
-        self.bm = bmesh.new()
-        self.face_mats: list[str] = []
-
-    def _to_local(self, p) -> V:
-        return V(p) - self.origin
-
-    def _append_bm(self, sub_bm: bmesh.types.BMesh, mat_name: str, recalc: bool = True) -> None:
-        if recalc and len(sub_bm.faces) > 0:
-            bmesh.ops.recalc_face_normals(sub_bm, faces=sub_bm.faces[:])
-        vert_map = {v: self.bm.verts.new(self._to_local(v.co)) for v in sub_bm.verts}
-        for f in sub_bm.faces:
-            try:
-                nf = self.bm.faces.new([vert_map[v] for v in f.verts])
-                nf.smooth = False
-                self.face_mats.append(mat_name)
-            except ValueError:
-                pass
-        sub_bm.free()
-
-    def add_box(self, center, size, mat: str, rot: Matrix | None = None, bevel: float = 0.0) -> None:
-        sub = bmesh.new()
-        xf = Matrix.Translation(V(center)) @ (rot if rot else Matrix.Identity(4)) @ Matrix.Diagonal((*V(size), 1.0))
-        bmesh.ops.create_cube(sub, size=1.0, matrix=xf)
-        if bevel > 0.0:
-            bmesh.ops.bevel(sub, geom=sub.edges[:], offset=bevel, segments=1, profile=0.5, affect="EDGES")
-        self._append_bm(sub, mat)
-
-    def add_span(self, x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, mat: str, bevel: float = 0.0) -> None:
-        self.add_box(
-            ((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5),
-            (abs(x1 - x0), abs(y1 - y0), abs(z1 - z0)),
-            mat,
-            bevel=bevel,
-        )
-
-    def add_cyl(self, p0, p1, r0: float, r1: float | None = None, seg: int = 8, mat: str = "Recessed_Steel", cap: bool = True, twist_rad: float = 0.0) -> None:
-        p0, p1 = V(p0), V(p1)
-        r1 = r0 if r1 is None else r1
-        d = p1 - p0
-        if d.length < 1e-6:
-            return
-        sub = bmesh.new()
-        track = d.to_track_quat("Z", "Y").to_matrix().to_4x4()
-        xf = Matrix.Translation((p0 + p1) * 0.5) @ track @ Matrix.Rotation(twist_rad, 4, "Z")
-        bmesh.ops.create_cone(sub, cap_ends=cap, cap_tris=False, segments=seg, radius1=max(r0, 1e-4), radius2=max(r1, 1e-4), depth=d.length, matrix=xf)
-        self._append_bm(sub, mat)
-
-    def add_sphere(self, center, r: float, mat: str, scale=(1.0, 1.0, 1.0), sub: int = 2) -> None:
-        bm = bmesh.new()
-        xf = Matrix.Translation(V(center)) @ Matrix.Diagonal((*scale, 1.0))
-        bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=r, matrix=xf)
-        self._append_bm(bm, mat)
-
-    def add_prism(self, poly_xy: list[tuple[float, float]], z0: float, z1: float, mat: str) -> None:
-        sub = bmesh.new()
-        n = len(poly_xy)
-        bot = [sub.verts.new(V((x, y, z0))) for x, y in poly_xy]
-        top = [sub.verts.new(V((x, y, z1))) for x, y in poly_xy]
-        sub.faces.new(list(reversed(bot)))
-        sub.faces.new(top)
-        for i in range(n):
-            j = (i + 1) % n
-            sub.faces.new((bot[i], bot[j], top[j], top[i]))
-        self._append_bm(sub, mat, recalc=True)
-
-    def add_extruded_poly_frame(self, poly_uv, origin: V, right: V, up: V, outward: V, d0: float, d1: float, mat: str) -> None:
-        sub = bmesh.new()
-        n = len(poly_uv)
-        r0 = [sub.verts.new(origin + right * u + up * v + outward * d0) for u, v in poly_uv]
-        r1 = [sub.verts.new(origin + right * u + up * v + outward * d1) for u, v in poly_uv]
-        sub.faces.new(list(reversed(r0)))
-        sub.faces.new(r1)
-        for i in range(n):
-            j = (i + 1) % n
-            sub.faces.new((r0[i], r0[j], r1[j], r1[i]))
-        self._append_bm(sub, mat, recalc=True)
-
-    def add_frustum_shell(self, bot_pts, top_pts, mat: str) -> None:
-        sub = bmesh.new()
-        bv = [sub.verts.new(V(p)) for p in bot_pts]
-        tv = [sub.verts.new(V(p)) for p in top_pts]
-        n = len(bv)
-        sub.faces.new(list(reversed(bv)))
-        sub.faces.new(tv)
-        for i in range(n):
-            j = (i + 1) % n
-            sub.faces.new((bv[i], bv[j], tv[j], tv[i]))
-        self._append_bm(sub, mat, recalc=True)
-
-    def build(self, collection: bpy.types.Collection, parent: bpy.types.Object, mats: dict[str, bpy.types.Material]) -> bpy.types.Object:
-        me = bpy.data.meshes.new(self.name)
-        mat_order: list[str] = []
-        mat_idx: dict[str, int] = {}
-        for mname in self.face_mats:
-            if mname not in mat_idx:
-                mat_idx[mname] = len(mat_order)
-                mat_order.append(mname)
-                me.materials.append(mats[mname])
-
-        self.bm.faces.ensure_lookup_table()
-        for fc, mname in zip(self.bm.faces, self.face_mats):
-            fc.material_index = mat_idx[mname]
-            fc.smooth = False
-
-        self.bm.to_mesh(me)
-        self.bm.free()
-
-        bpy.context.view_layer.update()
-        parent_world = parent.matrix_world.translation.copy()
-        obj = bpy.data.objects.new(self.name, me)
-        collection.objects.link(obj)
-        obj.parent = parent
-        obj.location = self.origin - parent_world
-        return obj
-
-
-def add_starburst_and_sword(
-    pb: PartBuilder,
-    center: V,
-    outward: V,
-    up_hint: V,
-    scale: float,
-    star_mat: str = "Heraldic_Brass",
-    sword_mat: str = "Satin_Silver",
-) -> None:
-    out = outward.normalized()
-    right = up_hint.cross(out)
-    if right.length < 1e-4:
-        right = X.cross(out)
-    right.normalize()
-    up = out.cross(right).normalized()
-
-    star_pts = []
-    for k in range(16):
-        ang = k * (pi / 8.0)
-        r = (0.145 if (k % 4 == 0) else 0.112) * scale if k % 2 == 0 else 0.036 * scale
-        star_pts.append((sin(ang) * r, cos(ang) * r))
-    pb.add_extruded_poly_frame(star_pts, center, right, up, out, 0.0, 0.018 * scale, star_mat)
-
-    blade_pts = [
-        (-0.015 * scale, -0.055 * scale),
-        ( 0.015 * scale, -0.055 * scale),
-        ( 0.011 * scale,  0.140 * scale),
-        ( 0.000 * scale,  0.175 * scale),
-        (-0.011 * scale,  0.140 * scale),
-    ]
-    pb.add_extruded_poly_frame(blade_pts, center, right, up, out, 0.014 * scale, 0.032 * scale, sword_mat)
-    guard_pts = [
-        (-0.058 * scale, -0.068 * scale),
-        ( 0.058 * scale, -0.068 * scale),
-        ( 0.050 * scale, -0.044 * scale),
-        (-0.050 * scale, -0.044 * scale),
-    ]
-    pb.add_extruded_poly_frame(guard_pts, center, right, up, out, 0.012 * scale, 0.036 * scale, sword_mat)
-    grip_pts = [
-        (-0.011 * scale, -0.145 * scale),
-        ( 0.011 * scale, -0.145 * scale),
-        ( 0.011 * scale, -0.066 * scale),
-        (-0.011 * scale, -0.066 * scale),
-    ]
-    pb.add_extruded_poly_frame(grip_pts, center, right, up, out, 0.014 * scale, 0.030 * scale, sword_mat)
-    pommel_pts = [
-        (-0.022 * scale, -0.168 * scale),
-        ( 0.000 * scale, -0.182 * scale),
-        ( 0.022 * scale, -0.168 * scale),
-        ( 0.016 * scale, -0.142 * scale),
-        (-0.016 * scale, -0.142 * scale),
-    ]
-    pb.add_extruded_poly_frame(pommel_pts, center, right, up, out, 0.014 * scale, 0.034 * scale, sword_mat)
-
-
-def oct_pts(cx: float, cy: float, r: float, rot_deg: float = 22.5) -> list[tuple[float, float]]:
-    return [(cx + r * cos(radians(rot_deg + 45.0 * k)), cy + r * sin(radians(rot_deg + 45.0 * k))) for k in range(8)]
-
-
-# ---------------------------------------------------------------------------
-# 1. Foundation Plinth (6x6 footprint strictly inside [-2.86, +2.86])
-# ---------------------------------------------------------------------------
-
-
-def build_plinth(col, root, mats) -> bpy.types.Object:
-    pb = PartBuilder("plinth", (0.0, 0.0, 0.0))
-
-    for side in (-1,1):
-        pb.add_box((side*2.52,2.48,.19),(.64,.64,.34),"Recessed_Steel",bevel=.025)
-        pb.add_box((side*2.52,2.48,.37),(.48,.48,.08),"Satin_Silver",bevel=.015)
-    decorate_floor(pb)
-
-    return pb.build(col, root, mats)
-
-
-# ---------------------------------------------------------------------------
-# 2. Armored guardroom and viewing gallery
-# ---------------------------------------------------------------------------
-
-
-def build_nave_walls(col, root, mats) -> bpy.types.Object:
-    nw = PartBuilder("nave_walls", (0.0, 0.10, 0.0))
-
-    wall_shell(nw)
-    side_cladding(nw)
-
-    return fit_hall(nw).build(col, root, mats)
-
-
-# ---------------------------------------------------------------------------
-# 3. Upright sword stand, kite shields and marine rifle cradles
-# ---------------------------------------------------------------------------
-
-
-def build_armory_rack(col, root, mats) -> bpy.types.Object:
-    ar = PartBuilder("armory_rack", (0,-1.36,0))
-    decorate_armory(ar)
-    return ar.build(col,root,mats)
-
-
-# ---------------------------------------------------------------------------
-# 4. Academy gate, armored double doors and training indicator (-Y)
-# ---------------------------------------------------------------------------
-
-
-def build_portal(col, root, mats) -> tuple[bpy.types.Object, bpy.types.Object, bpy.types.Object, bpy.types.Object]:
-    pf = PartBuilder("portal_frame", (0.0, -2.42, 0.0))
-
-    guardroom_gate(pf)
-    pf_obj = fit_hall(pf).build(col, root, mats)
-
-    # Armored Double Doors (`portal_door_L`, `portal_door_R`), pivoted cleanly on outer hinge line
-    doors = []
-    for side, sname in ((-1.0, "portal_door_L"), (1.0, "portal_door_R")):
-        hx = side * 0.92
-        hy = -2.66
-        d_pb = PartBuilder(sname, (hx, hy, 1.38))
-        armored_leaf(d_pb, side)
-        doors.append(fit_hall(d_pb).build(col, pf_obj, mats))
-
-    # Warm vestibule hearth glow panel revealed cleanly when doors swing wide open
-    hg = PartBuilder("portal_hearth_glow", (0.0, -2.30, 1.25))
-    inner_armory(hg)
-    hg_obj = fit_hall(hg).build(col, pf_obj, mats)
-
-    return pf_obj, doors[0], doors[1], hg_obj
-
-
-# ---------------------------------------------------------------------------
-# 5. Enamel roof, observation booth and squad standards
-# ---------------------------------------------------------------------------
-
-
-def build_roof_and_banners(col, root, mats) -> tuple[bpy.types.Object, bpy.types.Object, list[bpy.types.Object]]:
-    rf = PartBuilder("roof", (0.0, 0.10, 3.12))
-
-    # Main steep gothic gable roof (eaves Z=3.08 +-2.48 X -> ridge Z=4.90 along Y)
-    eave_z, ridge_z = 3.08, 4.90
-    y0, y1 = -2.22, 2.48
-    # Build solid triangular prism for pitched roof with brass verge borders
-    sub = bmesh.new()
-    v_fl = sub.verts.new(V((-2.48, y0, eave_z)))
-    v_fr = sub.verts.new(V(( 2.48, y0, eave_z)))
-    v_ft = sub.verts.new(V(( 0.00, y0, ridge_z)))
-    v_bl = sub.verts.new(V((-2.48, y1, eave_z)))
-    v_br = sub.verts.new(V(( 2.48, y1, eave_z)))
-    v_bt = sub.verts.new(V(( 0.00, y1, ridge_z)))
-    sub.faces.new((v_fl, v_fr, v_ft))
-    sub.faces.new((v_br, v_bl, v_bt))
-    sub.faces.new((v_fl, v_ft, v_bt, v_bl))
-    sub.faces.new((v_fr, v_br, v_bt, v_ft))
-    sub.faces.new((v_fl, v_bl, v_br, v_fr))
-    bmesh.ops.recalc_face_normals(sub, faces=sub.faces[:])
-    # Tag gable triangle ends Ivory_Armor and steep sloped faces team_color
-    vmap = {v: rf.bm.verts.new(rf._to_local(v.co)) for v in sub.verts}
-    for fc in sub.faces:
-        nf = rf.bm.faces.new([vmap[v] for v in fc.verts])
-        nf.smooth = False
-        mat_pick = "Ivory_Armor" if abs(fc.normal.y) > 0.7 else ("Recessed_Steel" if fc.normal.z < -0.5 else "team_color")
-        rf.face_mats.append(mat_pick)
-    sub.free()
-
-    # Brass roof ridge beam, eave gutters & 2 side dormer armor accents
-    rf.add_cyl((0.0, y0 - 0.04, ridge_z), (0.0, y1 + 0.04, ridge_z), 0.09, 0.09, seg=6, mat="Heraldic_Brass")
-    for gy in (y0, y1):
-        rf.add_cyl((-2.48, gy, eave_z), (0.0, gy, ridge_z + 0.03), 0.06, 0.06, seg=6, mat="Heraldic_Brass")
-        rf.add_cyl(( 2.48, gy, eave_z), (0.0, gy, ridge_z + 0.03), 0.06, 0.06, seg=6, mat="Heraldic_Brass")
-    for sx in (-1.0, 1.0):
-        rf.add_span(sx * 2.42, sx * 2.52, y0 - 0.04, y1 + 0.04, eave_z - 0.05, eave_z + 0.06, "Satin_Silver")
-
-    decorate_roof(rf, art_api)
-    decorate_rear_gable(rf, art_api)
-
-    roof_obj = fit_hall(rf).build(col, root, mats)
-
-    # Animated amber ready signal inside the observation booth
-    bc = PartBuilder("belfry_beacon", (0.0, 0.14, 5.44))
-    decorate_signal(bc, art_api)
-    bc_obj = fit_hall(bc).build(col, roof_obj, mats)
-
-    # 2 Flanking Swallowtail Chapterhouse Banners on front wall (-Y)
-    banners: list[bpy.types.Object] = []
-    for side, bname in ((-1.0, "banner_front_L"), (1.0, "banner_front_R")):
-        pos = V((side * 1.84, -2.06, 2.74))
-        bp = PartBuilder(bname, tuple(pos))
-        squad_standard(bp, side)
-        banners.append(fit_hall(bp).build(col, root, mats))
-
-    return roof_obj, bc_obj, banners
-
-
-# ---------------------------------------------------------------------------
-# Assemble Scene & Save Chapterhouse.blend
-# ---------------------------------------------------------------------------
-
-
-def build_chapterhouse() -> None:
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    scene = bpy.context.scene
-    scene.unit_settings.system = "METRIC"
-    scene.unit_settings.scale_length = 1.0
-
-    col = bpy.data.collections.new("chapterhouse")
-    scene.collection.children.link(col)
-
-    root = bpy.data.objects.new("chapterhouse_root", None)
-    root.empty_display_type = "PLAIN_AXES"
-    root.empty_display_size = 1.0
-    col.objects.link(root)
-
-    mats = build_materials()
-
-    plinth = build_plinth(col, root, mats)
-    walls = build_nave_walls(col, root, mats)
-    rack = build_armory_rack(col, root, mats)
-    portal, door_l, door_r, hearth = build_portal(col, root, mats)
-    roof, beacon, banners = build_roof_and_banners(col, root, mats)
-
-    all_meshes = [plinth, walls, rack, portal, door_l, door_r, hearth, roof, beacon, *banners]
-
-    bpy.context.view_layer.update()
-    mn = V((1e9, 1e9, 1e9))
-    mx = V((-1e9, -1e9, -1e9))
-    tri_count = 0
-    for ob in all_meshes:
-        tri_count += sum(max(1, len(p.vertices) - 2) for p in ob.data.polygons)
-        for corner in ob.bound_box:
-            wc = ob.matrix_world @ V(corner)
-            mn.x, mn.y, mn.z = min(mn.x, wc.x), min(mn.y, wc.y), min(mn.z, wc.z)
-            mx.x, mx.y, mx.z = max(mx.x, wc.x), max(mx.y, wc.y), max(mx.z, wc.z)
-
-    assert mn.x >= -2.92 and mx.x <= 2.92, f"X footprint exceeded 6x6 m: [{mn.x:.3f}, {mx.x:.3f}]"
-    assert mn.y >= -2.92 and mx.y <= 2.92, f"Y footprint exceeded 6x6 m: [{mn.y:.3f}, {mx.y:.3f}]"
-    assert mn.z >= -0.02 and mx.z <= 6.75, f"Z bounds unexpected: [{mn.z:.3f}, {mx.z:.3f}]"
-
-    for area in bpy.context.screen.areas:
-        if area.type == "VIEW_3D":
-            space = area.spaces.active
-            space.shading.color_type = "MATERIAL"
-            space.overlay.show_overlays = False
-            view = space.region_3d
-            view.view_perspective = "ORTHO"
-            view.view_distance = 10.9
-            view.view_location = (0, 0, 1.82)
-            view.view_rotation = V((5.3, 10.5, -8.5)).to_track_quat("-Z", "Y")
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    bpy.context.preferences.filepaths.save_version = 0
-    bpy.ops.wm.save_as_mainfile(filepath=OUT)
-    print(f"BUILT {OUT} | parts={len(all_meshes)} tris={tri_count} | bounds=({mn.x:.2f}..{mx.x:.2f}, {mn.y:.2f}..{mx.y:.2f}, {mn.z:.2f}..{mx.z:.2f})")
-
-
-if __name__ == "__main__":
-    build_chapterhouse()
+from mathutils import Vector
+
+HERE = Path(__file__).resolve().parent
+PACKAGE = HERE.parent
+sys.path.insert(0, str(HERE))
+from animate_chapterhouse import animate
+from export_chapterhouse import export_main
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+collection = bpy.data.collections.new("chapterhouse")
+scene.collection.children.link(collection)
+
+
+def material(name, color, metallic=0, rough=.4, glow=0):
+    mat = bpy.data.materials.new(name)
+    mat.diffuse_color = (*color, 1)
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    for slot, val in (("Base Color", (*color,1)), ("Metallic",metallic), ("Roughness",rough)):
+        bsdf.inputs[slot].default_value = val
+    if glow:
+        bsdf.inputs["Emission Color"].default_value = (*color,1)
+        bsdf.inputs["Emission Strength"].default_value = glow
+    return mat
+
+
+IV = material("Ivory_Armor", (.80,.78,.67),.18,.34)
+WH = material("Porcelain", (.90,.90,.82),.18,.31)
+CON = material("Limestone", (.48,.47,.39),.06,.53)
+ST = material("Recessed_Steel", (.13,.168,.18),.55,.38)
+GRAPH = material("Graphite", (.045,.061,.072),.38,.42)
+TEAM = material("team_color",(.025,.082,.38),.23,.38)
+SHADOW = material("team_color_shadow",(.014,.034,.13),.23,.42)
+BR = material("Heraldic_Brass",(.69,.38,.095),.66,.32)
+GL = material("Glass",(.008,.052,.077),.46,.24)
+GL2 = material("Glass_sky",(.027,.110,.139),.42,.25)
+SKY = material("Daylight",(.38,.83,.88),.15,.32,.65)
+AMB = material("Visor_Amber",(.96,.44,.115),.12,.28,1.25)
+COURT = material("Court",(.19,.22,.225),.09,.60)
+LEAF = material("Olive_canopy",(.14,.23,.10),.03,.77)
+LEAF2 = material("Silver_sage",(.28,.36,.19),.04,.72)
+
+# Each architectural assembly is a single editable multi-material mesh. Dimensions are world metres.
+class Assembly:
+    def __init__(self, name, origin=(0,0,0)):
+        self.name, self.origin = name, Vector(origin)
+        self.coords, self.polys, self.mats, self.ids = [], [], [], []
+
+    def solid(self, rows, faces, materials):
+        start = len(self.coords)
+        self.coords.extend([Vector(v)-self.origin for v in rows])
+        for face, mat in zip(faces, materials):
+            self.polys.append(tuple(start+i for i in face))
+            if mat not in self.mats: self.mats.append(mat)
+            self.ids.append(self.mats.index(mat))
+
+    def layers(self, poly, stages, sides, cap=None):
+        # poly goes counterclockwise viewed from above.
+        n = len(poly)
+        cx = sum(v[0] for v in poly)/n
+        cy = sum(v[1] for v in poly)/n
+        rows = [(cx+(x-cx)*sx,cy+(y-cy)*sy,z) for z,sx,sy in stages for x,y in poly]
+        faces = [tuple(reversed(range(n)))]
+        mats = [sides[0]]
+        for k, surface in enumerate(sides):
+            for i in range(n):
+                j = (i+1)%n
+                faces.append((k*n+i,k*n+j,(k+1)*n+j,(k+1)*n+i))
+                mats.append(surface)
+        faces.append(tuple(range(len(rows)-n,len(rows))))
+        self.solid(rows, faces, mats+[cap or sides[-1]])
+
+    def plate(self, poly, z0, z1, mat):
+        self.layers(poly,[(z0,1,1),(z1,1,1)],[mat])
+
+    def rect(self, x0,x1,y0,y1,z0,z1,mat,r=0):
+        self.plate(rounded(x0,x1,y0,y1,r),z0,z1,mat)
+
+    def bar(self, a,b,width,depth,mat):
+        a,b=Vector(a),Vector(b)
+        t=(b-a).normalized()
+        cross = Vector((0,0,1)) if abs(t.z)<.9 else Vector((0,1,0))
+        u=t.cross(cross).normalized()*width/2
+        v=t.cross(u).normalized()*depth/2
+        rows=[p+k*u+j*v for p in [a,b] for k,j in [(-1,-1),(1,-1),(1,1),(-1,1)]]
+        self.solid(rows,[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)], [mat]*6)
+
+    def object(self):
+        me=bpy.data.meshes.new(self.name)
+        me.from_pydata(self.coords,[],self.polys)
+        for m in self.mats: me.materials.append(m)
+        me.polygons.foreach_set("material_index",self.ids)
+        me.update()
+        ob=bpy.data.objects.new(self.name,me)
+        collection.objects.link(ob)
+        ob.location=self.origin
+        return ob
+
+
+def rounded(x0,x1,y0,y1,r):
+    if r<=0: return [(x0,y0),(x1,y0),(x1,y1),(x0,y1)]
+    r=min(r,(x1-x0)*.49,(y1-y0)*.49)
+    out=[]
+    for x,y,start in [(x1-r,y0+r,-pi/2),(x1-r,y1-r,0),(x0+r,y1-r,pi/2),(x0+r,y0+r,pi)]:
+        for i in range(6):
+            t=start+i*pi/10
+            out.append((x+r*cos(t),y+r*sin(t)))
+    return out
+
+
+def contour(poly, scale, cx=None, cy=None):
+    cx = sum(x for x,y in poly)/len(poly) if cx is None else cx
+    cy = sum(y for x,y in poly)/len(poly) if cy is None else cy
+    return [(cx+(x-cx)*scale, cy+(y-cy)*scale) for x,y in poly]
+
+
+def polyline(part, pts, z, width, height, mat, closed=False):
+    for a,b in zip(pts, pts[1:]+([pts[0]] if closed else [])):
+        part.bar((*a,z),(*b,z),width,height,mat)
+
+
+base=Assembly("plinth")
+outer=rounded(-2.88,2.88,-2.87,2.87,.32)
+base.layers(outer, [(0,.975,.975),(.038,1,1),(.097,1,1),(.13,.992,.992)], [ST,GRAPH,IV],COURT)
+# Large slabs, staggered joints cut across the parade-ground apron.
+for y in (-2.62,-1.84,-1.06,-.28,.50):
+    base.rect(-2.66,2.66,y-.008,y+.008,.130,.133,ST)
+for i,x in enumerate((-1.66,-.55,.56,1.67)):
+    for j in range(3):
+        y0=-2.60+.78*j+(.39 if i%2 else 0)
+        base.rect(x-.007,x+.007,y0,y0+.73,.131,.134,ST)
+# Two flush, pale side bands frame the processional court.
+for sign in (-1,1):
+    path=[(sign*1.68,-2.66),(sign*1.68,-1.20),(sign*1.31,-.82)]
+    polyline(base,path,.136,.035,.008,IV)
+    base.rect(sign*1.64-.07,sign*1.64+.07,-2.66,-2.59,.136,.143,BR)
+base.object()
+
+# A true open hall: the front-center is hollow until the rear briefing wall.
+hall=Assembly("Teaching_hall", (0,.98,.13))
+hall.rect(-2.64,2.64,1.84,2.65,.13,2.31,CON,.19)
+hall.rect(-2.48,-.946,-.38,2.42,.13,2.31,IV,.12)
+hall.rect(.946,2.48,-.38,2.42,.13,2.31,IV,.12)
+hall.rect(-.98,.98,-.42,1.85,.13,.151,ST)
+hall.rect(-.97,.97,1.58,1.85,.15,2.17,GRAPH)
+hall.rect(-.87,.87,1.56,1.58,.49,1.75,GL)
+for x in (-.68,-.34,0,.34,.68):
+    hall.rect(x-.02,x+.02,1.53,1.57,.62,1.67,GL2)
+for x in (-.915,.915):
+    for y in (.15,.76,1.37):
+        hall.rect(x-.015,x+.015,y-.044,y+.044,.18,2.00,AMB)
+# A tactical instruction table at the far end of the briefing room.
+hall.rect(-.52,.52,.98,1.48,.155,.22,GRAPH,.14)
+hall.rect(-.28,.28,1.10,1.39,.22,.74,ST,.105)
+hall.rect(-.67,.67,.93,1.54,.72,.79,IV,.16)
+hall.rect(-.61,.61,.965,1.50,.79,.81,GL2,.13)
+for dx,dy in [(-.29,.03),(.04,.14),(.23,-.05)]:
+    outline=[(dx-.11,1.19+dy),(dx-.06,1.11+dy),(dx+.10,1.12+dy),(dx+.13,1.21+dy),(dx+.04,1.27+dy)]
+    hall.layers(outline,[(.814,1,1),(.875,.8,.78),(.908,.46,.42)],[GL2,SKY],SKY)
+hall.rect(-1.17,1.17,-.46,.09,2.12,2.25,ST,.05)
+for s in (-1,1):
+    # full-height service bays around the doors; shutters recess into their pockets.
+    hall.rect(s*1.50-.48,s*1.50+.48,-.44,-.37,.18,2.16,GRAPH,.045)
+    for z in (.43,.71,.99,1.27,1.55,1.83):
+        hall.rect(s*1.54-.40,s*1.54+.40,-.457,-.438,z,z+.028,ST)
+    hall.rect(s*.992-.061,s*.992+.061,-.468,-.37,.14,2.12,IV,.035)
+    hall.rect(s*.992-.012,s*.992+.012,-.472,-.466,.37,1.87,AMB)
+hall.object()
+
+# A continuous cantilevered glass gallery spans the entry. Its bowed outline
+# opens towards the court rather than dividing the frontage into towers.
+gallery=Assembly("Command_gallery",(0,.85,2.14))
+gallery_plan=rounded(-2.62,2.63,-.75,2.69,.57)
+gallery.layers(gallery_plan,[(2.105,.93,.91),(2.175,1,1),(2.249,1,1),(2.272,.964,.96)],
+               [ST,WH,BR],ST)
+window=contour(gallery_plan,.942)
+gallery.plate(window,2.249,2.744,GL)
+for i,(a,b) in enumerate(zip(window,window[1:]+[window[0]])):
+    dx,dy=b[0]-a[0],b[1]-a[1]
+    span=(dx*dx+dy*dy)**.5
+    count=max(1,round(span/.52))
+    for j in range(count):
+        f=j/count
+        x=a[0]+f*dx; y=a[1]+f*dy
+        gallery.bar((x,y,2.258),(x+.015*dx,y+.015*dy,2.739),.033,.043,ST)
+        if span>.65 and j%3==1:
+            a2=(x+.032*dx,y+.032*dy,2.36)
+            b2=(x+.07*dx,y+.07*dy,2.36)
+            gallery.bar(a2,b2,.019,.012,SKY)
+polyline(gallery,window,2.32,.033,.025,GL2,True)
+gallery.rect(-.69,.69,-.714,-.625,2.37,2.67,GRAPH,.025)
+for x in (-.624,.624):
+    gallery.rect(x-.012,x+.012,-.719,-.711,2.422,2.621,BR)
+gallery.object()
+
+roof=Assembly("Sky_canopy",(-.15,1.0,2.72))
+roof.layers(gallery_plan,[(2.712,.943,.947),(2.752,1,1),(2.806,1.018,1.018),(2.846,.99,.991)],
+            [GRAPH,WH,IV],IV)
+# A raised leading rim and a long central aperture of faction-colored enamel.
+deck=rounded(-1.88,1.27,.27,2.34,.37)
+roof.layers(deck,[(2.847,.95,.94),(2.93,1,1),(2.99,.987,.985),(3.015,.955,.949)],
+            [GRAPH,IV,BR],TEAM)
+for x0,x1 in [(-2.23,-1.94),(1.44,2.12)]:
+    roof.rect(x0,x1,.52,2.06,2.846,2.872,GRAPH,.07)
+    for j in range(8):
+        y=.61+.17*j
+        roof.rect(x0+.044,x1-.044,y,y+.055,2.872,2.91,IV,.016)
+# blade-like canopy over the entrance with a dark shadow line at its leading edge.
+visor=[(-1.48,-.53),(-1.33,-.95),(-1.09,-1.04),(1.04,-1.04),(1.29,-.96),(1.53,-.53)]
+roof.layers(visor,[(2.19,.92,.92),(2.233,1,1),(2.297,1,1),(2.322,.966,.957)],[ST,IV,WH],IV)
+roof.object()
+
+# A sweep of north-facing teaching-studio windows lifts the rear roofline.
+# Each section leans toward the next, from a low feathered tip to a high lantern.
+lantern=Assembly("Northlight_studio",(.12,2.29,2.83))
+sections=[(-2.32,2.28,.08,2.875),(-1.94,2.31,.24,2.957),(-1.16,2.36,.34,3.122),
+          (-.18,2.39,.39,3.341),(.81,2.36,.43,3.565),(1.57,2.29,.44,3.685),
+          (2.09,2.14,.37,3.72),(2.34,2.00,.18,3.625)]
+def sweep_crosses(bands,side_mats,end_mat):
+    rows=[v for row in bands for v in row]
+    ring=len(bands[0])
+    faces=[tuple(range(ring))]
+    mats=[end_mat]
+    for i in range(len(bands)-1):
+        for j in range(ring):
+            k=(j+1)%ring
+            faces.append((i*ring+j,(i+1)*ring+j,(i+1)*ring+k,i*ring+k))
+            mats.append(side_mats[j])
+    faces.append(tuple(reversed(range(len(rows)-ring,len(rows)))))
+    lantern.solid(rows,faces,mats+[end_mat])
+glass_sections=[]
+shade_sections=[]
+for x,y,w,h in sections:
+    g=.83*w
+    glass_sections.append([(x,y-g,2.847),(x,y-g*.76,h-.052),(x,y+g*.70,h-.115),(x,y+g,2.847)])
+    shade_sections.append([(x,y-w,h-.038),(x,y-w,h+.02),(x,y+w*.67,h-.04),(x,y+w*.88,h-.066),(x,y+w*.88,h-.12)])
+    if h>3:
+        lantern.bar((x,y-g,2.849),(x+.018,y-g*.76,h-.052),.039,.040,ST)
+        lantern.bar((x,y+g,2.849),(x+.018,y+g*.70,h-.115),.038,.04,ST)
+sweep_crosses(glass_sections,[GL,GRAPH,GL,ST],ST)
+sweep_crosses(shade_sections,[BR,WH,IV,IV,ST],IV)
+lantern.object()
+
+# Deploying pocket doors with a high glazed strip, center-seam amber and dark kick plates.
+for s,suffix in [(-1,"L"),(1,"R")]:
+    x=s*.466
+    d=Assembly("portal_door_"+suffix,(x,-.292,.145))
+    d.rect(x-.466,x+.466,-.337,-.249,.145,2.135,GRAPH,.028)
+    for z,h,m in [(.31,.27,ST),(.80,.65,TEAM),(1.30,.29,SHADOW),(1.69,.40,GL),(1.99,.117,IV)]:
+        d.rect(x-.435,x+.435,-.353,-.335,z-h/2,z+h/2,m,.014)
+    d.rect(s*.075-.017,s*.075+.017,-.361,-.345,.50,1.51,AMB)
+    d.rect(x-.366,x+.366,-.364,-.347,1.595,1.617,SKY)
+    d.object()
+
+lamps=Assembly("Entry_lamps",(0,-.46,1.94))
+for x in (-1.09,1.09):
+    lamps.rect(x-.065,x+.065,-.466,-.44,1.911,1.969,SKY,.010)
+lamps.object()
+
+# Repeating folded sunshades over the briefing wings; the forward tips curl
+# in towards the training yard and step down to open the visible courtyard.
+def side_wing(s,front,height,name):
+    w=Assembly(name,(s*2.20,.10,.13))
+    def zone(inner,outer,y0,y1,r):
+        return rounded(*sorted((s*inner,s*outer)),y0,y1,r)
+    lower=zone(1.72,2.78,front,2.25,.29)
+    w.layers(lower,[(.13,.97,.97),(.20,1,1),(.33,1,1),(.51,.96,.965)],[ST,IV,CON],ST)
+    glass=contour(lower,.94)
+    w.plate(glass,.50,height-.16,GL)
+    # Alternating lighter glass along the inner and outer frontage.
+    for x in (s*1.74,s*2.755):
+        for j in range(int((2.15-front)/.50)):
+            y=front+.37+.49*j
+            w.bar((x,y,.51),(x,y+.09,height-.15),.045,.052,ST)
+    for z in (.62,height-.20):
+        polyline(w,glass,z,.032,.031,GL2,True)
+    hood=zone(1.67,2.81,front-.075,2.34,.32)
+    w.layers(hood,[(height-.17,.91,.98),(height-.114,1,1),(height-.026,1,1),(height,.958,.987)],
+             [GRAPH,WH,IV],IV)
+    # A tapered inset of team enamel emphasizes the wings' long axes.
+    stripe=zone(1.80,2.69,front+.09,.62,.27)
+    w.layers(stripe,[(height,.962,.984),(height+.03,1,1),(height+.058,.955,.97)],[ST,BR],TEAM)
+    for j in range(4):
+        yy=front+.38+j*.32
+        w.bar((s*2.43,yy,height+.061),(s*2.58,yy+.07,height+.061),.026,.012,SHADOW)
+    for lateral in (0,.085):
+        edge=[(s*(2.52+lateral),front+.26),(s*(2.28+lateral),front+.52),(s*(2.28+lateral),front+1.10)]
+        polyline(w,edge,height+.059,.027,.009,BR if lateral==0 else SHADOW)
+    # Distinct sloping external structural ribs span the glass ribbon.
+    for j in range(5):
+        y=front+.36+j*.69
+        if y>1.9: continue
+        for edge in (1.71,2.78):
+            x=s*edge
+            w.bar((x,y,.32),(x,y+.27,height-.15),.091,.102,IV)
+    w.object()
+
+side_wing(-1,-2.22,1.18,"West_simulation_wing")
+side_wing(1,-1.90,1.51,"East_tactics_wing")
+
+# Observation classrooms extend along the rear facade, above a sheltered walkway.
+rear=Assembly("Rear_learning_gallery",(0,2.45,.17))
+for x in (-1.77,-.57,.63,1.83):
+    rear.rect(x-.50,x+.50,2.602,2.72,.52,1.82,GRAPH,.048)
+    rear.rect(x-.44,x+.44,2.708,2.736,.68,1.72,GL,.023)
+    rear.rect(x-.012,x+.012,2.732,2.751,.66,1.76,ST)
+    rear.rect(x-.46,x+.46,2.738,2.774,.64,.69,IV)
+rear.object()
+
+# Flush crest bed and controlled lettering at the brow of the academy gallery.
+def title():
+    curve=bpy.data.curves.new("Academy frieze","FONT")
+    curve.body="A C A D E M Y"
+    curve.align_x="CENTER";curve.align_y="CENTER"
+    curve.size=.135;curve.extrude=.002
+    ob=bpy.data.objects.new("Academy_fascia_lettering",curve)
+    collection.objects.link(ob)
+    ob.location=(0,-.721,2.524)
+    ob.rotation_euler.x=pi/2
+    curve.materials.append(WH)
+    bpy.context.view_layer.objects.active=ob;ob.select_set(True)
+    bpy.ops.object.convert(target="MESH")
+    ob.select_set(False)
+    return ob
+title()
+
+if "--bare" not in sys.argv:
+    import academy_herald
+    previous=set(scene.objects)
+    academy_herald.build()
+    for ob in set(scene.objects)-previous:
+        if collection not in ob.users_collection:
+            for c in list(ob.users_collection): c.objects.unlink(ob)
+            collection.objects.link(ob)
+
+animate(collection)
+# The reusable death VFX remain editable in a separate excluded collection in the native source.
+fx_path=PACKAGE/"export"/"chapterhouse_death_fx.glb"
+if fx_path.is_file():
+    prior=set(scene.objects)
+    bpy.ops.import_scene.gltf(filepath=str(fx_path))
+    fx=bpy.data.collections.new("chapterhouse_death_fx")
+    scene.collection.children.link(fx)
+    for ob in set(scene.objects)-prior:
+        for old in list(ob.users_collection): old.objects.unlink(ob)
+        fx.objects.link(ob)
+    bpy.context.view_layer.layer_collection.children[fx.name].exclude=True
+
+bpy.ops.object.select_all(action="DESELECT")
+bpy.context.view_layer.objects.active=None
+for screen in bpy.data.screens:
+    for area in screen.areas:
+        if area.type=="VIEW_3D":
+            sp=area.spaces.active
+            sp.region_3d.view_rotation=Vector((.57,1,-.65)).to_track_quat("-Z","Y")
+            sp.region_3d.view_distance=10.4
+            sp.region_3d.view_location=(0,0,1.1)
+            sp.overlay.show_overlays=False
+            sp.shading.color_type="MATERIAL"
+bpy.context.preferences.filepaths.save_version=0
+scene.frame_set(0)
+bpy.ops.wm.save_as_mainfile(filepath=str(PACKAGE/"Chapterhouse.blend"),compress=True)
+export_main(PACKAGE)
