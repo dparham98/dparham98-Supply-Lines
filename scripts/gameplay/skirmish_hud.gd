@@ -552,6 +552,7 @@ func update_portrait(node) -> void:
 	frame.texture = _icons[path]
 	frame.visible = true
 func icon_name(node: Node) -> String:
+	# A Keep is in the depots group too, but has its own model.
 	if node.is_in_group("keeps"): return "keep"
 	if node.is_in_group("depots"): return "depot"
 	if node.is_in_group("farms"): return "farm"
@@ -562,7 +563,10 @@ func icon_name(node: Node) -> String:
 		var building_id := str(node.stats.building_id) if node.get("stats") != null else ""
 		return building_id if building_id in ["foundry","forge"] else "temple"
 	if node.is_in_group("production_buildings"):
-		if node.stats.building_id == &"dragon_yard": return "dragon_yard"
+		# The Knights' Chapterhouse and Dragon Yard have models of their own; a Barracks and a Tank Factory are told
+		# apart by their scenes.
+		var production_id := str(node.stats.building_id) if node.get("stats") != null else ""
+		if production_id in ["chapterhouse","dragon_yard"]: return production_id
 		return "barracks" if str(node.scene_file_path).ends_with("barracks.tscn") else "tank_factory"
 	if node.is_in_group("energy_generators"): return "generator"
 	if node.is_in_group("rail_trains"): return "knights_train" if node.get("coal_fuelled") == true else "train"

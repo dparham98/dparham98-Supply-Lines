@@ -259,8 +259,18 @@ func run() -> void:
 		game.selected_building = node
 		hud.update_contents()
 		if not check(not hud.state_label.text.is_empty(),"%s should show a panel" % node.name): return
-		if node == keep and not building_art(hud, "keep"): return
+		if not building_art(hud, node.scene_file_path.get_file().get_basename()): return
 	if not check(hud.state_label.text.contains("housing"),"The Keep panel should show housing: '%s'" % hud.state_label.text): return
+	# The Chapterhouse and every Knights unit show their own model (docs/HUD_RENDERS.md), not a Cyborg one.
+	game.selected_building = chapterhouse
+	hud.update_contents()
+	if not building_art(hud, "chapterhouse"): return
+	game.selected_building = null
+	for id in ["forester_maiden","warhound","round_table_marine","grail_sentinel","questing_marine","azure_dragon","air_balloon"]:
+		var knight = load("res://scenes/gameplay/%s.tscn" % id).instantiate()
+		var shown: String = hud.icon_name(knight)
+		knight.free()
+		if not check(shown == id and hud.has_render(id) and ResourceLoader.exists(hud.PORTRAIT_PATH % id),"%s should have its own render and portrait, shows '%s'" % [id,shown]): return
 	# A Keep trains for the enemy side too (away from the player's units, which would capture it).
 	var enemy_keep = load("res://scenes/gameplay/keep.tscn").instantiate()
 	enemy_keep.team = "enemy"
