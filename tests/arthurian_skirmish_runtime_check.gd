@@ -27,7 +27,7 @@ func run() -> void:
 	rig.set_process(false)
 	var keep := game.get_node("Entities/Buildings/Keep")
 	var sentinel := game.get_node("Entities/Units/GrailSentinel")
-	var chapterhouse := game.get_node("Entities/Buildings/Chapterhouse")
+	var chapterhouse := game.get_node("Entities/Buildings/Academy")
 
 	# 1. Overview showing Keep (with Keep HUD), Chapterhouse, and all 6 Arthurian unit types.
 	rig.focus_position(keep.global_position + Vector3(0.0, 0.0, 6.0), 46.0)

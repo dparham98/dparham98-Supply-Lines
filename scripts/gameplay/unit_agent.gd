@@ -1525,7 +1525,7 @@ func spell_range(kind: String) -> float:
 func spell_blocker(kind: String) -> String:
 	if not can_heal or spell_rules == null: return "Only Grail Sentinels cast Mist, Slow and Stimulus."
 	if kind == "slow" and not Research.has(self,team,Research.SLOW): return "Research Slow at a Forge first."
-	if med_reserve < spell_cost(kind): return "Needs %d reserve points (%d / %d)." % [spell_cost(kind),med_reserve,med_reserve_capacity]
+	if med_reserve < spell_cost(kind): return "Needs %d mana (%d / %d)." % [spell_cost(kind),med_reserve,med_reserve_capacity]
 	return ""
 func command_spell(kind: String, point: Vector3) -> void:
 	var blocker := spell_blocker(kind)
@@ -1579,7 +1579,7 @@ func _spell_order() -> void:
 			if unit.get("team") == team or not unit.has_method("apply_slow") or unit.get("health") == null or unit.health <= 0 or unit.is_in_group("rail_trains"): continue
 			if Vector2(unit.global_position.x-_cast_point.x,unit.global_position.z-_cast_point.z).length() <= spell_rules.slow_radius: unit.apply_slow(spell_rules.slow_seconds,spell_rules.slow_factor)
 	order = "idle"
-	state = "%s cast · %d / %d reserve" % [kind.capitalize(),med_reserve,med_reserve_capacity]
+	state = "%s cast · %d / %d mana" % [kind.capitalize(),med_reserve,med_reserve_capacity]
 ## Heals by itself: idle or attack-moving with reserve left, it takes the most hurt friend within heal range.
 func _autocast_heal(delta: float) -> void:
 	if not heal_autocast or med_reserve <= 0 or not order in ["idle","attack_move"]: return

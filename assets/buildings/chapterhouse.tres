@@ -8,7 +8,7 @@
 [resource]
 script = ExtResource("stats")
 building_id = &"chapterhouse"
-display_name = "Chapterhouse"
+display_name = "Academy"
 energy_cost = 0
 iron_cost = 40
 food_cost = 40

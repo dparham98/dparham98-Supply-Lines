@@ -550,6 +550,13 @@ func update_bars(node: Node3D) -> void:
 		cargo_bar.value = carried
 		bars.get_node("CargoValue").text = "%d / %d%s" % [carried,capacity," "+str(node.cargo_kind) if carried > 0 else ""]
 		for id in ["CargoLabel","Cargo","CargoValue"]: bars.get_node(id).visible = true
+	# A Grail Sentinel's mana (docs/SENTINEL_MANA.md): what it heals and casts from.
+	if node.can_heal and node.med_reserve_capacity > 0:
+		var mana_bar: ProgressBar = bars.get_node("Mana")
+		mana_bar.max_value = node.med_reserve_capacity
+		mana_bar.value = node.med_reserve
+		bars.get_node("ManaValue").text = "%d / %d" % [node.med_reserve,node.med_reserve_capacity]
+		for id in ["ManaLabel","Mana","ManaValue"]: bars.get_node(id).visible = true
 const DEPOT_PRODUCTS := {"infantry":"Deforester","truck":"Depot truck","cargo":"Cargo vehicle","train":"Train","forester_maiden":"Forester Maiden","warhound":"Warhound","sky_pavilion":"Sky-Pavilion"}
 ## Rendered pictures of the units and buildings (docs/HUD_RENDERS.md), made by scripts/tools/render_hud_images.gd.
 const RENDER_PATH := "res://assets/ui/renders/%s.png"
@@ -708,7 +715,7 @@ func update_unit_sections(node: Node3D, inspect := false) -> void:
 			abilities.insert(0,"Roof gun %d / %.2fs at units within %.0f" % [roof.damage,roof.shot_interval,roof.attack_range])
 	else: abilities.append("Unarmed worker" if node.can_gather else "Attack unavailable · unresolved stats")
 	if node.get("armoured") == true: abilities.append("Armoured")
-	if node.can_heal: abilities.append("Heal · %d HP/s at %.0f m, by itself (%d/%d HP reserve)" % [roundi(node.heal_hp/node.heal_interval),node.heal_range,node.med_reserve,node.med_reserve_capacity])
+	if node.can_heal: abilities.append("Heal · %d HP/s at %.0f m, by itself (%d/%d mana)" % [roundi(node.heal_hp/node.heal_interval),node.heal_range,node.med_reserve,node.med_reserve_capacity])
 	if node.mobility_layer() == MobilityRules.Layer.AIR: abilities.append("Flies on a separate air layer")
 	elif node.unit_stats != null and node.unit_stats.mobility != null and node.unit_stats.mobility.clears_forest: abilities.append("Clears forest")
 	elif node.mobility_layer() == MobilityRules.Layer.FOREST: abilities.append("Moves through forest")
@@ -1165,7 +1172,7 @@ the one shown while it can, else another that can."
 		elif node._since_provision < 1.5: status += " · Provisioning Grail"
 		state_label.text = "%s · %s" % [team_label(node),status]
 		set_stats([["Food a beat","%d / 1.2 s%s" % [node.food_per_beat()," · lakeside" if node.lakeside else ""]],["Farmer","%d / 1" % (1 if tiller != null else 0)]])
-		info.get_node("Details").text = "A field any unit can walk over. Its Farmer tills it and carries the Food to a Keep or pitched Hearth-Wain. While an enemy ground unit stands on it, it yields nothing. With no Keep or pitched Hearth-Wain covering it, it lies dormant. A Grail Sentinel on or beside it while it works refills its reserve, a Food off each payout."
+		info.get_node("Details").text = "A field any unit can walk over. Its Farmer tills it and carries the Food to a Keep or pitched Hearth-Wain. While an enemy ground unit stands on it, it yields nothing. With no Keep or pitched Hearth-Wain covering it, it lies dormant. A Grail Sentinel on or beside it while it works refills its mana, a Food off each payout."
 		hint_text = "Right-click the Farm with one Forester Maiden: she becomes its Farmer for good and no longer builds, fells or fights. A Farm takes one Farmer; she may leave a dormant one for another Farm. The Food goes to the nearest Keep or pitched Hearth-Wain."
 	elif node.is_in_group("railheads"):
 		commands.get_node("Title").text = "RAILHEAD · TRAIN STOP"
@@ -1192,7 +1199,6 @@ the one shown while it can, else another that can."
 		var notes: Array[String] = []
 		notes.append("Nearest %s: %s · %.1f units away" % ["Keep" if nearest.is_in_group("keeps") else "Depot",nearest.name,node.global_position.distance_to(nearest.global_position)] if nearest != null else "No friendly Depot or Keep")
 		if node.fuel_rules != null: notes.append(fuel_note(node))
-		if node.can_heal: notes.append("Medical reserve: %d / %d HP" % [node.med_reserve,node.med_reserve_capacity])
 		if node.is_cargo_vehicle and not node.manifest.is_empty(): notes.append("Manifest: "+node.manifest_text())
 		if node.can_gather:
 			var sources := SupplySource.candidates(get_tree(),node.global_position,node.team)
@@ -1239,8 +1245,8 @@ Flies only where its Keep sent it" % node.cargo_text()
 			hint_text = "Worksite places a building and fetches exactly its materials. Right-click a build site to fetch for it. Load sets a manifest of crates, then picks a Depot. Unload at a Depot to unpack, or on open ground to set crates down. Shift queues stops. Trips: %s." % TRIP_LABELS[node.trips]
 			if wain:
 				var r := KnightHousing.rules()
-				card.get_node("DeployCargo").set_meta("detail","Pitched (%s s), it is a Knights supply of %.0f m paid from its hold: plans, Chapterhouse and Forge costs, Stoke Braziers and drop-offs. Farms may stand and work in its range, and Grail Sentinels within %.0f m refill from its Food: %d points for %d Food." % [_seconds(node.mobile_rules.deploy_seconds),r.hearth_radius,r.hearth_medic_radius,r.hearth_medic_points,r.hearth_medic_food])
-				hint_text = "Pitch Hearth to make it a %.0f m Knights supply from its 100-unit hold: Forward Farms stand and work in its range, and Sentinels near it refill from its Food. Load sets a manifest of crates, then picks a Keep. Packing it up leaves its Forward Farms dormant. Trips: %s." % [r.hearth_radius,TRIP_LABELS[node.trips]]
+				card.get_node("DeployCargo").set_meta("detail","Pitched (%s s), it is a Knights supply of %.0f m paid from its hold: plans, Academy and Forge costs, Stoke Braziers and drop-offs. Farms may stand and work in its range, and Grail Sentinels within %.0f m refill their mana from its Food: %d mana for %d Food." % [_seconds(node.mobile_rules.deploy_seconds),r.hearth_radius,r.hearth_medic_radius,r.hearth_medic_points,r.hearth_medic_food])
+				hint_text = "Pitch Hearth to make it a %.0f m Knights supply from its 100-unit hold: Forward Farms stand and work in its range, and Sentinels near it refill their mana from its Food. Load sets a manifest of crates, then picks a Keep. Packing it up leaves its Forward Farms dormant. Trips: %s." % [r.hearth_radius,TRIP_LABELS[node.trips]]
 		elif node.is_depot_truck:
 			show_button("DeployTruck","Deploy")
 			hint_text = "Deploy on an empty Depot footprint. This vehicle does not carry transferable cargo."
@@ -1263,17 +1269,17 @@ Flies only where its Keep sent it" % node.cargo_text()
 			if node.can_heal:
 				show_button("Heal","Heal")
 				var k := KnightHousing.rules()
-				card.get_node("Heal").tooltip_text = "Heal: %d HP every %.1fs from the carried reserve (%d / %d HP), one point for one HP. Idle or attack-moving, it heals the most hurt friend within %.0f m by itself. A Keep doesn't refill the reserve: it refills on or beside a working Farm (%d points a %s s beat, a Food off the Farm's next payout), within %.0f m of a pitched Hearth-Wain (%d points for %d of its Food) or beside a %s crate (%d points for %d). Does not heal vehicles." % [node.heal_hp,node.heal_interval,node.med_reserve,node.med_reserve_capacity,node.heal_range,k.draught_points,_seconds(k.draught_beat_seconds),k.hearth_medic_radius,k.hearth_medic_points,k.hearth_medic_food,str(node.med_refill_kind).capitalize(),node.med_refill_points,node.med_refill_cost]
+				card.get_node("Heal").tooltip_text = "Heal: %d HP every %.1fs from its mana (%d / %d), one mana for one HP. Idle or attack-moving, it heals the most hurt friend within %.0f m by itself. A Keep doesn't refill mana: it refills on or beside a working Farm (%d mana a %s s beat, a Food off the Farm's next payout), within %.0f m of a pitched Hearth-Wain (%d mana for %d of its Food) or beside a %s crate (%d mana for %d). Does not heal vehicles." % [node.heal_hp,node.heal_interval,node.med_reserve,node.med_reserve_capacity,node.heal_range,k.draught_points,_seconds(k.draught_beat_seconds),k.hearth_medic_radius,k.hearth_medic_points,k.hearth_medic_food,str(node.med_refill_kind).capitalize(),node.med_refill_points,node.med_refill_cost]
 			if node.can_heal and node.get("spell_rules") != null:
 				var spells: SpellRules = node.spell_rules
 				show_button("Mist","Mist")
-				card.get_node("Mist").set_meta("detail","Mist · %d reserve points: for %.0f s, units inside an %.0f m circle can be seen only from within %.0f m. Cast up to %.0f m away." % [spells.mist_cost,spells.mist_seconds,spells.mist_radius,spells.mist_reveal,spells.cast_range])
+				card.get_node("Mist").set_meta("detail","Mist · %d mana: for %.0f s, units inside an %.0f m circle can be seen only from within %.0f m. Cast up to %.0f m away." % [spells.mist_cost,spells.mist_seconds,spells.mist_radius,spells.mist_reveal,spells.cast_range])
 				explain(card.get_node("Mist"),not node.spell_blocker("mist").is_empty(),node.spell_blocker("mist"))
 				show_button("Slow","Slow")
-				card.get_node("Slow").set_meta("detail","Slow · %d reserve points: enemy units within %.0f m move %d%% slower for %.0f s. Cast up to %.0f m away. Research it at a Forge." % [spells.slow_cost,spells.slow_radius,roundi((1.0-spells.slow_factor)*100),spells.slow_seconds,spells.cast_range])
+				card.get_node("Slow").set_meta("detail","Slow · %d mana: enemy units within %.0f m move %d%% slower for %.0f s. Cast up to %.0f m away. Research it at a Forge." % [spells.slow_cost,spells.slow_radius,roundi((1.0-spells.slow_factor)*100),spells.slow_seconds,spells.cast_range])
 				explain(card.get_node("Slow"),not node.spell_blocker("slow").is_empty(),node.spell_blocker("slow"))
 				show_button("Stimulus","Stimulus")
-				card.get_node("Stimulus").set_meta("detail","Stimulus · %d reserve points: your units within %.0f m that aren't vehicles, the Dragon too, move and attack %d%% faster for %.0f s. Another Stimulus restarts the time. Cast up to %.0f m away." % [spells.stimulus_cost,spells.stimulus_radius,roundi(spells.stimulus_boost*100),spells.stimulus_seconds,spells.stimulus_cast_range])
+				card.get_node("Stimulus").set_meta("detail","Stimulus · %d mana: your units within %.0f m that aren't vehicles, the Dragon too, move and attack %d%% faster for %.0f s. Another Stimulus restarts the time. Cast up to %.0f m away." % [spells.stimulus_cost,spells.stimulus_radius,roundi(spells.stimulus_boost*100),spells.stimulus_seconds,spells.stimulus_cast_range])
 				explain(card.get_node("Stimulus"),not node.spell_blocker("stimulus").is_empty(),node.spell_blocker("stimulus"))
 			if node.can_capture_depots: show_button("Capture","Capture")
 			if node.has_ability(&"derail"):
