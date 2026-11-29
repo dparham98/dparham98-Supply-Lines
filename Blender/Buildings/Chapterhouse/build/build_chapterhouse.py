@@ -4,7 +4,7 @@ Run in headless Blender 4.5:
   blender --background --python build_chapterhouse.py
 
 Conventions:
-- Forward / Cathedral Portal: -Y in Blender (+Z in Godot after glTF export)
+- Forward / academy gate: -Y in Blender (+Z in Godot after glTF export)
 - Base grounded at Z = 0, Z up, world metres
 - Footprint 6 x 6 m: outer geometry strictly inside X, Y in [-2.88, +2.88]
 - Max height strictly < 6.75 m (distinctly lower than Keep's 7.53 m, well below 12 m Drones)
@@ -14,6 +14,8 @@ Conventions:
 from __future__ import annotations
 
 import os
+import sys
+from types import SimpleNamespace
 from math import cos, pi, radians, sin
 
 import bmesh
@@ -39,6 +41,20 @@ MATERIAL_SPECS = {
     "Visor_Amber":        ((1.00, 0.69, 0.29), 0.14, 0.20, (1.0, 0.65, 0.22), 2.2),
     "Keep_Interior_Dark": ((0.022, 0.025, 0.030), 0.10, 0.85, None, 0.0),
 }
+
+
+sys.path.insert(0, HERE)
+from chapter_gate import PALETTE, wall_shell
+from chapter_academy import armored_leaf, fit_hall, guardroom_gate, inner_armory, side_cladding, squad_standard
+from chapter_range_control import STATION_PALETTE, decorate_signal
+from chapter_yard import decorate_floor
+from chapter_muster import decorate_armory
+from chapter_roof import decorate_roof
+from chapter_gallery import decorate_rear_gable
+
+MATERIAL_SPECS.update(PALETTE)
+MATERIAL_SPECS.update(STATION_PALETTE)
+art_api = SimpleNamespace(V=V, Matrix=Matrix)
 
 
 def build_materials() -> dict[str, bpy.types.Material]:
@@ -247,163 +263,49 @@ def oct_pts(cx: float, cy: float, r: float, rot_deg: float = 22.5) -> list[tuple
 def build_plinth(col, root, mats) -> bpy.types.Object:
     pb = PartBuilder("plinth", (0.0, 0.0, 0.0))
 
-    # Main chamfered plinth tiers
-    pb.add_span(-2.85, 2.85, -2.84, 2.85, 0.00, 0.16, "Recessed_Steel", bevel=0.04)
-    pb.add_span(-2.66, 2.66, -2.68, 2.66, 0.14, 0.28, "Ivory_Armor", bevel=0.03)
-
-    # Corner steel anchor piers
-    for sx in (-1.0, 1.0):
-        for sy in (-1.0, 1.0):
-            pb.add_box((sx * 2.52, sy * 2.48, 0.19), (0.64, 0.64, 0.34), "Recessed_Steel", bevel=0.025)
-            pb.add_box((sx * 2.52, sy * 2.48, 0.37), (0.48, 0.48, 0.08), "Satin_Silver", bevel=0.015)
-
-    # Front sally-port threshold ramp & heraldic carpet trim (-Y)
-    pb.add_frustum_shell(
-        [(-1.26, -2.86, 0.00), (1.26, -2.86, 0.00), (1.16, -2.26, 0.00), (-1.16, -2.26, 0.00)],
-        [(-1.12, -2.72, 0.27), (1.12, -2.72, 0.27), (1.12, -2.26, 0.27), (-1.12, -2.26, 0.27)],
-        "Recessed_Steel",
-    )
-    pb.add_span(-0.88, 0.88, -2.78, -2.20, 0.24, 0.285, "Satin_Silver")
-    pb.add_span(-0.56, 0.56, -2.76, -2.20, 0.27, 0.295, "Heraldic_Brass")
+    for side in (-1,1):
+        pb.add_box((side*2.52,2.48,.19),(.64,.64,.34),"Recessed_Steel",bevel=.025)
+        pb.add_box((side*2.52,2.48,.37),(.48,.48,.08),"Satin_Silver",bevel=.015)
+    decorate_floor(pb)
 
     return pb.build(col, root, mats)
 
 
 # ---------------------------------------------------------------------------
-# 2. Fortified Chapel-Nave Walls, Buttresses & Stained Lancet Windows
+# 2. Armored guardroom and viewing gallery
 # ---------------------------------------------------------------------------
 
 
 def build_nave_walls(col, root, mats) -> bpy.types.Object:
     nw = PartBuilder("nave_walls", (0.0, 0.10, 0.0))
 
-    # Main armored hall body (leaves recessed portal pocket at front -Y)
-    # Dark interior box + stepped Ivory_Armor side walls and rear wall
-    nw.add_span(-2.14, 2.14, -2.08, 2.34, 0.28, 3.08, "Ivory_Armor", bevel=0.03)
-    # Lower steel wainscot skirt
-    nw.add_span(-2.22, 2.22, -2.14, 2.40, 0.26, 0.72, "Recessed_Steel", bevel=0.02)
-    # Upper brass cornice frieze band under roof eaves
-    nw.add_span(-2.26, 2.26, -2.18, 2.44, 2.88, 3.04, "Heraldic_Brass", bevel=0.01)
-    nw.add_span(-2.32, 2.32, -2.22, 2.48, 3.02, 3.16, "Satin_Silver", bevel=0.015)
+    wall_shell(nw)
+    side_cladding(nw)
 
-    # 6 heavy gothic pilaster buttresses along East (+X) and West (-X) flanks + 2 rear corner buttresses
-    for sx in (-1.0, 1.0):
-        for by in (-1.68, 0.12, 1.98):
-            bx = sx * 2.32
-            nw.add_box((bx, by, 1.05), (0.46, 0.44, 1.56), "Ivory_Armor", bevel=0.02)
-            nw.add_box((bx + sx * 0.06, by, 0.55), (0.52, 0.48, 0.56), "Recessed_Steel", bevel=0.02)
-            nw.add_box((bx * 0.96, by, 2.38), (0.36, 0.36, 1.24), "Ivory_Armor", bevel=0.02)
-            # Sloped cap + pinnacle cone
-            nw.add_box((bx, by, 1.85), (0.44, 0.46, 0.10), "Satin_Silver", bevel=0.015)
-            nw.add_cyl((bx * 0.96, by, 2.98), (bx * 0.96, by, 3.44), 0.18, 0.04, seg=4, mat="Heraldic_Brass", twist_rad=radians(45.0))
-            nw.add_sphere((bx * 0.96, by, 3.48), 0.065, "Satin_Silver", sub=1)
-
-        # 2 pointed gothic lancet stained windows per side (between buttresses at y = -0.78 and +1.05)
-        for wy in (-0.78, 1.05):
-            wx = sx * 2.15
-            # Dark frame recess + gothic triangular arch hood
-            nw.add_span(wx - 0.07, wx + 0.07, wy - 0.34, wy + 0.34, 1.06, 2.38, "Recessed_Steel", bevel=0.01)
-            nw.add_cyl((wx, wy, 2.32), (wx, wy, 2.74), 0.34, 0.04, seg=4, mat="Recessed_Steel", twist_rad=radians(45.0))
-            # Glowing Visor_Amber lancet glass & pointed arch top
-            nw.add_span(wx - 0.085, wx + 0.085, wy - 0.24, wy + 0.24, 1.14, 2.30, "Visor_Amber")
-            nw.add_cyl((wx + sx * 0.03, wy, 2.30), (wx + sx * 0.03, wy, 2.60), 0.22, 0.02, seg=4, mat="Visor_Amber", twist_rad=radians(45.0))
-            # Outer brass Gothic hood trim & vertical mullion cross
-            nw.add_span(wx - 0.10, wx + 0.10, wy - 0.03, wy + 0.03, 1.12, 2.52, "Heraldic_Brass")
-            nw.add_span(wx - 0.10, wx + 0.10, wy - 0.26, wy + 0.26, 1.78, 1.84, "Heraldic_Brass")
-
-    # Rear facade (+Y): buttresses + central stained rose-lancet panel & heraldic plaque
-    for rx in (-1.20, 1.20):
-        nw.add_box((rx, 2.44, 1.65), (0.42, 0.36, 2.74), "Ivory_Armor", bevel=0.02)
-        nw.add_cyl((rx, 2.44, 3.02), (rx, 2.44, 3.46), 0.16, 0.04, seg=4, mat="Heraldic_Brass", twist_rad=radians(45.0))
-    # Rear stained window
-    nw.add_span(-0.56, 0.56, 2.28, 2.44, 1.16, 2.66, "Recessed_Steel", bevel=0.015)
-    nw.add_span(-0.44, 0.44, 2.32, 2.46, 1.24, 2.58, "Visor_Amber")
-    nw.add_span(-0.04, 0.04, 2.32, 2.48, 1.24, 2.58, "Heraldic_Brass")
-    nw.add_span(-0.46, 0.46, 2.32, 2.48, 1.88, 1.94, "Heraldic_Brass")
-
-    # Asymmetric Forge Hearth Chimney on +X rear-flank (distinct RTS silhouette from Keep)
-    nw.add_span(2.12, 2.66, 0.78, 1.38, 0.28, 3.55, "Recessed_Steel", bevel=0.02)
-    nw.add_span(2.18, 2.62, 0.84, 1.32, 1.80, 4.18, "Ivory_Armor", bevel=0.02)
-    nw.add_span(2.14, 2.68, 0.80, 1.36, 4.14, 4.30, "Heraldic_Brass", bevel=0.015)
-    nw.add_span(2.24, 2.58, 0.90, 1.26, 4.26, 4.46, "Keep_Interior_Dark")
-    # Small warm forge vent slit near base of chimney
-    nw.add_span(2.58, 2.69, 0.92, 1.24, 0.82, 1.28, "Visor_Amber")
-
-    return nw.build(col, root, mats)
+    return fit_hall(nw).build(col, root, mats)
 
 
 # ---------------------------------------------------------------------------
-# 3. Side Armory Weapon & Shield Rack (-X side, strictly within -2.84 m)
+# 3. Upright sword stand, kite shields and marine rifle cradles
 # ---------------------------------------------------------------------------
 
 
 def build_armory_rack(col, root, mats) -> bpy.types.Object:
-    ar = PartBuilder("armory_rack", (-2.48, -0.78, 0.0))
-
-    # Ground timber sill & canopy frame tucked between front & mid -X buttresses (Y = -1.35..-0.22)
-    ar.add_span(-2.78, -2.26, -1.36, -0.20, 0.26, 0.36, "Harness_Leather", bevel=0.01)
-    for py in (-1.28, -0.28):
-        ar.add_box((-2.72, py, 0.98), (0.09, 0.09, 1.36), "Harness_Leather", bevel=0.01)
-    ar.add_span(-2.78, -2.26, -1.36, -0.20, 1.62, 1.72, "Harness_Leather")
-    # Slanted team_color awning hood with brass fascia
-    ar.add_frustum_shell(
-        [(-2.24, -1.38, 1.98), (-2.82, -1.38, 1.56), (-2.82, -0.18, 1.56), (-2.24, -0.18, 1.98)],
-        [(-2.24, -1.38, 2.06), (-2.82, -1.38, 1.64), (-2.82, -0.18, 1.64), (-2.24, -0.18, 2.06)],
-        "team_color",
-    )
-    ar.add_cyl((-2.83, -1.38, 1.60), (-2.83, -0.18, 1.60), 0.032, 0.032, seg=6, mat="Heraldic_Brass")
-
-    # Halberd / lance rack (4 vertical lances with Satin_Silver spearheads)
-    for idx, ly in enumerate((-1.10, -0.92, -0.74, -0.56)):
-        ar.add_cyl((-2.56, ly, 0.34), (-2.56, ly, 1.38), 0.024, 0.022, seg=6, mat="Harness_Leather")
-        ar.add_cyl((-2.56, ly, 1.38), (-2.56, ly, 1.62), 0.036, 0.005, seg=4, mat="Satin_Silver")
-
-    # 2 leaned heraldic round buckler shields on front-right rack slot
-    for sy_pos in (-0.42, -0.96):
-        sh_rot = Matrix.Rotation(radians(-16.0), 4, "Y")
-        ar.add_box((-2.62, sy_pos, 0.74), (0.06, 0.34, 0.44), "team_color", rot=sh_rot, bevel=0.015)
-        ar.add_box((-2.65, sy_pos, 0.74), (0.05, 0.14, 0.14), "Heraldic_Brass", rot=sh_rot)
-
-    return ar.build(col, root, mats)
+    ar = PartBuilder("armory_rack", (0,-1.36,0))
+    decorate_armory(ar)
+    return ar.build(col,root,mats)
 
 
 # ---------------------------------------------------------------------------
-# 4. Gothic Portal Pavilion, Armored Chapter Doors & Vestibule Hearth (-Y)
+# 4. Academy gate, armored double doors and training indicator (-Y)
 # ---------------------------------------------------------------------------
 
 
 def build_portal(col, root, mats) -> tuple[bpy.types.Object, bpy.types.Object, bpy.types.Object, bpy.types.Object]:
     pf = PartBuilder("portal_frame", (0.0, -2.42, 0.0))
 
-    # Flanking Ivory_Armor chamfered gatehouse piers (Y = -2.76..-1.96, X = +-0.94..+-1.52)
-    for sx in (-1.0, 1.0):
-        px = sx * 1.24
-        pf.add_box((px, -2.38, 1.56), (0.56, 0.76, 2.56), "Ivory_Armor", bevel=0.025)
-        pf.add_box((px, -2.38, 0.50), (0.60, 0.80, 0.44), "Recessed_Steel", bevel=0.02)
-        pf.add_box((px, -2.38, 2.86), (0.62, 0.82, 0.14), "Heraldic_Brass", bevel=0.015)
-        # Small pier shoulder pinnacle
-        pf.add_cyl((px, -2.48, 2.93), (px, -2.48, 3.34), 0.16, 0.03, seg=4, mat="team_color", twist_rad=radians(45.0))
-
-    # Upper arched pediment & recessed doorway lintel
-    pf.add_span(-1.12, 1.12, -2.76, -1.96, 2.50, 3.06, "Ivory_Armor", bevel=0.02)
-    # Gable pediment over portal (team_color roof face + brass trim)
-    pf.add_frustum_shell(
-        [(-1.26, -2.78, 3.02), (1.26, -2.78, 3.02), (1.26, -1.92, 3.02), (-1.26, -1.92, 3.02)],
-        [(-0.08, -2.72, 4.02), (0.08, -2.72, 4.02), (0.08, -1.92, 4.02), (-0.08, -1.92, 4.02)],
-        "team_color",
-    )
-    pf.add_cyl((-1.28, -2.78, 3.04), (0.0, -2.72, 4.04), 0.055, 0.055, seg=6, mat="Heraldic_Brass")
-    pf.add_cyl(( 1.28, -2.78, 3.04), (0.0, -2.72, 4.04), 0.055, 0.055, seg=6, mat="Heraldic_Brass")
-    pf.add_cyl((0.0, -2.72, 4.04), (0.0, -1.92, 4.04), 0.06, 0.06, seg=6, mat="Heraldic_Brass")
-
-    # Gothic doorway arch trim & starburst crest above doors
-    pf.add_span(-0.98, 0.98, -2.78, -2.62, 2.42, 2.60, "Heraldic_Brass", bevel=0.012)
-    add_starburst_and_sword(pf, V((0.0, -2.74, 3.36)), -Y, Z, scale=1.65, star_mat="Heraldic_Brass", sword_mat="Satin_Silver")
-
-    # Deep dark chapter hall vestibule behind the doors (behind front doorway pocket Y=-2.28..-1.88)
-    pf.add_span(-0.94, 0.94, -2.26, -1.88, 0.28, 2.46, "Keep_Interior_Dark")
-
-    pf_obj = pf.build(col, root, mats)
+    guardroom_gate(pf)
+    pf_obj = fit_hall(pf).build(col, root, mats)
 
     # Armored Double Doors (`portal_door_L`, `portal_door_R`), pivoted cleanly on outer hinge line
     doors = []
@@ -411,35 +313,19 @@ def build_portal(col, root, mats) -> tuple[bpy.types.Object, bpy.types.Object, b
         hx = side * 0.92
         hy = -2.66
         d_pb = PartBuilder(sname, (hx, hy, 1.38))
-        x_in = 0.00 if side > 0 else hx
-        x_out = hx if side > 0 else 0.00
-        # Slight 1 cm center seam gap so closed leaves read cleanly without z-fighting
-        xmin = x_in + (0.012 if side > 0 else 0.015)
-        xmax = x_out - (0.015 if side > 0 else 0.012)
-        cx = (xmin + xmax) * 0.5
-        w = xmax - xmin
-        # Steel armored leaf
-        d_pb.add_box((cx, hy, 1.38), (w, 0.11, 2.18), "Recessed_Steel", bevel=0.012)
-        # Outer hinge cylinder pin
-        d_pb.add_cyl((hx, hy, 0.32), (hx, hy, 2.44), 0.048, 0.048, seg=8, mat="Heraldic_Brass")
-        # Horizontal brass reinforcing straps + central heraldic diamond inlay
-        for bz in (0.62, 1.38, 2.12):
-            d_pb.add_box((cx, hy - 0.052, bz), (w * 0.94, 0.025, 0.075), "Heraldic_Brass")
-        d_pb.add_box((cx, hy - 0.056, 1.38), (w * 0.52, 0.028, 0.68), "team_color_shadow", bevel=0.008)
-        d_pb.add_box((cx, hy - 0.068, 1.38), (w * 0.22, 0.024, 0.34), "Ivory_Armor")
-        doors.append(d_pb.build(col, pf_obj, mats))
+        armored_leaf(d_pb, side)
+        doors.append(fit_hall(d_pb).build(col, pf_obj, mats))
 
     # Warm vestibule hearth glow panel revealed cleanly when doors swing wide open
     hg = PartBuilder("portal_hearth_glow", (0.0, -2.30, 1.25))
-    hg.add_span(-0.72, 0.72, -2.28, -2.18, 0.36, 2.12, "Visor_Amber", bevel=0.02)
-    hg.add_span(-0.82, 0.82, -2.56, -2.24, 0.27, 0.32, "Visor_Amber")
-    hg_obj = hg.build(col, pf_obj, mats)
+    inner_armory(hg)
+    hg_obj = fit_hall(hg).build(col, pf_obj, mats)
 
     return pf_obj, doors[0], doors[1], hg_obj
 
 
 # ---------------------------------------------------------------------------
-# 5. Steep Gothic Roof, Open Belfry Lantern & Heraldic Banners
+# 5. Enamel roof, observation booth and squad standards
 # ---------------------------------------------------------------------------
 
 
@@ -480,56 +366,23 @@ def build_roof_and_banners(col, root, mats) -> tuple[bpy.types.Object, bpy.types
     for sx in (-1.0, 1.0):
         rf.add_span(sx * 2.42, sx * 2.52, y0 - 0.04, y1 + 0.04, eave_z - 0.05, eave_z + 0.06, "Satin_Silver")
 
-    # Heraldic flush starburst badges seated cleanly on the roof slopes (matching Keep roof emblems)
-    for sx in (-1.0, 1.0):
-        nrm = V((sx * (ridge_z - eave_z), 0.0, 2.48)).normalized()
-        up_s = V((-sx * 2.48, 0.0, ridge_z - eave_z)).normalized()
-        for dy in (-0.82, 0.96):
-            mid = V((sx * 1.24, dy, (eave_z + ridge_z) * 0.5)) + nrm * 0.014
-            add_starburst_and_sword(rf, mid, nrm, up_s, scale=1.55, star_mat="Heraldic_Brass", sword_mat="Satin_Silver")
+    decorate_roof(rf, art_api)
+    decorate_rear_gable(rf, art_api)
 
-    # Central Octagonal Belfry Lantern Tower + Spire Finial (total Z <= 6.60 m)
-    bx, by = 0.0, 0.14
-    rf.add_prism(oct_pts(bx, by, 0.96, 22.5), 4.35, 4.78, "Ivory_Armor")
-    rf.add_prism(oct_pts(bx, by, 1.02, 22.5), 4.74, 4.86, "Satin_Silver")
-    # 8 open belfry corner brass/ivory columns (Z = 4.84..5.52)
-    for k in range(8):
-        ang = radians(22.5 + 45.0 * k)
-        px = bx + cos(ang) * 0.78
-        py = by + sin(ang) * 0.78
-        rf.add_cyl((px, py, 4.84), (px, py, 5.54), 0.075, 0.065, seg=6, mat="Heraldic_Brass")
-    # Belfry cornice + steep octagonal royal-blue spire
-    rf.add_prism(oct_pts(bx, by, 0.94, 22.5), 5.50, 5.64, "Ivory_Armor")
-    rf.add_cyl((bx, by, 5.64), (bx, by, 6.26), 0.86, 0.07, seg=8, mat="team_color", twist_rad=radians(22.5))
-    rf.add_sphere((bx, by, 6.32), 0.11, "Heraldic_Brass", sub=1)
-    # Upright chapter starburst + sword finial crowning spire apex (top ~6.60 m)
-    add_starburst_and_sword(rf, V((bx, by - 0.02, 6.46)), -Y, Z, scale=1.15, star_mat="Heraldic_Brass", sword_mat="Satin_Silver")
+    roof_obj = fit_hall(rf).build(col, root, mats)
 
-    roof_obj = rf.build(col, root, mats)
-
-    # Suspended brass bell & glowing amber reliquary beacon inside the belfry arches
+    # Animated amber ready signal inside the observation booth
     bc = PartBuilder("belfry_beacon", (0.0, 0.14, 5.44))
-    bc.add_cyl((bx, by, 5.48), (bx, by, 5.34), 0.04, 0.04, seg=6, mat="Recessed_Steel")
-    bc.add_cyl((bx, by, 5.34), (bx, by, 5.06), 0.12, 0.24, seg=10, mat="Heraldic_Brass")
-    bc.add_sphere((bx, by, 5.04), 0.14, "Visor_Amber", sub=2)
-    bc_obj = bc.build(col, roof_obj, mats)
+    decorate_signal(bc, art_api)
+    bc_obj = fit_hall(bc).build(col, roof_obj, mats)
 
     # 2 Flanking Swallowtail Chapterhouse Banners on front wall (-Y)
     banners: list[bpy.types.Object] = []
     for side, bname in ((-1.0, "banner_front_L"), (1.0, "banner_front_R")):
         pos = V((side * 1.84, -2.06, 2.74))
         bp = PartBuilder(bname, tuple(pos))
-        bp.add_cyl(pos - X * 0.28, pos + X * 0.28, 0.024, 0.024, seg=6, mat="Satin_Silver")
-        for s in (-1.0, 1.0):
-            bp.add_sphere(pos + X * (s * 0.30), 0.036, "Heraldic_Brass", sub=1)
-        cloth_uv = [(-0.24, 0.0), (0.24, 0.0), (0.24, -1.06), (0.0, -1.36), (-0.24, -1.06)]
-        bp.add_extruded_poly_frame(cloth_uv, pos, X, Z, -Y, 0.00, 0.035, "team_color")
-        bp.add_extruded_poly_frame(
-            [(-0.26, 0.01), (0.26, 0.01), (0.26, -1.08), (0.0, -1.40), (-0.26, -1.08)],
-            pos, X, Z, -Y, -0.014, 0.004, "Heraldic_Brass",
-        )
-        add_starburst_and_sword(bp, pos - Z * 0.56 - Y * 0.036, -Y, Z, scale=0.95, star_mat="Heraldic_Brass", sword_mat="Ivory_Armor")
-        banners.append(bp.build(col, root, mats))
+        squad_standard(bp, side)
+        banners.append(fit_hall(bp).build(col, root, mats))
 
     return roof_obj, bc_obj, banners
 
@@ -578,6 +431,16 @@ def build_chapterhouse() -> None:
     assert mn.y >= -2.92 and mx.y <= 2.92, f"Y footprint exceeded 6x6 m: [{mn.y:.3f}, {mx.y:.3f}]"
     assert mn.z >= -0.02 and mx.z <= 6.75, f"Z bounds unexpected: [{mn.z:.3f}, {mx.z:.3f}]"
 
+    for area in bpy.context.screen.areas:
+        if area.type == "VIEW_3D":
+            space = area.spaces.active
+            space.shading.color_type = "MATERIAL"
+            space.overlay.show_overlays = False
+            view = space.region_3d
+            view.view_perspective = "ORTHO"
+            view.view_distance = 10.9
+            view.view_location = (0, 0, 1.82)
+            view.view_rotation = V((5.3, 10.5, -8.5)).to_track_quat("-Z", "Y")
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=OUT)
