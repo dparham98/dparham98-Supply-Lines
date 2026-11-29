@@ -148,8 +148,8 @@ def render(glb,dest,draft=False,views=("figure","portrait","back")):
     if "basket" in views:
         for obj in roots[0].children_recursive:
             if obj.type == 'MESH':
-                obj.hide_render = obj.name != "FoodBasket"
-                if obj.name == "FoodBasket":
+                obj.hide_render = obj.name not in {"FoodBasket", "HarvestGrapes"}
+                if obj.name in {"FoodBasket", "HarvestGrapes"}:
                     obj.scale=(1,1,1)
         floor.hide_render=True
         scene.render.film_transparent=True

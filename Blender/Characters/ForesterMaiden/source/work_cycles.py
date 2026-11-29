@@ -7,7 +7,7 @@ from mathutils import Matrix, Quaternion, Vector
 from arms_axe import AXIS, WING, centerline
 
 FPS = 24
-PERIODS = {"Walk": 28, "Chop": 42, "Gather": 72, "Carry": 32, "Build": 36, "Till": 48, "CarryFood": 32}
+PERIODS = {"Walk": 28, "Chop": 42, "Gather": 72, "Carry": 32, "Build": 36, "Till": 48, "CarryFood": 32, "PickFruit": 24}
 SPEEDS = {"Walk": 1.16, "Carry": .84, "CarryFood": .84}
 GRIPS = {"R": centerline(.235), "L": centerline(.648)}
 V = Vector
@@ -322,13 +322,15 @@ def carry_delta(p,phase):
             @pivot(BUNDLE,rz(2*sin(phase-.6))@rx(-3+.9*sin(2*phase))))
 
 
-def carry_food(p,phase):
+def carry_food(p,phase, picking=False):
     from harvest_trug import CENTER, GRIP
     # Keep the trug level as the hips roll and the chest counter-rotates.
     # Both palms wrap the same rigid hoop, with a small lift on the passing step.
     hip=p.get("pelvis").translation-p.rest["pelvis"].translation
     delta=trans((hip.x*.65,-.006,hip.z*.54+.006*cos(2*phase-.4)))@pivot(
         CENTER,rz(1.3*cos(phase-.30))@rx(-.8+.7*sin(2*phase))@ry(.95*sin(phase-.15)))
+    if picking:
+        delta = trans((.055, -.065, hip.z*.45)) @ delta
     p.world["load"]=delta@p.rest["load"]
     grip_rotation=frame_axes((1,0,0),(0,0,-1))@frame_axes(AXIS,WING).transposed()
     hands={}
@@ -394,6 +396,28 @@ def gather(p,t):
     return {"R":release,"L":release}
 
 
+def pick_fruit(p, frame):
+    # Plant both boots. Lower the basket with the left hand, pinch off a cluster
+    # with the right, and release it over the basket on the return stroke.
+    reach, fingers = sample(frame, [
+        (0, (.0, .35)), (7, (.88, .95)), (10, (1., .9)),
+        (13, (.96, .12)), (21, (.0, .13)), (24, (.0, .35))])
+    body(p, (0, -.05-.05*reach, -.16-.19*reach, 11+21*reach, 0, 0),
+         (10+13*reach, -3*reach, 0), (10+12*reach, 2), (3, 0))
+    stance(p, fixed_feet("Build"))
+    carry_food(p, 0, picking=True)
+    wrist = p.world["hand.R"].translation
+    target = wrist.lerp(V((-.18, -.53, .57)), reach)
+    shoulder = p.parent("upper_arm.R").translation
+    span = p.bones["upper_arm.R"].length + p.bones["forearm.R"].length - .003
+    offset = target - shoulder
+    if offset.length > span:
+        target = shoulder + offset.normalized() * span
+    delta = p.delta("hand.R")
+    arms(p, {"R": (target, delta)})
+    return {"L": 0., "R": fingers}
+
+
 def build_work(p,t):
     # The two taps have different lifts. The bracing hand stays a hand-span
     # from the strike face and keeps the workpiece steady through both blows.
@@ -443,6 +467,8 @@ def make_pose(p,name,t):
             arms(p,loaded_hands(p,d))
     elif name in {"Chop","Till"}:
         axe_work(p,name,t)
+    elif name=="PickFruit":
+        return pick_fruit(p,t)
     elif name=="Gather":
         return gather(p,t)
     elif name=="Build":

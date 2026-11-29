@@ -241,7 +241,7 @@ def skin_rule(obj,bones):
     """Choose construction-aware weights so overlays follow their parent surface."""
     part = obj.get("part","")
     name = obj.name.lower()
-    prop = {"WoodcuttingAxe":"tool","FarmingTool":"tool","BuildingHammer":"hammer","MaterialLoad":"load","FoodBasket":"load",
+    prop = {"WoodcuttingAxe":"tool","FarmingTool":"tool","BuildingHammer":"hammer","MaterialLoad":"load","FoodBasket":"load","HarvestGrapes":"load",
             "Sunhat":"head","Kerchief":"head"}.get(part)
     if prop:
         return prop

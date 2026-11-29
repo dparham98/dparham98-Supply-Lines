@@ -81,77 +81,25 @@ def wicker():
 
 def produce():
     rng=Random(125)
-    leaf=tint("Harvest | brassica leaf","59723d",0,.76)
-    fresh=tint("Harvest | pale inner leaf","a7b968",0,.80)
-    outer=tint("Harvest | blue-green leaf","426954",0,.74)
-    beet=tint("Harvest | beetroot","743845",0,.79)
-    carrot=tint("Harvest | golden root","bc7735",0,.80)
-    straw=tint("Harvest | barley straw","a9823b",0,.78)
-    grain=tint("Harvest | ripe ears","d8b563",0,.74)
-    def cabbage(loc, size):
-        # Individual overlapping lobed leaves curve upward and fold over the heart.
-        c=V(loc)
-        for layer,(n,r,h) in enumerate(((9,1,.78),(7,.80,.93),(6,.54,1.04),(4,.29,1.05))):
-            for i in range(n):
-                a=TAU*i/n+.32*layer+rng.uniform(-.06,.06)
-                radial=V((cos(a),sin(a),0))
-                lateral=V((-sin(a),cos(a),0))
-                rings=[]
+    skins = [tint("Harvest | damson", "47305d", 0, .44),
+             tint("Harvest | purple bloom", "705484", 0, .55),
+             tint("Harvest | black grape", "392e4b", 0, .36)]
+    stem = tint("Harvest | cut stems", "736342", 0, .8)
+    for cx, cy, height in [(-.12,-.31,1.055),(-.045,-.35,1.060),
+                           (.05,-.32,1.070),(.129,-.30,1.054),(0,-.25,1.066)]:
+        for layer, count in enumerate((1,3,5,4)):
+            radius = (.0,.014,.026,.020)[layer]
+            for i in range(count):
+                a = TAU*i/count + layer*.67
+                center = V((cx+radius*cos(a), cy+radius*sin(a), height-.061+layer*.023))
+                r = rng.uniform(.014,.020)
+                rings = []
                 for j in range(7):
-                    t=j/6
-                    arc=sin(pi*t*.82)
-                    extent=r*(.18+.88*arc-.47*t**4)
-                    width=(.115+.71*sin(pi*t)**.72)*(1-.14*layer)
-                    row=[]
-                    for q in range(7):
-                        u=(q-3)/3
-                        ripple=.03*sin(8*u+2*a)*t*t+.035*cos(4*pi*t+a)*abs(u)**2
-                        row.append(c+size*(radial*(extent-.24*u*u*arc)+lateral*u*width+
-                                           V((0,0,h*(t+.10*arc)-.125*u*u*arc+ripple))))
-                    rings.append(row)
-                faces=[(j*7+q,j*7+q+1,(j+1)*7+q+1,(j+1)*7+q)
-                       for j in range(6) for q in range(6)]
-                mat=(outer,leaf,fresh,fresh)[layer]
-                mesh("Harvest | cupped cabbage leaf",[v for row in rings for v in row],faces,mat)
-                if layer<2:
-                    cord("Harvest | pale midrib",[rings[j][3]+radial*.0003 for j in range(1,6)],
-                         size*.014,fresh,5)
-    cabbage((.068,-.369,1.031),.074)
-    cabbage((-.026,-.321,1.043),.062)
-    roots=((-.086,-.373,1.063,.041),(.152,-.330,1.063,.034),(.120,-.260,1.063,.039),
-           (.048,-.245,1.063,.040),(-.124,-.306,1.063,.041),(-.107,-.249,1.031,.037),
-           (-.020,-.243,1.022,.038),(-.155,-.351,1.024,.034),(.151,-.370,1.027,.029))
-    for idx,(x,y,z,size) in enumerate(roots):
-        profile=((-.95,.05),(-.66,.40),(-.32,.79),(.06,1),(.51,.87),(.72,.53),(.75,.16))
-        origin=V((x,y,z))
-        rings=[[origin+size*V(((r+.03*sin(a*3))*cos(a),r*.89*sin(a),z))
-                for a in [TAU*j/14 for j in range(14)]] for z,r in profile]
-        loops("Harvest | fresh roots",rings,beet if idx%2==0 else carrot)
-        for j in range(3):
-            a=TAU*(j/3+rng.random()*.13)
-            axis=V((cos(a),sin(a),0))
-            side=V((-sin(a),cos(a),0))
-            base=origin+V((0,0,.69*size))
-            verts=[base,base+size*(axis*.28+side*.16+V((0,0,.30))),
-                    base+size*(axis+V((0,0,.58))),base+size*(axis*.34-side*.14+V((0,0,.31)))]
-            mesh("Harvest | root tops",verts,[(0,1,2),(0,2,3)],leaf,False)
-    # A tied sheaf is visible above the back of the trug. Distinct paired
-    # spikelets and tapering awns give the grain its recognizable outline.
-    sheaf=V((.102,-.264,1.033))
-    for i in range(10):
-        base=sheaf+V((rng.uniform(-.012,.016),rng.uniform(-.021,.018),rng.uniform(-.009,.012)))
-        axis=V((rng.uniform(-1,-.8),rng.uniform(-.08,.21),rng.uniform(.18,.36))).normalized()
-        leaf_axis=V((0,0,1)).cross(axis).normalized()
-        top=base+axis*rng.uniform(.250,.345)
-        cord("Harvest | barley culm",[base,base.lerp(top,.45)+V((0,0,.008)),top],.0017,straw,5)
-        for k in range(6):
-            for side in (-1,1):
-                start=top+axis*(k*.0064-.031)
-                end=start+axis*.012+leaf_axis*(side*.0048)+V((0,0,.003))
-                v=end-start
-                skin_tube("Harvest | barley spikelet",[start,start+v*.51,end],
-                          [(.0008,.0006),(.0035,.0024),(.00045,.00042)],leaf_axis,grain,6)
-                cord("Harvest | barley awn",[end,end+axis*.012+leaf_axis*side*.0032],.00048,grain,4)
+                    t = pi*j/6
+                    rings.append([center + r*V((sin(t)*cos(TAU*k/9), sin(t)*sin(TAU*k/9), -1.08*cos(t))) for k in range(9)])
+                loops("Harvest | ripe grapes", rings, rng.choice(skins), True, False)
+        base = V((cx,cy,height+.012))
+        cord("Harvest | cut stems", [base,base+V((.006,.003,.020)),base+V((.020,.008,.027))], .003,stem,6)
 
 
 def build():

@@ -388,6 +388,6 @@ def build():
         builder()
         created=set(bpy.context.scene.objects)-before
         for obj in created:
-            obj["part"]=group
+            obj["part"]="HarvestGrapes" if group=="FoodBasket" and obj.name.startswith("Harvest |") else group
         result.extend(sorted(created,key=lambda o:o.name))
     return result

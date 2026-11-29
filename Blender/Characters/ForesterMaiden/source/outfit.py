@@ -6,9 +6,9 @@ from mathutils import Matrix
 
 BONES = {
     "Kerchief": "head", "Sunhat": "head", "WoodcuttingAxe": "tool",
-    "FarmingTool": "tool", "BuildingHammer": "hammer", "MaterialLoad": "load", "FoodBasket": "load",
+    "FarmingTool": "tool", "BuildingHammer": "hammer", "MaterialLoad": "load", "FoodBasket": "load", "HarvestGrapes": "load",
 }
-HELD = {"Walk": 0, "Chop": 0, "Gather": 1, "Carry": 1, "Build": 2, "Till": 0, "CarryFood": 3}
+HELD = {"Walk": 0, "Chop": 0, "Gather": 1, "Carry": 1, "Build": 2, "Till": 0, "CarryFood": 3, "PickFruit": 3}
 CLOSED = .00001
 
 
@@ -20,12 +20,12 @@ def tag_kerchief(objects):
 
 
 def shown(part, clip):
-    farm = clip in {"Till","CarryFood"}
+    farm = clip in {"Till","CarryFood","PickFruit"}
     held = HELD.get(clip, 0)
     return {
         "Kerchief": not farm, "Sunhat": farm,
         "WoodcuttingAxe": not farm and held == 0, "FarmingTool": farm and held == 0,
-        "BuildingHammer": held == 2, "MaterialLoad": held == 1, "FoodBasket": held == 3,
+        "BuildingHammer": held == 2, "MaterialLoad": held == 1, "FoodBasket": held == 3, "HarvestGrapes": held == 3,
     }[part]
 
 
@@ -41,7 +41,7 @@ def source_controls(rig, objects):
             if action.name not in HELD:
                 continue
             bag = action.layers[0].strips[0].channelbag(strip.action_slot, ensure=True)
-            for prop, value in [("tilling", int(action.name in {"Till","CarryFood"})), ("held_kit", HELD[action.name])]:
+            for prop, value in [("tilling", int(action.name in {"Till","CarryFood","PickFruit"})), ("held_kit", HELD[action.name])]:
                 curve = bag.fcurves.new(data_path=f'["{prop}"]', index=0)
                 curve.keyframe_points.insert(action.frame_range[0], value).interpolation = "CONSTANT"
     expressions = {
@@ -49,7 +49,7 @@ def source_controls(rig, objects):
         "WoodcuttingAxe": "farm or till or held > 0.5",
         "FarmingTool": "not (farm or till) or held > 0.5",
         "MaterialLoad": "abs(held - 1) > 0.5", "BuildingHammer": "abs(held - 2) > 0.5",
-        "FoodBasket": "held < 2.5",
+        "FoodBasket": "held < 2.5", "HarvestGrapes": "held < 2.5",
     }
     for obj in objects:
         part = obj.get("part")
