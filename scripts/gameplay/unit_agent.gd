@@ -654,7 +654,7 @@ func _plan(goal: Vector2i) -> bool:
 	if _body_claimed: _release_body()
 	var current = ground.get_tile_at_position(global_position)
 	if current == goal: return true
-	var path: Array[Vector2i] = ground.actor_path(current,goal,mobility_layer(),_owner_key())
+	var path: Array[Vector2i] = ground.actor_path(current,goal,mobility_layer(),_owner_key(),team)
 	if path.size() < 2: return false
 	path.remove_at(0)
 	_route = path
@@ -753,7 +753,7 @@ func _walk(delta: float) -> void:
 		_moving_to = _route.pop_front()
 		_aim_ahead()
 	var point: Vector3 = ground.tile_to_world(_moving_to)
-	var step := move_speed*speed_scale()*delta*_turn_speed(_turn_toward(point,delta))
+	var step := move_speed*speed_scale()*road_scale()*delta*_turn_speed(_turn_toward(point,delta))
 	if fuel_active():
 		powered_by = _depot_power()
 		if powered_by == null:
@@ -801,16 +801,28 @@ func _walk(delta: float) -> void:
 func _aim_ahead() -> void:
 	var cells: Array[Vector2i] = [_moving_to]
 	cells.append_array(_route.slice(0,AIM_LOOKAHEAD))
-	# The last cell first, then a halving search between the nearest clear cell and the first blocked one.
+	# On its side's road (docs/KINGS_ROADS.md) the lane keeps to the road, and aims no further than where the route
+	# leaves it; off the road it aims no further than where the route gets on.
+	var road := ""
+	if ground.has_roads(team) and mobility_layer() != MobilityRules.Layer.AIR:
+		var stand = ground.get_tile_at_position(global_position)
+		var on: bool = stand != null and ground.is_road(stand,team)
+		if on: road = team
+		for i in range(cells.size()):
+			if ground.is_road(cells[i],team) != on:
+				cells.resize(maxi(i,1) if on else i+1)
+				break
+	# The last cell first, then a halving search between the nearest clear cell and the first blocked one. The next
+	# cell is always a step away, and a step along a road's edge may clip a corner off it.
 	var best := cells.size()-1
-	if not _lane_clear(global_position,ground.tile_to_world(cells[best])):
+	if not _lane_clear(global_position,ground.tile_to_world(cells[best]),road if best > 0 else ""):
 		best = -1
 		if _lane_clear(global_position,ground.tile_to_world(cells[0])):
 			best = 0
 			var blocked := cells.size()-1
 			while blocked-best > 1:
 				var mid := (best+blocked)/2
-				if _lane_clear(global_position,ground.tile_to_world(cells[mid])): best = mid
+				if _lane_clear(global_position,ground.tile_to_world(cells[mid]),road): best = mid
 				else: blocked = mid
 	if best >= 0:
 		_moving_to = cells[best]
@@ -820,7 +832,7 @@ func _aim_ahead() -> void:
 	var here = ground.get_tile_at_position(global_position)
 	if here == null: return
 	var goal: Vector2i = _route.back() if not _route.is_empty() else _moving_to
-	var path: Array[Vector2i] = ground.actor_path(here,goal,mobility_layer(),_owner_key())
+	var path: Array[Vector2i] = ground.actor_path(here,goal,mobility_layer(),_owner_key(),team)
 	if path.is_empty():
 		_route.clear()
 		_moving_to = here
@@ -831,14 +843,15 @@ func _aim_ahead() -> void:
 	_route = path
 	_moving_to = here
 ## Every cell under a lane LANE_HALF_WIDTH either side of the straight line is open to this unit.
-func _lane_clear(from: Vector3, to: Vector3) -> bool:
+## With `road`, the lane's centre must also stay on that side's road.
+func _lane_clear(from: Vector3, to: Vector3, road := "") -> bool:
 	var run := Vector3(to.x-from.x,0,to.z-from.z)
 	var length := run.length()
 	if length < 0.01: return true
 	var side := Vector3(-run.z,0,run.x)/length*LANE_HALF_WIDTH
 	var layer := mobility_layer()
 	var key := _owner_key()
-	return ground.segment_open(from,to,layer,key) and ground.segment_open(from+side,to+side,layer,key) and ground.segment_open(from-side,to-side,layer,key)
+	return ground.segment_open(from,to,layer,key,road) and ground.segment_open(from+side,to+side,layer,key) and ground.segment_open(from-side,to-side,layer,key)
 ## Turn the body toward a point at turn_rate; returns how far it still is from facing it, in radians.
 func _turn_toward(point: Vector3, delta: float) -> float:
 	var offset := point-global_position
@@ -1500,6 +1513,13 @@ func command_heal(target: Node3D) -> void:
 	_heal_resume = Vector3.INF
 	order = "heal"
 	state = "Healing ordered"
+## King's Roads (docs/KINGS_ROADS.md): the share of its speed a ground unit has on its own side's road, 1 off it. A
+## unit with a road speed of its own (the Hearth-Wain's 7.5 m/s) goes at that; any other at the roads' scale.
+func road_scale() -> float:
+	if not ground.has_roads(team) or mobility_layer() == MobilityRules.Layer.AIR: return 1.0
+	if ground.road_team_at(global_position) != team: return 1.0
+	if unit_stats != null and unit_stats.road_speed > 0.0 and move_speed > 0.0: return unit_stats.road_speed/move_speed
+	return KnightHousing.rules().road_speed_scale
 ## Mist and Slow (docs/MIST_AND_SLOW.md). The share of its speed a unit has now: less while it is slowed, more while
 ## a Stimulus is on it (both can be on at once).
 func speed_scale() -> float:

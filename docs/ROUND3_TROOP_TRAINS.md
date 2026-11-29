@@ -1,6 +1,6 @@
 # Round 3: troop cars, Forward Railheads and Food on trains
 
-Part of item 7 of the Round 3 balance handoff (2026-11-25), for both sides. Stacked on item 6 (`docs/ROUND3_HEARTH_WAIN.md`). The rest of item 7 is in `docs/ROUND3_SKY_PAVILION.md`. Its King's Roads are not built.
+Part of item 7 of the Round 3 balance handoff (2026-11-25), for both sides. Stacked on item 6 (`docs/ROUND3_HEARTH_WAIN.md`). The rest of item 7 is in `docs/ROUND3_SKY_PAVILION.md`. Its King's Roads are in `docs/KINGS_ROADS.md`.
 
 - **Troop cars:** foot soldiers and workers ride a friendly train, each taking one crate slot.
 - **Forward Railhead:** a cheap platform beside the track that works as a train stop out past the Depots and Keeps.

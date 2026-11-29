@@ -25,6 +25,7 @@
 [ext_resource type="PackedScene" path="res://scenes/gameplay/cargo_vehicle.tscn" id="cargo"]
 [ext_resource type="PackedScene" path="res://scenes/gameplay/construction_preview.tscn" id="preview"]
 [ext_resource type="PackedScene" path="res://scenes/gameplay/spell_preview.tscn" id="spell_preview"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/road_network.tscn" id="road_network"]
 [ext_resource type="PackedScene" path="res://scenes/gameplay/barracks.tscn" id="barracks"]
 [ext_resource type="PackedScene" path="res://scenes/gameplay/tank_factory.tscn" id="factory"]
 [ext_resource type="PackedScene" path="res://scenes/gameplay/iron_mine.tscn" id="mine"]
@@ -58,6 +59,7 @@ site_mine_scene = ExtResource("site_mine")
 engineering_rules = ExtResource("engineering")
 [node name="ConstructionPreview" parent="." instance=ExtResource("preview")]
 [node name="SpellPreview" parent="." instance=ExtResource("spell_preview")]
+[node name="RoadNetwork" parent="." instance=ExtResource("road_network")]
 [node name="Terrain" parent="." instance=ExtResource("terrain")]
 [node name="RailNetwork" parent="." instance=ExtResource("rails")]
 [node name="Lighting" parent="." instance=ExtResource("lights")]

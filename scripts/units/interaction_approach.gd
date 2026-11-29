@@ -36,7 +36,7 @@ static func touch_path(unit: Node3D, rect: Rect2i) -> Array[Vector2i]:
 		var db: int = current.distance_squared_to(b)
 		return (a.y < b.y if a.y != b.y else a.x < b.x) if da == db else da < db)
 	for goal in goals:
-		var route: Array[Vector2i] = ground.actor_path(current,goal,unit.mobility_layer(),unit._owner_key())
+		var route: Array[Vector2i] = ground.actor_path(current,goal,unit.mobility_layer(),unit._owner_key(),unit.team)
 		if not route.is_empty(): return route
 	return []
 ## `keep_off`: cells not to stand on, such as the footprint of the building being built.
@@ -51,6 +51,6 @@ static func path(unit: Node3D, target: Node3D, radius: float, keep_off := Rect2i
 		var db: int = current.distance_squared_to(b)
 		return (a.y < b.y if a.y != b.y else a.x < b.x) if da == db else da < db)
 	for goal in goals:
-		var route: Array[Vector2i] = unit.ground.actor_path(current,goal,unit.mobility_layer(),unit._owner_key())
+		var route: Array[Vector2i] = unit.ground.actor_path(current,goal,unit.mobility_layer(),unit._owner_key(),unit.team)
 		if not route.is_empty(): return route
 	return []

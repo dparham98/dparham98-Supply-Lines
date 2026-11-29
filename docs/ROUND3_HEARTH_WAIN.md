@@ -120,7 +120,7 @@ The AI doesn't train Hearth-Wains yet.
 
 ## Not done
 
-- **Roads:** the handoff's 7.5 m/s on Roads waits for item 7.
+- **Roads:** the Wain's 7.5 m/s on King's Roads came with them (`docs/KINGS_ROADS.md`, `UnitStats.road_speed`).
 - **Boarding transport:** a Farmer with a dormant Farm can't board transport. That is item 7 too.
 - **Repairs:** the Wain pays no repairs. The handoff's "1 W + 1 I" Knights repair isn't in the game; Knights repairs are paid as before.
 - **AI Wains:** the AI doesn't train or pitch Hearth-Wains.

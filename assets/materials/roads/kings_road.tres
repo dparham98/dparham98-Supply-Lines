@@ -1,0 +1,38 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[sub_resource type="FastNoiseLite" id="setts"]
+noise_type = 2
+seed = 7
+frequency = 0.065
+cellular_jitter = 0.8
+cellular_return_type = 4
+
+[sub_resource type="Gradient" id="stone"]
+offsets = PackedFloat32Array(0, 0.07, 0.16, 0.45, 1)
+colors = PackedColorArray(0.16, 0.14, 0.12, 1, 0.3, 0.27, 0.23, 1, 0.55, 0.5, 0.43, 1, 0.66, 0.61, 0.52, 1, 0.76, 0.71, 0.61, 1)
+
+[sub_resource type="NoiseTexture2D" id="albedo"]
+width = 256
+height = 256
+seamless = true
+color_ramp = SubResource("stone")
+noise = SubResource("setts")
+
+[sub_resource type="NoiseTexture2D" id="relief"]
+width = 256
+height = 256
+seamless = true
+as_normal_map = true
+bump_strength = 8.0
+noise = SubResource("setts")
+
+[resource]
+albedo_color = Color(0.96, 0.92, 0.86, 1)
+albedo_texture = SubResource("albedo")
+roughness = 0.92
+normal_enabled = true
+normal_scale = 0.8
+normal_texture = SubResource("relief")
+uv1_scale = Vector3(0.1, 0.1, 0.1)
+uv1_triplanar = true
+uv1_world_triplanar = true

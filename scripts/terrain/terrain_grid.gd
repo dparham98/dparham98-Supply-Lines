@@ -83,8 +83,9 @@ func get_tile_at_position(world_pos: Vector3) -> Variant:
 
 ## Whether every cell the straight segment from `from` to `to` passes through is open to a unit on `layer` that
 ## owns cells as `owner` (docs/PATHING.md). Each cell crossed is visited once, in order (a grid walk), rather than
-## sampling points along the line: movement asks this hundreds of times a frame in a big battle.
-func segment_open(from: Vector3, to: Vector3, layer: int, owner: String) -> bool:
+## sampling points along the line: movement asks this hundreds of times a frame in a big battle. With `road_team`,
+## every cell must also be that team's road (docs/KINGS_ROADS.md).
+func segment_open(from: Vector3, to: Vector3, layer: int, owner: String, road_team := "") -> bool:
 	var a := to_local(from)
 	var b := to_local(to)
 	var x0 := a.x/tile_size+grid_size.x*0.5
@@ -102,6 +103,7 @@ func segment_open(from: Vector3, to: Vector3, layer: int, owner: String) -> bool
 	var left := absi(end.x-cell.x)+absi(end.y-cell.y)
 	while true:
 		if not can_traverse(cell,layer,owner): return false
+		if not road_team.is_empty() and tiles[cell.y*grid_size.x+cell.x].get("road","") != road_team: return false
 		if left <= 0: return true
 		left -= 1
 		if next_x < next_z: cell.x += step.x; next_x += t_dx
@@ -144,7 +146,7 @@ func is_footprint_valid(pos: Vector2i, size: Vector2i, allow_units := false) -> 
 			var tile: Dictionary = tiles[z*grid_size.x+x]
 			var open := is_tile_valid(Vector2i(x, z))
 			if not open and allow_units and tile.occupied_by != null and str(tile.occupied_by).begins_with("agent_"): open = bool(tile.terrain_buildable) and bool(tile.buildable)
-			if not open or tile.has("rail") or tile.has("apron") or tile.has("mine_front") or tile.has("field"): return false
+			if not open or tile.has("rail") or tile.has("apron") or tile.has("mine_front") or tile.has("field") or tile.has("road"): return false
 	return true
 
 ## Round 3 (docs/ROUND3_CYBORG_ECONOMY.md): water channels between lakes where a Cyborg Hydro Dam may stand,
@@ -176,6 +178,7 @@ func set_field(pos: Vector2i, owner: String, on: bool) -> void:
 	var tile: Dictionary = tiles[pos.y * grid_size.x + pos.x]
 	if on: tile["field"] = owner
 	elif tile.get("field") == owner: tile.erase("field")
+	if land_navigation != null: land_navigation.set_point_solid(pos,not land_open(pos))
 
 ## Kept clear in front of a mine site for the mine's rails and carts: units cross it, nothing is built on it.
 func is_mine_front(pos: Vector2i) -> bool:
@@ -250,8 +253,11 @@ func can_traverse(pos: Vector2i, layer: int = 0, owner: String = "") -> bool:
 	if layer == MobilityRules.Layer.FOREST and tile.terrain == Terrain.FOREST: return true
 	return bool(tile.terrain_buildable) and bool(tile.buildable)
 func _sync_navigation(pos: Vector2i) -> void:
-	navigation_grid.set_point_solid(pos,not can_traverse(pos))
+	var solid := not can_traverse(pos)
+	navigation_grid.set_point_solid(pos,solid)
+	for grid in road_navigation.values(): grid.set_point_solid(pos,solid)
 	if forest_navigation != null: forest_navigation.set_point_solid(pos,not can_traverse(pos,MobilityRules.Layer.FOREST))
+	if land_navigation != null: land_navigation.set_point_solid(pos,not land_open(pos))
 func set_air_occupant(pos: Vector2i, owner: String, occupied: bool) -> void:
 	if not is_tile_in_bounds(pos): return
 	if occupied:
@@ -263,19 +269,20 @@ func navigation_for(layer: int) -> AStarGrid2D:
 	if layer == MobilityRules.Layer.GROUND: return navigation_grid
 	var grid := forest_navigation if layer == MobilityRules.Layer.FOREST else air_navigation
 	if grid != null: return grid
-	grid = AStarGrid2D.new()
-	grid.region = Rect2i(Vector2i.ZERO,grid_size)
-	grid.cell_size = Vector2.ONE
-	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	grid.update()
+	grid = _new_grid()
 	for z in range(grid_size.y):
 		for x in range(grid_size.x): grid.set_point_solid(Vector2i(x,z),not can_traverse(Vector2i(x,z),layer))
 	if layer == MobilityRules.Layer.FOREST: forest_navigation = grid
 	else: air_navigation = grid
 	return grid
-func actor_path(start: Vector2i, goal: Vector2i, layer: int, owner: String) -> Array[Vector2i]:
+## `team`: the side the unit is on. A ground unit's trip from and to land near its side's roads is planned on that
+## side's road grid, so it takes the road where the road is quicker (docs/KINGS_ROADS.md).
+func actor_path(start: Vector2i, goal: Vector2i, layer: int, owner: String, team := "") -> Array[Vector2i]:
 	if not is_tile_in_bounds(start) or not can_traverse(start,layer,owner) or not can_traverse(goal,layer,owner): return []
 	var grid := navigation_for(layer)
+	if layer == MobilityRules.Layer.GROUND:
+		var roads := road_grid(team,start,goal)
+		if roads != null: grid = roads
 	var start_solid := grid.is_point_solid(start)
 	var goal_solid := grid.is_point_solid(goal)
 	grid.set_point_solid(start,false)
@@ -565,3 +572,94 @@ func ore_footprint_valid(start: Vector2i, size: Vector2i) -> bool:
 	# A mine takes its whole site, which must open onto ground on one side.
 	if kind == Terrain.MINE_SITE and (mine_site_rect(start) != Rect2i(start,size) or mine_site_facing(start,size) == Vector2i.ZERO): return false
 	return reserves > 0
+
+func _new_grid() -> AStarGrid2D:
+	var grid := AStarGrid2D.new()
+	grid.region = Rect2i(Vector2i.ZERO,grid_size)
+	grid.cell_size = Vector2.ONE
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	grid.update()
+	return grid
+
+# ---- King's Roads (docs/KINGS_ROADS.md)
+## A road cell's "road" feature holds the team whose road it is. Each team with a road has its own ground route grid
+## here: the ground grid with every cell off that team's roads costing 1 / its path weight. Raising the cost off the
+## road, rather than lowering it on the road, keeps the search's straight-line estimate from ever overestimating, so
+## the route found really is the quickest. Built when the team lays its first road, then kept in step.
+var road_navigation: Dictionary = {}
+## Per team, the ROAD_BUCKET-metre squares within ROAD_REACH_BUCKETS squares of its roads. A trip from and to such
+## squares is planned on the team's road grid; any other trip on the ground grid, which is quicker to search.
+var _road_near: Dictionary = {}
+var _road_buckets: Dictionary = {}
+const ROAD_BUCKET := 8
+const ROAD_REACH_BUCKETS := 3
+## Where a road may be laid (land_open), whatever units stand there: built the first time a road is planned.
+var land_navigation: AStarGrid2D
+## The team whose road the cell is, or "".
+func road_team(cell: Vector2i) -> String:
+	return String(tiles[cell.y*grid_size.x+cell.x].get("road","")) if is_tile_in_bounds(cell) else ""
+func is_road(cell: Vector2i, team: String) -> bool:
+	return is_tile_in_bounds(cell) and tiles[cell.y*grid_size.x+cell.x].get("road","") == team
+func has_roads(team: String) -> bool: return road_navigation.has(team)
+## The team whose road is under `world_pos`, or "".
+func road_team_at(world_pos: Vector3) -> String:
+	var cell = get_tile_at_position(world_pos)
+	return road_team(cell) if cell != null else ""
+## Whether a road may run over the cell: grass or desert (or cleared forest) with no building, Farm field, Depot
+## apron or mine front on it. Units standing there don't count. A cell already a road is open too.
+func land_open(pos: Vector2i) -> bool:
+	if not is_tile_in_bounds(pos): return false
+	var tile: Dictionary = tiles[pos.y*grid_size.x+pos.x]
+	if not bool(tile.terrain_buildable) or tile.has("field") or tile.has("apron") or tile.has("mine_front"): return false
+	return tile.occupied_by == null or str(tile.occupied_by).begins_with("agent_")
+## The centre line of a road from `from` to `to` over open land, both cells included, or [] when there is none.
+func road_route(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+	if from == to or not land_open(from) or not land_open(to): return []
+	if land_navigation == null:
+		land_navigation = _new_grid()
+		for z in range(grid_size.y):
+			for x in range(grid_size.x):
+				if not land_open(Vector2i(x,z)): land_navigation.set_point_solid(Vector2i(x,z))
+	# _sync_navigation and set_field keep the grid up; a Depot's apron is written straight to its cells, so a cell
+	# found closed on the route is shut and the route searched again round it.
+	for attempt in range(8):
+		if sealed(land_navigation,from,to) or sealed(land_navigation,to,from): return []
+		var path: Array[Vector2i] = land_navigation.get_id_path(from,to)
+		var closed := path.filter(func(cell): return not land_open(cell))
+		if closed.is_empty(): return path
+		for cell in closed: land_navigation.set_point_solid(cell)
+	return []
+## Lays `team`'s road over `cells` (docs/KINGS_ROADS.md). A cell that is not open land, or is a road already (the
+## team's or another's), is left as it is. `path_weight`: a road cell's share of the usual route cost for the team's
+## units. Returns the cells newly laid.
+func lay_road(cells: Array[Vector2i], team: String, path_weight: float) -> Array[Vector2i]:
+	var grid: AStarGrid2D = road_navigation.get(team)
+	if grid == null:
+		grid = _new_grid()
+		grid.fill_weight_scale_region(grid.region,1.0/clampf(path_weight,0.05,1.0))
+		for z in range(grid_size.y):
+			for x in range(grid_size.x):
+				if navigation_grid.is_point_solid(Vector2i(x,z)): grid.set_point_solid(Vector2i(x,z))
+		road_navigation[team] = grid
+		_road_near[team] = {}
+		_road_buckets[team] = {}
+	var near: Dictionary = _road_near[team]
+	var buckets: Dictionary = _road_buckets[team]
+	var laid: Array[Vector2i] = []
+	for cell in cells:
+		if not land_open(cell) or tiles[cell.y*grid_size.x+cell.x].has("road"): continue
+		tiles[cell.y*grid_size.x+cell.x]["road"] = team
+		grid.set_point_weight_scale(cell,1.0)
+		laid.append(cell)
+		var bucket := Vector2i(cell.x/ROAD_BUCKET,cell.y/ROAD_BUCKET)
+		if buckets.has(bucket): continue
+		buckets[bucket] = true
+		for z in range(-ROAD_REACH_BUCKETS,ROAD_REACH_BUCKETS+1):
+			for x in range(-ROAD_REACH_BUCKETS,ROAD_REACH_BUCKETS+1): near[bucket+Vector2i(x,z)] = true
+	return laid
+## The team's road grid for a trip from `start` to `goal` near its roads, or null: plan on the ground grid.
+func road_grid(team: String, start: Vector2i, goal: Vector2i) -> AStarGrid2D:
+	if team.is_empty() or not _road_near.has(team): return null
+	var near: Dictionary = _road_near[team]
+	if not near.has(Vector2i(start.x/ROAD_BUCKET,start.y/ROAD_BUCKET)) or not near.has(Vector2i(goal.x/ROAD_BUCKET,goal.y/ROAD_BUCKET)): return null
+	return road_navigation[team]

@@ -65,15 +65,20 @@ const ENTRIES := {
 	"warhound_camouflage": ["res://scenes/gameplay/warhound.tscn","","research_forest_camouflage",35.0,1.0],
 	# Round 3 (docs/ROUND3_KNIGHTS_COAL.md): the Stoke Brazier shows the Forge, whose fire it stokes.
 	"forge_brazier": ["res://scenes/gameplay/forge.tscn","","stoke_brazier",215.0,1.0],
+	# King's Roads (docs/KINGS_ROADS.md): a bend of road in its own stone, on grass.
+	"road": ["res://scenes/models/road_card_view.tscn","","build_road",35.0,1.0],
 }
 ## Entries shot only for their cards: no selection icon or portrait is written for them.
-const CARD_ONLY := ["derailer_mines","derailer_buy_mine","sentinel_stimulus","questing_sundering","warhound_camouflage","forge_brazier"]
+const CARD_ONLY := ["derailer_mines","derailer_buy_mine","sentinel_stimulus","questing_sundering","warhound_camouflage","forge_brazier","road"]
 ## Portraits made in Blender for a model that has not changed since: the tool writes their render and card but keeps
 ## the portrait (the Warhound's from PR #145, the Azure Dragon's from PR #140).
 const BLENDER_PORTRAITS := ["warhound","azure_dragon"]
 ## Parts shown only in action, hidden for the picture: the Azure Dragon's breath cones, whose meshes would otherwise
 ## stretch its framing 9 m ahead of it.
 const HIDDEN_PARTS := {"azure_dragon": ["Dragon_Fire_Cone_Outer","Dragon_Fire_Cone_Mid","Dragon_Fire_Cone_Core"]}
+## Entries whose materials make their textures as they load (the road's stone, a NoiseTexture2D, made on a worker
+## thread): the picture waits this many frames for them.
+const TEXTURE_FRAMES := {"road": 30}
 ## Calls made on an entry's model root before it is shot: method name and arguments.
 const POSES := {"land_mine": ["set_age",[1.6,3.0]],"derailer_mines": ["set_mines",[2]],"derailer_buy_mine": ["pose_mine_drop",[1,0.05]]}
 ## Cards drawn in Blender (Blender/UI/UpgradeCards/render_upgrade_cards.py) and only framed here: the Foundry's
@@ -202,6 +207,7 @@ func render(id: String, entry: Array) -> void:
 		for clip in ["idle","Idle","idle_loop"]:
 			if player.has_animation(clip): player.play(clip); player.seek(0.4,true); break
 	await process_frame
+	for frame in range(TEXTURE_FRAMES.get(id,0)): await process_frame
 	var box := bounds(model)
 	if FOCUS.has(id):
 		box = bounds(model.find_child(FOCUS[id][0],true,false))

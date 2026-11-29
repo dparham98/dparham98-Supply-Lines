@@ -62,6 +62,11 @@ var placing_rail := false:
 	set(value):
 		placing_rail = value
 		if not value and is_inside_tree() and has_node("RailNetwork"): $RailNetwork.drop_route()
+## King's Roads (docs/KINGS_ROADS.md), Build → Road. Leaving it drops the road still only planned.
+var placing_road := false:
+	set(value):
+		placing_road = value
+		if not value and is_inside_tree() and has_node("RoadNetwork"): $RoadNetwork.drop()
 var placing_depot := false
 var placing_generator := false
 var placing_structure: StringName = &""
@@ -97,12 +102,13 @@ func player_ai() -> Node:
 	var node = get_node_or_null("PlayerAI")
 	return node if node != null and node.process_mode != Node.PROCESS_MODE_DISABLED else null
 func armed() -> bool:
-	return not global_plan_kind.is_empty() or placing_rail or placing_depot or placing_generator or not placing_structure.is_empty() or not pending_unit_command.is_empty()
+	return not global_plan_kind.is_empty() or placing_rail or placing_road or placing_depot or placing_generator or not placing_structure.is_empty() or not pending_unit_command.is_empty()
 # Esc, pausing and paused clicks drop any armed command or placement.
 func cancel_armed() -> void:
 	global_plan_kind = &""
 	if is_instance_valid(hud): hud.crate_page_open = false
 	placing_rail = false
+	placing_road = false
 	placing_depot = false
 	placing_generator = false
 	placing_structure = &""
@@ -182,10 +188,18 @@ func _process(_delta: float) -> void:
 ## run before _unhandled_input and the Build page stays open while laying.
 const RAIL_KEYS := [KEY_ENTER,KEY_KP_ENTER,KEY_BACKSPACE]
 func _input(event: InputEvent) -> void:
+	# Laying road, Backspace takes back the start (docs/KINGS_ROADS.md).
+	if placing_road and event is InputEventKey and event.pressed and event.physical_keycode == KEY_BACKSPACE:
+		get_viewport().set_input_as_handled()
+		if not event.echo:
+			$RoadNetwork.drop()
+			notify("Click where the road starts.")
+		return
 	if not placing_rail or not event is InputEventKey or not event.pressed: return
 	if not event.physical_keycode in RAIL_KEYS: return
 	get_viewport().set_input_as_handled()
 	if not event.echo: _rail_key(event.physical_keycode)
+const ROAD_HELP := "Road: click where it starts, then where it ends. It follows open land; 1 Wood for each 2 m, from a Keep whose range covers either end. Shift-click lays it and goes on; Backspace takes back the start; Esc stops."
 const RAIL_HELP := "Click two buildings (Depots, mines or build sites) to connect; the suggested track follows the cursor and is green when a Depot can pay for it. Click (or Enter) lays it; Backspace undoes; Esc stops. Click a wreck of your track to rebuild it."
 func _rail_key(key: int) -> void:
 	var rails = $RailNetwork
@@ -235,6 +249,21 @@ func _unhandled_input(event: InputEvent) -> void:
 				if rails.rebuild(wreck,_rail_pin()) != null: placing_rail = false
 			elif is_instance_valid(rails.route_to) and not rails.pending.is_empty(): lay_route()
 			else: notify(rails.pick_target(rails.pick_at(point)))
+		get_viewport().set_input_as_handled()
+		return
+	# King's Roads (docs/KINGS_ROADS.md): the planned road follows the cursor; the first click sets where it starts,
+	# the next lays it, and Shift-click lays it and goes on from its end.
+	if placing_road and event is InputEventMouseMotion:
+		var camera := get_viewport().get_camera_3d()
+		$RoadNetwork.cursor = Plane(Vector3.UP,0).intersects_ray(camera.project_ray_origin(event.position),camera.project_ray_normal(event.position))
+	if placing_road and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var camera := get_viewport().get_camera_3d()
+		var point = Plane(Vector3.UP,0).intersects_ray(camera.project_ray_origin(event.position),camera.project_ray_normal(event.position))
+		if point != null:
+			var roads = $RoadNetwork
+			var result: Dictionary = roads.click(point,event.shift_pressed,"player",roads.pinned_keep())
+			notify(result.text)
+			if result.laid and not event.shift_pressed: placing_road = false
 		get_viewport().set_input_as_handled()
 		return
 	if (placing_depot or placing_generator or not placing_structure.is_empty()) and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:

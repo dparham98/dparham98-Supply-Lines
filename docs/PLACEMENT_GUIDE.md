@@ -19,6 +19,10 @@ over the cursor are gone, and so is a first version of this panel at the top of 
 - **Under the steps:** the line about the track (for example "14 PIECES · 252 IRON · CLICK LAYS IT"), then the keys
   (Backspace takes back a pick, Enter lays it, Esc cancels).
 
+## Laying road
+
+**LAY ROAD** (the Knights' Build → Road, `docs/KINGS_ROADS.md`) uses the same numbered steps: **Click the start**, **Move to the end**, **Click to lay it**. The third is lit once a click would lay the road. The status line gives the road's length and Wood, or what is wrong (`RoadNetwork.status()`). The keys are Shift-click (lays it and goes on), Backspace (takes back the start) and Esc.
+
 ## Placing a building
 
 **PLAN BARRACKS**, **PLACE DEPOT**, **DEPLOY THE DEPOT** and so on show the footprint colours as a key:

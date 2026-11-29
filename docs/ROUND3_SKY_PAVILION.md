@@ -5,7 +5,7 @@ Part of item 7 of the Round 3 balance handoff (2026-11-25), for the Knights. Sta
 - **Sky-Pavilion:** a Keep's **Found Keep (P)** charters one. It flies to land the side has explored and unfolds into a new Keep with a Forester Maiden.
 - **Supply Balloon:** the Keep's **Launch balloon (L)** now takes a manifest of up to 4 crates straight from the Keep's stock. It can fly to any land the side has explored.
 
-**King's Roads** (Build → Road) are not built. The handoff said to ask the owner first, since they skipped roads before.
+**King's Roads** (Build → Road), the last of item 7, came later, once the owner said to go ahead: see `docs/KINGS_ROADS.md`.
 
 ## Sky-Pavilion
 
@@ -94,7 +94,7 @@ Part of item 7 of the Round 3 balance handoff (2026-11-25), for the Knights. Sta
 
 ## Not done
 
-- **King's Roads:** not built. They wait for the owner's go-ahead (above).
+- **King's Roads:** built later, in `docs/KINGS_ROADS.md`.
 - **Site preview:** the handoff's green/red Keep-site preview with the spacing ring isn't drawn while Found Keep is armed. A refused click says why.
 - **AI:** the Knights AI neither charters pavilions nor sets balloon manifests.
 - **Art:** the pavilion uses the balloon's model, scaled, with no banners.

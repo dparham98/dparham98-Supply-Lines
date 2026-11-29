@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/road_network.gd" id="script"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/road_segment.tscn" id="segment"]
+[ext_resource type="Resource" path="res://assets/economy/knights_rules.tres" id="rules"]
+
+[sub_resource type="StandardMaterial3D" id="ghost_valid"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.3, 1, 0.5, 0.42)
+
+[sub_resource type="StandardMaterial3D" id="ghost_refused"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.25, 0.2, 0.42)
+
+[node name="RoadNetwork" type="Node3D"]
+script = ExtResource("script")
+rules = ExtResource("rules")
+segment_scene = ExtResource("segment")
+ghost_valid = SubResource("ghost_valid")
+ghost_refused = SubResource("ghost_refused")
+
+[node name="Laid" type="Node3D" parent="."]
+
+[node name="Preview" type="Node3D" parent="."]
+visible = false
