@@ -10,6 +10,11 @@ func _initialize() -> void: call_deferred("run")
 func check(value: bool, message: String) -> bool:
 	if value: return true
 	push_error(message); quit(1); return false
+func check_hud_frame(game: Node, texture_path: String) -> bool:
+	for side in ["Left", "Right"]:
+		var panel: NinePatchRect = game.get_node("Interface/HudFrame/" + side)
+		if not check(panel.texture != null and panel.texture.resource_path == texture_path, "%s HUD panel should use %s" % [side, texture_path]): return false
+	return true
 func key(node: Node, code: Key, unhandled := true) -> InputEventKey:
 	var event := InputEventKey.new()
 	event.keycode = code
@@ -165,6 +170,7 @@ func run() -> void:
 	menu.get_node("%PlayerFaction").select(1)
 	game = await start_from_menu(menu,"ModeAI")
 	if not check(game != null and game.factions.player == &"arthurian_knights" and game.factions.enemy == &"cyborgs","The Knights match should load"): return
+	if not check_hud_frame(game, "res://assets/ui/knights_hud_frame.png"): return
 	await process_frame
 	var keep: Node3D = game.depot
 	var start_at: Vector3 = game.get_node("Sites/PlayerStart").global_position
@@ -186,6 +192,7 @@ func run() -> void:
 	menu.get_node("%EnemyFaction").select(1)
 	game = await start_from_menu(menu,"ModeAI")
 	if not check(game != null and game.factions.enemy == &"arthurian_knights","The match against the Knights should load"): return
+	if not check_hud_frame(game, "res://assets/ui/hud_frame.png"): return
 	await process_frame
 	var east_ai: Node = game.enemy_player()
 	if not check(east_ai != null and str(east_ai.get_script().resource_path).ends_with("knights_player.gd") and east_ai.can_process(),"The Knights AI should play the East"): return

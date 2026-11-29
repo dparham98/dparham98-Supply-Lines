@@ -1,4 +1,6 @@
 extends CanvasLayer
+const KNIGHTS_HUD_FRAME := preload("res://assets/ui/knights_hud_frame.png")
+const KNIGHTS_HEADER_COLOR := Color("#122138")
 @onready var game = get_parent()
 @onready var network = game.get_node("DepotNetwork")
 @onready var commands = $Bottom/Body/Row/Commands
@@ -130,6 +132,10 @@ var global_pinned := false
 var shown: Node3D
 var desired_buttons: Array[String] = []
 func _ready() -> void:
+	if knights_build():
+		$HudFrame/Left.texture = KNIGHTS_HUD_FRAME
+		$HudFrame/Right.texture = KNIGHTS_HUD_FRAME
+		$Bottom/HeaderBand/Strip.color = KNIGHTS_HEADER_COLOR
 	$Bottom/Body/Header/GlobalBuild.pressed.connect(open_global_build)
 	for i in portraits.get_child_count():
 		portraits.get_child(i).pressed.connect(pick_portrait.bind(i))
