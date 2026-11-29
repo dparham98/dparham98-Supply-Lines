@@ -3,6 +3,37 @@ extends "res://scripts/gameplay/unit_agent.gd"
 const MuzzleFlash := preload("res://scenes/models/round_table_muzzle_fx.tscn")
 const HitBurst := preload("res://scenes/gameplay/round_table_impact.tscn")
 const Bounds := preload("res://scripts/units/selection_bounds.gd")
+## Marines given one attack order open fire at their own times (PR #134): taking up a target, each waits up to this
+## long before its first shot, by its place among the Marines made in this match.
+const READY_WINDOW := 0.30
+
+var _ready_delay := 0.0
+## The target this Marine was already firing on last step; another, or a break in firing, waits again.
+var _ready_target: Node3D
+var _engaging_this_step := false
+
+func _ready() -> void:
+	super._ready()
+	# The order Marines are made in is reproducible, successive recruits from one building included. The count
+	# belongs to the match's own units.
+	var match_units := get_parent()
+	var recruit := int(match_units.get_meta(&"round_table_recruits", 0))
+	match_units.set_meta(&"round_table_recruits", recruit + 1)
+	_ready_delay = fposmod(recruit * 0.61803398875, 1.0) * READY_WINDOW
+
+func _order_process(delta: float) -> void:
+	_engaging_this_step = false
+	super._order_process(delta)
+	if not _engaging_this_step: _ready_target = null
+
+func _shoot(target: Node3D) -> void:
+	if _attack_enabled and not carrying() and _may_hit(target) and in_attack_range(target) and team_sees(target):
+		_engaging_this_step = true
+		if target != _ready_target:
+			_ready_target = target
+			# An outstanding reload is kept; the wait only ever delays.
+			_cooldown = maxf(_cooldown, _ready_delay)
+	super._shoot(target)
 
 ## Show both ends of the burst on discharge. The unit agent resolves its hit in this same tick.
 func _show_weapon_shot(model: Node3D, muzzle: Vector3, target: Node3D) -> Node3D:
