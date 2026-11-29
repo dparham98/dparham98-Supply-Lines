@@ -424,9 +424,12 @@ func spread_goals(point) -> Dictionary:
 				for dx in range(-r,r+1): held[cell+Vector2i(dx,dz)] = true
 			break
 	return goals
-func give_order(unit: Node3D, entry: Dictionary, queued: bool) -> void:
+## `ping`, when given, is where the order's marker shows: the clicked point of a group order whose units each got their
+## own goal (spread_goals), so the group still shows one marker.
+func give_order(unit: Node3D, entry: Dictionary, queued: bool, ping = null) -> void:
 	var target: Node3D = entry.get("target")
-	order_given.emit(entry.kind,target.global_position if is_instance_valid(target) else entry.get("point",Vector3.ZERO),target if is_instance_valid(target) else null,queued)
+	var at: Vector3 = ping if ping is Vector3 else entry.get("point",Vector3.ZERO)
+	order_given.emit(entry.kind,target.global_position if is_instance_valid(target) else at,target if is_instance_valid(target) else null,queued)
 	if queued: unit.queue_order(entry)
 	else:
 		unit.order_queue.clear()
@@ -526,7 +529,7 @@ func issue_order(screen, queued := false) -> void:
 			notify("Build an Iron Mine on this deposit before gathering iron.")
 		elif point != null:
 			var cell = ground.get_tile_at_position(point)
-			if cell != null and ground.can_traverse(cell,unit.mobility_layer(),unit._owner_key()): give_order(unit,{kind = "move", point = spread.get(unit,point)},queued)
+			if cell != null and ground.can_traverse(cell,unit.mobility_layer(),unit._owner_key()): give_order(unit,{kind = "move", point = spread.get(unit,point)},queued,point)
 			else: notify("That terrain is blocked. Right-click open land, resources, or a hostile.")
 	if selected == 0: notify("Left-click a Deforester first.")
 	elif queued: notify("Order queued. Shift-right-click adds more; a plain order replaces the queue.")
@@ -740,7 +743,7 @@ func issue_card_order(screen, queued := false) -> void:
 	if pending_unit_command == "attack" and not is_instance_valid(target) and ground_point != null:
 		var spread_attack := spread_goals(ground_point)
 		for unit in get_tree().get_nodes_in_group("units"):
-			if unit.team == "player" and unit.is_selected: give_order(unit,{kind = "attack_move", point = spread_attack.get(unit,ground_point)},queued)
+			if unit.team == "player" and unit.is_selected: give_order(unit,{kind = "attack_move", point = spread_attack.get(unit,ground_point)},queued,ground_point)
 		notify("Attack-move %s. Units fire at anything in range on the way." % ("queued" if queued else "ordered"))
 		if not queued: pending_unit_command = ""
 		return
@@ -782,7 +785,7 @@ func issue_card_order(screen, queued := false) -> void:
 	for unit in get_tree().get_nodes_in_group("units"):
 		if unit.team != "player" or not unit.is_selected: continue
 		if pending_unit_command == "move":
-			if point != null: give_order(unit,{kind = "move", point = spread.get(unit,point)},queued)
+			if point != null: give_order(unit,{kind = "move", point = spread.get(unit,point)},queued,point)
 		elif pending_unit_command == "attack" and target.get("team") == unit.team: give_order(unit,{kind = "attack", target = target, forced = true},queued)
 		elif pending_unit_command == "derail" and not unit.has_ability(&"derail"): continue
 		elif pending_unit_command == "mine_rail" and not unit.is_in_group("rail_trains"): continue
