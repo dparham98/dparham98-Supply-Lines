@@ -75,6 +75,12 @@ const UNIT_BUTTONS := {
 const ARTHURIAN_UNIT_IDS := [&"forester_maiden",&"warhound",&"round_table_marine",&"grail_sentinel",&"questing_marine",&"azure_dragon"]
 func production_button_id(unit_id: StringName) -> String:
 	return UNIT_BUTTONS.get(unit_id, "Produce"+str(unit_id).capitalize())
+## Command cards: the ruby set, and the Knights' cobalt copies that match their HUD frame (docs/COMMAND_CARDS.md).
+const CARD_FOLDER := "res://assets/ui/command_cards/"
+const KNIGHTS_CARD_FOLDER := "res://assets/ui/command_cards/knights/"
+const KNIGHTS_SLOT: StyleBox = preload("res://assets/ui/knights_slot_empty.tres")
+## Where set_card() looks first: the Knights' folder in a Knights match.
+var card_folder := CARD_FOLDER
 func has_arthurian_faction() -> bool:
 	if not is_inside_tree(): return false
 	for node in get_tree().get_nodes_in_group("keeps"):
@@ -281,6 +287,20 @@ func _ready() -> void:
 		if is_instance_valid(shown): game.get_node("CameraRig").focus_position(shown.global_position))
 	$Bottom/Body/Header/Restart.pressed.connect(func(): get_tree().reload_current_scene())
 	$Bottom/Body/Header/Menu.pressed.connect(func(): $PauseMenu.open())
+	if knights_build(): use_knights_cards()
+## A Knights player's command grid, build page and pick prompt show the cobalt cards, and the empty slots are blue.
+func use_knights_cards() -> void:
+	card_folder = KNIGHTS_CARD_FOLDER
+	for button in commands.find_children("*","Button",true,false):
+		if button.theme_type_variation != &"CommandCard" or button.icon == null: continue
+		var twin := cobalt_card(button.icon.resource_path)
+		if twin != button.icon.resource_path: button.icon = load(twin)
+	for slot in card.get_node("Slots").get_children(): slot.add_theme_stylebox_override("panel",KNIGHTS_SLOT)
+## The Knights' copy of a ruby card, or the card itself where there is no copy.
+func cobalt_card(path: String) -> String:
+	if not path.begins_with(CARD_FOLDER) or path.begins_with(KNIGHTS_CARD_FOLDER): return path
+	var twin := KNIGHTS_CARD_FOLDER+path.get_file()
+	return twin if ResourceLoader.exists(twin) else path
 func toggle_refuel() -> void:
 	if not is_instance_valid(shown) or not shown.is_in_group("units"): return
 	var enable: bool = not shown.auto_refuel
@@ -1207,7 +1227,8 @@ Flies only where its Keep sent it" % node.cargo_text()
 			if node.get("farmer") == true: hint_text = "A Farmer works its Farm for good and carries the Food to the nearest Keep. It does not build, fell or fight. If its Farm is lost, right-click an empty Farm."
 # Card art that follows the state of a button. Unchanged art is not reassigned, so buttons do not redraw each frame.
 func set_card(button: Button, id: String) -> void:
-	var path := "res://assets/ui/command_cards/sl_%s.png" % id
+	var path := CARD_FOLDER+"sl_%s.png" % id
+	if card_folder != CARD_FOLDER: path = cobalt_card(path)
 	if not _icons.has(path): _icons[path] = load(path)
 	if button.icon != _icons[path]: button.icon = _icons[path]
 func show_button(id: String, text: String) -> void:

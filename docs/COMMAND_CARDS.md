@@ -29,3 +29,15 @@ Cards are opaque, so states use the image colour instead of the background: hove
 ## HUD colours
 
 The HUD palette matches the supplied HUD reference: olive-black panels, bronze borders, gold accents, a crimson message strip and cream text. Health stays green. Energy is now cream everywhere it appears as a resource. Team colours, the other resource colours and world markers (selection box, Depot range ring, order pings) did not change.
+
+## Knights cards
+
+A Knights player's HUD has the cobalt, ivory and gold frame, so its cards are cobalt too (asked for after the Round 3 play-test, 2026-11-29).
+
+- `assets/ui/command_cards/knights/` holds a copy of every card with the ruby ground (#4a0d20) turned cobalt (#162c56). The gold border, glyphs and renders are unchanged. Where ruby blends into gold at a diagonal edge, the blend keeps its share of gold.
+- `scripts/tools/make_knights_command_cards.gd` makes the copies. It changes only pixels on the ruby-to-gold blend, so a render's own reds (a mine's band, the Derail slash) stay. Rerun it after adding or changing a card, then run `--import`:
+  - `Godot --headless --path . -s scripts/tools/make_knights_command_cards.gd`
+  - `Godot --headless --path . --import`
+- In a Knights match, `use_knights_cards()` in `skirmish_hud.gd` swaps every command tile (grid, build page, pick prompt) to its copy when the HUD opens, and gives the empty slots `assets/ui/knights_slot_empty.tres` (navy). `set_card()` picks the copy too. A card with no copy keeps its ruby art.
+- Cyborg matches keep the ruby cards.
+- `tests/knights_command_cards_test.gd` checks every card has its copy, the colours, and both matches.
