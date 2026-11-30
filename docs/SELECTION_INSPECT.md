@@ -5,7 +5,8 @@ Asked for in the playtest of 2026-11-18.
 ## Enemy units and buildings
 
 - **A click on an enemy unit inspects it.** The bottom panel shows its type, team, health and stats (the stat grid
-  and abilities line), and its team marker shows under it. Your units are deselected. Upgrades will join them later.
+  and abilities line), and its team marker shows under it. Your units are deselected. Its side's upgrades show in
+  its damage and on its abilities line (docs/UPGRADES.md).
 - **Hidden on enemy units** (playtest of 2026-11-19): what they are doing, their order queue, fuel, cargo, a cargo
   truck's crates and route, and the nearest Depot. The marks over enemy units also leave out carried resources, fuel
   warnings and a cargo truck's storage; they show health only.

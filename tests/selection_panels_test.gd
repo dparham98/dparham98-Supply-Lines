@@ -63,11 +63,30 @@ func run() -> void:
 	var tank = spawn("res://scenes/gameplay/tank.tscn",Vector3(14,0,14))
 	tank.fuel = 10
 	select(tank)
-	if not check(hud.bars.get_node("FuelValue").text == "10 / 60" and hud.bars.get_node("FuelLabel").text == "Fuel" and stat("Vs armour") != "" and stat("Splash") != "","Tank bars or stats wrong"): return
+	if not check(hud.bars.get_node("FuelValue").text == "10 / 60" and hud.bars.get_node("FuelLabel").text == "Fuel" and stat("Damage") == "36 / 3.0s" and stat("Vs armour") == "50 / 3.0s","Tank bars or stats wrong"): return
 	if not check(shown("Abilities") and "Fires while moving" in hud.context.get_node("Abilities").text and "LOW FUEL" in info.get_node("Details").text,"Tank abilities or fuel note wrong"): return
 	for i in range(1,7):
 		var value: Label = hud.context.get_node("Stats/V%d" % i)
 		if not check(not value.has_theme_stylebox_override("normal"),"Stat values must not be boxed"): return
+	# The splash is on the abilities line, so a Tank's six rows keep its Cost (it used to be cut off).
+	var tank_line: String = hud.context.get_node("Abilities").text
+	if not check(stat("Splash") == "" and "3 m splash at half damage" in tank_line and stat("Cost") == "%d E · %d I" % [tank.energy_cost,tank.iron_cost],"The Tank's card should show its splash on the abilities line and keep its Cost: %s / %s" % [tank_line,stat("Cost")]): return
+	# Upgrades (docs/UPGRADES.md): the card shows the damage as it hits now, and names the lines researched.
+	Research.complete(game,"player",&"vehicle_weapons_1")
+	for n in [1,2]: Research.complete(game,"player",Upgrades.research_id(Upgrades.VEHICLE_ARMOUR,n))
+	select(tank)
+	tank_line = hud.context.get_node("Abilities").text
+	if not check(stat("Damage") == "38 / 3.0s" and stat("Vs armour") == "55 / 3.0s","Vehicle Weapons I should show on the Tank's damage: %s, %s" % [stat("Damage"),stat("Vs armour")]): return
+	if not check("Vehicle Weapons I" in tank_line and "Vehicle Armour II (−2 a hit)" in tank_line and "Roof gun 3 /" in tank_line,"The Tank's card should name its upgrades: %s" % tank_line): return
+	# Knights units: Coal and housing are part of the price, worded as the Build tile words it.
+	var dragon = spawn("res://scenes/gameplay/azure_dragon.tscn",Vector3(20,0,-14))
+	select(dragon)
+	if not check(stat("Cost") == "160 F · 60 I · 25 C · 4 housing","The Azure Dragon's Cost should show its Coal and housing: %s" % stat("Cost")): return
+	var marine = spawn("res://scenes/gameplay/round_table_marine.tscn",Vector3(24,0,-14))
+	select(marine)
+	if not check(stat("Cost") == "65 F · 25 I · 2 housing" and stat("Vs armour") == "3 / 0.5s" and not "splash" in hud.context.get_node("Abilities").text,"A Marine's card should show its Cost and no splash: %s" % stat("Cost")): return
+	if not check(hud.price_text(100,50) == "100 E · 50 I" and hud.price_text(0,25,65,0,0,&"round_table_marine") == stat("Cost"),"The card and the Build tiles should word a price alike"): return
+	for unit in [dragon,marine]: unit.free()
 	# Cargo vehicle: storage titled Cargo, separate tank fuel, route line while routed.
 	var truck = spawn("res://scenes/gameplay/cargo_vehicle.tscn",Vector3(-14,0,10))
 	truck.carried_coal = 30; truck.carried_energy = 10
@@ -91,6 +110,12 @@ func run() -> void:
 	if mine != null:
 		select(null,mine)
 		if not check(shown("Production") and hud.context.get_node("Production/Head/Label").text == "Iron reserves","Mine reserves missing"): return
+	var factory = load("res://scenes/gameplay/tank_factory.tscn").instantiate()
+	factory.team = "player"
+	factory.position = depot.global_position+Vector3(-30,0,-30)
+	game.get_node("Entities/Buildings").add_child(factory); factory.set_process(false)
+	select(null,factory)
+	if not check("Production pays from" in hud.hint_text and not "unspecified" in hud.hint_text,"A production building's hint should say who pays, with no leftover note: %s" % hud.hint_text): return
 	# Train: no fuel bar, it runs on Depot energy.
 	await fixture("res://scenes/maps/rail_exercise.tscn")
 	game.vehicle_fuel_required = true
