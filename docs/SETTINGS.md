@@ -1,6 +1,7 @@
 # Settings
 
-The owner asked on 2026-11-29 for a shadow quality setting on the main menu.
+The owner asked on 2026-11-29 for a shadow quality setting on the main menu, and on 2026-11-30 for an interface size
+(docs/HUD_SCALING.md).
 
 ## Shadows
 
@@ -32,13 +33,23 @@ Measured with the GPU time for each frame. This is a busy Two Lakes match after 
   - **One cascade:** its coarse map lost most of the mountains' shadows to the Sun's normal bias, and it cost no less than Medium.
   - **A 200 m shadow distance:** it saved nothing.
 
+## Interface size
+
+The **Graphics** section also has **Interface size**: 80%, 90%, 100% (the default), 110% or 125%. It scales the menus
+and the HUD on top of the window scale. It's saved at once (`[interface] ui_scale`) and applied straight away, also to
+the menu. A size over 100% is held back to what keeps the bottom panel across the window, and the line under the choice
+says so. docs/HUD_SCALING.md has the details.
+
 ## Code
 
 - `scripts/gameplay/game_settings.gd` is the `GameSettings` autoload:
   - `shadow_quality`, `set_shadow_quality()` (saves), `load_settings()`;
   - `apply_shadows(scene, level)`. It sets the Sun's cascades and shadow, plus the renderer's sun shadow map size (`RenderingServer.directional_shadow_atlas_set_size`) and edge filter (`directional_soft_shadow_filter_set_quality`). High puts back what the map saved, kept on the Sun as `saved_shadow` meta.
 - `MatchSetup.apply` calls `apply_shadows` for a menu match, before the loading screen warms up. So the right shaders are compiled before play (`LOADING_SCREEN.md`).
-- `scripts/ui/main_menu.gd` and `scenes/ui/main_menu.tscn`: `%ShadowQuality` and `%ShadowNote`.
+- `scripts/ui/main_menu.gd` and `scenes/ui/main_menu.tscn`: `%ShadowQuality` and `%ShadowNote`; `%InterfaceSize` and
+  `%InterfaceNote`.
+- The interface size: `ui_scale`, `set_ui_scale()` (saves and applies), `effective_ui_scale()` and `apply_ui_scale()`
+  in `game_settings.gd` (docs/HUD_SCALING.md).
 
 ## Checks
 
@@ -47,3 +58,5 @@ Measured with the GPU time for each frame. This is a busy Two Lakes match after 
 - choosing Medium on the menu saves it and shows its note, and it's read back on the next load;
 - a menu match gets two cascades on Medium, none on Off, and four on High (as saved);
 - a map run directly keeps its saved Sun when Off is chosen.
+
+`tests/hud_scaling_test.gd` checks the interface size, on a settings file of its own too (docs/HUD_SCALING.md).

@@ -14,29 +14,76 @@ const SHADOW_LEVELS: Array[String] = ["high","medium","low","off"]
 const SHADOW_NAMES := {"high": "High", "medium": "Medium", "low": "Low", "off": "Off"}
 const LOW_SHADOW_MAP := 2048
 var shadow_quality := "high"
+## Interface size (docs/HUD_SCALING.md). The whole interface, HUD and menus, is laid out for a 1280 × 900 window and
+## scaled with the window from there (project.godot: stretch mode canvas_items, aspect expand), so it keeps the same
+## proportions in every window. This makes it bigger or smaller on top, as a share of that size. A size over 100% is
+## held back to what still fits the bottom panel's 1280 units across the window: up to 125% in a 16:9 window, none at
+## 1280 × 900.
+const UI_SCALES: Array[float] = [0.8,0.9,1.0,1.1,1.25]
+## The narrowest the interface fits, in interface units: the bottom panel's columns, as laid out at 1280 × 900.
+const UI_MIN_WIDTH := 1280.0
+var ui_scale := 1.0
+## False in a test (a SceneTree script runs the game): the interface stays at 100% whatever the player chose, until
+## the test sets a size itself.
+var ui_scale_applies := true
 ## Where the settings are kept. The tests point it at a file of their own, so they never change the player's.
 var path := PATH
 
 func _ready() -> void:
+	ui_scale_applies = get_tree().get_script() == null
 	load_settings()
+	get_tree().root.size_changed.connect(apply_ui_scale)
+	apply_ui_scale()
 
 func load_settings() -> void:
 	shadow_quality = "high"
+	ui_scale = 1.0
 	var file := ConfigFile.new()
 	if file.load(path) != OK: return
 	var level := str(file.get_value("graphics","shadow_quality","high"))
 	if level in SHADOW_LEVELS: shadow_quality = level
+	ui_scale = nearest_ui_scale(float(file.get_value("interface","ui_scale",1.0)))
 
 func save_settings() -> void:
 	var file := ConfigFile.new()
 	file.load(path)
 	file.set_value("graphics","shadow_quality",shadow_quality)
+	file.set_value("interface","ui_scale",ui_scale)
 	file.save(path)
 
 func set_shadow_quality(level: String) -> void:
 	if not level in SHADOW_LEVELS or level == shadow_quality: return
 	shadow_quality = level
 	save_settings()
+
+## The listed interface size nearest `value`.
+static func nearest_ui_scale(value: float) -> float:
+	var best := 1.0
+	for size in UI_SCALES:
+		if absf(size-value) < absf(best-value): best = size
+	return best
+
+func set_ui_scale(value: float) -> void:
+	ui_scale = nearest_ui_scale(value)
+	ui_scale_applies = true
+	save_settings()
+	apply_ui_scale()
+
+## The interface size in effect in the window now: the one chosen, held back so the bottom panel still fits across.
+func effective_ui_scale() -> float:
+	var chosen := ui_scale if ui_scale_applies else 1.0
+	var window := get_tree().root
+	var base := Vector2(window.content_scale_size)
+	var size := Vector2(window.size)
+	if base.x <= 0.0 or base.y <= 0.0 or size.x <= 0.0 or size.y <= 0.0: return chosen
+	# The stretch from the 1280 × 900 layout alone; the interface is then this much wider than 1280 units.
+	var stretch := minf(size.x/base.x,size.y/base.y)
+	return minf(chosen,maxf(1.0,size.x/(UI_MIN_WIDTH*stretch)))
+
+func apply_ui_scale() -> void:
+	var window := get_tree().root
+	var scale := effective_ui_scale()
+	if not is_equal_approx(window.content_scale_factor,scale): window.content_scale_factor = scale
 
 ## Sets the shadow quality on a map's Sun and on the renderer's sun shadow map. High restores the Sun as the map
 ## saved it.
