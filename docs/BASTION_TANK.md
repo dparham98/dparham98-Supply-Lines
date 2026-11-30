@@ -8,10 +8,12 @@ The Bastion replaces the original tank model. It carries two weapons: the main g
 | --- | --- | --- |
 | Range | 10–30 m | 0–10 m |
 | Targets | Anything hostile, including buildings | Hostile units only |
-| Damage | 12 every 1 s; 50 every 3 s against Tanks and buildings; 3 m splash round the burst; a shell whose target is gone bursts on the ground | 3 every 0.35 s; 4 with Vehicle Weapons II or III |
+| Damage | 36 every 3 s at units, and 50 every 3 s against armoured units and buildings; a 3 m splash round the burst, at half damage to units other than the target; a shell whose target is gone bursts on the ground | 3 every 0.35 s; 4 with Vehicle Weapons II or III |
 | Round | Shell, damage on impact | Bullet at 18 m/s, damage on impact; a target that moves clear is missed |
 | Orders | Follows attack and attack-move orders | Always on, picks the nearest hostile unit itself |
 
+- **One heavy shell every 3 s** (2026-11-29). The owner found the Bastion far too slow to kill since the 2026-11-23 change (`SEE_TO_SHOOT.md`): 12 every 1.5 s with a 2 m half splash. The main gun now fires 36 every 3 s at units: 12 damage a second, as before 2026-11-23, but in one heavy shell. The splash is back to 3 m, still at half damage (18) to everyone but the target. Each Vehicle Weapons level still adds 2 to the shell at units and 5 against armour.
+  - Against ordinary units the main gun's 12 a second is again above the roof gun's 8.6 (3 every 0.35 s).
 - The main gun has a **minimum range** of 10 m (`min_attack_range` in `assets/units/tank.tres`). It cannot target anything nearer: it does not pick such targets on its own and holds its fire at them.
 - Order the Tank to attack something inside 10 m and it **backs off** until the target is at 10 m, then fires.
 - The roof gun fires **only at short range**. Its reach equals the main gun's minimum, so between them the Tank covers 0–30 m without overlap.
