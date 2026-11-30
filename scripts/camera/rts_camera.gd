@@ -340,6 +340,14 @@ func focus_selection() -> void:
 	var depth := absf(sin(_yaw_target)) * span.x + absf(cos(_yaw_target)) * span.z
 	focus_position(center, maxf(default_zoom, maxf(width / _aspect(), depth * sin(deg_to_rad(pitch_degrees))) * 1.3))
 
+## The view as set_view takes it: where the camera is headed, its zoom, and its yaw and pitch in degrees.
+func current_view() -> Dictionary:
+	return {"focus": _focus_target, "zoom": _zoom_target, "yaw": rad_to_deg(_yaw_target), "pitch": _pitch_target}
+## The whole-map overview (Space), as set_view takes it. The loading screen shows it for a few frames behind the
+## screen, so the first real zoom-out doesn't stall (docs/LOADING_SCREEN.md).
+func overview_view() -> Dictionary:
+	var center := map_bounds.get_center()
+	return {"focus": Vector3(center.x, 0, center.y), "zoom": overview_zoom(), "yaw": 0.0, "pitch": overview_pitch_degrees}
 func overview_zoom() -> float:
 	var vertical := map_bounds.size.y * sin(deg_to_rad(overview_pitch_degrees)) / _visible_fraction()
 	return maxf(vertical, map_bounds.size.x / _aspect()) * (1 + overview_padding)

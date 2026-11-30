@@ -186,6 +186,47 @@ popup/item_0/id = 0
 popup/item_1/text = "Arthurian Knights · You only"
 popup/item_1/id = 1
 popup/item_1/disabled = true
+[node name="Gap4" type="Control" parent="Center/Panel/Body"]
+custom_minimum_size = Vector2(0,4)
+layout_mode = 2
+mouse_filter = 2
+[node name="GraphicsHeading" type="Label" parent="Center/Panel/Body"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 13
+text = "GRAPHICS"
+[node name="ShadowRow" type="HBoxContainer" parent="Center/Panel/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+[node name="ShadowLabel" type="Label" parent="Center/Panel/Body/ShadowRow"]
+custom_minimum_size = Vector2(130,0)
+layout_mode = 2
+text = "Shadows"
+[node name="ShadowQuality" type="OptionButton" parent="Center/Panel/Body/ShadowRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,36)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "How the sun's shadows are drawn. Lower is cheaper on the graphics card. Kept for next time."
+selected = 0
+item_count = 4
+popup/item_0/text = "High"
+popup/item_0/id = 0
+popup/item_1/text = "Medium"
+popup/item_1/id = 1
+popup/item_2/text = "Low"
+popup/item_2/id = 2
+popup/item_3/text = "Off"
+popup/item_3/id = 3
+[node name="ShadowNote" type="Label" parent="Center/Panel/Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(488,0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 13
+text = ""
+autowrap_mode = 3
 [node name="Gap3" type="Control" parent="Center/Panel/Body"]
 custom_minimum_size = Vector2(0,10)
 layout_mode = 2

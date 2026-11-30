@@ -110,7 +110,11 @@ func knights_start() -> bool:
 			node.edge_pan_enabled = false
 			node.confine_cursor = false)
 	setup.start("ai",&"arthurian_knights",&"cyborgs")
-	for frame in range(20): await process_frame
+	# The match loads behind the loading screen (docs/LOADING_SCREEN.md).
+	for frame in range(1200):
+		if not setup.loading: break
+		await process_frame
+	for frame in range(4): await process_frame
 	var game = current_scene
 	var keep: Node3D = game.depot
 	if not check(keep != null and keep.is_in_group("keeps") and keep.cells.size() == 100,"The West start should hold the player's Keep"): return false

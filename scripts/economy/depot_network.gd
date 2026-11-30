@@ -491,6 +491,14 @@ func plan_spec(kind: StringName) -> Dictionary:
 	var model: PackedScene = _model_scene(scene)
 	# The Dragon Yard stands inside a Keep's range, as a Farm does.
 	return {"title":stats.display_name,"size":stats.footprint,"energy":stats.energy_cost,"food":stats.food_cost,"wood":stats.wood_cost,"coal":stats.coal_cost,"iron":stats.iron_cost,"scene":scene,"model":model,"keep_stock":stats.food_cost > 0 or stats.wood_cost > 0 or stats.coal_cost > 0,"in_keep_range":kind == &"dragon_yard"}
+## Every kind of plan either side can place: the Build page's tiles and what the AIs build.
+const PLAN_KINDS: Array[StringName] = [&"depot",&"generator",&"hydro_dam",&"barracks",&"tank_factory",&"temple_of_science",&"foundry",&"iron_mine",&"coal_mine",&"rail",&"keep",&"chapterhouse",&"farm",&"house",&"forge",&"dragon_yard",&"railhead"]
+## Reads every plan kind once (docs/LOADING_SCREEN.md). That loads each building's scene, its model and, through its
+## stats, the units it trains, and compiles their shaders. Done behind the loading screen, so the first Build page and
+## each side's first Chapterhouse or Dragon Yard don't stall the match by 0.1–0.5 s. What is read stays kept in
+## `_facts`, so the scenes stay loaded for the match.
+func warm_plan_specs() -> void:
+	for kind in PLAN_KINDS: plan_spec(kind)
 var _facts := {}
 ## What plan_spec needs from a building scene, read from one instance the first time it is asked: its footprint, its
 ## stats resource (shared, so cost changes still show) and the model in its Visuals slot. Building a Depot, Keep or

@@ -34,8 +34,12 @@ shows. Spectating, the rows are the West AI and the East AI.
   Lakes, the mines and the East start are unchanged.
 - **Food:** a Knights player makes Food from Farms (docs/KNIGHTS_ECONOMY.md).
 
-**Start match** (Start watching, when spectating) loads the map; **Quit** closes the game. The menu remembers the
-last match when you come back to it.
+**Graphics:** the Shadows choice (High, Medium, Low or Off) is saved at once and set on the map's Sun when a match
+loads (docs/SETTINGS.md).
+
+**Start match** (Start watching, when spectating) loads the map behind the loading screen, which warms the match up
+before it starts (docs/LOADING_SCREEN.md); **Quit** closes the game. The menu remembers the last match when you come
+back to it. Restart, in the pause menu or the HUD, loads the match again behind the same screen.
 
 **Code:**
 
