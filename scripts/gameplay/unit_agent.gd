@@ -466,6 +466,8 @@ func _animate(delta: float = 1.0/60) -> void:
 	elif state == "Gathering" or state.begins_with("Felling") or state.begins_with("Constructing"): kind = &"work"; value = harvest_interval
 	elif state.begins_with("Repairing"): kind = &"work"; value = engineering_rules.repair_interval if engineering_rules else 0.0
 	model.set_motion(kind,value)
+	if can_heal and model.has_method("set_heal_target"):
+		model.set_heal_target(order_target if kind == &"heal" else null)
 	if kind == &"work" and _work_timer == 0.0 and model.has_method("sync_work"): model.sync_work()
 	_animated_from = here; _animated_yaw = yaw
 # Orders, movement and combat for one frame. Callers tick fuel first.

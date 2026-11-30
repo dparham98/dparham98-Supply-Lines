@@ -75,7 +75,12 @@ const CARD_ONLY := ["derailer_mines","derailer_buy_mine","sentinel_stimulus","qu
 const BLENDER_PORTRAITS := ["warhound","azure_dragon"]
 ## Parts shown only in action, hidden for the picture: the Azure Dragon's breath cones, whose meshes would otherwise
 ## stretch its framing 9 m ahead of it.
-const HIDDEN_PARTS := {"azure_dragon": ["Dragon_Fire_Cone_Outer","Dragon_Fire_Cone_Mid","Dragon_Fire_Cone_Core"]}
+const GRAIL_CAST_EFFECTS := ["Heal_Light_Stream","Halo_Energy_Aura"]
+const HIDDEN_PARTS := {
+	"azure_dragon": ["Dragon_Fire_Cone_Outer","Dragon_Fire_Cone_Mid","Dragon_Fire_Cone_Core"],
+	"grail_sentinel": GRAIL_CAST_EFFECTS,
+	"sentinel_stimulus": GRAIL_CAST_EFFECTS,
+}
 ## Entries whose materials make their textures as they load (the road's stone, a NoiseTexture2D, made on a worker
 ## thread): the picture waits this many frames for them.
 const TEXTURE_FRAMES := {"road": 30}
