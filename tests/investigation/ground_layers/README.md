@@ -32,3 +32,18 @@ renders with and without them, so the difference can be measured in the middle o
 
 The busy version was rejected: its shapes were the size of a foot soldier. The rule that came out of it is that
 ground shapes should be larger than the smallest unit and closer in tone to each other than any unit is to the ground.
+
+## Third pass: unit aids, team colours, sparse scenery
+
+`unit_aids_shots.gd` (with `unit_aids.gdshader` and `unit_outline.gdshader`) stands one of each unit from both sides
+on the painted patch and renders: a soft dark disc under each unit, a thin dark outline, both, four other player
+colours, four selection-ring colours, and the terrain kit scattered sparsely by the paint map. Grass and dry grass
+now carry faint blade strokes and dirt a grain.
+
+What the renders showed:
+
+- Green paint on grass is the readability problem. Blue, gold and white all stand off it; red already does.
+- The outline at 0.035 turned foot soldiers into black blobs. At 0.014 it helps vehicles and does little for infantry.
+- The disc is a mild help everywhere and costs nothing in clarity.
+- Kit pieces at life size are dark specks from the play camera. In clumps of three to five at over twice life size
+  they read as flowers, tufts and stones. White flower clumps are as bright as a Knight in white armour.

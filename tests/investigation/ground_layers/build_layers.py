@@ -60,15 +60,18 @@ def textures():
     g=tones(v,[(0.255,0.42,0.105),(0.285,0.455,0.115),(0.315,0.49,0.13)],0.09)
     stroke=ss(0.80,0.86,band(0.12,0.5,3,aniso=(1.8,0.35)))                 # a few darker blade strokes
     g=lerp(g,col(0.22,0.38,0.09)*np.ones_like(g),stroke*0.35)
-    save('0_grass',g,v,0.5)
+    blade=band(0.06,0.32,6,aniso=(2.6,0.28)); g=g*(1+0.30*(ss(0.55,0.8,blade)-ss(0.2,0.45,1-blade)))[...,None]
+    save('0_grass',g,norm(v+blade*0.25),0.7)
     # 1 dry grass
     v=norm(band(1.4,5,11)*0.85+band(0.4,1.0,12,aniso=(0.4,1.5))*0.15)
     d=tones(v,[(0.50,0.47,0.17),(0.55,0.51,0.19),(0.60,0.55,0.22)],0.09)
     d=lerp(d,col(0.30,0.38,0.11)*np.ones_like(d),ss(0.70,0.85,band(1.5,4,14))*0.35)
-    save('1_dry_grass',d,v,0.5)
+    blade=band(0.06,0.34,16,aniso=(0.28,2.6)); d=d*(1+0.26*(ss(0.55,0.8,blade)-ss(0.2,0.45,1-blade)))[...,None]
+    save('1_dry_grass',d,norm(v+blade*0.25),0.7)
     # 2 dirt
     v=norm(band(1.2,4.5,21)*0.85+band(0.4,1.0,22)*0.15)
     e=tones(v,[(0.37,0.26,0.16),(0.41,0.29,0.18),(0.45,0.32,0.20)],0.08)
+    grain=band(0.02,0.05,26); e=e*(0.93+0.14*grain)[...,None]
     st,idm=stones(35,0.05,0.12,23); e,h=painted_stones(e,v*0.5,st,idm,(0.42,0.39,0.35),(0.66,0.63,0.57))
     save('2_dirt',e,h,0.8)
     # 3 rock slab: the bare stone at a mountain's foot, in big cracked plates.
@@ -86,7 +89,8 @@ def textures():
     m=tones(v,[(0.21,0.39,0.10),(0.24,0.42,0.105),(0.27,0.455,0.115)],0.09)
     fl,idm=stones(60,0.035,0.055,53); pet=(fl>0.3)[...,None]; mid=(fl>0.75)[...,None]
     m=np.where(pet,np.where((idm>0.6)[...,None],col(0.95,0.80,0.25),col(0.95,0.95,0.90))*np.ones_like(m),m); m=np.where(mid,col(0.85,0.55,0.15)*np.ones_like(m),m)
-    save('5_meadow',m,v,0.5)
+    blade=band(0.06,0.32,56,aniso=(2.6,0.28)); m=np.where(pet,m,m*(1+0.30*(ss(0.55,0.8,blade)-ss(0.2,0.45,1-blade)))[...,None])
+    save('5_meadow',m,norm(v+blade*0.25),0.7)
 def control():
     """Paints the patch: where each layer goes, from the map's own cells. 4 px a metre, 128 m square."""
     cells=np.fromfile(sys.argv[1],dtype=np.uint8).reshape(500,500)
