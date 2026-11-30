@@ -33,6 +33,32 @@ static func selectable(node: Node, visuals: Node) -> bool:
 		if node.has_meta(&"not_selectable"): return false
 		node = node.get_parent()
 	return true
+## A quick test before hit_distance: false when `screen` is well clear of the actor, by a sphere round its origin that
+## holds its whole model (reach). The map overlay tests every actor under a moving pointer each frame, and the ray
+## test against each of their meshes was most of that (docs/HUD_PERFORMANCE.md).
+static func near_pointer(actor: Node3D, camera: Camera3D, screen: Vector2) -> bool:
+	var radius := reach(actor)
+	if radius <= 0.0 or camera.is_position_behind(actor.global_position): return true
+	var centre := camera.unproject_position(actor.global_position)
+	var edge := camera.unproject_position(actor.global_position+camera.global_basis.x.normalized()*radius)
+	return centre.distance_to(screen) <= centre.distance_to(edge)+8.0
+## How far an actor's pickable model reaches from its origin, in metres, with room for parts that turn or swing.
+## Measured again after REACH_MS, or when Visuals gains or loses a child, so a unit that takes off is still found.
+const REACH_MS := 1000
+static func reach(actor: Node3D) -> float:
+	var visuals = actor.get_node_or_null("Visuals")
+	if visuals == null: return -1.0
+	var now := Time.get_ticks_msec()
+	var kept = actor.get_meta(&"_reach") if actor.has_meta(&"_reach") else null
+	if kept != null and now < kept[0] and kept[1] == visuals.get_child_count(): return kept[2]
+	var origin := actor.global_position
+	var far := 0.0
+	for mesh in meshes(actor):
+		for i in range(8): far = maxf(far,(mesh.global_transform*mesh.get_aabb().get_endpoint(i)).distance_to(origin))
+	if far <= 0.0: return -1.0
+	far = far*1.25+0.5
+	actor.set_meta(&"_reach",[now+REACH_MS+actor.get_instance_id()%250,visuals.get_child_count(),far])
+	return far
 static func hit_distance(actor: Node3D, camera: Camera3D, screen: Vector2) -> float:
 	var origin := camera.project_ray_origin(screen)
 	var direction := camera.project_ray_normal(screen)

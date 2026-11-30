@@ -37,6 +37,8 @@ var _labels_prune_at := 2048
 ## Hover is found again when the pointer moves, and otherwise every this many frames (units move under it).
 const HOVER_EVERY := 6
 var _hover_mouse := Vector2.INF
+## What the hover card held when it was last sized: it is sized again only when that changes.
+var _card_key := ""
 var _hover_frame := -HOVER_EVERY
 ## How far off the screen an actor may stand and still have its bars drawn, in pixels: its top may be on screen.
 const SCREEN_MARGIN := 160.0
@@ -86,11 +88,12 @@ func hover_target(screen: Vector2) -> Node3D:
 	var distance := INF
 	for group in LABELLED_GROUPS:
 		for node in get_tree().get_nodes_in_group(group):
+			if not Bounds.near_pointer(node,camera,screen): continue
 			var d: float = Bounds.hit_distance(node,camera,screen)
 			if d < distance: distance = d; best = node
 	# Crates are small and sit right beside Depots: a hit on one wins over the larger box behind it.
 	for crate in get_tree().get_nodes_in_group("supply_crates"):
-		if Bounds.hit_distance(crate,camera,screen) < INF: return crate
+		if Bounds.near_pointer(crate,camera,screen) and Bounds.hit_distance(crate,camera,screen) < INF: return crate
 	# Nothing else under the pointer: a Coal or Forest cell answers with what it still holds (docs/CURSORS.md).
 	if best == null: return terrain_source_at(screen)
 	return best
@@ -530,7 +533,15 @@ func update_hover_card(mouse: Vector2) -> void:
 		pips.visible = true; pips.show_crates(CrateYard.contents(CrateYard.beside(node)))
 	card.get_node("Body/Meter").visible = ratio >= 0
 	if ratio >= 0: card.get_node("Body/Meter").value = ratio
-	card.reset_size()
+	# Sizing the card lays it out again; every frame, that was a steady cost while the pointer rested on anything.
+	var shown_pips := 0
+	if pips.visible:
+		for pip in pips.get_children():
+			if pip is Control and pip.visible: shown_pips += 1
+	var key := "%s|%s|%s|%s|%s|%d" % [card.get_node("Body/Name").text,line,card.get_node("Body/Health").visible,split,card.get_node("Body/Meter").visible,shown_pips]
+	if key != _card_key:
+		_card_key = key
+		card.reset_size()
 	var pos := mouse+Vector2(18,18)
 	# Keep the card above the bottom HUD.
 	var limit := Vector2(get_viewport_rect().size.x,get_parent().get_node("Bottom").global_position.y)-card.size-Vector2(4,4)

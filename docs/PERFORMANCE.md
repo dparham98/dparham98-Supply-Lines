@@ -43,7 +43,7 @@ Draw calls a unit makes in each pass (main view or one shadow cascade):
   - Hover is found again when the pointer moves, and otherwise every 6 frames.
   - Bars and icons are worked out only for actors on or near the screen (160 px margin).
   - The hidden-label record no longer empties itself.
-- **Minimap** (`tactical_minimap.gd`): drawn again every 0.1 s, and at once when the camera moves.
+- **Minimap** (`tactical_minimap.gd`): drawn again every 0.1 s. Since 2026-11-29 the camera's outline is on a layer of its own that follows every frame, so panning no longer redraws the map (`HUD_PERFORMANCE.md`).
 - **Effects nobody can see** (`skirmish.gd` `in_view`):
   - A unit dying more than a fifth of a screen beyond the edge leaves no corpse to play out its death.
   - A shell bursting there shows no burst.

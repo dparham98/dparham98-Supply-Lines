@@ -10,18 +10,15 @@ const COAL_FILL := Color(0.1,0.09,0.08)
 const COAL_RIM := Color(0.95,0.6,0.22)
 const IRON_FILL := Color(0.58,0.74,0.92)
 const ALERT_PULSE_SECONDS := 6.0
-## The map is drawn again this often, in seconds, and whenever the camera moves. Every felled cell, track piece
-## and actor is drawn each time, which was a large part of a frame in a big battle.
+## The map is drawn again this often, in seconds. Every felled cell, track piece and actor is drawn each time,
+## which was a large part of a frame in a big battle; it used to be drawn every frame while the camera moved too.
+## The camera's outline and the pulses are drawn every frame by the View child (minimap_view.gd).
 const REDRAW_SECONDS := 0.1
 var _drawn_at := -1.0
-var _drawn_camera := Transform3D()
 func _process(_delta: float) -> void:
 	var now := Time.get_ticks_msec()/1000.0
-	var camera := get_viewport().get_camera_3d()
-	var view: Transform3D = camera.global_transform if camera != null else Transform3D()
-	if now-_drawn_at < REDRAW_SECONDS and view == _drawn_camera: return
+	if now-_drawn_at < REDRAW_SECONDS: return
 	_drawn_at = now
-	_drawn_camera = view
 	queue_redraw()
 func world_to_map(point: Vector3) -> Vector2:
 	return (Vector2(point.x,point.z)-bounds.position)/bounds.size*size
@@ -116,29 +113,8 @@ func _draw() -> void:
 				draw_circle(point,3.2,EDGE)
 				draw_circle(point,2.3,color)
 			if (group == "units" and node.is_selected) or node == game.selected_building or game.selected_buildings.has(node): draw_arc(point,6,0,TAU,16,Color.WHITE,1.5)
-	# Recent alerts pulse where they happened.
-	var now := Time.get_ticks_msec()/1000.0
-	# Stops a waiting Load, Unload or Pin can pick: a steady ring with a pulse.
-	for stop in game.hud.pick_stops():
-		var at := world_to_map(stop.global_position)
-		draw_arc(at,7,0,TAU,20,Overlay.TEAM_COLORS["player"],2)
-		draw_arc(at,7+5*fmod(now*1.5,1.0),0,TAU,20,Color(Overlay.TEAM_COLORS["player"],1.0-fmod(now*1.5,1.0)),1.5)
-	for alert in game.alerts:
-		var age: float = now-alert.time
-		if age > ALERT_PULSE_SECONDS: continue
-		var pulse := fmod(age,1.0)
-		draw_arc(world_to_map(alert.point),4+8*pulse,0,TAU,20,Color(Overlay.RED,1.0-pulse),2)
-	var camera := game.get_viewport().get_camera_3d()
-	var viewport_size := game.get_viewport().get_visible_rect().size
-	var hud_top: float = game.get_node("Interface/Bottom").global_position.y
-	var outline := PackedVector2Array()
-	for screen in [Vector2.ZERO,Vector2(viewport_size.x,0),Vector2(viewport_size.x,hud_top),Vector2(0,hud_top)]:
-		var point = Plane(Vector3.UP,0).intersects_ray(camera.project_ray_origin(screen),camera.project_ray_normal(screen))
-		if point != null: outline.append(world_to_map(point))
-	if outline.size() == 4:
-		outline.append(outline[0])
-		draw_polyline(outline,Color(1,1,1,0.85),1.0,true)
-	draw_rect(Rect2(Vector2.ZERO,size),Color(0.451,0.42,0.349),false,2)
+	# Stops a waiting Load, Unload or Pin can pick, recent alerts, the camera's outline and the frame are drawn
+	# every frame over this by the View child (minimap_view.gd).
 ## A coal deposit: a black diamond in an amber rim.
 func draw_coal(at: Vector2) -> void:
 	draw_colored_polygon(PackedVector2Array([at+Vector2(0,-6.5),at+Vector2(6.5,0),at+Vector2(0,6.5),at+Vector2(-6.5,0)]),EDGE)
