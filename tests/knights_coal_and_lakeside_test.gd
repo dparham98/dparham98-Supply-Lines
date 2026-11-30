@@ -108,7 +108,7 @@ func forge_and_dragon() -> bool:
 	yard.set_process(false)
 	if not check(house_for(&"azure_dragon",keep),"Houses should make room for a Dragon: %s" % KnightHousing.text(self,"player")): return false
 	empty(keep,&"coal")
-	if not check(not yard.request_unit(&"azure_dragon") and game.message.contains("25 C"),"Without Coal the Dragon should wait: '%s'" % game.message): return false
+	if not check(not yard.request_unit(&"azure_dragon") and game.message.contains("25 more coal"),"Without Coal the Dragon should wait: '%s'" % game.message): return false
 	keep.stockpile.deposit(&"coal",30)
 	if not check(yard.request_unit(&"azure_dragon") and keep.coal == 5,"The Dragon should take 25 Coal from the Keep (%d left)" % keep.coal): return false
 	return true
