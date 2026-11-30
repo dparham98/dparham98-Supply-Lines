@@ -125,6 +125,14 @@ func _reserve_apron() -> void:
 ## The DepotRules testing iron grant applies unless this map's skirmish switches it off (testing_iron_grant).
 func testing_iron_granted() -> bool:
 	return rules.testing_starting_iron >= 0 and (not is_instance_valid(game) or game.get("testing_iron_grant") != false)
+## Whether this Depot may queue a vehicle costing `energy_cost` and `iron_cost`; when it can't, the player is told
+## what is missing (docs/SHORTFALL_WARNINGS.md).
+func _can_queue(action: String, energy_cost: int, iron_cost: int) -> bool:
+	if not SupplySource.plays(team): return false
+	var refused := PackedStringArray(["%s's queue is full (%d)" % [name,queue_limit]]) if queue >= queue_limit else Shortfall.reasons(get_tree(),team,self,Shortfall.price(energy_cost,iron_cost))
+	if refused.is_empty(): return true
+	game.notify(Shortfall.warning(action,refused),team)
+	return false
 func request_infantry() -> bool:
 	# Compatibility rejection: repeatable infantry production belongs to Barracks.
 	game.notify("Depots grant one Deforester on establishment. Produce more at Barracks.",team)
@@ -281,14 +289,14 @@ func default_storage_capacity() -> int:
 func spend_resources(costs: Dictionary) -> bool:
 	return stockpile.spend(costs)
 func request_truck() -> bool:
-	if not SupplySource.plays(team) or queue >= queue_limit: return false
+	if not _can_queue("print a Depot truck",rules.truck_energy_cost,rules.truck_iron_cost): return false
 	if not spend_local(rules.truck_energy_cost,rules.truck_iron_cost): return false
 	pending.append("truck")
 	queue += 1
 	return true
 func request_cargo() -> bool:
 	var config = game.get_node("DepotNetwork").supply_rules
-	if not SupplySource.plays(team) or queue >= queue_limit: return false
+	if not _can_queue("print a Cargo vehicle",config.cargo_energy_cost,config.cargo_iron_cost): return false
 	if not spend_local(config.cargo_energy_cost,config.cargo_iron_cost): return false
 	pending.append("cargo")
 	queue += 1
@@ -380,7 +388,7 @@ func try_construction_infantry() -> bool:
 ## `line`: a piece of the line the train starts on, when the Depot has more than one (docs/RAIL_PLANNING.md).
 func request_train(line: Node3D = null) -> bool:
 	var config = game.get_node("RailNetwork").rules
-	if not SupplySource.plays(team) or health <= 0 or queue >= queue_limit: return false
+	if health <= 0 or not _can_queue("print a train",config.cargo_energy_cost,config.cargo_iron_cost): return false
 	if not spend_local(config.cargo_energy_cost,config.cargo_iron_cost): return false
 	pending.append("train"); queue += 1
 	train_lines.append(line)

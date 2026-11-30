@@ -47,17 +47,20 @@ func request_forester() -> bool:
 func request_warhound() -> bool:
 	return _request_keep_unit("warhound")
 
-func _request_keep_unit(kind: String) -> bool:
-	if not SupplySource.plays(team) or queue >= queue_limit: return false
+## Queues one `kind` paid from this Keep. Refused, with a warning that says what is missing
+## (docs/SHORTFALL_WARNINGS.md), when the queue is full, the Keep is short or the side has no housing for it.
+func _request_keep_unit(kind: String, verb := "train") -> bool:
+	if not SupplySource.plays(team): return false
 	var stats := unit_stats_for_kind(kind)
-	if not KnightHousing.room(get_tree(), team, stats.unit_id):
-		game.notify("No housing for a %s (%s used): build a House inside a Keep's range." % [stats.display_name, KnightHousing.text(get_tree(), team)], team)
+	var action := "%s %s" % [verb,Shortfall.a(stats.display_name)]
+	if queue >= queue_limit:
+		game.notify(Shortfall.warning(action,["%s's queue is full (%d)" % [name,queue_limit]]),team)
 		return false
-	var costs := {}
-	if stats.food_cost > 0: costs[&"food"] = stats.food_cost
-	if stats.iron_cost > 0: costs[&"iron"] = stats.iron_cost
-	if stats.wood_cost > 0: costs[&"wood"] = stats.wood_cost
-	if stats.energy_cost > 0: costs[&"energy"] = stats.energy_cost
+	var costs := Shortfall.price(stats.energy_cost,stats.iron_cost,stats.food_cost,stats.wood_cost)
+	var refused := Shortfall.reasons(get_tree(),team,self,costs,stats.unit_id)
+	if not refused.is_empty():
+		game.notify(Shortfall.warning(action,refused),team)
+		return false
 	if not spend_resources(costs): return false
 	pending.append(kind)
 	queue += 1
@@ -74,9 +77,16 @@ func train_refusal() -> String:
 func request_train(line: Node3D = null) -> bool:
 	var refusal := train_refusal()
 	if not refusal.is_empty(): game.notify(refusal,team); return false
-	if queue >= queue_limit: return false
+	if queue >= queue_limit:
+		game.notify(Shortfall.warning("build a train",["%s's queue is full (%d)" % [name,queue_limit]]),team)
+		return false
 	var r := KnightHousing.rules()
-	if not spend_resources({&"food":r.train_food_cost,&"wood":r.train_wood_cost,&"iron":r.train_iron_cost}): return false
+	var costs := Shortfall.price(0,r.train_iron_cost,r.train_food_cost,r.train_wood_cost)
+	var refused := Shortfall.reasons(get_tree(),team,self,costs)
+	if not refused.is_empty():
+		game.notify(Shortfall.warning("build a train",refused),team)
+		return false
+	if not spend_resources(costs): return false
 	pending.append("train"); queue += 1
 	train_lines.append(line)
 	game.notify("Train queued at %s." % name,team)
@@ -189,10 +199,8 @@ func request_pavilion(point: Vector3) -> bool:
 	if not refusal.is_empty():
 		game.notify(refusal,team)
 		return false
-	if not _request_keep_unit("sky_pavilion"):
-		# No housing is told already; otherwise it is the price or the queue.
-		if KnightHousing.room(get_tree(),team,&"sky_pavilion"): game.notify("%s lacks the Sky-Pavilion's price or queue space." % name,team)
-		return false
+	# Each refusal is told there, with what is missing.
+	if not _request_keep_unit("sky_pavilion","charter"): return false
 	pavilion_sites.append(point)
 	return true
 func _launch_pavilion() -> void:

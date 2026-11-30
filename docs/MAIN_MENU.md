@@ -46,7 +46,7 @@ last match when you come back to it.
 
 **Factions:** `MatchSetup.FACTIONS` lists them, with `playable` and `ai` (whether an AI can play it). `start()`
 refuses a side that can't be played by whoever plays it. Each side's choice is set on the game as `game.factions`
-("player" and "enemy" to an id). `MatchSetup.apply` swaps in the Knights' start (`_knights_start`). The Build page
+("player" and "enemy" to an id). `MatchSetup.apply` swaps in the Knights' start (`_knights_start`), placing each piece at the West start before it enters the map so the Keep claims its own footprint there (`docs/SHORTFALL_WARNINGS.md`). The Build page
 still offers both factions' buildings.
 
 ## Spectating

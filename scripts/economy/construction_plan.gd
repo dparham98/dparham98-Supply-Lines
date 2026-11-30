@@ -17,6 +17,9 @@ var elapsed := 0.0
 ## Materials built in so far, by kind, and energy charged so far.
 var added := {}
 var energy_paid := 0
+## Whether the player was warned that builders stopped here for want of resources (docs/SHORTFALL_WARNINGS.md).
+## Cleared when the build goes on, so each stall is told once.
+var stall_told := false
 ## How close a vehicle or worker must get to the plan's centre to use the site.
 var dropoff_range := 3.0
 const TINT_WAITING := Color(1,0.72,0.12,0.65)
@@ -176,16 +179,21 @@ func work(_unit: Node3D, amount: int) -> String:
 	var material := next_material()
 	var step := mini(amount,needed(material)) if not material.is_empty() else 0
 	if step > 0 and on_site(material) < step:
+		_warn_stall("%d more %s brought to the site" % [shortfall(material),material])
 		state = "Waiting for %s on site" % material; refresh_label(); return state
 	var due := energy_due(step)
 	var source := energy_payer(due)
 	var pay_kind := labor_kind()
 	if due > 0 and source == null:
+		_warn_stall(_labor_shortfall(due))
 		state = "Waiting for %s from %s" % [str(pay_kind),payer.name if is_instance_valid(payer) else "a covering stockpile"]; refresh_label(); return state
 	if due > 0:
 		var paid: bool = source.spend_resources({pay_kind: due}) if pay_kind == &"food" else source.spend_local(due,0)
-		if not paid: state = "Waiting for "+str(pay_kind); refresh_label(); return state
+		if not paid:
+			_warn_stall("%s couldn't pay %d %s" % [source.name,due,pay_kind])
+			state = "Waiting for "+str(pay_kind); refresh_label(); return state
 		energy_paid += due
+	stall_told = false
 	if step > 0:
 		take(material,step)
 		added[material] = added.get(material,0)+step
@@ -193,6 +201,30 @@ func work(_unit: Node3D, amount: int) -> String:
 	refresh_label()
 	if all_added() and energy_paid >= labor_cost(): finish()
 	return ""
+## Tells the player, once a stall, that this site's builders stopped for want of resources and what is missing
+## (docs/SHORTFALL_WARNINGS.md): in the message line and as an alert in the feed, which jumps to the site.
+func _warn_stall(missing: String) -> void:
+	if stall_told or team != "player": return
+	stall_told = true
+	var game = get_tree().get_first_node_in_group("skirmish")
+	if game == null: return
+	var text := "%s site: builders stopped, needs %s." % [spec.title,missing]
+	game.notify(text)
+	if game.has_method("alert"): game.alert(text,global_position,"","short")
+## What the site's labour (Energy, or Food for the Knights) is short of: from its latched payer, or the nearest
+## stockpile covering it.
+func _labor_shortfall(due: int) -> String:
+	var pay_kind := labor_kind()
+	var near: Node = payer if is_instance_valid(payer) else null
+	var owed := due
+	if near == null:
+		var options := SupplySource.candidates(get_tree(),global_position,team)
+		if not options.is_empty(): near = options[0]
+		# A payer is latched only once it holds the whole labour still owed.
+		owed = labor_cost()-energy_paid
+	var short := Shortfall.payer_reason(near,{pay_kind: owed}) if near != null and network.source_covers_plan(near,self) else ""
+	if not short.is_empty(): return short
+	return "a %s whose range covers it, with %d %s" % ["Keep or Depot" if pay_kind == &"food" else "Depot",owed,pay_kind]
 func progress_percent() -> int:
 	return int(100.0*progress_fraction())
 ## Share of the build done, 0..1: materials built in and labor paid.

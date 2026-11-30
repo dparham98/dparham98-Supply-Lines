@@ -261,7 +261,8 @@ func _ready() -> void:
 	card.get_node("PrintInfantry").pressed.connect(func():
 		if is_instance_valid(shown) and shown.is_in_group("production_buildings"): least_busy().request_unit(&"infantry"))
 	card.get_node("PrintTruck").pressed.connect(func():
-		if network.owned_selected() and not least_busy().request_truck(): game.notify("Depot lacks local funds or queue space."))
+		# Each refusal is told by the Depot, with what is missing (docs/SHORTFALL_WARNINGS.md).
+		if network.owned_selected(): least_busy().request_truck())
 	card.get_node("PrintTrain").pressed.connect(queue_train)
 	# The Keep's coal train (docs/KNIGHTS_RAIL.md) is queued the same way, choosing a line when it has several.
 	card.get_node("KeepTrain").pressed.connect(queue_train)
@@ -281,10 +282,10 @@ func _ready() -> void:
 	card.get_node("Stimulus").pressed.connect(func(): game.pending_unit_command = "stimulus"; game.notify("Stimulus: click a point. Your units within 5 m that aren't vehicles move and attack 25% faster for 7 s. Esc cancels."))
 	card.get_node("MineIron").pressed.connect(func(): game.pending_unit_command = "mine_rail"; game.notify("Mine iron: click an Iron Mine joined to this train's track. Esc cancels."))
 	card.get_node("PrintCargo").pressed.connect(func():
-		if network.owned_selected() and not least_busy().request_cargo(): game.notify("Depot lacks local funds or queue space."))
+		if network.owned_selected(): least_busy().request_cargo())
 	card.get_node("TrainForester").pressed.connect(func():
 		if is_instance_valid(shown) and shown.is_in_group("keeps") and shown.team == "player":
-			if not least_busy().request_forester(): game.notify("Keep lacks Food or queue space."))
+			least_busy().request_forester())
 	# Launch balloon (docs/AIR_BALLOON.md): arms a click on the map for the selected Keep's balloon.
 	# It opens the Load tiles as the balloon's manifest of crates from the Keep's stock (docs/ROUND3_SKY_PAVILION.md).
 	card.get_node("LaunchBalloon").pressed.connect(func():
@@ -302,7 +303,7 @@ func _ready() -> void:
 		game.notify("Found Keep: click explored land where %s's Sky-Pavilion should found a Keep. Esc cancels." % shown.name))
 	card.get_node("TrainWarhound").pressed.connect(func():
 		if is_instance_valid(shown) and shown.is_in_group("keeps") and shown.team == "player":
-			if not least_busy().request_warhound(): game.notify("Keep lacks Food, Iron or queue space."))
+			least_busy().request_warhound())
 	for id in ["scout","grenadier","tank","motorcycle","drone","ubermech","round_table_marine","grail_sentinel","questing_marine","azure_dragon","hearth_wain"]:
 		var btn_id := production_button_id(StringName(id))
 		card.get_node(btn_id).pressed.connect(func():
@@ -966,7 +967,7 @@ func update_feed() -> void:
 			set_alert_style(button,entry.get("kind",""))
 			feed_points.append(entry.point)
 	for i in feed.get_child_count(): feed.get_child(i).visible = i < feed_points.size()
-const ALERT_STYLES := {"attack": ["attack",Color(0.89,0.35,0.31)], "lost": ["cancel",Color(0.89,0.35,0.31)], "fuel": ["refuel",Color(0.941,0.698,0.29)], "rail": ["cancel",Color(0.941,0.698,0.29)]}
+const ALERT_STYLES := {"attack": ["attack",Color(0.89,0.35,0.31)], "lost": ["cancel",Color(0.89,0.35,0.31)], "fuel": ["refuel",Color(0.941,0.698,0.29)], "rail": ["cancel",Color(0.941,0.698,0.29)], "short": ["cost",Color(0.941,0.698,0.29)]}
 # Feed entries show an icon and colour for their alert kind.
 func set_alert_style(button: Button, kind: String) -> void:
 	var style: Array = ALERT_STYLES.get(kind,["focus",Color(0.855,0.69,0.4)])
@@ -1010,7 +1011,7 @@ func queue_train() -> void:
 		game.pending_unit_command = "train_line"
 		game.notify("%s has %d rail lines: click the line the train starts on. Esc cancels." % [depot.name,reaching.size()])
 		return
-	if not depot.request_train(): game.notify("Depot lacks local train funds or queue space.")
+	depot.request_train()
 func hotkey_text(button: Button) -> String:
 	if button.shortcut == null or button.shortcut.events.is_empty() or not button.shortcut.events[0] is InputEventAction: return ""
 	var action: StringName = button.shortcut.events[0].action
@@ -1560,15 +1561,11 @@ func show_mine_tile(node: Node3D) -> void:
 func show_production(id: String, title: String, energy_cost: int, iron_cost: int, payer: Node, food_cost := 0, wood_cost := 0, unit_id: StringName = &"", coal_cost := 0) -> void:
 	desired_buttons.append(id)
 	var button: Button = card.get_node(id)
-	var missing := []
-	if is_instance_valid(payer):
-		if payer.energy < energy_cost: missing.append("%d more energy" % (energy_cost-payer.energy))
-		if payer.stockpile.amount(&"food") < food_cost: missing.append("%d more food" % (food_cost-payer.stockpile.amount(&"food")))
-		if payer.stockpile.amount(&"wood") < wood_cost: missing.append("%d more wood" % (wood_cost-payer.stockpile.amount(&"wood")))
-		if payer.iron < iron_cost: missing.append("%d more iron" % (iron_cost-payer.iron))
-		if payer.stockpile.amount(&"coal") < coal_cost: missing.append("%d more coal" % (coal_cost-payer.stockpile.amount(&"coal")))
+	# What is missing is worded as the warning on a refused click words it (docs/SHORTFALL_WARNINGS.md).
+	var missing := Array(Shortfall.missing(payer,Shortfall.price(energy_cost,iron_cost,food_cost,wood_cost,coal_cost)))
 	# Knights training waits for housing (docs/KNIGHTS_ECONOMY.md).
-	if not unit_id.is_empty() and not KnightHousing.room(get_tree(),"player",unit_id): missing.append("housing (%s used): build a House in a Keep's range" % KnightHousing.text(get_tree(),"player"))
+	var room := Shortfall.housing(get_tree(),"player",unit_id) if not unit_id.is_empty() else ""
+	if not room.is_empty(): missing.append(room)
 	var cost_text := "%d E · %d I" % [energy_cost,iron_cost]
 	if food_cost > 0 or wood_cost > 0 or coal_cost > 0:
 		var parts := PackedStringArray()
@@ -1578,6 +1575,9 @@ func show_production(id: String, title: String, energy_cost: int, iron_cost: int
 		if iron_cost > 0: parts.append("%d I" % iron_cost)
 		if coal_cost > 0: parts.append("%d C" % coal_cost)
 		cost_text = " · ".join(parts)
+	# The housing a Knights unit takes is part of its price.
+	var housing := KnightHousing.cost(unit_id) if not unit_id.is_empty() else 0
+	if housing > 0: cost_text += " · %d housing" % housing
 	if missing.is_empty():
 		button.remove_theme_color_override("icon_normal_color")
 		set_tile(button,title,"%s · from %s" % [cost_text,payer.name if is_instance_valid(payer) else "the paying Depot"])
