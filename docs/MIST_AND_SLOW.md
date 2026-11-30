@@ -15,6 +15,7 @@ It needs both merged first.
 Both spells go on the Grail Sentinel's card:
 1. Press **Mist** (Q) or **Slow** (W), then click a point. Shift keeps the command armed.
 2. One selected Sentinel that can cast walks to within **24 m** of the point (`cast_range`; 20 m until Round 3) and casts at once.
+3. **Afterwards** (Gemini's Round 3 audit, 2026-11-30): a Sentinel that was attack-moving goes back to its attack-move, as it does after healing by itself, rather than standing idle behind the army. So does one healing by itself in the middle of an attack-move. This holds for Stimulus too, and when it can't reach the spot or no longer has the reserve. Cast from idle, or from any other order, it stays idle afterwards. `unit_agent._spell_done`; `tests/sunder_stimulus_camo_test.gd` checks it.
 
 Round 3 added a third spell, Stimulus (E), and Forge research that costs coal: see `docs/ROUND3_SPELLS_AND_RESEARCH.md`.
 

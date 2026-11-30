@@ -48,6 +48,8 @@ var _med_refill_timer := 0.0
 var _heal_scan := 0.0
 ## The attack-move a healer left to heal by itself, resumed when the patient is done.
 var _heal_resume := Vector3.INF
+## The attack-move a Grail Sentinel left to cast a spell, resumed once the spell is cast or can't be.
+var _spell_resume := Vector3.INF
 @export var can_gather := true
 @export var can_capture_depots := true
 @export var deployment_rules: DepotRules
@@ -1574,21 +1576,29 @@ func spell_blocker(kind: String) -> String:
 func command_spell(kind: String, point: Vector3) -> void:
 	var blocker := spell_blocker(kind)
 	if not blocker.is_empty(): state = blocker; return
+	# Cast in the middle of an attack-move, or of a heal or spell it left one for: it goes back to it afterwards
+	# (Gemini's Round 3 audit), as it does after healing by itself.
+	var resume := Vector3.INF
+	match order:
+		"attack_move": resume = move_goal
+		"heal": resume = _heal_resume
+		"mist", "slow", "stimulus": resume = _spell_resume
 	_stop_route()
 	order_target = null
 	source = null
 	_cast_point = Vector3(point.x,0.0,point.z)
+	_spell_resume = resume
 	order = kind
 	state = "To cast %s" % kind.capitalize()
 ## Walks within cast range of the point, then casts at once.
 func _spell_order() -> void:
 	var kind := order
-	if not spell_blocker(kind).is_empty(): state = spell_blocker(kind); order = "idle"; return
+	if not spell_blocker(kind).is_empty(): _spell_done(spell_blocker(kind)); return
 	var flat := Vector2(global_position.x-_cast_point.x,global_position.z-_cast_point.z).length()
 	if flat > spell_range(kind):
 		if _retry <= 0:
 			state = "To cast %s" % kind.capitalize()
-			if not _route_to_point(_cast_point): order = "idle"; state = "Can't reach the spot"
+			if not _route_to_point(_cast_point): _spell_done("Can't reach the spot")
 		return
 	_stop_route()
 	_face(_cast_point)
@@ -1623,8 +1633,14 @@ func _spell_order() -> void:
 		for unit in get_tree().get_nodes_in_group("units"):
 			if unit.get("team") == team or not unit.has_method("apply_slow") or unit.get("health") == null or unit.health <= 0 or unit.is_in_group("rail_trains"): continue
 			if Vector2(unit.global_position.x-_cast_point.x,unit.global_position.z-_cast_point.z).length() <= spell_rules.slow_radius: unit.apply_slow(spell_rules.slow_seconds,spell_rules.slow_factor)
-	order = "idle"
-	state = "%s cast · %d / %d mana" % [kind.capitalize(),med_reserve,med_reserve_capacity]
+	_spell_done("%s cast · %d / %d mana" % [kind.capitalize(),med_reserve,med_reserve_capacity])
+## A spell order ended, cast or not: back to the attack-move it left, if it left one.
+func _spell_done(note: String) -> void:
+	order = "idle"; state = note
+	if _spell_resume != Vector3.INF:
+		var goal := _spell_resume
+		_spell_resume = Vector3.INF
+		command_attack_move(goal)
 ## Heals by itself: idle or attack-moving with reserve left, it takes the most hurt friend within heal range.
 func _autocast_heal(delta: float) -> void:
 	if not heal_autocast or med_reserve <= 0 or not order in ["idle","attack_move"]: return
