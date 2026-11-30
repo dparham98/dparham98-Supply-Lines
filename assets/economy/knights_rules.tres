@@ -42,3 +42,7 @@ balloon_crates = 4
 balloon_cruise_height = 10.0
 balloon_dock_height = 6.0
 balloon_climb_rate = 2.5
+road_wood_per_metre = 0.5
+road_width = 3
+road_speed_scale = 1.3
+road_path_weight = 0.75

@@ -309,6 +309,7 @@ func _ready() -> void:
 			if is_instance_valid(shown) and shown.is_in_group("production_buildings"): least_busy().request_unit(StringName(id)))
 	for pair in [["Depot",&"depot"],["Generator",&"generator"],["HydroDam",&"hydro_dam"],["Barracks",&"barracks"],["TankFactory",&"tank_factory"],["Temple",&"temple_of_science"],["Foundry",&"foundry"],["Mine",&"iron_mine"],["CoalMine",&"coal_mine"],["Rail",&"rail"],["Keep",&"keep"],["Chapterhouse",&"chapterhouse"],["Farm",&"farm"],["House",&"house"],["Forge",&"forge"],["DragonYard",&"dragon_yard"],["Railhead",&"railhead"]]:
 		build_menu.get_node("Actions/"+pair[0]).pressed.connect(begin_global_placement.bind(pair[1]))
+	build_menu.get_node("Actions/Road").pressed.connect(begin_global_placement.bind(&"road"))
 	build_menu.get_node("Actions/Pin").pressed.connect(toggle_pin)
 	card.get_node("DeployTruck").pressed.connect(func(): game.pending_unit_command = "deploy"; game.notify("Click a site for the Depot. Only an empty Depot footprint is accepted; Shift queues."))
 	card.get_node("FocusAssigned").pressed.connect(func():
@@ -905,6 +906,7 @@ func pick_portrait(index: int) -> void:
 ## steps of track laying with the current one lit, or the placement colours with the one under the cursor lit; then
 ## the line about what is under the cursor, and the keys.
 const RAIL_STEPS := ["Click the start","Click the end","Shape it, click to lay"]
+const ROAD_STEPS := ["Click the start","Move to the end","Click to lay it"]
 const PLACE_STEPS := ["Builds here","Short of stock","Can't go here"]
 const PLACE_COLOURS := [Color(0.2,1,0.4),Color(1,0.85,0.1),Color(1,0.15,0.1)]
 const PLACE_STATES := ["ok","short","blocked"]
@@ -913,7 +915,9 @@ func update_guide() -> void:
 	var rails = game.get_node_or_null("RailNetwork")
 	var depots = game.get_node_or_null("DepotNetwork")
 	var mode := ""
+	var roads = game.get_node_or_null("RoadNetwork")
 	if game.placing_rail and rails != null: mode = "rail"
+	elif game.get("placing_road") == true and roads != null: mode = "road"
 	elif depots != null and depots.has_method("placement_active") and depots.placement_active(): mode = "place"
 	# In the bottom panel, in place of the info and context columns, so it never covers the map.
 	if guide.visible != not mode.is_empty(): guide.visible = not mode.is_empty()
@@ -927,6 +931,11 @@ func update_guide() -> void:
 		_set_text(body.get_node("Title"),"LAY RAIL")
 		_set_text(body.get_node("Status"),rails.route_status())
 		_set_text(body.get_node("Keys"),"Backspace takes back a pick  ·  Enter lays it  ·  Esc cancels")
+	elif mode == "road":
+		current = roads.step()
+		_set_text(body.get_node("Title"),"LAY ROAD")
+		_set_text(body.get_node("Status"),roads.status())
+		_set_text(body.get_node("Keys"),"Shift-click lays it and goes on  ·  Backspace takes back the start  ·  Esc cancels")
 	else:
 		current = PLACE_STATES.find(depots.placement_state)
 		_set_text(body.get_node("Title"),depots.placement_title)
@@ -934,14 +943,15 @@ func update_guide() -> void:
 		_set_text(body.get_node("Keys"),"Click to place  ·  Esc cancels")
 	for i in range(3):
 		var step: Control = body.get_node("Steps/Step%d" % (i+1))
-		step.get_node("Row/Number").visible = mode == "rail"
+		var numbered := mode == "rail" or mode == "road"
+		step.get_node("Row/Number").visible = numbered
 		step.get_node("Row/Swatch").visible = mode == "place"
 		step.get_node("Row/Swatch").color = PLACE_COLOURS[i]
-		_set_text(step.get_node("Row/Text"),(RAIL_STEPS if mode == "rail" else PLACE_STEPS)[i])
+		_set_text(step.get_node("Row/Text"),(RAIL_STEPS if mode == "rail" else (ROAD_STEPS if mode == "road" else PLACE_STEPS))[i])
 		# The current step is lit; steps done are green; the rest are dimmed.
-		var tone := Color.WHITE if i == current else (Color(0.62,0.95,0.6,0.85) if mode == "rail" and i < current else Color(1,1,1,0.35))
+		var tone := Color.WHITE if i == current else (Color(0.62,0.95,0.6,0.85) if numbered and i < current else Color(1,1,1,0.35))
 		if step.modulate != tone: step.modulate = tone
-	for arrow in ["Arrow1","Arrow2"]: body.get_node("Steps/"+arrow).visible = mode == "rail"
+	for arrow in ["Arrow1","Arrow2"]: body.get_node("Steps/"+arrow).visible = mode == "rail" or mode == "road"
 func _set_text(label: Label, text: String) -> void:
 	if label.text != text: label.text = text
 func update_feed() -> void:
@@ -1587,6 +1597,7 @@ func close_build() -> void:
 	game.global_plan_kind = &""
 	if game.pending_unit_command == "pin": game.pending_unit_command = ""
 	game.placing_rail = false
+	game.placing_road = false
 	game.placing_depot = false
 	game.placing_generator = false
 	game.placing_structure = &""
@@ -1745,8 +1756,13 @@ func open_global_build() -> void:
 	refresh_global_menu()
 func begin_global_placement(kind: StringName) -> void:
 	game.pending_unit_command = ""
-	game.placing_rail = false; game.placing_depot = false; game.placing_generator = false; game.placing_structure = &""
+	game.placing_rail = false; game.placing_road = false; game.placing_depot = false; game.placing_generator = false; game.placing_structure = &""
 	game.global_plan_kind = &""
+	if kind == &"road":
+		# King's Roads (docs/KINGS_ROADS.md): two clicks, the road found over open land between them.
+		game.placing_road = true
+		game.notify(game.ROAD_HELP)
+		return
 	if kind == &"rail":
 		# Track connects two buildings: the player picks them and the game suggests the path (docs/RAIL_PLANNING.md).
 		game.placing_rail = true
@@ -1765,6 +1781,7 @@ func refresh_global_menu() -> void:
 	build_menu.get_node("Actions/House").visible = arthurian
 	build_menu.get_node("Actions/Forge").visible = arthurian
 	build_menu.get_node("Actions/DragonYard").visible = arthurian
+	build_menu.get_node("Actions/Road").visible = arthurian
 	# Either side's Forward Railhead (docs/ROUND3_TROOP_TRAINS.md).
 	build_menu.get_node("Actions/Railhead").visible = not worksite_open
 	for pair in [[&"depot","Depot"],[&"generator","Generator"],[&"barracks","Barracks"],[&"tank_factory","TankFactory"],[&"temple_of_science","Temple"],[&"foundry","Foundry"]]:
@@ -1785,6 +1802,8 @@ func refresh_global_menu() -> void:
 	elif pin_name.is_empty(): build_menu.get_node("Bank").text = "PAYS: PIN LOST · PLANS WAIT"
 	else: build_menu.get_node("Bank").text = "PAYS: %s ONLY" % pin_name.to_upper()
 	build_menu.get_node("Bank").tooltip_text = "One covering Depot or deployed Cargo truck pays each plan's energy as Deforesters build it. Iron must be delivered to the footprint first. Rails pay fully from Depots. No pooled resources."
+	var road_rules := KnightHousing.rules()
+	set_tile(build_menu.get_node("Actions/Road"),"King's Road","1 W per %s m · from a Keep covering either end · your ground units go %d%% faster on it" % [RoadNetwork.metres_per_wood(road_rules),roundi((road_rules.road_speed_scale-1.0)*100.0)])
 	set_card(build_menu.get_node("Actions/Pin"),"unpin_payer" if global_pinned else "pin_payer")
 	set_tile(build_menu.get_node("Actions/Pin"),"Unpin payer (back to Auto)" if global_pinned else "Pin payer","New plans pay from the nearest covering stockpile that can pay." if global_pinned else "Pick one Depot or deployed Cargo truck on the map or minimap; new plans pay only from it.")
 	for pair in [[&"depot","Depot"],[&"generator","Generator"],[&"hydro_dam","HydroDam"],[&"barracks","Barracks"],[&"tank_factory","TankFactory"],[&"temple_of_science","Temple"],[&"foundry","Foundry"],[&"iron_mine","Mine"],[&"coal_mine","CoalMine"],[&"rail","Rail"],[&"keep","Keep"],[&"chapterhouse","Chapterhouse"],[&"farm","Farm"],[&"house","House"],[&"forge","Forge"],[&"dragon_yard","DragonYard"],[&"railhead","Railhead"]]:

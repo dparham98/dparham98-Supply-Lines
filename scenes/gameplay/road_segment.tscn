@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/road_segment.gd" id="script"]
+[ext_resource type="Material" path="res://assets/materials/roads/kings_road.tres" id="stone"]
+
+[sub_resource type="PlaneMesh" id="strip"]
+material = ExtResource("stone")
+size = Vector2(3, 1)
+center_offset = Vector3(0, 0.03, 0.5)
+
+[sub_resource type="CylinderMesh" id="joint"]
+material = ExtResource("stone")
+top_radius = 1.5
+bottom_radius = 1.5
+height = 0.01
+radial_segments = 24
+rings = 1
+
+[node name="RoadSegment" type="Node3D"]
+script = ExtResource("script")
+
+[node name="Strip" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("strip")
+metadata/not_selectable = true
+
+[node name="Start" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, 0)
+cast_shadow = 0
+mesh = SubResource("joint")
+metadata/not_selectable = true
+
+[node name="End" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, 1)
+cast_shadow = 0
+mesh = SubResource("joint")
+metadata/not_selectable = true

@@ -13,6 +13,7 @@ wood_cost = 35
 build_seconds = 16.0
 max_health = 110
 movement_speed = 5.5
+road_speed = 7.5
 vision = 22.0
 turn_rate = 180.0
 abilities = Array[StringName]([])

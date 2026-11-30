@@ -402,7 +402,7 @@ func draw_storage(stockpile: ResourceStockpile, rect: Rect2) -> void:
 		x += width
 func armed_kind() -> String:
 	if not game.pending_unit_command.is_empty(): return game.pending_unit_command
-	if game.placing_depot or game.placing_generator or game.placing_rail or not game.placing_structure.is_empty() or not game.global_plan_kind.is_empty(): return "build"
+	if game.placing_depot or game.placing_generator or game.placing_rail or game.get("placing_road") == true or not game.placing_structure.is_empty() or not game.global_plan_kind.is_empty(): return "build"
 	return ""
 func selected_truck() -> Node3D:
 	for unit in get_tree().get_nodes_in_group("units"):

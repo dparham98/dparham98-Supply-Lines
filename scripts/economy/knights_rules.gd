@@ -73,3 +73,14 @@ extends Resource
 ## The chartered Sky-Pavilion (docs/ROUND3_SKY_PAVILION.md) cruises this high; it lifts off the balloon's dock and
 ## climbs at the balloon's rate. Its price, prep time, health, speed and sight are in assets/units/sky_pavilion.tres.
 @export_range(1.0,40.0,0.5) var pavilion_cruise_height := 11.0
+@export_group("Roads")
+## King's Roads (docs/KINGS_ROADS.md), Build → Road (D): a road costs this much Wood a metre of its centre line, paid
+## by a friendly Keep whose range covers either end. Only new road is paid for, not road the side already has.
+@export_range(0.0,20.0,0.05) var road_wood_per_metre := 0.5
+## Cells across a road.
+@export_range(1,7,2) var road_width := 3
+## A friendly ground unit on its side's road goes this many times its speed, unless its own stats give it a road
+## speed (UnitStats.road_speed: the Hearth-Wain's 7.5 m/s).
+@export_range(1.0,3.0,0.05) var road_speed_scale := 1.3
+## A road cell's share of the usual route cost for the side's ground units, so their routes take the road.
+@export_range(0.1,1.0,0.05) var road_path_weight := 0.75

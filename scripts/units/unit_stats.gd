@@ -5,6 +5,9 @@ extends Resource
 @export var display_name: String
 @export_range(1, 100000, 1) var max_health: int = 1
 @export_range(0, 1000, 0.1) var movement_speed: float = 0.0
+## Metres a second on its side's King's Roads (docs/KINGS_ROADS.md); 0 is its movement speed times the roads' scale
+## (KnightsRules.road_speed_scale).
+@export_range(0, 1000, 0.1) var road_speed: float = 0.0
 @export_range(0, 1000, 0.1) var vision: float = 0.0
 ## Degrees a second the body turns while travelling (docs/PATHING.md).
 @export_range(1, 3600, 1) var turn_rate: float = 360.0
