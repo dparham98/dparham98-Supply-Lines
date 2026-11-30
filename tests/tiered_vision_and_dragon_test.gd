@@ -56,7 +56,7 @@ func run() -> void:
 ## unit: [vision, range, damage, interval, attack bonus, heavy damage, heavy bonus]. The Grail Sentinel is unarmed (#167).
 const TABLE := {
 	"infantry": [20.0,15.0,8,1.0,1,-1,1], "scout": [42.0,10.0,8,2.0,1,-1,1], "grenadier": [14.0,19.0,20,3.0,2,40,4],
-	"motorcycle": [26.0,12.0,16,2.0,2,-1,1], "drone": [32.0,-1.0,-1,-1.0,1,-1,1], "tank": [18.0,30.0,12,1.5,2,50,5],
+	"motorcycle": [26.0,12.0,16,2.0,2,-1,1], "drone": [32.0,-1.0,-1,-1.0,1,-1,1], "tank": [18.0,30.0,36,3.0,2,50,5],
 	"ubermech": [24.0,16.0,40,1.5,4,8,1], "forester_maiden": [24.0,2.4,5,1.2,0,-1,1], "warhound": [44.0,3.2,5,1.0,1,-1,1],
 	"round_table_marine": [19.0,18.0,6,0.5,1,3,1], "grail_sentinel": [22.0,0.0,-1,-1.0,1,-1,1],
 	"questing_marine": [15.0,21.0,16,2.0,2,38,4], "azure_dragon": [28.0,9.0,32,2.4,3,45,5],
@@ -129,7 +129,7 @@ func dragon() -> bool:
 	var tank = spawn("tank",near+Vector3(0,0,8))
 	if not check(CombatResolver.target_class(dragon) == CombatResolver.LIGHT and not CombatResolver.is_heavy(dragon),"The Dragon is a light target"): return false
 	if not check(CombatResolver.splash_damage(grenadier,dragon,dragon) == 20,"A Grenadier should deal the Dragon 20, not %d" % CombatResolver.splash_damage(grenadier,dragon,dragon)): return false
-	if not check(CombatResolver.splash_damage(tank,dragon,dragon) == 12,"A Tank should deal the Dragon 12, not %d" % CombatResolver.splash_damage(tank,dragon,dragon)): return false
+	if not check(CombatResolver.splash_damage(tank,dragon,dragon) == 36,"A Tank should deal the Dragon its 36 shell, not %d" % CombatResolver.splash_damage(tank,dragon,dragon)): return false
 	dragon.health -= 50
 	if not check(MedicalWork.can_heal(dragon,"enemy"),"A Grail Sentinel can heal a hurt Dragon"): return false
 	var breath: int = CombatResolver.splash_damage(dragon,grenadier,grenadier)
@@ -140,7 +140,7 @@ func dragon() -> bool:
 	var building: Node3D = game.depot
 	var foe = spawn("infantry",near+Vector3(-4,0,4),"enemy")
 	if not check(CombatResolver.splash_damage(grenadier,foe,foe) == 22,"Infantry Weapons I: a Grenadier's 20 -> 22"): return false
-	if not check(CombatResolver.upgrade_bonus(grenadier,building) == 4 and CombatResolver.upgrade_bonus(tank,building) == 5 and CombatResolver.splash_damage(tank,foe,foe) == 14,"Heavy bonuses 4 and 5; a Tank's 12 -> 14"): return false
+	if not check(CombatResolver.upgrade_bonus(grenadier,building) == 4 and CombatResolver.upgrade_bonus(tank,building) == 5 and CombatResolver.splash_damage(tank,foe,foe) == 38,"Heavy bonuses 4 and 5; a Tank's 36 -> 38"): return false
 	return true
 func foresters() -> bool:
 	await open("res://scenes/maps/resource_skirmish.tscn")

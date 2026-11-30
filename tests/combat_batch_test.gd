@@ -87,7 +87,8 @@ func run() -> void:
 	if not check(outside.health == 55,"Out-of-range shot accepted"): return
 	outside.global_position = origin+Vector3(-24,0,0)
 	fire(shooter,outside)
-	if not check(outside.health == 43 and is_equal_approx(shooter._cooldown,1.5),"Tank base attack incorrect"): return
+	# One heavy shell at units: 36 every 3 s (docs/BASTION_TANK.md).
+	if not check(outside.health == 19 and is_equal_approx(shooter._cooldown,3.0),"Tank base attack incorrect: %d" % outside.health): return
 	shooter.command_attack(friend)
 	if not check(shooter.order != "attack","Friendly attack command accepted"): return
 	for unit in [target,tank,friend,outside]: unit.free()

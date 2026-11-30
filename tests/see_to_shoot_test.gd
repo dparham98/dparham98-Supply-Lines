@@ -30,8 +30,8 @@ func spawn(id: String, point: Vector3, team: String) -> Node3D:
 func run() -> void:
 	# The Tank's numbers (docs/BALANCE_IMPLEMENTATION_HANDOFF.md, item 3).
 	var tank_stats: UnitStats = load("res://assets/units/tank.tres")
-	if not check(tank_stats.vision == 18.0 and tank_stats.movement_speed == 5.0 and tank_stats.attack_interval == 1.5 and tank_stats.damage == 12,"Tank sight 18 (Round 3), speed 5, 12 every 1.5 s"): return
-	if not check(tank_stats.splash_radius == 2.0 and tank_stats.splash_share == 0.5,"Tank splash 2 m at half share"): return
+	if not check(tank_stats.vision == 18.0 and tank_stats.movement_speed == 5.0 and tank_stats.attack_interval == 3.0 and tank_stats.damage == 36,"Tank sight 18 (Round 3), speed 5, 36 every 3 s"): return
+	if not check(tank_stats.splash_radius == 3.0 and tank_stats.splash_share == 0.5,"Tank splash 3 m at half share"): return
 	if not check(tank_stats.attack_range == 30.0 and tank_stats.min_attack_range == 10.0 and tank_stats.heavy_target_damage == 50 and tank_stats.heavy_target_interval == 3.0 and tank_stats.fire_while_moving,"Tank range, heavy attack and moving fire unchanged"): return
 	if not check(tank_stats.energy_cost == 140 and tank_stats.iron_cost == 55,"Tank costs 140 E / 55 I (Round 3)"): return
 	for id in ["grenadier","azure_dragon"]:
@@ -71,12 +71,12 @@ func run() -> void:
 	if not check(game.fog_of_war() == null and tank2.team_sees(far_foe),"With no fog a unit should see its target"): return
 	# Splash: the target takes the full hit, other units the share, buildings the full hit.
 	var by = spawn("infantry",far_foe.global_position+Vector3(1,0,0),"hostile")
-	if not check(CombatResolver.splash_damage(tank2,far_foe,far_foe) == 12 and CombatResolver.splash_damage(tank2,by,far_foe) == 6,"Tank splash: 12 to the target, 6 to a bystander"): return
+	if not check(CombatResolver.splash_damage(tank2,far_foe,far_foe) == 36 and CombatResolver.splash_damage(tank2,by,far_foe) == 18,"Tank splash: 36 to the target, 18 to a bystander"): return
 	var grenadier = spawn("grenadier",open+Vector3(0,0,6),"player")
 	if not check(CombatResolver.splash_damage(grenadier,by,far_foe) == 10,"Grenadier splash: 10 to a bystander"): return
 	var health_before: int = by.health
 	CombatResolver.strike_at(tank2,far_foe,far_foe.global_position)
-	if not check(health_before-by.health == 6,"A shell bursting should take 6 from a bystander, took %d" % (health_before-by.health)): return
+	if not check(health_before-by.health == 18,"A shell bursting should take 18 from a bystander, took %d" % (health_before-by.health)): return
 	if not check(CombatResolver.splash_damage(tank2,game.depot,far_foe) == CombatResolver.damage_for(tank2,game.depot),"A building caught in the splash takes the full hit"): return
 	# The moving-fire arc: off at 360; at 90 it allows a target ahead and refuses one behind.
 	var facing: float = tank2.get_node("Visuals").rotation.y

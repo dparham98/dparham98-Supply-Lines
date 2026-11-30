@@ -19,6 +19,8 @@ Item 3 of `docs/BALANCE_IMPLEMENTATION_HANDOFF.md` (2026-11-23). The answer to T
 | Main gun at units | 12 every 1 s | 12 every 1.5 s (notation 12/1.5) |
 | Splash | 3 m, full damage | 2 m, half damage |
 
+**Changed 2026-11-29** (`BASTION_TANK.md`): the main gun now fires 36 every 3 s at units, with a 3 m splash at half damage.
+
 Range 10–30 m, the roof gun, the 50 every 3 s against Tanks and buildings, moving fire and the price (150 E, 35 I) are unchanged. With sight 20 a Tank alone sees only to 20 m, so its last 10 m of range needs a spotter: a Scout, a Drone, a building.
 
 ## Checks
