@@ -2,7 +2,7 @@ extends SceneTree
 # Prototype renders for the layered ground (docs/GROUND_LAYERS_PROTOTYPE.md): the West start of Two Lakes with the
 # patch off and on, from three heights. Writes PNGs to GROUND_SHOTS (a folder).
 const REGION := Vector3(10,172,128)
-const NAMES := ["0_grass","1_dry_grass","2_dirt","3_packed_earth","4_scree","5_meadow"]
+const NAMES := ["0_grass","1_dry_grass","2_dirt","3_rock_slab","4_scree","5_meadow"]
 func _initialize() -> void: call_deferred("run")
 func array_of(suffix: String) -> Texture2DArray:
 	var images: Array[Image] = []
@@ -37,10 +37,25 @@ func run() -> void:
 	material.set_shader_parameter("layer_control_a",control("control_a"))
 	material.set_shader_parameter("layer_control_b",control("control_b"))
 	var start: Vector3 = game.get_node("Sites/PlayerStart").global_position
-	var views := [["start",start+Vector3(0,0,-8),72.0],["close",start+Vector3(10,0,6),34.0],["east",start+Vector3(42,0,4),72.0],["wide",start+Vector3(8,0,0),130.0]]
+	# A line-up of both factions on open grass, frozen, to judge how units read against the ground.
+	var units: Array = []
+	var kinds := ["infantry","grenadier","scout","motorcycle","tank","ubermech","forester_maiden","warhound","round_table_marine","grail_sentinel","questing_marine","azure_dragon"]
+	for i in kinds.size():
+		var unit: Node3D = load("res://scenes/gameplay/%s.tscn" % kinds[i]).instantiate()
+		unit.team = "player"
+		game.get_node("Entities/Units").add_child(unit,true)
+		unit.global_position = start+Vector3(16+(i%6)*4.0,0,12+(i/6)*5.0)
+		unit.set_process(false); unit.set_physics_process(false)
+		units.append(unit)
+	for frame in range(4): await process_frame
+	var views := [["units",start+Vector3(26,0,15),30.0],["start",start+Vector3(0,0,-8),72.0],["close",start+Vector3(10,0,6),34.0],["east",start+Vector3(42,0,4),72.0],["wide",start+Vector3(8,0,0),130.0]]
 	for on in [false,true]:
 		material.set_shader_parameter("layer_region",REGION if on else Vector3.ZERO)
 		for view in views:
-			if OS.get_environment("GROUND_ONLY") != "" and not (on and view[0] in OS.get_environment("GROUND_ONLY").split(",")): continue
+			if OS.get_environment("GROUND_ONLY") != "" and not (view[0] in OS.get_environment("GROUND_ONLY").split(",")): continue
 			await shot(rig,view[1],view[2],"%s_%s" % [view[0],"after" if on else "before"])
+			if view[0] == "units":
+				for unit in units: unit.visible = false
+				await shot(rig,view[1],view[2],"units_bare_%s" % ("after" if on else "before"))
+				for unit in units: unit.visible = true
 	quit()
