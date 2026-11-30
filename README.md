@@ -1,6 +1,6 @@
 # Supply Lines — start here
 
-The game opens on the main menu (press **F5**): pick one AI opponent, no opponent, or spectate two AIs, and each side's faction, then play Two Lakes, the six-start map ([docs/MAIN_MENU.md](docs/MAIN_MENU.md)). Esc in a match opens the pause menu. See [docs/TWO_LAKES_MAP.md](docs/TWO_LAKES_MAP.md). The balanced two-player map with coal, **scenes/maps/balanced_skirmish.tscn**, is still playable with **F6** on its scene ([layout and coal rules](docs/BALANCED_MAP.md)).
+The game opens on the main menu (press **F5**): pick one AI opponent, no opponent, or spectate two AIs, and each side's faction, then play Two Lakes, the six-start map ([docs/MAIN_MENU.md](docs/MAIN_MENU.md)). The match loads behind a loading screen that warms it up, so play starts smoothly ([docs/LOADING_SCREEN.md](docs/LOADING_SCREEN.md)), and the menu's Shadows setting is kept between runs ([docs/SETTINGS.md](docs/SETTINGS.md)). Esc in a match opens the pause menu. See [docs/TWO_LAKES_MAP.md](docs/TWO_LAKES_MAP.md). The balanced two-player map with coal, **scenes/maps/balanced_skirmish.tscn**, is still playable with **F6** on its scene ([layout and coal rules](docs/BALANCED_MAP.md)).
 
 Latest engineering batch: [wood harvesting, capturable iron mines and local building repair](docs/ENGINEERING_BATCH.md). Open **scenes/maps/engineering_exercise.tscn** and press **F6** for a damaged-building test.
 

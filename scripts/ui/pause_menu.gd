@@ -35,7 +35,8 @@ func restart() -> void:
 	visible = false
 	get_tree().paused = false
 	Engine.time_scale = 1.0
-	get_tree().reload_current_scene()
+	if setup != null: setup.restart()
+	else: get_tree().reload_current_scene()
 func main_menu() -> void:
 	visible = false
 	if setup != null: setup.to_menu()

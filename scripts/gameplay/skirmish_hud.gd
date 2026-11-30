@@ -318,7 +318,11 @@ func _ready() -> void:
 	build_menu.get_node("Actions/Back").pressed.connect(func(): game.cancel_armed(); close_build())
 	$Bottom/Body/Header/Focus.pressed.connect(func():
 		if is_instance_valid(shown): game.get_node("CameraRig").focus_position(shown.global_position))
-	$Bottom/Body/Header/Restart.pressed.connect(func(): get_tree().reload_current_scene())
+	# A menu match restarts behind the loading screen (docs/LOADING_SCREEN.md).
+	$Bottom/Body/Header/Restart.pressed.connect(func():
+		var setup: Node = get_node_or_null("/root/MatchSetup")
+		if setup != null: setup.restart()
+		else: get_tree().reload_current_scene())
 	$Bottom/Body/Header/Menu.pressed.connect(func(): $PauseMenu.open())
 	if knights_build(): use_knights_cards()
 ## A Knights player's command grid, build page and pick prompt show the cobalt cards, and the empty slots are blue.

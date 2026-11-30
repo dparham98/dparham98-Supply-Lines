@@ -9,8 +9,16 @@ const NOTES := {
 	"sandbox": "You take the West start alone. The East start is empty and nothing attacks: build and test freely.",
 	"spectate": "An AI plays each start. You watch the whole map, without fog, and can inspect anything, but give no orders.",
 }
+## One line under the Shadows choice for each level (GameSettings, docs/SETTINGS.md).
+const SHADOW_NOTES := {
+	"high": "Soft shadows in four cascades, as the maps are lit.",
+	"medium": "Two cascades: a little softer in the distance, a little cheaper.",
+	"low": "Two cascades on a smaller map, with hard edges: cheaper still.",
+	"off": "No sun shadows: the cheapest, and flatter to look at.",
+}
 var mode := "ai"
 @onready var setup = get_node_or_null("/root/MatchSetup")
+@onready var settings = get_node_or_null("/root/GameSettings")
 func _ready() -> void:
 	get_tree().paused = false
 	%ModeAI.toggled.connect(_on_mode.bind("ai"))
@@ -18,6 +26,10 @@ func _ready() -> void:
 	%ModeSpectate.toggled.connect(_on_mode.bind("spectate"))
 	%Start.pressed.connect(start)
 	%Quit.pressed.connect(func(): get_tree().quit())
+	# Shadows: saved as soon as they're chosen, and set on the map when it loads.
+	%ShadowRow.visible = settings != null
+	if settings != null: %ShadowQuality.select(maxi(0,settings.SHADOW_LEVELS.find(settings.shadow_quality)))
+	%ShadowQuality.item_selected.connect(_on_shadow_quality)
 	# The menu opens on the last match chosen.
 	if setup != null and setup.configured:
 		{"ai": %ModeAI, "sandbox": %ModeSandbox, "spectate": %ModeSpectate}[setup.mode].button_pressed = true
@@ -25,6 +37,9 @@ func _ready() -> void:
 		%EnemyFaction.select(maxi(0,FACTION_ORDER.find(setup.factions.enemy)))
 	refresh()
 	%Start.grab_focus()
+func _on_shadow_quality(index: int) -> void:
+	if settings != null: settings.set_shadow_quality(settings.SHADOW_LEVELS[clampi(index,0,settings.SHADOW_LEVELS.size()-1)])
+	refresh()
 func _on_mode(on: bool, new_mode: String) -> void:
 	if on: set_mode(new_mode)
 func set_mode(new_mode: String) -> void:
@@ -32,6 +47,8 @@ func set_mode(new_mode: String) -> void:
 	refresh()
 func refresh() -> void:
 	%ModeNote.text = NOTES[mode]
+	%ShadowNote.visible = settings != null
+	if settings != null: %ShadowNote.text = SHADOW_NOTES[settings.shadow_quality]
 	%EnemyRow.visible = mode != "sandbox"
 	%PlayerSide.text = "West AI" if mode == "spectate" else "You"
 	%EnemySide.text = "East AI" if mode == "spectate" else "AI opponent"

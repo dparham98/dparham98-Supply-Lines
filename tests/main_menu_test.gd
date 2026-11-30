@@ -27,9 +27,10 @@ func key(node: Node, code: Key, unhandled := true) -> InputEventKey:
 func start_from_menu(menu: Control, mode_button: String) -> Node:
 	menu.get_node("%"+mode_button).button_pressed = true
 	if not menu.start(): return null
-	for frame in range(30):
+	# The match loads, builds and warms up behind the loading screen (docs/LOADING_SCREEN.md).
+	for frame in range(1200):
 		await process_frame
-		if current_scene != null and current_scene.is_in_group("skirmish") and current_scene.is_node_ready(): break
+		if not setup.loading and current_scene != null and current_scene.is_in_group("skirmish") and current_scene.is_node_ready(): break
 	for frame in range(3): await process_frame
 	return current_scene if current_scene != null and current_scene.is_in_group("skirmish") else null
 func open_menu() -> Control:

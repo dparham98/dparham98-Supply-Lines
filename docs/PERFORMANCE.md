@@ -43,6 +43,8 @@ Draw calls a unit makes in each pass (main view or one shadow cascade):
   - Hover is found again when the pointer moves, and otherwise every 6 frames.
   - Bars and icons are worked out only for actors on or near the screen (160 px margin).
   - The hidden-label record no longer empties itself.
+- **Shadows:** the Sun's four shadow cascades cost 5–10 ms a frame more than two when zoomed out to the overview, on an RTX 5070 Ti. The menu's Shadows setting chooses High (four), Medium (two), Low or Off (`SETTINGS.md`).
+- **The start of a match:** first-time loads and shader compiles are done behind the loading screen, so the first 30 s of play had no frame over 33 ms (`LOADING_SCREEN.md`).
 - **Minimap** (`tactical_minimap.gd`): drawn again every 0.1 s. Since 2026-11-29 the camera's outline is on a layer of its own that follows every frame, so panning no longer redraws the map (`HUD_PERFORMANCE.md`).
 - **Effects nobody can see** (`skirmish.gd` `in_view`):
   - A unit dying more than a fifth of a screen beyond the edge leaves no corpse to play out its death.

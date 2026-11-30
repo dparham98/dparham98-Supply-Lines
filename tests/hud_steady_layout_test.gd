@@ -25,8 +25,13 @@ func run() -> void:
 func settle(frames := 4) -> void:
 	for i in frames: await process_frame
 func match_for(faction: StringName) -> bool:
-	root.get_node("MatchSetup").start("ai",faction,&"cyborgs")
-	await settle(20)
+	var setup = root.get_node("MatchSetup")
+	setup.start("ai",faction,&"cyborgs")
+	# The match loads behind the loading screen (docs/LOADING_SCREEN.md).
+	for frame in range(1200):
+		if not setup.loading: break
+		await process_frame
+	await settle(6)
 	root.size = Vector2i(1920,1080)
 	game = current_scene
 	hud = game.get_node("Interface")

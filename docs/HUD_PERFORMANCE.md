@@ -47,7 +47,7 @@ All measured at 1920 × 1080 in the debug build, on an RTX 5070 Ti, with vsync o
 | The HUD script's own time | 145–148 ms | 0.24–0.31 ms |
 | Bottom panel, Cyborg Build page | 279 px | 272 px |
 
-- **First open:** opening the Build page for the first time in a match still takes 0.3–0.5 s once, for the first reads and the tiles' art. The loading screen is meant to do that before play starts.
+- **First open:** opening the Build page for the first time in a match took 0.3–0.5 s once, for the first reads and the tiles' art. The loading screen now does that before play starts (`LOADING_SCREEN.md`).
 
 **A busy match.** Knights against Cyborgs, both played by the AI, held still after 6 minutes of play: about 65 units, 20 of yours selected, the camera on your army and the pointer circling over the map.
 

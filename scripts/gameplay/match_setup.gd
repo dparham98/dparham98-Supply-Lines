@@ -15,6 +15,14 @@ const FACTIONS := {
 const KNIGHTS_START := "res://scenes/maps/starts/knights_start.tscn"
 ## The AI that plays a Knights side (docs/KNIGHTS_AI.md).
 const KNIGHTS_AI := "res://scripts/ai/knights_player.gd"
+## Shown while a match loads, builds and warms up (docs/LOADING_SCREEN.md).
+const LOADING_SCREEN := "res://scenes/ui/loading_screen.tscn"
+## Emitted when a match started from the menu, or restarted, has loaded and begins.
+signal match_ready
+## True from Start (or Restart) until the match begins: the map is loading, or built and held paused behind the
+## loading screen.
+var loading := false
+var _screen: Node = null
 ## "ai": you against one AI; "sandbox": you alone, no opponent; "spectate": an AI on each side, you watch.
 const MODES := ["ai","sandbox","spectate"]
 var configured := false
@@ -38,10 +46,32 @@ func start(new_mode: String, player_faction: StringName = &"cyborgs", enemy_fact
 	map_id = new_map
 	factions = {"player": player_faction, "enemy": enemy_faction}
 	configured = true
+	_load_map()
+	return true
+## Starts the same match again. A match from the menu loads again behind the loading screen; a map run straight from
+## the editor or a test reloads as it was saved.
+func restart() -> void:
 	get_tree().paused = false
 	Engine.time_scale = 1.0
-	get_tree().change_scene_to_file(map_path())
-	return true
+	if configured: _load_map()
+	else: get_tree().reload_current_scene()
+func _load_map() -> void:
+	_drop_screen()
+	get_tree().paused = false
+	Engine.time_scale = 1.0
+	loading = true
+	_screen = load(LOADING_SCREEN).instantiate()
+	get_tree().root.add_child(_screen)
+	_screen.finished.connect(_loaded,CONNECT_ONE_SHOT)
+	_screen.begin(map_path(),summary())
+func _loaded() -> void:
+	loading = false
+	match_ready.emit()
+## A loading screen still up (Start pressed again, or back to the menu) goes.
+func _drop_screen() -> void:
+	if is_instance_valid(_screen): _screen.queue_free()
+	_screen = null
+	loading = false
 func playable(faction: StringName) -> bool:
 	return FACTIONS.has(faction) and FACTIONS[faction].playable
 func ai_playable(faction: StringName) -> bool:
@@ -57,6 +87,7 @@ func summary() -> String:
 	return "%s · You (%s) vs 1 AI (%s)" % [map_name,faction_name("player"),faction_name("enemy")]
 ## Back to the main menu, unpaused.
 func to_menu() -> void:
+	_drop_screen()
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	get_tree().change_scene_to_file(MENU)
@@ -65,9 +96,12 @@ func to_menu() -> void:
 ## - sandbox: the enemy player is switched off and the other side's start is cleared away;
 ## - spectate: the West start's AI (`PlayerAI`, saved switched off in the map) is switched on, the fog is lifted for
 ##   the view, and the HUD only inspects (`game.spectating`);
-## - every mode: each side's faction is set on the game, and a Knights player gets the Knights' start.
+## - every mode: each side's faction is set on the game, and a Knights player gets the Knights' start, and the shadow
+##   quality chosen on the menu is set on the map's Sun (GameSettings, docs/SETTINGS.md).
 func apply(game: Node) -> void:
 	if not configured: return
+	var settings: Node = get_node_or_null("/root/GameSettings")
+	if settings != null: settings.apply_shadows(game)
 	game.factions = factions.duplicate()
 	if factions.player == &"arthurian_knights": _knights_start(game)
 	if factions.enemy == &"arthurian_knights": _knights_start(game,"enemy")
