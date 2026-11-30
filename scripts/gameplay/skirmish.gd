@@ -662,7 +662,7 @@ func issue_card_order(screen, queued := false) -> void:
 		var piece: Node3D = $RailNetwork.depot_line_at(depot,point) if is_instance_valid(depot) and point != null else null
 		if piece == null: notify("Click one of %s's rail lines for the train." % (depot.name if is_instance_valid(depot) else "the Depot")); return
 		pending_unit_command = ""
-		if not depot.request_train(piece): notify("Depot lacks local train funds or queue space.")
+		depot.request_train(piece)
 		return
 	# Found Keep (docs/ROUND3_SKY_PAVILION.md): the selected Keep charters a Sky-Pavilion to the clicked site.
 	if pending_unit_command == "found_keep":

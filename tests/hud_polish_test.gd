@@ -188,7 +188,7 @@ func run() -> void:
 	if not check(not barracks.source_friendly() and not barracks.request_unit(&"infantry"),"With no friendly Depot in range nothing pays"): return
 	depot.team = "player"; depot.ownership_changed.emit()
 	depot.energy = 0
-	if not check(barracks.source_friendly() and barracks.payer_for(100,0) == null and not barracks.request_unit(&"infantry") and "No Depot in range has" in game.message,"A Depot that can't pay should be explained"): return
+	if not check(barracks.source_friendly() and barracks.payer_for(100,0) == null and not barracks.request_unit(&"infantry") and game.message.begins_with("Can't train a ") and "more energy" in game.message,"A Depot that can't pay should say what is missing"): return
 	depot.energy = 800
 	if not check(barracks.request_unit(&"infantry") and barracks.assigned_depot == depot,"The Depot in range should pay"): return
 	print("HUD_POLISH_TEST_PASSED")

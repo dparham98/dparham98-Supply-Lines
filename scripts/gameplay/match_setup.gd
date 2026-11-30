@@ -119,8 +119,11 @@ func _knights_start(game: Node, team := "player") -> void:
 		var parent := "Buildings" if child.is_in_group("keeps") or child.name == "Keep" else ("Resources" if child.name.begins_with("Starter") else "Units")
 		if child.get("team") != null: child.team = team
 		if team != "player": child.name = "Enemy"+child.name
-		entities.get_node(parent).add_child(child)
-		child.global_position = at+offset
+		# Placed before it enters the tree: a Keep claims its footprint, and a unit its cell, in _ready, so one
+		# moved afterwards would leave its claim at the start scene's origin and stand on open ground.
+		var holder: Node3D = entities.get_node(parent)
+		child.position = holder.global_transform.affine_inverse()*(at+offset)
+		holder.add_child(child)
 		if child.name in ["Keep","EnemyKeep"]: keep = child
 	start.free()
 	if team != "player": return

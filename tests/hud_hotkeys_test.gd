@@ -204,7 +204,9 @@ func run() -> void:
 	stop_tile.pressed.connect(func(): stopped[0] += 1)
 	stop_tile.grab_focus()
 	press(KEY_SPACE)
-	if not check(Vector2(rig._focus_target.x-hq.global_position.x,rig._focus_target.z-hq.global_position.z).length() < 0.5,"Space should focus the HQ"): return
+	# Centred in the view the HUD leaves uncovered (docs/SHORTFALL_WARNINGS.md).
+	var seen: Vector3 = rig._focus_target+rig.uncovered_offset(rig.default_zoom)
+	if not check(Vector2(seen.x-hq.global_position.x,seen.z-hq.global_position.z).length() < 0.5,"Space should focus the HQ"): return
 	if not check(stopped[0] == 0,"Space should not press the focused HUD button"): return
 	# A focused dropdown keeps Space for itself.
 	var dropdown := OptionButton.new()

@@ -153,20 +153,21 @@ func unit_stats_for(scene: PackedScene) -> UnitStats:
 		_stats_cache[key] = unit.unit_stats
 		unit.free()
 	return _stats_cache[key]
+## Queues one `id` paid from a covering stockpile. Refused, with a warning that says what is missing
+## (docs/SHORTFALL_WARNINGS.md), when no stockpile covers the building, the queue is full, the stockpile is short or
+## a Knights side has no housing for it.
 func request_unit(id: StringName) -> bool:
-	if not source_friendly(): game.notify("No friendly Depot's range covers %s." % name,team); return false
-	if queue >= stats.queue_limit: game.notify("Production queue is full.",team); return false
 	for scene in stats.unit_scenes:
 		var resource := unit_stats_for(scene)
 		if resource.unit_id != id: continue
-		if not KnightHousing.room(get_tree(),team,resource.unit_id):
-			game.notify("No housing for a %s (%s used): build a House inside a Keep's range." % [resource.display_name,KnightHousing.text(get_tree(),team)],team)
-			return false
+		var action := "train %s" % Shortfall.a(resource.display_name)
+		if not source_friendly(): game.notify(Shortfall.warning(action,["no friendly Depot's range covers %s" % name]),team); return false
+		if queue >= stats.queue_limit: game.notify(Shortfall.warning(action,["%s's queue is full (%d)" % [name,stats.queue_limit]]),team); return false
+		var cost := Shortfall.price(resource.energy_cost,resource.iron_cost,resource.food_cost,resource.wood_cost,resource.coal_cost)
 		var payer := payer_for(resource.energy_cost,resource.iron_cost,resource.food_cost,resource.wood_cost,resource.coal_cost)
-		if payer == null:
-			if resource.coal_cost > 0: game.notify("No Keep in range has %d F, %d I and %d C for a %s." % [resource.food_cost,resource.iron_cost,resource.coal_cost,resource.display_name],team)
-			elif resource.food_cost > 0 or resource.wood_cost > 0: game.notify("No Keep in range has %d F, %d W and %d I for a %s." % [resource.food_cost,resource.wood_cost,resource.iron_cost,resource.display_name],team)
-			else: game.notify("No Depot in range has %d E and %d I for a %s." % [resource.energy_cost,resource.iron_cost,resource.display_name],team)
+		var refused := Shortfall.reasons(get_tree(),team,assigned_depot if payer == null else payer,cost,resource.unit_id)
+		if not refused.is_empty():
+			game.notify(Shortfall.warning(action,refused),team)
 			return false
 		_set_source(payer)
 		var paid := false
@@ -179,7 +180,7 @@ func request_unit(id: StringName) -> bool:
 			if resource.coal_cost > 0: costs[&"coal"] = resource.coal_cost
 			paid = assigned_depot.spend_resources(costs)
 		else: paid = assigned_depot.spend_local(resource.energy_cost,resource.iron_cost)
-		if not paid: game.notify("%s lacks local production resources." % assigned_depot.name,team); return false
+		if not paid: game.notify(Shortfall.warning(action,["%s couldn't pay for it" % assigned_depot.name]),team); return false
 		pending.append(scene)
 		game.notify("%s queued at %s; paid by %s." % [resource.display_name,name,assigned_depot.name],team)
 		return true

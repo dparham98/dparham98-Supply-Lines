@@ -280,7 +280,7 @@ func pavilion() -> bool:
 	# Short of Iron: refused, and told.
 	var spare: int = keep.stockpile.amount(&"iron")
 	keep.stockpile.withdraw(&"iron",spare)
-	if not check(not keep.request_pavilion(site) and game.message.contains("price"),"Short of Iron it should be refused and told: '%s'" % game.message): return false
+	if not check(not keep.request_pavilion(site) and game.message.contains("more iron"),"Short of Iron it should be refused and told: '%s'" % game.message): return false
 	keep.stockpile.deposit(&"iron",spare)
 	keep.request_pavilion(site)
 	for i in range(149): keep._process(0.1)

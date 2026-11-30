@@ -31,7 +31,17 @@ enum StartupFocus { AUTHORED_POSITION, HEADQUARTERS, WHOLE_MAP }
 @export var constrain_view_to_map: bool = true
 ## Pixels at the bottom of the window covered by the HUD. The map's edge may scroll up to the top
 ## of this strip instead of stopping behind it. The skirmish HUD sets it to its panel's height.
-@export_range(0, 600, 1) var screen_bottom_inset: float = 0.0
+@export_range(0, 600, 1) var screen_bottom_inset: float = 0.0:
+	set(value):
+		screen_bottom_inset = value
+		# The HUD reports its height as it is laid out, after the start-up focus: that focus is redone for it, so
+		# the headquarters starts in the middle of the uncovered view, until the view is moved off it.
+		if _starting_on_hq and value > 0:
+			if _focus_target.is_equal_approx(_hq_focus): focus_hq()
+			else: _starting_on_hq = false
+## Set from start-up while the view is still on the headquarters, so it follows the HUD's height.
+var _starting_on_hq := false
+var _hq_focus := Vector3.INF
 @export_range(40, 80, 1) var overview_pitch_degrees: float = 60.0
 @export_range(0, 0.3, 0.01) var overview_padding: float = 0.08
 @export_category("Editor Preview")
@@ -67,7 +77,9 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CONFINED
 		_cursor_confined = true
 	get_viewport().size_changed.connect(_on_viewport_resized)
-	if startup_focus == StartupFocus.HEADQUARTERS: call_deferred("focus_hq")
+	if startup_focus == StartupFocus.HEADQUARTERS:
+		_starting_on_hq = true
+		call_deferred("focus_hq")
 	elif startup_focus == StartupFocus.WHOLE_MAP: call_deferred("show_overview")
 
 func _exit_tree() -> void:
@@ -291,9 +303,24 @@ func focus_position(point: Vector3, zoom: float = -1) -> void:
 	if zoom > 0: _zoom_target = clampf(zoom, min_zoom, max_zoom)
 	_pitch_target = pitch_degrees
 
+## Starts on the player's own headquarters: the skirmish's `depot` (a Knights start's Keep), else the first of the
+## player's in the group, else any. The group holds every side's, in scene order, and a Knights start's Keep is
+## added after the other side's Depot.
 func focus_hq() -> void:
-	var hq := get_tree().get_first_node_in_group("headquarters") as Node3D
-	focus_position(hq.global_position if hq else Vector3.ZERO, default_zoom)
+	var game := get_tree().get_first_node_in_group("skirmish")
+	var own = game.get("depot") if game != null else null
+	var hq: Node3D = own if is_instance_valid(own) and own is Node3D else null
+	if hq == null:
+		for node in get_tree().get_nodes_in_group("headquarters"):
+			if node.get("team") == "player": hq = node; break
+	if hq == null: hq = get_tree().get_first_node_in_group("headquarters") as Node3D
+	# Centred in the part of the window the HUD leaves uncovered, rather than at the window's middle near its top.
+	focus_position((hq.global_position if hq else Vector3.ZERO)-uncovered_offset(default_zoom), default_zoom)
+	_hq_focus = _focus_target
+## How far ahead of the focus, on the ground, the middle of the view the HUD leaves uncovered lies at `zoom`.
+func uncovered_offset(zoom: float) -> Vector3:
+	var ahead := Vector3(-sin(_yaw_target), 0, -cos(_yaw_target))
+	return ahead*zoom*0.5/sin(deg_to_rad(pitch_degrees))*(1.0-_visible_fraction())
 
 func focus_selection() -> void:
 	var targets: Array[Vector3] = []
