@@ -410,6 +410,7 @@ func _process(_delta: float) -> void:
 	$SelectionBox.position = rect.position
 	$SelectionBox.size = rect.size
 	desired_buttons.clear()
+	_staging += 1
 	update_contents()
 	var units := selected_units()
 	if units.size() > 1 and not global_build_open:
@@ -422,6 +423,7 @@ func _process(_delta: float) -> void:
 		hint_text = "Production goes to the selected building with the shortest queue. Power, rally points and generator settings apply to all of them. Click a portrait to keep only that building, Shift-click to remove it. Double-click a building selects your others of its type on screen; Shift-click adds or removes one."
 		update_portraits(group)
 	else: update_portraits(units)
+	_end_staging()
 	# A spectator only inspects (docs/MAIN_MENU.md): no commands, no Build page.
 	if game.spectating:
 		desired_buttons.clear()
@@ -523,14 +525,14 @@ func update_depot_panels() -> void:
 ## and that Iron and Wood drop-offs wait once it is reached.
 func show_raw_ceiling(depot: Node3D, section: Control) -> void:
 	var cap: int = depot.raw_ceiling() if depot.has_method("raw_ceiling") else 0
-	section.visible = cap > 0
+	# A Keep's ceiling is its whole store, which the bar above already shows: only the warning, once full. Shown or
+	# hidden once: showing it and then hiding it laid the panel out again every frame.
+	var keep: bool = depot.is_in_group("keeps")
+	section.visible = cap > 0 and (not keep or depot.raw_ceiling_reached())
 	if cap <= 0: return
 	var total: int = depot.raw_material_total()
-	# A Keep's ceiling is its whole store, which the bar above already shows: only the warning, once full.
-	var keep: bool = depot.is_in_group("keeps")
 	section.get_node("Head").visible = not keep
 	section.get_node("Bar").visible = not keep
-	if keep: section.visible = depot.raw_ceiling_reached()
 	section.get_node("Head/Label").text = "Ceiling · %s" % depot.raw_ceiling_label()
 	section.get_node("Head/Value").text = "%s / %s" % [grouped(total),grouped(cap)]
 	var bar: ProgressBar = section.get_node("Bar")
@@ -586,7 +588,7 @@ func update_housing(delta: float) -> void:
 	if label.text != text: label.text = text
 	var full: bool = used >= cap
 	var colour: Color = HOUSING_FULL if full else GLYPH_TINT
-	if label.get_theme_color("font_color") != colour: label.add_theme_color_override("font_color",colour)
+	tint(label,"font_color",colour)
 	var r := KnightHousing.rules()
 	var tip := "Housing for your whole side: each Keep gives %d, each House inside a Keep's range %d. Forester and Warhound take 1, Marines and Sentinel 2, Azure Dragon 4; units in training count too." % [r.keep_room,r.house_room]
 	if full: tip += "\nFull: build a House inside a Keep's range to train more."
@@ -603,10 +605,12 @@ func update_bars(node: Node3D) -> void:
 		var fuel_bar: ProgressBar = bars.get_node("Fuel")
 		fuel_bar.max_value = node.fuel_rules.reserve_capacity
 		fuel_bar.value = node.fuel
-		fuel_bar.get_theme_stylebox("fill").bg_color = Color(0.95,0.3,0.25) if node.fuel <= 0 else (Color(1,0.72,0.2) if node.fuel_low() else Color(0.4,0.85,0.45))
+		var fuel_colour := Color(0.95,0.3,0.25) if node.fuel <= 0 else (Color(1,0.72,0.2) if node.fuel_low() else Color(0.4,0.85,0.45))
+		var fuel_fill: StyleBoxFlat = fuel_bar.get_theme_stylebox("fill")
+		if fuel_fill.bg_color != fuel_colour: fuel_fill.bg_color = fuel_colour
 		bars.get_node("FuelLabel").text = "Tank fuel" if node.is_cargo_vehicle else "Fuel"
 		bars.get_node("FuelValue").text = "%.0f / %.0f" % [node.fuel,node.fuel_rules.reserve_capacity]
-		for id in ["FuelLabel","Fuel","FuelValue"]: bars.get_node(id).visible = true
+		for id in ["FuelLabel","Fuel","FuelValue"]: _stage(bars.get_node(id),true)
 	var capacity := 0
 	var carried := 0
 	if node.can_gather and not node.is_cargo_vehicle: capacity = node.carry_capacity; carried = node.cargo
@@ -615,14 +619,14 @@ func update_bars(node: Node3D) -> void:
 		cargo_bar.max_value = capacity
 		cargo_bar.value = carried
 		bars.get_node("CargoValue").text = "%d / %d%s" % [carried,capacity," "+str(node.cargo_kind) if carried > 0 else ""]
-		for id in ["CargoLabel","Cargo","CargoValue"]: bars.get_node(id).visible = true
+		for id in ["CargoLabel","Cargo","CargoValue"]: _stage(bars.get_node(id),true)
 	# A Grail Sentinel's mana (docs/SENTINEL_MANA.md): what it heals and casts from.
 	if node.can_heal and node.med_reserve_capacity > 0:
 		var mana_bar: ProgressBar = bars.get_node("Mana")
 		mana_bar.max_value = node.med_reserve_capacity
 		mana_bar.value = node.med_reserve
 		bars.get_node("ManaValue").text = "%d / %d" % [node.med_reserve,node.med_reserve_capacity]
-		for id in ["ManaLabel","Mana","ManaValue"]: bars.get_node(id).visible = true
+		for id in ["ManaLabel","Mana","ManaValue"]: _stage(bars.get_node(id),true)
 const DEPOT_PRODUCTS := {"infantry":"Deforester","truck":"Depot truck","cargo":"Cargo vehicle","train":"Train","forester_maiden":"Forester Maiden","warhound":"Warhound","sky_pavilion":"Sky-Pavilion"}
 ## Rendered pictures of the units and buildings (docs/HUD_RENDERS.md), made by scripts/tools/render_hud_images.gd.
 const RENDER_PATH := "res://assets/ui/renders/%s.png"
@@ -632,6 +636,9 @@ const PORTRAIT_PATH := "res://assets/ui/portraits/%s.png"
 const COMPOSED_PORTRAITS := ["infantry","motorcycle","grail_sentinel"]
 const GLYPH_TINT := Color(0.855,0.69,0.4)
 func set_icon(id: String) -> void:
+	if _staging > 0: _wanted_icon = id; _icon_staged = true; return
+	_show_icon(id)
+func _show_icon(id: String) -> void:
 	var icon: TextureRect = info.get_node("Head/Icon")
 	if id.is_empty(): icon.texture = null; return
 	icon.texture = unit_image(id)
@@ -706,7 +713,7 @@ func grouped(value: int) -> String:
 # One storage bar split by resource against capacity, with a legend of exact amounts.
 func show_storage(title: String, stockpile: ResourceStockpile, section: Control = null) -> void:
 	if section == null: section = info.get_node("Storage")
-	section.visible = true
+	_stage(section,true)
 	section.get_node("Head/Label").text = title
 	section.get_node("Legend").visible = true
 	section.get_node("Head/Value").text = "%s / %s" % [grouped(stockpile.total()+stockpile.reserved),grouped(stockpile.capacity)]
@@ -731,7 +738,7 @@ func show_storage(title: String, stockpile: ResourceStockpile, section: Control 
 	free.size_flags_stretch_ratio = maxf(stockpile.space(),0.001)
 func show_progress(label: String, value: String, ratio: float) -> void:
 	var section = context.get_node("Production")
-	section.visible = true
+	_stage(section,true)
 	section.get_node("Head/Label").text = label
 	section.get_node("Head/Value").text = value
 	section.get_node("Bar").max_value = 1.0
@@ -740,7 +747,7 @@ func show_progress(label: String, value: String, ratio: float) -> void:
 # Plain label and value pairs; information is never boxed.
 func set_stats(pairs: Array) -> void:
 	var grid = context.get_node("Stats")
-	grid.visible = not pairs.is_empty()
+	_stage(grid,not pairs.is_empty())
 	for i in range(1,7):
 		var shown := i <= pairs.size()
 		for part in ["I","K","V"]: grid.get_node("%s%d" % [part,i]).visible = shown
@@ -810,13 +817,13 @@ func update_unit_sections(node: Node3D, inspect := false) -> void:
 	set_stats(pairs.slice(0,6))
 	var line = context.get_node("Abilities")
 	line.text = " · ".join(abilities)
-	line.visible = not abilities.is_empty()
+	_stage(line,not abilities.is_empty())
 	if node.is_cargo_vehicle and not inspect:
 		show_storage("Cargo · %d/%d crates" % [node.crates.size(),node.crate_slots()],node.stockpile)
 		# Crate pips replace the loose-cargo legend unless the vehicle also carries loose cargo.
 		var aboard = info.get_node("Storage/Aboard")
 		info.get_node("Storage/Legend").visible = node.stockpile.total() > 0
-		aboard.visible = not info.get_node("Storage/Legend").visible
+		_stage(aboard,not info.get_node("Storage/Legend").visible)
 		aboard.show_crates(node.crates,node.crate_slots())
 		# A legacy route, or the current crate trip (pickup → delivery), with progress between them.
 		var ends: Array = []
@@ -826,9 +833,9 @@ func update_unit_sections(node: Node3D, inspect := false) -> void:
 			var stops: Array = node.shipment_stops()
 			for i in range(stops.size()): ends.append([node.stop_title(stops[i],i == 0),stops[i].point])
 		if not ends.is_empty():
-			state_label.text = "%s → %s · %s" % [ends[0][0],ends[1][0],("repeating" if node.repeating else "once") if node.route_active else "trips: "+TRIP_LABELS[node.trips]]
+			_set_state("%s → %s · %s" % [ends[0][0],ends[1][0],("repeating" if node.repeating else "once") if node.route_active else "trips: "+TRIP_LABELS[node.trips]])
 			var route = context.get_node("Route")
-			route.visible = true
+			_stage(route,true)
 			route.get_node("From").text = ends[0][0]
 			route.get_node("To").text = ends[1][0]
 			var to_origin: float = node.global_position.distance_to(ends[0][1])
@@ -847,9 +854,9 @@ func update_portraits(units: Array[Node3D]) -> void:
 	# The single selection's health number, bars and details come back once the portraits go: they used to stay
 	# hidden after any group selection, which hid every vehicle's fuel and the health number from then on.
 	if not many:
-		for id in ["HealthText","Bars","Details"]: info.get_node(id).visible = true
+		for id in ["HealthText","Bars","Details"]: _stage(info.get_node(id),true)
 		return
-	for id in ["Health","HealthText","Bars","Storage","Warning","Details"]: info.get_node(id).visible = false
+	for id in ["Health","HealthText","Bars","Storage","Warning","Details"]: _stage(info.get_node(id),false)
 	var manager = get_node("/root/SelectionManager")
 	var types: Array[String] = manager.types_of(units)
 	var primary: Node3D = manager.primary_of(units) if units[0].is_in_group("units") else units[0]
@@ -858,7 +865,7 @@ func update_portraits(units: Array[Node3D]) -> void:
 			if unit.scene_file_path == type: portrait_units.append(unit)
 	var slots := portraits.get_child_count()
 	var more := portrait_units.size()-slots
-	state_label.text = "Card shows %s (outlined)%s%s" % [object_name(primary)," · Tab: next type" if types.size() > 1 and primary.is_in_group("units") else ""," · %d more not shown" % more if more > 0 else ""]
+	_set_state("Card shows %s (outlined)%s%s" % [object_name(primary)," · Tab: next type" if types.size() > 1 and primary.is_in_group("units") else ""," · %d more not shown" % more if more > 0 else ""])
 	for i in slots:
 		var button: Button = portraits.get_child(i)
 		button.visible = i < portrait_units.size()
@@ -870,18 +877,20 @@ func update_portraits(units: Array[Node3D]) -> void:
 			button.icon = image
 			# A render shows in its own colours, a little brighter on hover; a glyph keeps the scene's gold.
 			if has_render(id):
-				button.add_theme_color_override("icon_normal_color",Color.WHITE)
-				button.add_theme_color_override("icon_hover_color",Color(1.15,1.15,1.15))
-				button.add_theme_color_override("icon_pressed_color",Color(0.85,0.85,0.85))
+				tint(button,"icon_normal_color",Color.WHITE)
+				tint(button,"icon_hover_color",Color(1.15,1.15,1.15))
+				tint(button,"icon_pressed_color",Color(0.85,0.85,0.85))
 			else:
-				button.add_theme_color_override("icon_normal_color",GLYPH_TINT)
-				button.add_theme_color_override("icon_hover_color",Color(1,0.86,0.58))
-				button.add_theme_color_override("icon_pressed_color",Color(0.72,0.6,0.38))
+				tint(button,"icon_normal_color",GLYPH_TINT)
+				tint(button,"icon_hover_color",Color(1,0.86,0.58))
+				tint(button,"icon_pressed_color",Color(0.72,0.6,0.38))
 		var health: ProgressBar = button.get_node("Health")
 		health.max_value = unit.max_health
 		health.value = unit.health
 		var ratio := float(unit.health)/maxf(unit.max_health,1)
-		health.get_theme_stylebox("fill").bg_color = Color(0.364,0.674,0.469) if ratio > 0.6 else (Color(1,0.72,0.2) if ratio > 0.3 else Color(0.95,0.3,0.25))
+		var health_colour := Color(0.364,0.674,0.469) if ratio > 0.6 else (Color(1,0.72,0.2) if ratio > 0.3 else Color(0.95,0.3,0.25))
+		var health_fill: StyleBoxFlat = health.get_theme_stylebox("fill")
+		if health_fill.bg_color != health_colour: health_fill.bg_color = health_colour
 		# The health as a number too (docs/SELECTION_PORTRAITS.md).
 		var number := str(unit.health)
 		if button.get_node("HealthText").text != number: button.get_node("HealthText").text = number
@@ -953,6 +962,12 @@ func update_guide() -> void:
 		var tone := Color.WHITE if i == current else (Color(0.62,0.95,0.6,0.85) if numbered and i < current else Color(1,1,1,0.35))
 		if step.modulate != tone: step.modulate = tone
 	for arrow in ["Arrow1","Arrow2"]: body.get_node("Steps/"+arrow).visible = mode == "rail" or mode == "road"
+## Setting a theme override notifies the control each time, even with the same value, and that relayouts it and its
+## container. The HUD sets these every frame, so they are set only when they differ (docs/HUD_PERFORMANCE.md).
+static func tint(control: Control, name: StringName, colour: Color) -> void:
+	if not control.has_theme_color_override(name) or control.get_theme_color(name) != colour: control.add_theme_color_override(name,colour)
+static func untint(control: Control, name: StringName) -> void:
+	if control.has_theme_color_override(name): control.remove_theme_color_override(name)
 func _set_text(label: Label, text: String) -> void:
 	if label.text != text: label.text = text
 func update_feed() -> void:
@@ -972,9 +987,9 @@ const ALERT_STYLES := {"attack": ["attack",Color(0.89,0.35,0.31)], "lost": ["can
 func set_alert_style(button: Button, kind: String) -> void:
 	var style: Array = ALERT_STYLES.get(kind,["focus",Color(0.855,0.69,0.4)])
 	if not _icons.has(style[0]): _icons[style[0]] = load("res://assets/ui/icons/%s.svg" % style[0])
-	button.icon = _icons[style[0]]
-	button.add_theme_color_override("icon_normal_color",style[1])
-	button.add_theme_color_override("icon_hover_color",style[1])
+	if button.icon != _icons[style[0]]: button.icon = _icons[style[0]]
+	tint(button,"icon_normal_color",style[1])
+	tint(button,"icon_hover_color",style[1])
 func focus_alert(index: int) -> void:
 	if index < feed_points.size(): game.get_node("CameraRig").focus_position(feed_points[index])
 ## Command keys pressed with Shift already held (docs/MINIMAP_ORDERS.md). A button's shortcut needs an exact key
@@ -1027,7 +1042,7 @@ func show_cell(node: Node3D) -> void:
 	var wood: bool = node.is_in_group("forest_cells")
 	var ground = game.ground
 	var side: float = ground.tile_size
-	info.get_node("Health").visible = false
+	_stage(info.get_node("Health"),false)
 	name_label.text = "Forest tile" if wood else "Coal tile"
 	commands.get_node("Title").text = "FOREST" if wood else "COAL DEPOSIT"
 	info.get_node("HealthText").text = "%d / %d %s left" % [node.remaining,node.amount,"wood" if wood else "coal"]
@@ -1050,8 +1065,8 @@ func show_land_mine(node: Node3D) -> void:
 	name_label.text = "Land mine"
 	set_icon("land_mine")
 	commands.get_node("Title").text = "LAND MINE"
-	state_label.text = "%s · %s" % [team_label(node),"armed" if node.armed else "arming"]
-	info.get_node("Health").visible = true
+	_set_state("%s · %s" % [team_label(node),"armed" if node.armed else "arming"])
+	_stage(info.get_node("Health"),true)
 	info.get_node("Health").max_value = node.max_health
 	info.get_node("Health").value = node.health
 	info.get_node("HealthText").text = "%d / %d HP" % [node.health,node.max_health]
@@ -1059,25 +1074,57 @@ func show_land_mine(node: Node3D) -> void:
 	hint_text = "Yours: hidden from the other side once armed, except near its detectors." if own else "Detected: right-click it with units, or Attack (A) it, to shoot it before something drives over it."
 func _metres(value: float) -> String:
 	return str(int(value)) if is_equal_approx(value,roundf(value)) else "%.1f" % value
+## The info and context sections are worked out afresh each frame: each is first marked hidden, then shown again where
+## it applies, and the state line and icon are cleared and set again. Doing that to the controls themselves had the
+## HUD's columns laid out and drawn again every frame, so what is wanted is gathered while staging and set once, only
+## where it changed (docs/HUD_PERFORMANCE.md).
+var _staging := 0
+var _wanted := {}
+var _wanted_state := ""
+var _state_staged := false
+var _wanted_icon := ""
+var _icon_staged := false
+func _stage(control: Control, on: bool) -> void:
+	if _staging > 0: _wanted[control] = on
+	elif control.visible != on: control.visible = on
+func _set_state(text: String) -> void:
+	if _staging > 0: _wanted_state = text; _state_staged = true
+	elif state_label.text != text: state_label.text = text
+func _end_staging() -> void:
+	_staging -= 1
+	if _staging > 0: return
+	for control in _wanted:
+		if is_instance_valid(control) and control.visible != _wanted[control]: control.visible = _wanted[control]
+	_wanted.clear()
+	if _state_staged:
+		_state_staged = false
+		if state_label.text != _wanted_state: state_label.text = _wanted_state
+	if _icon_staged:
+		_icon_staged = false
+		_show_icon(_wanted_icon)
 func update_contents() -> void:
+	_staging += 1
+	_fill_contents()
+	_end_staging()
+func _fill_contents() -> void:
 	var node = selected_object()
 	if node != shown:
 		close_build()
 		shown = node
-	for bar in bars.get_children(): bar.visible = false
-	bars.get_node("Fuel/Need").visible = false
-	for section in ["Production","Route","Stats","Abilities"]: context.get_node(section).visible = false
-	info.get_node("Storage").visible = false
-	info.get_node("Storage/Aboard").visible = false
-	info.get_node("Warning").visible = false
-	state_label.text = ""
+	for bar in bars.get_children(): _stage(bar,false)
+	_stage(bars.get_node("Fuel/Need"),false)
+	for section in ["Production","Route","Stats","Abilities"]: _stage(context.get_node(section),false)
+	_stage(info.get_node("Storage"),false)
+	_stage(info.get_node("Storage/Aboard"),false)
+	_stage(info.get_node("Warning"),false)
+	_set_state("")
 	set_icon("")
 	update_portrait(node)
 	hint_text = ""
 	var show_build := global_build_open
 	build_menu.visible = show_build
 	card.visible = not show_build
-	info.get_node("Health").visible = is_instance_valid(node)
+	_stage(info.get_node("Health"),is_instance_valid(node))
 	$Bottom/Body/Header/Focus.disabled = not is_instance_valid(node)
 	var header: Label = $Bottom/Body/Header/Message
 	header.text = game.outcome if not game.outcome.is_empty() else game.message
@@ -1086,7 +1133,7 @@ func update_contents() -> void:
 	if global_build_open and worksite_open:
 		commands.get_node("Title").text = "WORKSITE · CHOOSE A BUILDING"
 		refresh_global_menu()
-		info.get_node("Health").visible = false
+		_stage(info.get_node("Health"),false)
 		name_label.text = "Worksite"
 		var trucks := worksite_trucks()
 		info.get_node("HealthText").text = "%d truck%s will fetch" % [trucks.size(),"" if trucks.size() == 1 else "s"]
@@ -1096,7 +1143,7 @@ func update_contents() -> void:
 	if global_build_open:
 		commands.get_node("Title").text = "GLOBAL BUILD · UNPAID PLANS"
 		refresh_global_menu()
-		info.get_node("Health").visible = false
+		_stage(info.get_node("Health"),false)
 		name_label.text = "Construction plans"
 		info.get_node("HealthText").text = "%d pending" % get_tree().get_nodes_in_group("construction_plans").filter(func(p): return p.team == "player").size()
 		info.get_node("Details").text = "Place on valid terrain, or on a pile.\nDeliver iron to the footprint, then\norder Deforesters to construct; a covering\nstockpile pays the energy as they build."
@@ -1109,7 +1156,7 @@ func update_contents() -> void:
 		show_land_mine(node)
 		return
 	if is_instance_valid(node) and node.is_in_group("construction_plans"):
-		info.get_node("Health").visible = false
+		_stage(info.get_node("Health"),false)
 		name_label.text = node.spec.title+" plan"
 		set_icon("plan")
 		var payer_text: String = str(node.payer.name) if is_instance_valid(node.payer) else ("Unavailable" if node.pinned else "Auto covering stockpile")
@@ -1143,7 +1190,7 @@ func update_contents() -> void:
 	if node.is_in_group("depots"):
 		if node.is_in_group("keeps"):
 			commands.get_node("Title").text = "KEEP · PRODUCTION"
-			state_label.text = "%s · territory %.0f · %d Food · housing %s" % [team_label(node),node.rules.construction_radius,node.food,KnightHousing.text(get_tree(),node.team)]
+			_set_state("%s · territory %.0f · %d Food · housing %s" % [team_label(node),node.rules.construction_radius,node.food,KnightHousing.text(get_tree(),node.team)])
 			if node.team != "player": show_storage("Loose storage",node.stockpile)
 			if node.queue > 0:
 				var kind: String = node.pending[0] if not node.pending.is_empty() else ""
@@ -1169,7 +1216,7 @@ func update_contents() -> void:
 				hint_text = "Keep stores Food, Wood and Iron locally and trains Forester Maidens and Warhounds. Found forward Keeps anywhere from 50 Wood and 50 Iron on site (B → K)."
 		else:
 			commands.get_node("Title").text = "DEPOT · PRODUCTION"
-			state_label.text = "%s · territory %.0f · %+.1f E/s" % [team_label(node),node.rules.construction_radius,node.generation_rate()]
+			_set_state("%s · territory %.0f · %+.1f E/s" % [team_label(node),node.rules.construction_radius,node.generation_rate()])
 			# Your own Depot's storage shows in the top-right panel instead.
 			if node.team != "player": show_storage("Loose storage",node.stockpile)
 			if node.queue > 0:
@@ -1186,7 +1233,7 @@ func update_contents() -> void:
 				hint_text = "Production spends this Depot only. Train launch/load/unload needs friendly track within %.0f units. Build plans with B." % node.dropoff_range
 	elif node.is_in_group("mines"):
 		commands.get_node("Title").text = "SHARED MINE · IRON EXTRACTION"
-		state_label.text = "Shared · any side can gather, repair or destroy"
+		_set_state("Shared · any side can gather, repair or destroy")
 		show_progress("Iron reserves","%s / %s" % [grouped(node.remaining),grouped(node.amount)],float(node.remaining)/maxi(1,node.amount))
 		info.get_node("Details").text = "Shared access · no capture"
 		hint_text = "Deforesters gather with right-click. Use its Repair card to repair this shared mine, or Attack to destroy it."
@@ -1194,7 +1241,7 @@ func update_contents() -> void:
 	elif node.is_in_group("production_buildings"):
 		commands.get_node("Title").text = node.stats.display_name.to_upper()+" · PRODUCTION"
 		var payer = node.assigned_depot
-		state_label.text = "%s · %s" % [team_label(node),("pays from "+str(payer.name)) if node.source_friendly() else "no friendly Depot in range"]
+		_set_state("%s · %s" % [team_label(node),("pays from "+str(payer.name)) if node.source_friendly() else "no friendly Depot in range"])
 		if node.queue > 0 and not node.pending.is_empty():
 			show_progress("Producing · "+node.unit_stats_for(node.pending[0]).display_name,"%d%%%s%s" % [roundi(node.fraction()*100)," · %d more queued" % (node.queue-1) if node.queue > 1 else "",node.brazier_note()],node.fraction())
 		if is_instance_valid(payer):
@@ -1224,7 +1271,7 @@ the one shown while it can, else another that can."
 	elif node.is_in_group("energy_generators"):
 		commands.get_node("Title").text = "GENERATOR · LOCAL POWER"
 		var source = node.assigned_depot
-		state_label.text = node.describe_state()
+		_set_state(node.describe_state())
 		set_stats([["Output","%.1f E/s" % node.output_rate()],["Burning",str(node.cycle_kind).capitalize() if not node.cycle_kind.is_empty() else "Waiting"],["Cycle","%.1f / %.1fs" % [node.cycle_elapsed,node.cycle_seconds]],["Fuel left",node.fuel_left_text()]])
 		if is_instance_valid(source) and node.team != "player": show_storage("%s storage" % source.name,source.stockpile)
 		info.get_node("Details").text = "Assigned Depot: %s" % (source.name if is_instance_valid(source) else "none")
@@ -1239,7 +1286,7 @@ the one shown while it can, else another that can."
 	elif node.is_in_group("hydro_dams"):
 		commands.get_node("Title").text = "HYDRO DAM · LOCAL POWER"
 		var dam_depot = node.assigned_depot if node.source_valid() else null
-		state_label.text = "%s · %s" % [team_label(node),node.describe_state()]
+		_set_state("%s · %s" % [team_label(node),node.describe_state()])
 		set_stats([["Output","%.1f E/s" % node.output_rate()],["Beat","%.1f / %.1fs" % [node.beat_elapsed,node.stats.beat_seconds]]])
 		info.get_node("Details").text = "Assigned Depot: %s" % (dam_depot.name if dam_depot != null else "none")
 		hint_text = "Stands across a dam channel and burns nothing: every %s s it banks %d E into the friendly Depot whose range covers it, while that Depot has room." % [str(node.stats.beat_seconds),node.stats.energy_per_beat]
@@ -1251,32 +1298,32 @@ the one shown while it can, else another that can."
 		if node.raided: status = "enemy on the field: no Food"
 		if not node.covered(): status = "Dormant · needs Keep or Hearth-Wain in range"
 		elif node._since_provision < 1.5: status += " · Provisioning Grail"
-		state_label.text = "%s · %s" % [team_label(node),status]
+		_set_state("%s · %s" % [team_label(node),status])
 		set_stats([["Food a pick","%d%s" % [node.food_per_beat()," · lakeside" if node.lakeside else ""]],["Farmer","%d / 1" % (1 if tiller != null else 0)]])
 		info.get_node("Details").text = "A field any unit can walk over. Its Farmer picks grapes along the rows and carries the basket to a Keep or pitched Hearth-Wain. While an enemy ground unit stands on it, it yields nothing. With no Keep or pitched Hearth-Wain covering it, it lies dormant. A Grail Sentinel on or beside it while it works refills its mana, a Food off each payout."
 		hint_text = "Right-click the Farm with one Forester Maiden: she becomes its Farmer for good and no longer builds, fells or fights. A Farm takes one Farmer; she may leave a dormant one for another Farm. The Food goes to the nearest Keep or pitched Hearth-Wain."
 	elif node.is_in_group("railheads"):
 		commands.get_node("Title").text = "RAILHEAD · TRAIN STOP"
 		var here: Array[Node3D] = node.trains_here()
-		state_label.text = "%s · %s" % [team_label(node),"%d train%s stopped here" % [here.size(),"" if here.size() == 1 else "s"] if not here.is_empty() else "no train here"]
+		_set_state("%s · %s" % [team_label(node),"%d train%s stopped here" % [here.size(),"" if here.size() == 1 else "s"] if not here.is_empty() else "no train here"])
 		info.get_node("Details").text = "A train stop beside your track, with no supply range and no store. Riders get on and off trains here, and a train unloading here sets its crates down round the platform."
 		hint_text = "Send a train here with Unload to set its crates down, or to carry riders forward: select the train and Disembark (U). Right-click a stopped train here with foot soldiers to board it."
 	elif node.is_in_group("houses"):
 		commands.get_node("Title").text = "HOUSE · HOUSING"
-		state_label.text = "%s · %s" % [team_label(node),"+%d housing" % KnightHousing.rules().house_room if node.housed() else "outside every Keep's range: no housing"]
+		_set_state("%s · %s" % [team_label(node),"+%d housing" % KnightHousing.rules().house_room if node.housed() else "outside every Keep's range: no housing"])
 		set_stats([["Housing",KnightHousing.text(get_tree(),node.team)]])
 		info.get_node("Details").text = "Housing counts for the whole side while the House stands inside one of its Keeps' range."
 		hint_text = "Knights units take housing: Forester, Warhound and Hearth-Wain 1, Marines and Sentinel 2, Azure Dragon 4. Each Keep gives %d, each House in a Keep's range %d." % [KnightHousing.rules().keep_room,KnightHousing.rules().house_room]
 	elif node.team != "player":
 		# An enemy unit shows only its health and stats: no state, orders, fuel or cargo (docs/SELECTION_INSPECT.md).
-		state_label.text = team_label(node)
+		_set_state(team_label(node))
 		info.get_node("Details").text = ""
 		update_unit_sections(node,true)
 		commands.get_node("Title").text = "%s UNIT · INSPECT" % team_label(node).to_upper()
 		hint_text = "Enemy units show their health and stats here and never take your orders. Right-click with your own units to attack it."
 	else:
 		var nearest = nearest_depot(node)
-		state_label.text = "%s · %s%s" % [team_label(node),node.state," · %d queued" % node.order_queue.size() if not node.order_queue.is_empty() else ""]
+		_set_state("%s · %s%s" % [team_label(node),node.state," · %d queued" % node.order_queue.size() if not node.order_queue.is_empty() else ""])
 		var notes: Array[String] = []
 		notes.append("Nearest %s: %s · %.1f units away" % ["Keep" if nearest.is_in_group("keeps") else "Depot",nearest.name,node.global_position.distance_to(nearest.global_position)] if nearest != null else "No friendly Depot or Keep")
 		if node.fuel_rules != null: notes.append(fuel_note(node))
@@ -1448,7 +1495,7 @@ func show_research_building(node: Node3D) -> void:
 	commands.get_node("Title").text = node.stats.display_name.to_upper()+" · RESEARCH"
 	if node.research.any(func(r): return r.level > 0): show_upgrade_building(node); return
 	var payer = node.assigned_depot
-	state_label.text = "%s · %s" % [team_label(node),("pays from "+str(payer.name)) if node.source_friendly() else "no friendly Depot in range"]
+	_set_state("%s · %s" % [team_label(node),("pays from "+str(payer.name)) if node.source_friendly() else "no friendly Depot in range"])
 	if node.researching != null: show_progress("Researching · "+node.researching.display_name,"%d%% · %s s left%s" % [roundi(node.fraction()*100),_seconds(ceilf(node.seconds_left())),node.brazier_note()],node.fraction())
 	if is_instance_valid(payer): set_stats([["Energy",grouped(payer.energy)],["Iron",grouped(payer.iron)]])
 	var done_names: Array[String] = []
@@ -1475,7 +1522,7 @@ func _research_tile(node: Node3D, tile: String, id: StringName) -> void:
 	var button: Button = card.get_node(tile)
 	if node.is_done(id):
 		desired_buttons.append(tile)
-		button.add_theme_color_override("icon_normal_color",UNAFFORDABLE)
+		tint(button,"icon_normal_color",UNAFFORDABLE)
 		set_tile(button,entry.display_name+" · researched",entry.summary)
 		button.disabled = true
 		return
@@ -1489,7 +1536,7 @@ func _research_tile(node: Node3D, tile: String, id: StringName) -> void:
 func show_upgrade_building(node: Node3D) -> void:
 	var payer = node.assigned_depot
 	var keep: bool = node.stats.building_id == &"forge"
-	state_label.text = "%s · %s" % [team_label(node),("pays from "+str(payer.name)) if node.source_friendly() else ("no friendly Keep in range" if keep else "no friendly Depot in range")]
+	_set_state("%s · %s" % [team_label(node),("pays from "+str(payer.name)) if node.source_friendly() else ("no friendly Keep in range" if keep else "no friendly Depot in range")])
 	if node.researching != null: show_progress("Researching · "+node.researching.display_name,"%d%% · %s s left%s" % [roundi(node.fraction()*100),_seconds(ceilf(node.seconds_left())),node.brazier_note()],node.fraction())
 	if is_instance_valid(payer): set_stats([["Food",grouped(payer.food)],["Iron",grouped(payer.iron)],["Coal",grouped(payer.coal)]] if keep else [["Energy",grouped(payer.energy)],["Iron",grouped(payer.iron)]])
 	var lines: Array[StringName] = []
@@ -1513,7 +1560,7 @@ func show_upgrade_building(node: Node3D) -> void:
 		if have >= Upgrades.LEVELS:
 			desired_buttons.append(id)
 			if button.has_meta("research"): button.remove_meta("research")
-			button.add_theme_color_override("icon_normal_color",UNAFFORDABLE)
+			tint(button,"icon_normal_color",UNAFFORDABLE)
 			set_tile(button,"%s · all %d levels" % [_line_title(node,line),Upgrades.LEVELS],"Researched in full.")
 			button.disabled = true
 			continue
@@ -1538,7 +1585,7 @@ func show_upgrade_building(node: Node3D) -> void:
 		if node.is_done(entry.research_id):
 			desired_buttons.append(id)
 			if button.has_meta("research"): button.remove_meta("research")
-			button.add_theme_color_override("icon_normal_color",UNAFFORDABLE)
+			tint(button,"icon_normal_color",UNAFFORDABLE)
 			set_tile(button,entry.display_name+" · researched",entry.summary)
 			button.disabled = true
 			continue
@@ -1579,10 +1626,10 @@ func show_production(id: String, title: String, energy_cost: int, iron_cost: int
 	var housing := KnightHousing.cost(unit_id) if not unit_id.is_empty() else 0
 	if housing > 0: cost_text += " · %d housing" % housing
 	if missing.is_empty():
-		button.remove_theme_color_override("icon_normal_color")
+		untint(button,"icon_normal_color")
 		set_tile(button,title,"%s · from %s" % [cost_text,payer.name if is_instance_valid(payer) else "the paying Depot"])
 	else:
-		button.add_theme_color_override("icon_normal_color",UNAFFORDABLE)
+		tint(button,"icon_normal_color",UNAFFORDABLE)
 		set_tile(button,title,"%s · needs %s" % [cost_text," and ".join(missing)])
 # Disabled actions stay visible and explain why.
 func explain(button: Button, disabled: bool, reason: String) -> void:
@@ -1699,8 +1746,8 @@ func _update_balloon_manifest(keep: Node3D) -> void:
 func show_fuel_tile(id: String, label: String, mode: String, current: String) -> void:
 	show_button(id,label)
 	var button: Button = card.get_node(id)
-	if mode == current: button.remove_theme_color_override("icon_normal_color")
-	else: button.add_theme_color_override("icon_normal_color",UNSELECTED)
+	if mode == current: untint(button,"icon_normal_color")
+	else: tint(button,"icon_normal_color",UNSELECTED)
 
 ## The Worksite page: the build page for the selected trucks (docs/TRUCK_WORKSITES.md).
 func open_worksite() -> void:

@@ -354,9 +354,7 @@ func update_preview(point: Vector3, generator: bool) -> bool:
 	var energy_cost: int = supply_rules.generator_energy_cost
 	var iron_cost: int = supply_rules.generator_iron_cost
 	if not generator:
-		var instance = depot_scene.instantiate()
-		size = instance.footprint
-		instance.free()
+		size = depot_size()
 		if owned_selected():
 			energy_cost = depot_rules().depot_energy_cost
 			iron_cost = depot_rules().depot_iron_cost
@@ -414,9 +412,7 @@ func construct_production(point: Vector3, kind: StringName) -> bool:
 	if kind == &"iron_mine": return construct_mine(point)
 	var scene := production_scene(kind)
 	if scene == null or not builder_valid() or not owned_selected(): return false
-	var preview = scene.instantiate()
-	var stats: ProductionBuildingStats = preview.stats
-	preview.free()
+	var stats: ProductionBuildingStats = _scene_facts(scene).stats
 	if not can_place_size(point,selected,stats.footprint):
 		var strip := strip_notice(point,stats.footprint,kind)
 		game.notify(strip if not strip.is_empty() else "Production building needs empty land inside the paying stockpile range."); return false
@@ -472,15 +468,9 @@ func dam_start(point: Vector3, size: Vector2i) -> Vector2i:
 	return Vector2i(channel.position.x+(channel.size.x-size.x)/2,clampi(cell.y-size.y/2,channel.position.y,channel.end.y-size.y))
 func plan_spec(kind: StringName) -> Dictionary:
 	if kind == &"depot":
-		var preview = depot_scene.instantiate()
-		var size: Vector2i = preview.footprint
-		preview.free()
-		return {"title":"Depot","size":size,"energy":depot_rules().depot_energy_cost,"iron":depot_rules().depot_iron_cost,"scene":depot_scene}
+		return {"title":"Depot","size":_scene_facts(depot_scene).footprint,"energy":depot_rules().depot_energy_cost,"iron":depot_rules().depot_iron_cost,"scene":depot_scene}
 	if kind == &"keep":
-		var preview = _keep_scene().instantiate()
-		var size: Vector2i = preview.footprint
-		preview.free()
-		return {"title":"Keep","size":size,"energy":0,"food":0,"wood":50,"iron":50,"scene":_keep_scene(),"model":_model_scene(_keep_scene()),"keep_stock":true}
+		return {"title":"Keep","size":_scene_facts(_keep_scene()).footprint,"energy":0,"food":0,"wood":50,"iron":50,"scene":_keep_scene(),"model":_model_scene(_keep_scene()),"keep_stock":true}
 	if kind == &"farm": return {"title":"Farm","size":KnightHousing.rules().farm_footprint,"energy":0,"food":0,"wood":KnightHousing.rules().farm_wood_cost,"iron":0,"scene":FARM_SCENE,"model":_model_scene(FARM_SCENE),"keep_stock":true,"in_keep_range":true}
 	# Either side (docs/ROUND3_TROOP_TRAINS.md); a Knights one in a Keep's range builds from its stock.
 	if kind == &"railhead":
@@ -497,23 +487,25 @@ func plan_spec(kind: StringName) -> Dictionary:
 		return {"title":"Maglev track","size":Vector2i.ONE,"energy":rails.rules.rail_energy_cost,"iron":rails.cost("straight"),"scene":rails.straight_scene}
 	var scene := production_scene(kind)
 	if scene == null: return {}
-	var preview = scene.instantiate()
-	var stats: ProductionBuildingStats = preview.stats
-	var visuals = preview.get_node_or_null("Visuals")
-	var model: PackedScene = visuals.model_scene if visuals != null and "model_scene" in visuals else null
-	preview.free()
+	var stats: ProductionBuildingStats = _scene_facts(scene).stats
+	var model: PackedScene = _model_scene(scene)
 	# The Dragon Yard stands inside a Keep's range, as a Farm does.
 	return {"title":stats.display_name,"size":stats.footprint,"energy":stats.energy_cost,"food":stats.food_cost,"wood":stats.wood_cost,"coal":stats.coal_cost,"iron":stats.iron_cost,"scene":scene,"model":model,"keep_stock":stats.food_cost > 0 or stats.wood_cost > 0 or stats.coal_cost > 0,"in_keep_range":kind == &"dragon_yard"}
-var _model_scenes := {}
-## The model a building scene shows in its Visuals slot, so its construction site can stand it up.
-func _model_scene(scene: PackedScene) -> PackedScene:
-	if scene == null: return null
-	if not _model_scenes.has(scene):
+var _facts := {}
+## What plan_spec needs from a building scene, read from one instance the first time it is asked: its footprint, its
+## stats resource (shared, so cost changes still show) and the model in its Visuals slot. Building a Depot, Keep or
+## production building to read them cost about 16 ms a time, and the Build page asks for every kind each frame
+## (docs/HUD_PERFORMANCE.md).
+func _scene_facts(scene: PackedScene) -> Dictionary:
+	if not _facts.has(scene):
 		var preview = scene.instantiate()
 		var visuals = preview.get_node_or_null("Visuals")
-		_model_scenes[scene] = visuals.model_scene if visuals != null and "model_scene" in visuals else null
+		_facts[scene] = {"footprint":preview.get("footprint"),"stats":preview.get("stats"),"model":visuals.model_scene if visuals != null and "model_scene" in visuals else null}
 		preview.free()
-	return _model_scenes[scene]
+	return _facts[scene]
+## The model a building scene shows in its Visuals slot, so its construction site can stand it up.
+func _model_scene(scene: PackedScene) -> PackedScene:
+	return null if scene == null else _scene_facts(scene).model
 ## Plan kinds that build a mine: an Iron Mine on a mine site or ore field, a Coal Mine on a coal seam.
 static func is_mine_kind(kind: StringName) -> bool:
 	return kind == &"iron_mine" or kind == &"coal_mine"

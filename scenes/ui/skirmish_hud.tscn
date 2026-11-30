@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_produce_hearth_wain.png" id="card_produce_hearth_wain"]
 [ext_resource type="Script" path="res://scripts/gameplay/skirmish_hud.gd" id="hud"]
 [ext_resource type="Script" path="res://scripts/ui/tactical_minimap.gd" id="map_script"]
+[ext_resource type="Script" path="res://scripts/ui/minimap_view.gd" id="minimap_view_script"]
 [ext_resource type="Texture2D" path="res://assets/maps/source_map.png" id="map"]
 [ext_resource type="PackedScene" path="res://scenes/ui/playtest_panel.tscn" id="playtest"]
 [ext_resource type="Theme" path="res://assets/ui/supply_lines_theme.tres" id="ui_theme"]
@@ -740,6 +741,15 @@ show_behind_parent = true
 texture = ExtResource("map")
 expand_mode = 1
 stretch_mode = 0
+[node name="View" type="Control" parent="Bottom/Body/Row/MapColumn/Map"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("minimap_view_script")
 [node name="Info" type="VBoxContainer" parent="Bottom/Body/Row"]
 custom_minimum_size = Vector2(300,0)
 layout_mode = 2
@@ -3077,7 +3087,7 @@ mouse_filter = 2
 script = ExtResource("ornament_script")
 [node name="Portrait" type="TextureRect" parent="Bottom/Body/Row/Ornament"]
 visible = false
-custom_maximum_size = Vector2(360, -1)
+custom_maximum_size = Vector2(360, 204)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -4889,6 +4899,7 @@ text = "?"
 [node name="BuildMenu" type="VBoxContainer" parent="Bottom/Body/Row/Commands"]
 layout_mode = 2
 visible = false
+theme_override_constants/separation = 2
 [node name="Bank" type="Label" parent="Bottom/Body/Row/Commands/BuildMenu"]
 layout_mode = 2
 autowrap_mode = 0
@@ -4899,7 +4910,7 @@ clip_text = true
 layout_mode = 2
 columns = 4
 theme_override_constants/h_separation = 4
-theme_override_constants/v_separation = 4
+theme_override_constants/v_separation = 2
 [node name="Depot" type="Button" parent="Bottom/Body/Row/Commands/BuildMenu/Actions"]
 theme_type_variation = &"CommandCard"
 shortcut = SubResource("shortcut_build_depot")
