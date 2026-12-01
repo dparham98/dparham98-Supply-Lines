@@ -44,7 +44,7 @@ func run() -> void:
 	var storage = hud.storage_panel.get_node("Storage")
 	if not check(not shown("Storage") and hud.storage_panel.visible and storage.get_node("Head/Label").text == "%s storage" % depot.name and storage.get_node("Head/Value").text == "%s / %s" % [hud.grouped(depot.stockpile.total()),hud.grouped(depot.stockpile.capacity)],"Depot storage header wrong"): return
 	var segments = storage.get_node("Track/Segments")
-	if not check(segments.get_node("Coal").visible and is_equal_approx(segments.get_node("Coal").size_flags_stretch_ratio,100) and not segments.get_node("Wood").visible and storage.get_node("Legend/Coal/Amount").text == "Coal 100","Storage segments or legend wrong"): return
+	if not check(segments.get_node("Coal").visible and is_equal_approx(segments.get_node("Coal").size_flags_stretch_ratio,100) and not segments.get_node("Wood").visible and storage.get_node("Legend/Coal/Amount").text == "100","Storage segments or legend wrong"): return
 	if not check(not shown("Production"),"Production shown with an empty queue"): return
 	depot.energy = 1000; depot.iron = 1000
 	if not check(depot.request_cargo() and depot.request_cargo(),"Cargo production refused"): return

@@ -1,14 +1,16 @@
 extends CanvasLayer
 const KNIGHTS_HUD_FRAME := preload("res://assets/ui/knights_hud_frame.png")
 const KNIGHTS_HEADER_COLOR := Color("#122138")
+const CostLine = preload("res://scripts/ui/cost_line.gd")
 @onready var game = get_parent()
 @onready var network = game.get_node("DepotNetwork")
 @onready var commands = $Bottom/Body/Row/Commands
 @onready var card = $Bottom/Body/Row/Commands/Main
 @onready var info = $Bottom/Body/Row/Info
 @onready var build_menu = $Bottom/Body/Row/Commands/BuildMenu
-## The resource chips over the card's priced tiles (docs/COST_CHIPS.md).
-@onready var cost_chips = $Bottom/Body/Row/Commands/Main/CostChips
+## Each priced tile's cost, for its hint to show as resource icons (docs/RESOURCE_ICONS.md): tile name ->
+## {parts = [[resource, amount, short], ...], text = the price in words}. Gathered as the card is filled.
+var tile_costs := {}
 @onready var bars = $Bottom/Body/Row/Info/Bars
 @onready var feed = $Feed
 ## One portrait per selected unit while more than one is selected (docs/SELECTION_PORTRAITS.md).
@@ -416,7 +418,7 @@ func _process(_delta: float) -> void:
 	$SelectionBox.position = rect.position
 	$SelectionBox.size = rect.size
 	desired_buttons.clear()
-	cost_chips.begin()
+	tile_costs.clear()
 	_staging += 1
 	update_contents()
 	var units := selected_units()
@@ -462,7 +464,6 @@ func _process(_delta: float) -> void:
 	# B opens the build page; there, B is Barracks.
 	$Bottom/Body/Header/GlobalBuild.disabled = global_build_open
 	place_tiles()
-	cost_chips.commit(card)
 	update_tip()
 	update_depot_panels()
 	if game.spectating:
@@ -575,7 +576,8 @@ func update_production_panel(depot: Node3D) -> void:
 static func _seconds(value: float) -> String:
 	return ("%.1f" % value).trim_suffix(".0")
 # A Knights side's housing is shared by every Keep and House, so a plaque at the top left shows it whatever is
-# selected (docs/PLAYTEST_FIXES_NOV29.md). Amber when full. Hidden for a side without Keeps, and while spectating.
+# selected (docs/PLAYTEST_FIXES_NOV29.md): housing's icon, as in the hints' costs, then "23 / 44" (docs/RESOURCE_ICONS.md).
+# Amber when full. Hidden for a side without Keeps, and while spectating.
 # The play-test, Depot and production panels stack under it.
 func update_housing(delta: float) -> void:
 	var panel: Control = $HousingPanel
@@ -586,17 +588,20 @@ func update_housing(delta: float) -> void:
 	_housing_wait -= delta
 	if _housing_wait > 0.0: return
 	_housing_wait = HOUSING_EVERY
-	var label: Label = panel.get_node("Text")
+	var label: Label = panel.get_node("Row/Text")
+	var icon: TextureRect = panel.get_node("Row/Icon")
 	var show: bool = not game.spectating and KnightHousing.applies(get_tree(),"player")
 	if panel.visible != show: panel.visible = show
 	if not show: return
 	var used: int = KnightHousing.used(get_tree(),"player")
 	var cap: int = KnightHousing.cap(get_tree(),"player")
-	var text := "HOUSING  %d / %d" % [used,cap]
+	var text := "%d / %d" % [used,cap]
 	if label.text != text: label.text = text
 	var full: bool = used >= cap
 	var colour: Color = HOUSING_FULL if full else GLYPH_TINT
 	tint(label,"font_color",colour)
+	var icon_colour: Color = HOUSING_FULL if full else CostLine.HOUSING_COLOR
+	if icon.self_modulate != icon_colour: icon.self_modulate = icon_colour
 	var r := KnightHousing.rules()
 	var tip := "Housing for your whole side: each Keep gives %d, each House inside a Keep's range %d. Forester and Warhound take 1, Marines and Sentinel 2, Azure Dragon 4; units in training count too." % [r.keep_room,r.house_room]
 	if full: tip += "\nFull: build a House inside a Keep's range to train more."
@@ -737,7 +742,8 @@ func show_storage(title: String, stockpile: ResourceStockpile, section: Control 
 		if kind == &"energy": entry.visible = amount > 0 or not keep
 		if kind == &"food":
 			entry.visible = amount > 0 or keep
-		entry.get_node("Amount").text = "%s %s" % [str(kind).capitalize(),grouped(amount)]
+		# The resource's icon, then the amount (docs/RESOURCE_ICONS.md); the entry's hint names it.
+		_set_text(entry.get_node("Amount"),grouped(amount))
 	var crates_segment: Control = segments.get_node("Crates")
 	crates_segment.visible = stockpile.reserved > 0
 	crates_segment.size_flags_stretch_ratio = maxf(stockpile.reserved,0.001)
@@ -1458,6 +1464,21 @@ func place_tiles() -> void:
 			var slot: int = SLOTS[str(button.name)]
 			button.position = Vector2((slot%4)*(TILE+TILE_GAP),(slot/4)*(TILE+TILE_GAP))
 			button.size = Vector2(TILE,TILE)
+## A hint split for the Tip (docs/RESOURCE_ICONS.md): over a priced tile, its first line (`head`), its price as icons
+## (`cost`: [resource, amount, short] each) and the rest (`rest`), the price's words taken off the front of it, so
+## "Train Marine [T]\n65 F · 25 I · 2 housing · needs 20 more food" shows as the name, the icons and "Needs 20 more
+## food". Anything else is all `head`.
+func tip_parts(control: Control, text: String) -> Dictionary:
+	var cost: Dictionary = tile_costs.get(str(control.name),{}) if control != null and control.get_parent() == card else {}
+	if cost.is_empty(): return {head = text, cost = [], rest = ""}
+	var lines := text.split("\n")
+	var tail := Array(lines.slice(1))
+	if not tail.is_empty():
+		var first: String = tail[0]
+		if first.begins_with(cost.text): first = first.substr(cost.text.length()).trim_prefix(" · ")
+		if first.is_empty(): tail.pop_front()
+		else: tail[0] = first.left(1).to_upper()+first.substr(1)
+	return {head = lines[0], cost = cost.parts, rest = "\n".join(PackedStringArray(tail))}
 # The hint for the hovered control, once the pointer has rested on it. Hidden while a button is held,
 # so a hint can never appear in the middle of a click.
 func update_tip() -> void:
@@ -1474,14 +1495,21 @@ func update_tip() -> void:
 	var show := control != null and now-_tip_since >= tip_delay and Input.get_mouse_button_mask() == 0
 	if tip.visible != show: tip.visible = show
 	if not show: return
-	var label: Label = tip.get_node("Text")
-	if label.text != text:
-		label.text = text
-		# Wide enough for the longest line, up to TIP_WIDTH; longer lines wrap.
-		var widest := 0.0
-		for line in text.split("
-"): widest = maxf(widest,label.get_theme_font("font").get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,label.get_theme_font_size("font_size")).x)
-		label.custom_minimum_size.x = minf(TIP_WIDTH,widest+2)
+	var label: Label = tip.get_node("Body/Text")
+	var more: Label = tip.get_node("Body/More")
+	var cost_line: Control = tip.get_node("Body/Cost")
+	var parts := tip_parts(control,text)
+	if not parts.cost.is_empty(): cost_line.show_parts(parts.cost)
+	if cost_line.visible == parts.cost.is_empty(): cost_line.visible = not parts.cost.is_empty()
+	if more.visible == parts.rest.is_empty(): more.visible = not parts.rest.is_empty()
+	if label.text != parts.head or more.text != parts.rest:
+		label.text = parts.head
+		more.text = parts.rest
+		# Each wide enough for its longest line, up to TIP_WIDTH; longer lines wrap.
+		for each in [label,more]:
+			var widest := 0.0
+			for line in each.text.split("\n"): widest = maxf(widest,each.get_theme_font("font").get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,each.get_theme_font_size("font_size")).x)
+			each.custom_minimum_size.x = minf(TIP_WIDTH,widest+2)
 		tip.size = Vector2.ZERO
 	var size := tip.get_combined_minimum_size()
 	tip.size = size
@@ -1634,14 +1662,15 @@ func show_production(id: String, title: String, energy_cost: int, iron_cost: int
 	# Knights training waits for housing (docs/KNIGHTS_ECONOMY.md).
 	var room := Shortfall.housing(get_tree(),"player",unit_id) if not unit_id.is_empty() else ""
 	if not room.is_empty(): missing.append(room)
-	# One chip for each part of the price, red where the payer is short (docs/COST_CHIPS.md).
-	var short := Shortfall.short_kinds(payer,price)
-	var chips: Array = []
-	for kind in Shortfall.ORDER:
-		if price.has(kind): chips.append([kind,short.has(kind)])
-	if not unit_id.is_empty() and KnightHousing.cost(unit_id) > 0: chips.append([&"housing",not room.is_empty()])
-	cost_chips.put(id,chips)
 	var cost_text := price_text(energy_cost,iron_cost,food_cost,wood_cost,coal_cost,unit_id)
+	# The hint shows the price as icons, red where the payer is short (docs/RESOURCE_ICONS.md).
+	var short := Shortfall.short_kinds(payer,price)
+	var parts: Array = []
+	for kind in Shortfall.ORDER:
+		if price.has(kind): parts.append([kind,int(price[kind]),short.has(kind)])
+	var housing := KnightHousing.cost(unit_id) if not unit_id.is_empty() else 0
+	if housing > 0: parts.append([&"housing",housing,not room.is_empty()])
+	tile_costs[id] = {parts = parts, text = cost_text}
 	if missing.is_empty():
 		untint(button,"icon_normal_color")
 		set_tile(button,title,"%s · from %s" % [cost_text,payer.name if is_instance_valid(payer) else "the paying Depot"])

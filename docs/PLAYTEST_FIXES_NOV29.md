@@ -44,7 +44,7 @@ Asked for while playing the Round 3 Knights exercise. The causes are on main: th
 
 - **What was wrong:** a Knights side's housing is shared by all its Keeps and Houses, but it only showed on a Keep's or a House's panel, so you had to select one to see it.
 - **Now:**
-  - A plaque at the top left of the screen shows `HOUSING used / room` for your side, whatever is selected or with nothing selected. That corner was empty unless a Depot or production building was selected; their panels, and an exercise's play-test panel, now stack under the plaque.
+  - A plaque at the top left of the screen shows the housing icon and `used / room` for your side (`HOUSING used / room` until 2026-12-01, docs/RESOURCE_ICONS.md), whatever is selected or with nothing selected. That corner was empty unless a Depot or production building was selected; their panels, and an exercise's play-test panel, now stack under the plaque.
   - It is amber when full, and its tooltip then says to build a House inside a Keep's range.
   - The tooltip gives the rules: each Keep gives 10, each House inside a Keep's range 8; Forester and Warhound take 1, Marines and Sentinel 2, Azure Dragon 4; units in training count too.
   - Hidden for a side with no Keep (Cyborgs) and while spectating. It refreshes four times a second.

@@ -168,6 +168,7 @@ func request_unit(id: StringName) -> bool:
 		var refused := Shortfall.reasons(get_tree(),team,assigned_depot if payer == null else payer,cost,resource.unit_id)
 		if not refused.is_empty():
 			game.notify(Shortfall.warning(action,refused),team)
+			Shortfall.feed(game,self,team,assigned_depot if payer == null else payer,cost,resource.unit_id)
 			return false
 		_set_source(payer)
 		var paid := false

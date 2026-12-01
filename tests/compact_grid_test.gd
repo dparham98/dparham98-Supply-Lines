@@ -51,7 +51,7 @@ func run() -> void:
 	root.push_input(motion,true); Input.parse_input_event(motion); Input.flush_buffered_events()
 	hud.tip_delay = 0.0
 	hud._process(0)
-	if not check(tip.visible and tip.get_node("Text").text.begins_with("Attack [A]") and tip.mouse_filter == Control.MOUSE_FILTER_IGNORE,"Hover tip not shown for the Attack tile: %s" % tip.get_node("Text").text): return
+	if not check(tip.visible and tip.get_node("Body/Text").text.begins_with("Attack [A]") and tip.mouse_filter == Control.MOUSE_FILTER_IGNORE,"Hover tip not shown for the Attack tile: %s" % tip.get_node("Body/Text").text): return
 	var press := InputEventMouseButton.new(); press.position = attack_center; press.global_position = attack_center; press.button_index = MOUSE_BUTTON_LEFT; press.pressed = true
 	Input.parse_input_event(press); Input.flush_buffered_events()
 	hud._process(0)

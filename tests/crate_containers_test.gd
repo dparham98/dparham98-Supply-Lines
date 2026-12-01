@@ -69,7 +69,7 @@ func run() -> void:
 	# Your Depot's storage is in the top-right panel (docs/DEPOT_PANELS.md).
 	var storage = hud.storage_panel.get_node("Storage")
 	var segments = storage.get_node("Track/Segments")
-	if not check(storage.get_node("Head/Label").text == "%s storage" % depot.name and not segments.has_node("IronCrated") and not segments.get_node("Crates").visible and storage.get_node("Legend/Iron/Amount").text == "Iron 25","Depot storage still mixes in crates"): return
+	if not check(storage.get_node("Head/Label").text == "%s storage" % depot.name and not segments.has_node("IronCrated") and not segments.get_node("Crates").visible and storage.get_node("Legend/Iron/Amount").text == "25","Depot storage still mixes in crates"): return
 	# Workers deliver into a crate and, when it fills, into the next crate beside it.
 	var field := ground.get_tile_at_position(depot.global_position+Vector3(-16,0,14)) as Vector2i
 	var bin = CrateYard.spawn(self,field,&"",0,"player")
