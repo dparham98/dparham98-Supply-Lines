@@ -7,6 +7,8 @@ extends SceneTree
 # - Depot: Cancel production refunds a job that started, and nothing for one that waits unpaid.
 # - Keep: a queued Warhound holds its housing until it is taken out; trains and Sky-Pavilions keep their chosen line
 #   and site in step with the queue.
+# - What queued jobs still owe: the AI counts it as spent before it queues more, and the defeat check counts a job
+#   as a unit to come only once it is paid for.
 var game: Node3D
 var network: Node
 var hud: CanvasLayer
@@ -69,6 +71,7 @@ func run() -> void:
 	if not await barracks_queue(): return
 	if not await depot_cancel(): return
 	if not await keep_queue(): return
+	if not await owed_and_defeat(): return
 	print("PRODUCTION_QUEUE_CHECKS_PASSED")
 	quit()
 
@@ -206,4 +209,43 @@ func keep_queue() -> bool:
 	if not check(keep.cancel_queued(1) and keep.pavilion_sites.size() == 1 and keep.pavilion_sites[0] == Vector3(2,0,0),"Taking out the first Sky-Pavilion should drop its site"): return false
 	if not check(not keep.cancel_queued(0) and keep.queue == 2,"The paid head stays"): return false
 	keep.pending.clear(); keep.queue = 0; keep.train_lines.clear(); keep.pavilion_sites.clear()
+	return true
+
+func owed_and_defeat() -> bool:
+	await open("res://scenes/maps/resource_skirmish.tscn")
+	var depot = game.depot
+	depot.storage_capacity = 100000
+	var barracks := build(&"barracks")
+	if not check(barracks != null,"No Barracks"): return false
+	depot.energy = 1000; depot.iron = 1000
+	var infantry: UnitStats = load("res://assets/units/infantry.tres")
+	var cargo: Dictionary = depot.job_cost("cargo")
+	for i in range(3): barracks.request_unit(&"infantry")
+	depot.request_cargo(); depot.request_cargo()
+	var owed: Dictionary = barracks.unpaid_cost()
+	if not check(owed.get(&"energy",0) == 2*infantry.energy_cost and owed.get(&"iron",0) == 2*infantry.iron_cost,"Two queued Infantry should owe their price: %s" % str(owed)): return false
+	if not check(depot.unpaid_cost().get(&"energy",0) == cargo.energy,"The queued Cargo vehicle should owe its price: %s" % str(depot.unpaid_cost())): return false
+	# The AI counts both as spent.
+	var ai: Node = load("res://scripts/ai/enemy_player.gd").new()
+	ai.team = "player"
+	ai.process_mode = Node.PROCESS_MODE_DISABLED
+	game.add_child(ai)
+	var energy: int = depot.energy-2*infantry.energy_cost-int(cargo.energy)
+	var iron: int = depot.iron-2*infantry.iron_cost-int(cargo.iron)
+	if not check(ai.spare(depot,&"energy") == energy and ai.spare(depot,&"iron") == iron,"The AI should count queued jobs as spent: %d E, %d I, not %d, %d" % [ai.spare(depot,&"energy"),ai.spare(depot,&"iron"),energy,iron]): return false
+	ai.free()
+	# Defeat: with no units and no funds, a paid job is still a unit to come; one waiting to be paid isn't.
+	for unit in get_nodes_in_group("units"):
+		if unit.team == "player": unit.team = "test_inactive"
+	for local in get_nodes_in_group("depots"):
+		local.construction_infantry_pending = false
+		local.energy = 0
+		local.iron = 0
+	game.outcome = ""
+	game._process(0)
+	if not check(not game.outcome.begins_with("DEFEAT"),"Paid jobs should keep the side in the game: %s" % game.outcome): return false
+	barracks.head_paid = false
+	depot.head_paid = false
+	game._process(0)
+	if not check(game.outcome.begins_with("DEFEAT"),"Jobs nobody can pay for shouldn't keep the side in the game: '%s'" % game.outcome): return false
 	return true

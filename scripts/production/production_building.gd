@@ -223,6 +223,13 @@ func _pay_head() -> bool:
 	if waiting_for.is_empty(): Shortfall.feed(game,self,team,assigned_depot,cost_of(resource))
 	waiting_for = words
 	return false
+## What the queued units not yet paid for will cost as they start (docs/PRODUCTION_QUEUE.md).
+func unpaid_cost() -> Dictionary:
+	var out := {}
+	for i in range(1 if head_paid else 0,pending.size()):
+		var cost := cost_of(unit_stats_for(pending[i]))
+		for kind in cost: out[kind] = out.get(kind,0)+cost[kind]
+	return out
 ## Takes queued unit `index` out of the queue. Only a unit not yet paid for goes: one behind the head, or the head
 ## while it waits to be paid. Nothing was spent on it, so nothing is refunded (docs/PRODUCTION_QUEUE.md).
 func can_cancel_queued(index: int) -> bool:

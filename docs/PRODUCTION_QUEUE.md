@@ -24,6 +24,11 @@ The rules:
   A production building pays from whichever covering Depot can, as a click does ([PRODUCTION_BATCH.md](PRODUCTION_BATCH.md)). A Depot or Keep pays from its own stock.
 - **Power and the brazier.** These are unchanged ([PRODUCTION_POWER.md](PRODUCTION_POWER.md)). A unit's base cost is paid when it starts. The extra for power above 1x is drawn while it prints.
 
+## The AI and defeat
+
+- **The AI counts queued jobs as spent.** Before, a queued job's price left the stockpile at once, so the AI's next "can I afford it?" saw less. Now queued jobs wait to be paid, so both AIs ask `spare(source, kind)`: the stock less what its own queue and the production buildings it pays for still owe (`unpaid_cost()`). It still leaves the iron its next building needs.
+- **Defeat counts only paid jobs.** A side with no units isn't beaten while a paid job is coming. A job waiting to be paid counts only if the side could pay for something, through the same funds checks as before (`skirmish.gd`). Otherwise a stuck queue would keep a beaten side in the game.
+
 ## Taking a job out
 
 - **Queued jobs.** A job that hasn't started cancels for nothing: no refund, because nothing was spent. This includes a head that waits to be paid. A queued Knights unit frees its housing. A queued train forgets its chosen line, and a queued Sky-Pavilion its site.
@@ -56,6 +61,9 @@ The progress line above it reads "62% · 4 s left" (with the brazier's note, whe
   - `_forget_job`, which keeps `train_lines` in step;
   - `_drop_current`, which refunds only a job that was paid for.
 - **`scripts/gameplay/keep.gd`:** the same for the Keep's units, trains and Sky-Pavilions; `_forget_job` also drops a pavilion site.
+- **`unpaid_cost()`** on production buildings, Depots and Keeps: what their queued jobs still owe.
+- **`scripts/ai/enemy_player.gd`:** `spare`, used by both AIs (`knights_player.gd` too) before they queue.
+- **`scripts/gameplay/skirmish.gd`:** the defeat check counts a queued job only once it is paid for.
 - **`scripts/gameplay/skirmish_hud.gd`:**
   - `show_hub_queue` and `show_queue` fill the strip;
   - the strip's `slot_pressed` calls `cancel_queued`.
@@ -79,6 +87,10 @@ The progress line above it reads "62% · 4 s left" (with the brazier's note, whe
   - queued Warhounds hold housing, and taking one out frees it;
   - a Warhound waits for food, then pays;
   - taking out a queued train or Sky-Pavilion drops its line or site, and leaves the others in step.
+- **What is owed:**
+  - two queued Infantry and a Cargo vehicle owe their prices;
+  - the AI's `spare` takes them off the stock;
+  - with no units and no funds, a paid job keeps the side in the game, and a job waiting to be paid doesn't.
 
 These tests were updated for the new rule: `depot_test`, `skirmish_test`, `arthurian_faction_test`, `production_batch_test`, `production_power_test` and `selection_panels_test`.
 

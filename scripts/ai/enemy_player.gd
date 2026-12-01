@@ -325,10 +325,20 @@ func build(depot: Node3D) -> void:
 		if unit.cargo > 0 and unit.cargo_kind != &"iron": continue
 		unit.command_construct(plan)
 		builders += 1
+## What `source` holds of `kind` less what its queued jobs not yet paid for will take as they start
+## (docs/PRODUCTION_QUEUE.md): its own queue's and those of the production buildings it pays for. Queued jobs aren't
+## paid for at the click any more, so the AI counts them as spent before it queues more.
+func spare(source: Node3D, kind: StringName) -> int:
+	var owed := 0
+	if source.has_method("unpaid_cost"): owed += int(source.unpaid_cost().get(kind,0))
+	for building in get_tree().get_nodes_in_group("production_buildings"):
+		if building.team == team and building.assigned_depot == source: owed += int(building.unpaid_cost().get(kind,0))
+	return Shortfall.held(source,kind)-owed
 ## Prints a Cargo truck at home when none is on its way, saving up for it first (held_back).
 func _replace_truck(depot: Node3D) -> void:
 	if depot.pending.has("cargo"): return
-	if depot.request_cargo(): return
+	var rules = network.supply_rules
+	if spare(depot,&"energy") >= rules.cargo_energy_cost and spare(depot,&"iron") >= rules.cargo_iron_cost and depot.request_cargo(): return
 	wants["cargo"] = true
 ## What it builds next: the next step of `build_order`, then more Generators while iron piles up; &"" for none.
 func next_building() -> StringName:
@@ -531,7 +541,7 @@ func expand(depot: Node3D) -> void:
 	expansion_site = expansion_spot(depot,null)
 	if expansion_site == null: return
 	wants.truck = true
-	if depot.energy >= depot.rules.truck_energy_cost and depot.iron-_iron_held() >= depot.rules.truck_iron_cost: depot.request_truck()
+	if spare(depot,&"energy") >= depot.rules.truck_energy_cost and spare(depot,&"iron")-_iron_held() >= depot.rules.truck_iron_cost: depot.request_truck()
 ## Whether a vehicle has the fuel to go out: full, or it uses none. One standing in a Depot's range with coal
 ## fills up by itself (docs/FUEL_BATCH.md).
 func fuelled(unit: Node3D) -> bool:
@@ -714,7 +724,7 @@ func run_trains(depot: Node3D) -> void:
 ## Buys a train at home to start on `line`, saving for it first (held_back).
 func _buy_train(depot: Node3D, line: Node3D) -> void:
 	wants.train = true
-	if depot.energy >= rails.rules.cargo_energy_cost and depot.iron-_iron_held() >= rails.rules.cargo_iron_cost: depot.request_train(line)
+	if spare(depot,&"energy") >= rails.rules.cargo_energy_cost and spare(depot,&"iron")-_iron_held() >= rails.rules.cargo_iron_cost: depot.request_train(line)
 ## Whether home holds `haul_iron_cap` iron or has less room than `haul_room`: then trains stop bringing iron.
 ## With that much iron the home workers also cut wood for the Generators, up to twice `wood_wanted`.
 func home_full(depot: Node3D) -> bool:
@@ -781,7 +791,7 @@ func produce(depot: Node3D) -> void:
 		if id == &"": continue
 		var stats: UnitStats = _stats(building,id)
 		var source: Node3D = building.assigned_depot
-		if source.energy-stats.energy_cost < (0 if worker else held.x) or source.iron-stats.iron_cost < (0 if worker else held.y): continue
+		if spare(source,&"energy")-stats.energy_cost < (0 if worker else held.x) or spare(source,&"iron")-stats.iron_cost < (0 if worker else held.y): continue
 		if not building.request_unit(id): continue
 		if worker: wanted -= 1
 		else: _mix_at[key] = _mix_at.get(key,0)+1
