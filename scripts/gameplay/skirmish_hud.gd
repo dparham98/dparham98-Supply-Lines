@@ -780,44 +780,41 @@ func update_unit_sections(node: Node3D, inspect := false) -> void:
 	if node.is_cargo_vehicle or node.is_depot_truck:
 		abilities.append("Non-combat vehicle")
 	elif node._attack_enabled:
+		# Damage as it hits now, with the side's attack upgrades (docs/UPGRADES.md), as CombatResolver deals it.
+		var stats: UnitStats = node.unit_stats
 		pairs.insert(1,["Range","%.0f–%.0f" % [node.min_attack_range,node.attack_range] if node.min_attack_range > 0 else "%.1f" % node.attack_range])
-		pairs.insert(2,["Damage","%d / %.1fs" % [node.attack_damage,node.shot_interval]])
-		if node.unit_stats != null:
-			var stats: UnitStats = node.unit_stats
+		pairs.insert(2,["Damage","%d / %.1fs" % [Upgrades.with_attack(node,node.attack_damage,stats.attack_upgrade_bonus if stats != null else 1),node.shot_interval]])
+		if stats != null:
 			if stats.heavy_target_damage >= 0:
-				pairs.append(["Vs armour","%d / %.1fs" % [stats.heavy_target_damage,stats.heavy_target_interval]])
-				pairs.append(["Splash","%.1f" % stats.splash_radius])
-			if stats.second_damage >= 0: abilities.append("Second weapon %d / %.1fs at %.0f–%.0f vs %s" % [stats.second_damage,stats.second_interval,stats.second_min_range,stats.second_range,_classes(stats.second_targets)])
+				pairs.append(["Vs armour","%d / %.1fs" % [Upgrades.with_attack(node,stats.heavy_target_damage,stats.heavy_upgrade_bonus),stats.heavy_target_interval]])
+			# The splash goes on the abilities line, so the grid's six rows keep room for the Cost.
+			if stats.splash_radius > 0.0: abilities.append("%s m splash at %s damage" % [_seconds(stats.splash_radius),"half" if is_equal_approx(stats.splash_share,0.5) else "%d%%" % roundi(stats.splash_share*100)])
+			if stats.second_damage >= 0: abilities.append("Second weapon %d / %.1fs at %.0f–%.0f vs %s" % [Upgrades.with_attack(node,stats.second_damage,stats.second_upgrade_bonus),stats.second_interval,stats.second_min_range,stats.second_range,_classes(stats.second_targets)])
 			if stats.targets != 15: abilities.append("Main weapon vs %s" % _classes(stats.targets))
 			if stats.fire_while_moving: abilities.append("Fires while moving")
 			if not stats.has_resolved_attack(): abilities.append("Fallback attack stats")
 		var roof: Node = node.get_node_or_null("CloseDefense")
 		if roof != null:
 			# The stat grid is full on a Tank, so the roof gun goes on the abilities line.
-			abilities.insert(0,"Roof gun %d / %.2fs at units within %.0f" % [roof.damage,roof.shot_interval,roof.attack_range])
+			abilities.insert(0,"Roof gun %d / %.2fs at units within %.0f" % [roof.shot_damage(),roof.shot_interval,roof.attack_range])
 	elif node.can_heal: abilities.append("Unarmed support")
 	else: abilities.append("Unarmed worker" if node.can_gather else "Attack unavailable · unresolved stats")
 	if node.get("armoured") == true: abilities.append("Armoured")
+	var upgrades := Upgrades.summary(node)
+	if not upgrades.is_empty(): abilities.append(upgrades)
 	if node.can_heal: abilities.append("Heal · %d HP/s at %.0f m, by itself (%d/%d mana)" % [roundi(node.heal_hp/node.heal_interval),node.heal_range,node.med_reserve,node.med_reserve_capacity])
 	if node.mobility_layer() == MobilityRules.Layer.AIR: abilities.append("Flies on a separate air layer")
 	elif node.unit_stats != null and node.unit_stats.mobility != null and node.unit_stats.mobility.clears_forest: abilities.append("Clears forest")
 	elif node.mobility_layer() == MobilityRules.Layer.FOREST: abilities.append("Moves through forest")
 	var cost_energy: int = node.energy_cost
 	var cost_iron: int = node.iron_cost
-	var cost_food: int = node.food_cost
-	var cost_wood: int = node.wood_cost
-	if node.is_cargo_vehicle: cost_energy = node.supply_rules.cargo_energy_cost; cost_iron = node.supply_rules.cargo_iron_cost
+	var cost_coal: int = node.unit_stats.coal_cost if node.unit_stats != null else 0
+	if node.is_cargo_vehicle: cost_energy = node.supply_rules.cargo_energy_cost; cost_iron = node.supply_rules.cargo_iron_cost; cost_coal = 0
 	elif node.is_depot_truck:
-		cost_energy = node.deployment_rules.truck_energy_cost; cost_iron = node.deployment_rules.truck_iron_cost
+		cost_energy = node.deployment_rules.truck_energy_cost; cost_iron = node.deployment_rules.truck_iron_cost; cost_coal = 0
 		pairs.append(["Deploys","%d E · %d I" % [node.deployment_rules.deployed_energy,node.deployment_rules.testing_starting_iron if node.deployment_rules.testing_starting_iron >= 0 and game.get("testing_iron_grant") != false else node.deployment_rules.deployed_iron]])
-	if cost_food > 0 or cost_wood > 0:
-		var cost_parts := PackedStringArray()
-		if cost_food > 0: cost_parts.append("%d F" % cost_food)
-		if cost_wood > 0: cost_parts.append("%d W" % cost_wood)
-		if cost_iron > 0: cost_parts.append("%d I" % cost_iron)
-		pairs.append(["Cost"," · ".join(cost_parts)])
-	else:
-		pairs.append(["Cost","%d E · %d I" % [cost_energy,cost_iron]])
+	# Worded as its Build tile words it: Coal, and the housing a Knights unit takes, are part of the price.
+	pairs.append(["Cost",price_text(cost_energy,cost_iron,node.food_cost,node.wood_cost,cost_coal,node.unit_stats.unit_id if node.unit_stats != null else &"")])
 	set_stats(pairs.slice(0,6))
 	var line = context.get_node("Abilities")
 	line.text = " · ".join(abilities)
@@ -1270,7 +1267,7 @@ the one shown while it can, else another that can."
 			var train_refusal: String = KnightRail.yard_train_refusal(node)
 			if not train_refusal.is_empty(): explain(card.get_node("KeepTrain"),true,train_refusal)
 			else: card.get_node("KeepTrain").tooltip_text += "\nBuilt at %s and leaves on its track." % train_at.name
-		hint_text = "Production pays from a friendly Depot (or Keep) whose range covers this building, picked for you: the one it has while that one can pay, otherwise the nearest covering one that can. Drone attacks and tentative abilities remain unspecified."
+		hint_text = "Production pays from a friendly Depot (or Keep) whose range covers this building, picked for you: the one it has while that one can pay, otherwise the nearest covering one that can."
 		_brazier_tile(node)
 	elif node.is_in_group("energy_generators"):
 		commands.get_node("Title").text = "GENERATOR · LOCAL POWER"
@@ -1609,6 +1606,21 @@ func _line_title(node: Node3D, line: StringName) -> String:
 func show_mine_tile(node: Node3D) -> void:
 	show_button("MineIron","Mine iron")
 	explain(card.get_node("MineIron"),not node.can_mine(),"Research Mining Trains at a Temple of Science first.")
+## A price in words, for the Build and production tiles and a selected unit's Cost: "100 E · 50 I", or once it has
+## Food, Wood or Coal in it, only the parts it has. The housing a Knights unit (`unit_id`) takes is part of its price.
+static func price_text(energy: int, iron: int, food := 0, wood := 0, coal := 0, unit_id: StringName = &"") -> String:
+	var text := "%d E · %d I" % [energy,iron]
+	if food > 0 or wood > 0 or coal > 0:
+		var parts := PackedStringArray()
+		if food > 0: parts.append("%d F" % food)
+		if wood > 0: parts.append("%d W" % wood)
+		if energy > 0: parts.append("%d E" % energy)
+		if iron > 0: parts.append("%d I" % iron)
+		if coal > 0: parts.append("%d C" % coal)
+		text = " · ".join(parts)
+	var housing := KnightHousing.cost(unit_id) if not unit_id.is_empty() else 0
+	if housing > 0: text += " · %d housing" % housing
+	return text
 func show_production(id: String, title: String, energy_cost: int, iron_cost: int, payer: Node, food_cost := 0, wood_cost := 0, unit_id: StringName = &"", coal_cost := 0) -> void:
 	desired_buttons.append(id)
 	var button: Button = card.get_node(id)
@@ -1617,18 +1629,7 @@ func show_production(id: String, title: String, energy_cost: int, iron_cost: int
 	# Knights training waits for housing (docs/KNIGHTS_ECONOMY.md).
 	var room := Shortfall.housing(get_tree(),"player",unit_id) if not unit_id.is_empty() else ""
 	if not room.is_empty(): missing.append(room)
-	var cost_text := "%d E · %d I" % [energy_cost,iron_cost]
-	if food_cost > 0 or wood_cost > 0 or coal_cost > 0:
-		var parts := PackedStringArray()
-		if food_cost > 0: parts.append("%d F" % food_cost)
-		if wood_cost > 0: parts.append("%d W" % wood_cost)
-		if energy_cost > 0: parts.append("%d E" % energy_cost)
-		if iron_cost > 0: parts.append("%d I" % iron_cost)
-		if coal_cost > 0: parts.append("%d C" % coal_cost)
-		cost_text = " · ".join(parts)
-	# The housing a Knights unit takes is part of its price.
-	var housing := KnightHousing.cost(unit_id) if not unit_id.is_empty() else 0
-	if housing > 0: cost_text += " · %d housing" % housing
+	var cost_text := price_text(energy_cost,iron_cost,food_cost,wood_cost,coal_cost,unit_id)
 	if missing.is_empty():
 		untint(button,"icon_normal_color")
 		set_tile(button,title,"%s · from %s" % [cost_text,payer.name if is_instance_valid(payer) else "the paying Depot"])

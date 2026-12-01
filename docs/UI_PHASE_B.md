@@ -38,6 +38,9 @@ Four new SVG icons were added: depot, factory, mine and plan.
   - production visible only while queued, with its label, value and progress;
   - the Infantry cargo value, stats and notes;
   - Tank fuel, stats including the building-damage pairs, the abilities line, and stat values with no box style;
+  - the Tank's Cost kept in the grid with its splash on the abilities line, its damage with Vehicle Weapons I, and its upgrades named;
+  - the Azure Dragon's and a Marine's Cost with Coal and housing, worded as the Build tiles word it;
+  - a production building's hint, with no leftover note about drone attacks;
   - Cargo vehicle storage, separate tank fuel and the route line;
   - generator stats and mine reserves;
   - the Train round-trip tick, note and warning.

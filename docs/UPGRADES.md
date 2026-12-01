@@ -47,6 +47,10 @@ Buildings get no upgrades.
 
 The Foundry's and Forge's card shows one tile per line (Q, W, E, R), each offering the line's next level with its cost and time. When the line is done the tile is greyed out. The details line shows each line's level, such as "Infantry Weapons 1/3". Each line has its own card (`sl_upgrade_<line>.png`, from `Blender/UI/UpgradeCards/render_upgrade_cards.py`). A weapons card shows the weapon with a rising gold chevron, an armour card shows a plate or a shield, and the Forge's cards are drawn in the Knights' silver and blue.
 
+**A selected unit's card** (Gemini's Round 3 audit, 2026-11-30) shows its damage as it hits now:
+- **Damage**, **Vs armour**, a second weapon and the Bastion's roof gun include the side's attack upgrades, as `CombatResolver` deals them. A Bastion with Vehicle Weapons I shows 38 / 3.0s and 55 / 3.0s.
+- **The abilities line names the lines researched**, by their research names, and what each armour level takes off a hit: "Vehicle Weapons I · Vehicle Armour II (−2 a hit)" (`Upgrades.summary`). An inspected enemy unit shows its own side's upgrades.
+
 ## Checks
 
 `tests/upgrades_test.gd` (headless) covers:
@@ -60,4 +64,3 @@ The Foundry's and Forge's card shows one tile per line (Q, W, E, R), each offeri
 ## Not done
 
 - **AI:** the Cyborg AI builds a Foundry last and researches its lines; the Knights AI builds a Forge once its Chapterhouses stand and researches Arms and Mail (`docs/ENEMY_AI.md`, `docs/KNIGHTS_AI.md`). `tests/ai_upgrades_test.gd` checks both.
-- **Unit card:** the unit panel doesn't yet show the upgraded damage or armour.

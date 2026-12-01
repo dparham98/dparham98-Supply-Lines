@@ -35,6 +35,21 @@ static func armour_level(unit: Node) -> int:
 	var team: String = unit.team
 	var cyborg := VEHICLE_ARMOUR if EngineeringWork.is_vehicle(unit) else INFANTRY_ARMOUR
 	return level(unit,team,cyborg)+level(unit,team,MAIL)
+## The upgrades `unit` has, as words for its card: each researched line by its research name, the armour lines with
+## what they take off a hit, e.g. "Vehicle Weapons I · Vehicle Armour II (−2 a hit)". "" with none.
+static func summary(unit: Node) -> String:
+	if not is_instance_valid(unit) or not unit.is_in_group("units"): return ""
+	var team: String = unit.team
+	var vehicle := EngineeringWork.is_vehicle(unit)
+	var parts := PackedStringArray()
+	for line in [VEHICLE_WEAPONS if vehicle else INFANTRY_WEAPONS,ARMS,VEHICLE_ARMOUR if vehicle else INFANTRY_ARMOUR,MAIL]:
+		var n := level(unit,team,line)
+		if n <= 0: continue
+		var entry = load("res://assets/research/upgrades/%s.tres" % research_id(line,n))
+		var text: String = entry.display_name if entry != null else "%s %d" % [line,n]
+		if line in [VEHICLE_ARMOUR,INFANTRY_ARMOUR,MAIL]: text += " (−%d a hit)" % n
+		parts.append(text)
+	return " · ".join(parts)
 ## `base` damage from `attacker` with its attack upgrades: `bonus` a level.
 static func with_attack(attacker: Node, base: int, bonus := 1) -> int:
 	var n := attack_level(attacker)
