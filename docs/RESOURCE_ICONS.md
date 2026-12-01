@@ -43,7 +43,8 @@ The plaque at the top left (docs/PLAYTEST_FIXES_NOV29.md) is the house icon and 
 ## Storage
 
 - **The stock plates:** the plate above each of your Depots and Keeps (docs/DEPOT_STOCK_PLATE.md) shows each
-  resource's icon in its colour, then the amount, in place of a colour swatch and a letter ("E 0 · I 500 · W 350 …").
+  resource's icon in its colour, then the amount, in place of a colour swatch and a letter ("E 0 · I 500 · W 350 …"). A Keep's plate leaves out
+  Energy, which a Keep never holds, as its storage panel already did.
 - **The storage panels:** the Keep or Depot storage panel at the top right (docs/DEPOT_PANELS.md), and the storage in
   the selection column with a Depot selected, list each resource as its icon and the amount ("[ingot] 500") in place
   of a colour square and its name ("Iron 500"). Hovering one names it.

@@ -159,7 +159,7 @@ func status_for(node: Node3D) -> Dictionary:
 		entry.storage = {stockpile = stockpile}
 	# Your Depots always show what they hold above them (docs/DEPOT_STOCK_PLATE.md).
 	if stockpile is ResourceStockpile and node.is_in_group("depots") and node.get("team") == "player":
-		entry.readout = {stockpile = stockpile}
+		entry.readout = {stockpile = stockpile, keep = node.is_in_group("keeps")}
 	if node.get("can_gather") == true and node.get("cargo") != null and node.cargo > 0:
 		entry.carry = {color = RESOURCE_COLORS.get(node.cargo_kind,Color.WHITE), ratio = float(node.cargo)/maxi(1,node.carry_capacity)}
 	if node.get("out_of_fuel") == true: entry.icons.append(["refuel",RED])
@@ -170,12 +170,13 @@ const READOUT_KINDS: Array[StringName] = [&"energy",&"iron",&"wood",&"coal"]
 const READOUT_ICON := 14.0
 const READOUT_ICON_GAP := 3.0
 ## A Depot's or Keep's stock as one line above it: each resource's icon in its colour and the amount, on a dark plate
-## (docs/RESOURCE_ICONS.md).
-func draw_readout(stockpile: ResourceStockpile, centre: Vector2, font: Font) -> void:
+## (docs/RESOURCE_ICONS.md). A Keep holds no Energy, so its plate leaves it out, as its storage panel does.
+func draw_readout(stockpile: ResourceStockpile, centre: Vector2, font: Font, keep := false) -> void:
 	var size := 13
 	var parts: Array = []
 	var width := 0.0
 	var kinds := READOUT_KINDS.duplicate()
+	if keep and stockpile.amount(&"energy") <= 0: kinds.erase(&"energy")
 	if stockpile.amount(&"food") > 0: kinds.append(&"food")
 	for kind in kinds:
 		var text := str(stockpile.amount(kind))
@@ -369,7 +370,7 @@ func _draw() -> void:
 			var mana_y: float = y+5 if entry.health >= 0 else y
 			draw_rect(Rect2(x,mana_y,bar_width,3),TRACK)
 			draw_rect(Rect2(x,mana_y,bar_width*clampf(entry.mana,0,1),3),MANA)
-		if not entry.readout.is_empty(): draw_readout(entry.readout.stockpile,Vector2(top.x,y-(18 if entry.health >= 0 and show_all() else 8)),font)
+		if not entry.readout.is_empty(): draw_readout(entry.readout.stockpile,Vector2(top.x,y-(18 if entry.health >= 0 and show_all() else 8)),font,entry.readout.keep)
 		if not entry.storage.is_empty():
 			draw_storage(entry.storage.stockpile,Rect2(x,y+(10 if entry.progress >= 0 else 6),bar_width,4))
 		if entry.progress >= 0:

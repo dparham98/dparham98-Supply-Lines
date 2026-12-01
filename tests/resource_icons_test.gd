@@ -60,6 +60,9 @@ func knights() -> bool:
 	# The Keep's storage panel at the top right: each resource's icon, then the amount, its hint naming it.
 	var iron: Control = hud.storage_panel.get_node("Storage/Legend/Iron")
 	if not check(hud.storage_panel.visible and iron.get_node("Icon").texture != null and iron.get_node("Amount").text == "500" and iron.tooltip_text == "Iron","The storage panel should show Iron as its icon and 500: '%s'" % iron.get_node("Amount").text): return false
+	# The Keep's stock plate leaves out Energy, as its storage panel does; a Depot's keeps it (below).
+	var plate: Dictionary = hud.get_node("MapOverlay").status_for(keep).get("readout",{})
+	if not check(not plate.is_empty() and plate.keep == true,"The Keep's plate should know it is a Keep's: %s" % [plate]): return false
 	# Tiles with no price have none.
 	for tile in ["Move","Stop","StokeBrazier"]:
 		if not check(parts(tile).is_empty(),"%s has no price: %s" % [tile,parts(tile)]): return false
@@ -138,6 +141,8 @@ func cyborgs() -> bool:
 	for unit in get_nodes_in_group("units"): unit.set_selected(unit == game.get_node("Entities/Units/Infantry"))
 	hud._process(0)
 	if not check(parts("PrintTruck").is_empty(),"With the Depot unselected its costs should go: %s" % [hud.tile_costs]): return false
+	var depot_plate: Dictionary = hud.get_node("MapOverlay").status_for(depot).get("readout",{})
+	if not check(not depot_plate.is_empty() and depot_plate.keep == false,"A Depot's plate keeps Energy: %s" % [depot_plate]): return false
 	# The stock readout over the Depot draws an icon for each resource.
 	var overlay = hud.get_node("MapOverlay") if hud.has_node("MapOverlay") else hud.find_child("MapOverlay",true,false)
 	if overlay != null:
