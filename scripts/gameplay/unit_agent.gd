@@ -1533,6 +1533,9 @@ func attack_rate_scale() -> float:
 	return 1.0+_stimulus_boost if _stimulus_left > 0.0 else 1.0
 func stimulated() -> bool:
 	return _stimulus_left > 0.0
+## Whether a Slow is on it now.
+func slowed() -> bool:
+	return _slow_left > 0.0 and _slow_factor < 1.0
 ## A Stimulus: `boost` faster for `seconds`. Another one restarts the time; boosts don't add up.
 func apply_stimulus(seconds: float, boost: float) -> void:
 	_stimulus_left = maxf(_stimulus_left,seconds)

@@ -11,6 +11,8 @@
 [ext_resource type="Theme" path="res://assets/ui/supply_lines_theme.tres" id="ui_theme"]
 [ext_resource type="Script" path="res://scripts/ui/hud_ornament.gd" id="ornament_script"]
 [ext_resource type="Script" path="res://scripts/ui/cost_line.gd" id="cost_line_script"]
+[ext_resource type="Script" path="res://scripts/ui/ceiling_tick.gd" id="ceiling_tick_script"]
+[ext_resource type="Script" path="res://scripts/ui/pill_row.gd" id="pill_row_script"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/res_housing.svg" id="res_housing"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/res_energy.svg" id="res_energy"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/res_iron.svg" id="res_iron"]
@@ -928,6 +930,10 @@ color = Color(0.56,0.4,0.22,1)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
+[node name="Tick" type="Control" parent="Bottom/Body/Row/Info/Storage/Track"]
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("ceiling_tick_script")
 [node name="Legend" type="HFlowContainer" parent="Bottom/Body/Row/Info/Storage"]
 layout_mode = 2
 theme_override_constants/h_separation = 10
@@ -1039,6 +1045,11 @@ autowrap_mode = 2
 text = "Object details appear here."
 theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
 theme_override_font_sizes/font_size = 12
+[node name="Types" type="Control" parent="Bottom/Body/Row/Info"]
+visible = false
+layout_mode = 2
+script = ExtResource("pill_row_script")
+max_width = 524.0
 [node name="Portraits" type="GridContainer" parent="Bottom/Body/Row/Info"]
 visible = false
 layout_mode = 2
@@ -1098,6 +1109,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P1"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P1/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P2" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -1151,6 +1185,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P2"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P2/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P3" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -1204,6 +1261,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P3"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P3/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P4" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -1257,6 +1337,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P4"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P4/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P5" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -1310,6 +1413,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P5"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P5/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P6" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -1363,6 +1489,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P6"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P6/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P7" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -1416,6 +1565,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P7"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P7/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P8" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -1469,6 +1641,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P8"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P8/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P9" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -1522,6 +1717,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P9"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P9/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P10" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -1575,6 +1793,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P10"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P10/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P11" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -1628,6 +1869,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P11"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P11/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P12" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -1681,6 +1945,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P12"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P12/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P13" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -1734,6 +2021,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P13"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P13/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P14" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -1787,6 +2097,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P14"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P14/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P15" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -1840,6 +2173,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P15"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P15/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P16" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -1893,6 +2249,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P16"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P16/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P17" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -1946,6 +2325,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P17"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P17/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P18" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -1999,6 +2401,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P18"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P18/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P19" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -2052,6 +2477,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P19"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P19/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P20" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -2105,6 +2553,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P20"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P20/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P21" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -2158,6 +2629,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P21"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P21/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P22" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -2211,6 +2705,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P22"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P22/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P23" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -2264,6 +2781,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P23"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P23/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P24" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -2317,6 +2857,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P24"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P24/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P25" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -2370,6 +2933,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P25"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P25/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P26" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -2423,6 +3009,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P26"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P26/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P27" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -2476,6 +3085,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P27"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P27/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P28" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -2529,6 +3161,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P28"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P28/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P29" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -2582,6 +3237,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P29"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P29/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P30" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -2635,6 +3313,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P30"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P30/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P31" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -2688,6 +3389,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P31"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P31/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P32" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -2741,6 +3465,29 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P32"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P32/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="P33" type="Button" parent="Bottom/Body/Row/Info/Portraits"]
 visible = false
 custom_minimum_size = Vector2(44,44)
@@ -2794,11 +3541,40 @@ mouse_filter = 2
 border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
+[node name="Under" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P33"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.055,0.09,0.114,0.85)
+[node name="Fill" type="ColorRect" parent="Bottom/Body/Row/Info/Portraits/P33/Under"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36,0.56,1,1)
 [node name="Context" type="VBoxContainer" parent="Bottom/Body/Row"]
 custom_minimum_size = Vector2(262,0)
 layout_mode = 2
 size_flags_horizontal = 0
 theme_override_constants/separation = 5
+[node name="Group" type="Label" parent="Bottom/Body/Row/Context"]
+layout_mode = 2
+visible = false
+text = ""
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 12
 [node name="Production" type="VBoxContainer" parent="Bottom/Body/Row/Context"]
 layout_mode = 2
 visible = false
@@ -5519,6 +6295,15 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.855, 0.69, 0.4, 1)
 theme_override_font_sizes/font_size = 14
 text = "0 / 0"
+[node name="HubRibbon" type="Control" parent="."]
+visible = false
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 12.0
+offset_bottom = 36.0
+theme = ExtResource("ui_theme")
+script = ExtResource("pill_row_script")
+max_width = 760.0
 [node name="DepotPanel" type="PanelContainer" parent="."]
 visible = false
 offset_left = 12.0
@@ -5730,6 +6515,10 @@ color = Color(0.56,0.4,0.22,1)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
+[node name="Tick" type="Control" parent="StoragePanel/Storage/Track"]
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("ceiling_tick_script")
 [node name="Legend" type="HFlowContainer" parent="StoragePanel/Storage"]
 layout_mode = 2
 theme_override_constants/h_separation = 10

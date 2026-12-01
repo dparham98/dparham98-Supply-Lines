@@ -2,6 +2,7 @@ extends CanvasLayer
 const KNIGHTS_HUD_FRAME := preload("res://assets/ui/knights_hud_frame.png")
 const KNIGHTS_HEADER_COLOR := Color("#122138")
 const CostLine = preload("res://scripts/ui/cost_line.gd")
+const MapOverlay = preload("res://scripts/ui/map_overlay.gd")
 @onready var game = get_parent()
 @onready var network = game.get_node("DepotNetwork")
 @onready var commands = $Bottom/Body/Row/Commands
@@ -15,6 +16,9 @@ var tile_costs := {}
 @onready var feed = $Feed
 ## One portrait per selected unit while more than one is selected (docs/SELECTION_PORTRAITS.md).
 @onready var portraits = $Bottom/Body/Row/Info/Portraits
+## A group's unit types over its portraits, and your hubs at the top left (docs/HUD_READOUTS.md).
+@onready var type_pills = $Bottom/Body/Row/Info/Types
+@onready var hub_ribbon = $HubRibbon
 var portrait_units: Array[Node3D] = []
 ## Top left: the energy banking rate and the Generator settings of the Depot in context. Top right: its
 ## storage. Both show while your Depot, or a building in its range, is selected (docs/DEPOT_PANELS.md).
@@ -156,6 +160,8 @@ func _ready() -> void:
 	$Bottom/Body/Header/GlobalBuild.pressed.connect(open_global_build)
 	for i in portraits.get_child_count():
 		portraits.get_child(i).pressed.connect(pick_portrait.bind(i))
+	type_pills.pill_pressed.connect(pick_type)
+	hub_ribbon.pill_pressed.connect(select_hub)
 	for i in feed.get_child_count():
 		feed.get_child(i).pressed.connect(focus_alert.bind(i))
 	card.get_node("CancelPlan").pressed.connect(func():
@@ -408,6 +414,7 @@ func nearest_depot(node: Node3D) -> Node3D:
 	return nearest
 func _process(_delta: float) -> void:
 	update_housing(_delta)
+	update_hubs(_delta)
 	var manager = get_node("/root/SelectionManager")
 	$SelectionBox.visible = manager.selecting and manager.drag_distance >= 6.0
 	var rect := Rect2(manager.start_pos,manager.end_pos-manager.start_pos).abs()
@@ -499,7 +506,7 @@ func update_depot_panels() -> void:
 	if depot == null:
 		panel_depot = null
 		return
-	var panel_top: float = stack_top([$HousingPanel,get_node_or_null("PlaytestPanel")])
+	var panel_top: float = stack_top([$HousingPanel,hub_ribbon,get_node_or_null("PlaytestPanel")])
 	if not is_equal_approx(depot_panel.offset_top,panel_top): depot_panel.offset_top = panel_top
 	var body = depot_panel.get_node("Body")
 	body.get_node("Title").text = "%s · ENERGY" % str(depot.name).to_upper()
@@ -528,7 +535,7 @@ func update_depot_panels() -> void:
 	var note_label: Label = body.get_node("Note")
 	note_label.visible = not note.is_empty()
 	note_label.text = note
-	show_storage("%s storage" % depot.name,depot.stockpile,storage_panel.get_node("Storage"))
+	show_storage("%s storage" % depot.name,depot.stockpile,storage_panel.get_node("Storage"),MapOverlay.ceiling_ratio(depot))
 	show_raw_ceiling(depot,storage_panel.get_node("Storage/Ceiling"))
 ## The stockpile's raw-material ceiling under its storage bar (docs/ROUND3_CYBORG_ECONOMY.md): what counts, how full,
 ## and that Iron and Wood drop-offs wait once it is reached.
@@ -558,7 +565,7 @@ func update_production_panel(depot: Node3D) -> void:
 	if building == null: return
 	# Under the Depot panel when it shows, which sizes itself a frame after its contents change; else under the housing
 	# and play-test panels.
-	var top: float = stack_top([$HousingPanel,get_node_or_null("PlaytestPanel"),depot_panel if depot != null else null])
+	var top: float = stack_top([$HousingPanel,hub_ribbon,get_node_or_null("PlaytestPanel"),depot_panel if depot != null else null])
 	if not is_equal_approx(production_panel.offset_top,top): production_panel.offset_top = top
 	var body = production_panel.get_node("Body")
 	body.get_node("Title").text = "%s · PRODUCTION SPEED" % building.stats.display_name.to_upper()
@@ -583,7 +590,7 @@ func update_housing(delta: float) -> void:
 	var panel: Control = $HousingPanel
 	var playtest: Control = get_node_or_null("PlaytestPanel")
 	if playtest != null:
-		var top := stack_top([panel])
+		var top := stack_top([panel,hub_ribbon])
 		if not is_equal_approx(playtest.offset_top,top): playtest.offset_top = top
 	_housing_wait -= delta
 	if _housing_wait > 0.0: return
@@ -607,6 +614,80 @@ func update_housing(delta: float) -> void:
 	if full: tip += "\nFull: build a House inside a Keep's range to train more."
 	if panel.tooltip_text != tip: panel.tooltip_text = tip
 ## Where the next panel at the top left starts: under the lowest of `above` that shows, else at the top.
+## Your hubs at the top left (docs/HUD_READOUTS.md): a pill for each of your Keeps, Depots and pitched Hearth-Wains, in
+## that order, with its picture and how full its storage is (a Hearth-Wain: its Food). The pill's edge is gold while the
+## hub is selected, red while it is under attack, amber when its storage is nearly full or its Iron, Wood and Coal are
+## at their ceiling. Click selects the hub; a double click also takes the camera there. Beside the housing plaque; the
+## play-test, Depot and production panels stack under both. Hidden while spectating.
+const HUB_EDGE := Color(0.55,0.47,0.33)
+const HUB_SELECTED := Color(0.95,0.78,0.42)
+var hub_nodes: Array[Node3D] = []
+var _hubs_wait := 0.0
+func player_hubs() -> Array[Node3D]:
+	var keeps: Array[Node3D] = []
+	var depots: Array[Node3D] = []
+	var wains: Array[Node3D] = []
+	for node in get_tree().get_nodes_in_group("depots"):
+		if node.get("team") != "player" or node.health <= 0 or node.is_queued_for_deletion() or node.is_in_group("hearth_wains"): continue
+		if node.is_in_group("keeps"): keeps.append(node)
+		else: depots.append(node)
+	for wain in get_tree().get_nodes_in_group("hearth_wains"):
+		if wain.get("team") == "player" and wain.health > 0 and not wain.is_queued_for_deletion() and wain.pitched(): wains.append(wain)
+	var hubs: Array[Node3D] = []
+	for list in [keeps,depots,wains]:
+		list.sort_custom(func(a,b): return str(a.name).naturalnocasecmp_to(str(b.name)) < 0)
+		hubs.append_array(list)
+	return hubs
+## One hub's pill: its picture, fill and edge, and the hint over it.
+func hub_pill(hub: Node3D) -> Dictionary:
+	var attacked: bool = game.recently_attacked(hub)
+	var text := ""
+	var state := ""
+	var full := false
+	if hub.is_in_group("hearth_wains"):
+		text = grouped(hub.food)
+		state = "Food %s" % grouped(hub.food)
+	else:
+		var stock: ResourceStockpile = hub.stockpile
+		var held := stock.total()+stock.reserved
+		text = "%d%%" % roundi(100.0*held/maxi(1,stock.capacity))
+		state = "storage %s / %s" % [grouped(held),grouped(stock.capacity)]
+		if hub.raw_ceiling_reached() and not hub.is_in_group("keeps"):
+			full = true
+			state += " · Iron, Wood and Coal at the ceiling"
+		elif held >= stock.capacity*MapOverlay.STORAGE_WARNING:
+			full = true
+			state += " · nearly full"
+	if attacked: state += " · under attack"
+	var selected: bool = hub == game.selected_building or (hub.is_in_group("units") and hub.get("is_selected") == true)
+	var edge := HUB_SELECTED if selected else (MapOverlay.RED if attacked else (MapOverlay.AMBER if full else HUB_EDGE))
+	return {picture = unit_image(icon_name(hub)), text = text, edge = edge, tip = "%s · %s\nClick: select it · Double-click: go there" % [object_name(hub),state]}
+func update_hubs(delta: float) -> void:
+	var x: float = $HousingPanel.position.x+$HousingPanel.size.x+PANEL_GAP if $HousingPanel.visible else 12.0
+	if not hub_ribbon.position.is_equal_approx(Vector2(x,12)): hub_ribbon.position = Vector2(x,12)
+	_hubs_wait -= delta
+	if _hubs_wait > 0.0: return
+	_hubs_wait = HOUSING_EVERY
+	hub_nodes = player_hubs() if not game.spectating else ([] as Array[Node3D])
+	var pills: Array = []
+	for hub in hub_nodes: pills.append(hub_pill(hub))
+	hub_ribbon.show_pills(pills)
+	if hub_ribbon.size != hub_ribbon.get_combined_minimum_size(): hub_ribbon.size = hub_ribbon.get_combined_minimum_size()
+	if hub_ribbon.visible != not pills.is_empty(): hub_ribbon.visible = not pills.is_empty()
+## A hub pill clicked: that hub alone is selected; a double click also takes the camera there.
+func select_hub(index: int, double: bool) -> void:
+	if game.spectating or index >= hub_nodes.size() or not is_instance_valid(hub_nodes[index]): return
+	var hub: Node3D = hub_nodes[index]
+	var manager = get_node("/root/SelectionManager")
+	for unit in selected_units(): unit.set_selected(false)
+	if hub.is_in_group("units"):
+		hub.set_selected(true)
+		manager.selection_changed(hub)
+	else:
+		var picked: Array[Node3D] = [hub]
+		manager.selection_changed(hub,picked)
+	if double: game.get_node("CameraRig").focus_position(hub.global_position)
+	_hubs_wait = 0.0
 func stack_top(above: Array) -> float:
 	var top := 12.0
 	for control in above:
@@ -724,8 +805,11 @@ func grouped(value: int) -> String:
 		out += digits[i]
 	return ("-" if value < 0 else "")+out
 # One storage bar split by resource against capacity, with a legend of exact amounts.
-func show_storage(title: String, stockpile: ResourceStockpile, section: Control = null) -> void:
+## `ceiling`: where the holder's raw-material ceiling falls, as a share of its capacity (MapOverlay.ceiling_ratio), or
+## -1 for none; marked on the bar after the Energy (docs/HUD_READOUTS.md).
+func show_storage(title: String, stockpile: ResourceStockpile, section: Control = null, ceiling := -1.0) -> void:
 	if section == null: section = info.get_node("Storage")
+	section.get_node("Track/Tick").mark = MapOverlay.tick_at(stockpile,ceiling)
 	_stage(section,true)
 	section.get_node("Head/Label").text = title
 	section.get_node("Legend").visible = true
@@ -866,11 +950,14 @@ func update_portraits(units: Array[Node3D]) -> void:
 	# hidden after any group selection, which hid every vehicle's fuel and the health number from then on.
 	if not many:
 		for id in ["HealthText","Bars","Details"]: _stage(info.get_node(id),true)
+		_stage(type_pills,false)
+		_stage(info.get_node("Head"),true)
 		return
 	for id in ["Health","HealthText","Bars","Storage","Warning","Details"]: _stage(info.get_node(id),false)
 	var manager = get_node("/root/SelectionManager")
 	var types: Array[String] = manager.types_of(units)
 	var primary: Node3D = manager.primary_of(units) if units[0].is_in_group("units") else units[0]
+	show_group(units,types,primary)
 	for type in types:
 		for unit in units:
 			if unit.scene_file_path == type: portrait_units.append(unit)
@@ -906,8 +993,91 @@ func update_portraits(units: Array[Node3D]) -> void:
 		var number := str(unit.health)
 		if button.get_node("HealthText").text != number: button.get_node("HealthText").text = number
 		button.get_node("Primary").visible = unit == primary
+		# Under the health, a Sentinel's mana or a vehicle's fuel (docs/HUD_READOUTS.md).
+		var under: ColorRect = button.get_node("Under")
+		var level := under_level(unit)
+		if under.visible != not level.is_empty(): under.visible = not level.is_empty()
+		if not level.is_empty():
+			var fill: ColorRect = under.get_node("Fill")
+			if not is_equal_approx(fill.anchor_right,level[0]): fill.anchor_right = level[0]
+			if fill.color != level[1]: fill.color = level[1]
 		var tip := "%s · Health %d / %d · %s\nClick: only this unit · Shift: remove it · Ctrl: only this type · Ctrl+Shift: remove this type" % [object_name(unit),unit.health,unit.max_health,unit.state] if unit.is_in_group("units") else "%s · Health %d / %d\nClick: only this building · Shift: remove it" % [object_name(unit),unit.health,unit.max_health]
 		if button.tooltip_text != tip: button.tooltip_text = tip
+## A group of units (docs/HUD_READOUTS.md): a pill per unit type over the portraits when there is more than one, the
+## card's type edged in gold, and the group's summary at the top of the Context column.
+var group_types: Array[String] = []
+func show_group(units: Array[Node3D], types: Array[String], primary: Node3D) -> void:
+	var is_units: bool = units[0].is_in_group("units")
+	group_types = types if is_units and types.size() > 1 else ([] as Array[String])
+	# The pills take the place of the name line, which says the same: the panel keeps its height.
+	_stage(type_pills,not group_types.is_empty())
+	_stage(info.get_node("Head"),group_types.is_empty())
+	if not group_types.is_empty():
+		var pills: Array = []
+		for type in group_types:
+			var first: Node3D = null
+			var count := 0
+			for unit in units:
+				if unit.scene_file_path != type: continue
+				count += 1
+				if first == null: first = unit
+			pills.append({picture = unit_image(icon_name(first)), text = "×%d" % count, edge = HUB_SELECTED if type == primary.scene_file_path else HUB_EDGE, tip = "%s ×%d\nClick (or Tab): its commands on the card · Ctrl: only this type · Shift: remove this type" % [object_name(first),count]})
+		type_pills.show_pills(pills)
+	var summary: Label = context.get_node("Group")
+	_stage(summary,is_units)
+	if is_units: _set_text(summary,group_summary(units))
+## The group's summary: how many units and the housing they take, the casts its Grail Sentinels hold between them,
+## and how many are wounded or low on fuel.
+func group_summary(units: Array[Node3D]) -> String:
+	var lines: PackedStringArray = []
+	var head := "%d units" % units.size()
+	var unseen: int = units.size()-portraits.get_child_count()
+	if unseen > 0: head += " (%d not shown)" % unseen
+	if KnightHousing.applies(get_tree(),"player"):
+		var housing := 0
+		for unit in units:
+			if unit.get("unit_stats") != null: housing += KnightHousing.cost(unit.unit_stats.unit_id)
+		head += " · %d housing" % housing
+	lines.append(head)
+	var sentinels := units.filter(func(unit): return unit.get("can_heal") == true and unit.get("spell_rules") != null and unit.has_method("spell_cost"))
+	if not sentinels.is_empty():
+		var casts: PackedStringArray = []
+		for kind in ["stimulus","mist","slow"]:
+			var total := 0
+			var known := false
+			for sentinel in sentinels:
+				if kind == "slow" and not Research.has(sentinel,sentinel.team,Research.SLOW): continue
+				known = true
+				var cost: int = sentinel.spell_cost(kind)
+				if cost > 0: total += int(sentinel.med_reserve/cost)
+			if known: casts.append("%s %d" % [kind.capitalize(),total])
+		lines.append("Casts ready · "+" · ".join(casts))
+	var wounded := 0
+	var low_fuel := 0
+	for unit in units:
+		if unit.health < unit.max_health: wounded += 1
+		if unit.has_method("fuel_active") and unit.fuel_active() and (unit.fuel <= 0 or unit.fuel_low()): low_fuel += 1
+	var notes: PackedStringArray = []
+	if wounded > 0: notes.append("%d wounded" % wounded)
+	if low_fuel > 0: notes.append("%d low on fuel" % low_fuel)
+	lines.append(" · ".join(notes) if not notes.is_empty() else "All at full health")
+	return "\n".join(lines)
+## The bar under a portrait's health: [share, colour] for a Grail Sentinel's mana or a vehicle's fuel, else none.
+func under_level(unit: Node3D) -> Array:
+	if unit.get("can_heal") == true and unit.get("med_reserve_capacity") != null and unit.med_reserve_capacity > 0:
+		return [clampf(float(unit.med_reserve)/unit.med_reserve_capacity,0,1),MapOverlay.MANA]
+	if unit.has_method("fuel_active") and unit.fuel_active():
+		return [clampf(unit.fuel/unit.fuel_rules.reserve_capacity,0,1),Color(1,0.72,0.2) if unit.fuel <= 0 or unit.fuel_low() else Color(0.4,0.85,0.45)]
+	return []
+## A type pill clicked: the card shows that type; with Ctrl only that type stays selected, with Shift it is removed.
+func pick_type(index: int, _double: bool) -> void:
+	if index >= group_types.size(): return
+	var type := group_types[index]
+	if Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_SHIFT):
+		var remove := Input.is_key_pressed(KEY_SHIFT) and not Input.is_key_pressed(KEY_CTRL)
+		for unit in selected_units(): unit.set_selected(unit.scene_file_path != type if remove else unit.scene_file_path == type)
+		return
+	get_node("/root/SelectionManager").primary_type = type
 ## Click keeps only that unit selected; Shift-click drops it. With Ctrl the same goes for its whole type.
 func pick_portrait(index: int) -> void:
 	if index >= portrait_units.size() or not is_instance_valid(portrait_units[index]): return
@@ -1124,7 +1294,7 @@ func _fill_contents() -> void:
 		shown = node
 	for bar in bars.get_children(): _stage(bar,false)
 	_stage(bars.get_node("Fuel/Need"),false)
-	for section in ["Production","Route","Stats","Abilities"]: _stage(context.get_node(section),false)
+	for section in ["Group","Production","Route","Stats","Abilities"]: _stage(context.get_node(section),false)
 	_stage(info.get_node("Storage"),false)
 	_stage(info.get_node("Storage/Aboard"),false)
 	_stage(info.get_node("Warning"),false)
