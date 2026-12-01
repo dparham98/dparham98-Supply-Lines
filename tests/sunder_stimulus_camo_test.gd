@@ -125,6 +125,19 @@ func spells() -> bool:
 	step([marine],7.1)
 	if not check(not marine.stimulated() and is_equal_approx(marine.speed_scale(),1.0),"Stimulus should wear off after 7 s"): return false
 	if not check(sentinel.spell_blocker("stimulus").is_empty() and sentinel.spell_range("stimulus") == 14.0 and sentinel.spell_range("mist") == 24.0,"Spell ranges: Stimulus 14, Mist 24"): return false
+	# Cast in the middle of an attack-move (Gemini's Round 3 audit): it goes back to the attack-move afterwards, as it
+	# does after healing by itself, rather than standing idle behind the army. Cast from idle, it stays idle (above).
+	var goal: Vector3 = second.global_position+Vector3(0,0,-40)
+	second.command_attack_move(goal)
+	step([second],0.5)
+	var going: Vector3 = second.move_goal
+	second.command_spell("stimulus",second.global_position)
+	step([second],2.0,func(): return second.order != "stimulus")
+	if not check(second.order == "attack_move" and second.move_goal.is_equal_approx(going) and second.state == "Attack-moving","After a Stimulus cast mid attack-move the Sentinel should go back to it: '%s', '%s'" % [second.order,second.state]): return false
+	# A spell it can't reach ends the same way.
+	second.command_spell("stimulus",Vector3(-10000,0,-10000))
+	step([second],2.0,func(): return second.order != "stimulus")
+	if not check(second.order == "attack_move" and second.move_goal.is_equal_approx(going),"After a spell it can't reach, the Sentinel should go back to its attack-move: '%s', '%s'" % [second.order,second.state]): return false
 	return true
 func forge() -> bool:
 	await open("res://scenes/maps/arthurian_skirmish.tscn")
