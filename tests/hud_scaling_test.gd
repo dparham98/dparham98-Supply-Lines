@@ -1,45 +1,31 @@
 extends SceneTree
-# Headless: the interface keeps the 1280 x 900 layout's proportions in every window (docs/HUD_SCALING.md).
-# - The canvas: the 1280 x 900 layout grows with the window, and a wider window gets more width, never a squashed or
-#   stretched panel (project.godot: stretch mode canvas_items, aspect expand).
-# - The bottom panel is 272 units tall across the whole canvas; the minimap, info and stats columns keep their
-#   1280 x 900 places and widths; the portrait stays 172 x 204 beside the commands; nothing runs off the right edge.
-# - At 1280 x 900 the Azure Dragon's Cost, a group and the Build page all fit.
-# - Interface size: saved and read back, held back where the panel wouldn't fit across, re-applied as the window
-#   changes size, and the main menu's note says when it is held back.
-# - A click in window pixels lands on the unit under it, in a stretched window and at 125%.
-const TEST_SETTINGS := "user://hud_scaling_test_settings.cfg"
-## Window → canvas at 100%.
+# Headless: the game is one 16:9 picture, 1600 x 900 interface units, in every window (docs/HUD_SCALING.md).
+# - The canvas: every window shows the same 1600 x 900 units, scaled evenly to fit and centred, with black bars where
+#   the window isn't 16:9 (project.godot: stretch mode canvas_items, aspect keep). So the HUD is the same share of the
+#   picture for every player.
+# - The bottom panel is 272 units tall across the whole canvas; the portrait stays 172 x 204 beside the commands;
+#   nothing runs off the right edge, with a unit, the Depot, a group of every size the portraits show, the Build page
+#   or an Azure Dragon selected.
+# - A click in window pixels lands on the unit under it, in a 16:9 window and in letterboxed and pillarboxed ones.
+const CANVAS := Vector2(1600,900)
+## Window → the picture's scale and its top-left corner in the window.
 const WINDOWS := [
-	[Vector2i(1280,900),Vector2(1280,900)],
-	[Vector2i(1920,1080),Vector2(1600,900)],
-	[Vector2i(2560,1440),Vector2(1600,900)],
-	[Vector2i(3840,2160),Vector2(1600,900)],
-	[Vector2i(1366,768),Vector2(1600.8,900)],
-	[Vector2i(1440,900),Vector2(1440,900)],
-	[Vector2i(2560,1080),Vector2(2133.3,900)],
-	[Vector2i(1280,1024),Vector2(1280,1024)],
+	[Vector2i(1600,900),1.0,Vector2(0,0)],
+	[Vector2i(1920,1080),1.2,Vector2(0,0)],
+	[Vector2i(2560,1440),1.6,Vector2(0,0)],
+	[Vector2i(3840,2160),2.4,Vector2(0,0)],
+	[Vector2i(1280,720),0.8,Vector2(0,0)],
+	[Vector2i(1280,900),0.8,Vector2(0,90)],
+	[Vector2i(1920,1200),1.2,Vector2(0,60)],
+	[Vector2i(2560,1080),1.2,Vector2(320,0)],
 ]
-## Window → the size 125% is held back to: the bottom panel's 1280 units must still fit across.
-const HELD_125 := {Vector2i(1280,900): 1.0, Vector2i(1920,1080): 1.25, Vector2i(1366,768): 1.25, Vector2i(1440,900): 1.125, Vector2i(2560,1080): 1.25, Vector2i(1280,1024): 1.0}
-var settings: Node
 var game: Node3D
 var hud: CanvasLayer
-## Where the columns sit at 1280 x 900: every other window keeps them.
-var columns := {}
 
 func _initialize() -> void: call_deferred("run")
 func check(value: bool, message: String) -> bool:
 	if value: return true
-	push_error(message); finish(1); return false
-func finish(code: int) -> void:
-	if settings != null:
-		settings.path = settings.PATH
-		settings.load_settings()
-		settings.ui_scale_applies = false
-		settings.apply_ui_scale()
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SETTINGS))
-	quit(code)
+	push_error(message); quit(1); return false
 func settle(frames := 6) -> void:
 	for i in frames: await process_frame
 func window(size: Vector2i) -> void:
@@ -49,73 +35,22 @@ func view() -> Vector2:
 	return root.get_visible_rect().size
 
 func run() -> void:
-	settings = root.get_node_or_null("GameSettings")
-	if not check(settings != null,"GameSettings should be an autoload"): return
-	settings.path = TEST_SETTINGS
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SETTINGS))
-	settings.load_settings()
-	if not check(is_equal_approx(settings.ui_scale,1.0),"With no settings file, the interface is 100%"): return
+	if not check(ProjectSettings.get_setting("display/window/size/viewport_width") == 1600 and ProjectSettings.get_setting("display/window/size/viewport_height") == 900,"The game is laid out for 1600 x 900"): return
+	if not check(ProjectSettings.get_setting("display/window/stretch/mode") == "canvas_items" and ProjectSettings.get_setting("display/window/stretch/aspect") == "keep","The picture scales evenly and keeps 16:9"): return
+	if not check(root.get_node_or_null("GameSettings") != null and not "ui_scale" in root.get_node("GameSettings"),"There is no Interface size setting: the HUD is the same share of the picture for everyone"): return
 	if not await canvas_sizes(): return
-	if not await interface_size(): return
-	if not await menu_note(): return
 	if not await hud_layout(): return
 	if not await clicks(): return
 	print("HUD_SCALING_TEST_PASSED")
-	finish(0)
+	quit(0)
 
 func canvas_sizes() -> bool:
-	settings.set_ui_scale(1.0)
 	for entry in WINDOWS:
 		await window(entry[0])
-		if not check(view().distance_to(entry[1]) < 1.5,"A %s window should give a %s canvas, gives %s" % [entry[0],entry[1],view()]): return false
-		if not check(is_equal_approx(root.content_scale_factor,1.0),"100% should leave the factor at 1"): return false
-	# 80% is never held back: a 16:9 window gets 2000 x 1125 units.
-	settings.set_ui_scale(0.8)
-	await window(Vector2i(1920,1080))
-	if not check(view().distance_to(Vector2(2000,1125)) < 1.5 and is_equal_approx(root.content_scale_factor,0.8),"80%% in 1920 x 1080 should give 2000 x 1125, gives %s" % view()): return false
-	return true
-
-func interface_size() -> bool:
-	settings.set_ui_scale(1.25)
-	for size in HELD_125:
-		await window(size)
-		if not check(is_equal_approx(settings.effective_ui_scale(),HELD_125[size]) and is_equal_approx(root.content_scale_factor,HELD_125[size]),"125%% in a %s window should show %.3f, shows %.3f" % [size,HELD_125[size],root.content_scale_factor]): return false
-		if not check(view().x >= 1280.0-0.5,"The canvas should stay at least 1280 units wide, is %s in %s" % [view(),size]): return false
-	# Re-applied as the window changes size: back to 125% once it is wide enough again.
-	await window(Vector2i(1280,900))
-	await window(Vector2i(1920,1080))
-	if not check(is_equal_approx(root.content_scale_factor,1.25) and view().distance_to(Vector2(1280,720)) < 1.5,"125%% should come back with a 1920 x 1080 window: %s" % view()): return false
-	# Saved, and the nearest listed size is read back.
-	settings.set_ui_scale(1.1)
-	settings.ui_scale = 1.0
-	settings.load_settings()
-	if not check(is_equal_approx(settings.ui_scale,1.1),"1.1 should be read back, is %s" % settings.ui_scale): return false
-	var file := ConfigFile.new()
-	file.load(TEST_SETTINGS)
-	file.set_value("interface","ui_scale",3.0)
-	file.save(TEST_SETTINGS)
-	settings.load_settings()
-	if not check(is_equal_approx(settings.ui_scale,1.25) and is_equal_approx(settings.nearest_ui_scale(0.86),0.9),"A size off the list should come back as the nearest listed: %s" % settings.ui_scale): return false
-	settings.set_ui_scale(1.0)
-	return true
-
-func menu_note() -> bool:
-	var menu = load("res://scenes/ui/main_menu.tscn").instantiate()
-	root.add_child(menu)
-	await window(Vector2i(1280,900))
-	menu.get_node("%InterfaceSize").select(settings.UI_SCALES.find(1.25))
-	menu.get_node("%InterfaceSize").item_selected.emit(settings.UI_SCALES.find(1.25))
-	await settle()
-	if not check(is_equal_approx(settings.ui_scale,1.25) and menu.get_node("%InterfaceNote").text.begins_with("100% here"),"At 1280 x 900, 125%% should be held back and say so: '%s'" % menu.get_node("%InterfaceNote").text): return false
-	await window(Vector2i(1920,1080))
-	if not check(not "here" in menu.get_node("%InterfaceNote").text,"In 1920 x 1080, 125%% fits and the note should not hold it back: '%s'" % menu.get_node("%InterfaceNote").text): return false
-	# 125% in 16:9 leaves 720 units of height: the menu panel shrinks to fit, so Start match stays on screen.
-	var panel: Control = menu.get_node("Center/Panel")
-	var start: Control = menu.get_node("%Start")
-	if not check(panel.get_global_rect().position.y >= -0.5 and start.get_global_rect().end.y <= view().y+0.5,"The menu should fit a 720-unit canvas: panel %s, Start ends at %.0f" % [panel.get_global_rect(),start.get_global_rect().end.y]): return false
-	menu.get_node("%InterfaceSize").item_selected.emit(settings.UI_SCALES.find(1.0))
-	await settle()
-	menu.free()
+		if not check(view().is_equal_approx(CANVAS),"A %s window should show the 1600 x 900 canvas, shows %s" % [entry[0],view()]): return false
+		var shown: Transform2D = root.get_final_transform()
+		if not check(is_equal_approx(shown.get_scale().x,entry[1]) and is_equal_approx(shown.get_scale().y,entry[1]),"A %s window should scale the picture evenly by %s, scales %s" % [entry[0],entry[1],shown.get_scale()]): return false
+		if not check(shown.origin.distance_to(entry[2]) < 0.6,"A %s window should centre the picture at %s, has it at %s" % [entry[0],entry[2],shown.origin]): return false
 	return true
 
 func fixture() -> void:
@@ -149,28 +84,29 @@ func layout_ok(label: String) -> bool:
 	var bottom: Control = hud.get_node("Bottom")
 	var rect := bottom.get_global_rect()
 	if not check(is_equal_approx(bottom.size.y,272.0),"%s: the bottom panel should be 272 units tall, is %.0f (%s)" % [label,bottom.size.y,sizes()]): return false
-	if not check(absf(rect.position.x) < 0.5 and absf(rect.end.x-view().x) < 0.5 and absf(rect.end.y-view().y) < 0.5,"%s: the bottom panel should span the canvas %s, is %s" % [label,view(),rect]): return false
+	if not check(rect.position.distance_to(Vector2(0,CANVAS.y-272)) < 0.5 and rect.size.is_equal_approx(Vector2(CANVAS.x,272)),"%s: the bottom panel should span the canvas, is %s (%s)" % [label,rect,sizes()]): return false
 	var commands := part("Commands")
-	if not check(commands.get_global_rect().end.x <= view().x+0.5,"%s: the commands should end inside the canvas, at %.0f of %.0f" % [label,commands.get_global_rect().end.x,view().x]): return false
-	for name in ["MapColumn","Info","Context"]:
-		var node := part(name)
-		var at := Vector2(node.global_position.x,node.size.x)
-		if not columns.has(name): columns[name] = at
-		elif not check(at.is_equal_approx(columns[name]),"%s: %s should keep its 1280 x 900 place and width %s, has %s" % [label,name,columns[name],at]): return false
+	if not check(commands.get_global_rect().end.x <= CANVAS.x+0.5,"%s: the commands should end inside the canvas, at %.0f (%s)" % [label,commands.get_global_rect().end.x,sizes()]): return false
+	var map := part("MapColumn")
+	if not check(map.get_global_rect().position.x >= 0.0 and map.size.x >= map.get_combined_minimum_size().x-0.5,"%s: the minimap should show whole, is %s (%s)" % [label,map.get_global_rect(),sizes()]): return false
 	var portrait: Control = part("Ornament/Portrait")
 	if portrait.is_visible_in_tree():
 		if not check(portrait.size.is_equal_approx(Vector2(172,204)),"%s: the portrait should be 172 x 204, is %s" % [label,portrait.size]): return false
 		var gap := commands.global_position.x-portrait.get_global_rect().end.x
 		if not check(gap >= 0.0 and gap < 40.0,"%s: the portrait should sit beside the commands, %.0f units off" % [label,gap]): return false
 	return true
-## A unit, the Depot and a group, each with and without the Build page; then an Azure Dragon on its own (a Knights
-## unit on the Cyborg side would give the Build page both sides' buildings).
+## A unit, the Depot, a small group and the most portraits a group shows (33, three rows of 11), each with and
+## without the Build page; then an Azure Dragon on its own (a Knights unit on the Cyborg side would give the Build
+## page both sides' buildings).
 func states(label: String) -> bool:
 	var worker = game.get_node("Entities/Units/Infantry")
 	var mine: Array = []
 	for unit in get_nodes_in_group("units"):
 		if unit.team == "player" and not unit.is_depot_truck: mine.append(unit)
-	for state in [["a unit",[worker],null],["the Depot",[],game.depot],["a group",mine,null]]:
+	var crowd: Array = []
+	for unit in get_nodes_in_group("units"):
+		if unit.team == "player" and unit.has_meta("hud_scaling_crowd"): crowd.append(unit)
+	for state in [["a unit",[worker],null],["the Depot",[],game.depot],["a group",mine,null],["33 units",crowd,null]]:
 		select(state[1],state[2])
 		hud.close_build()
 		await settle()
@@ -196,20 +132,20 @@ func states(label: String) -> bool:
 	await settle()
 	return true
 func hud_layout() -> bool:
-	settings.set_ui_scale(1.0)
-	await window(Vector2i(1280,900))
+	await window(Vector2i(1600,900))
 	await fixture()
-	if not await states("1280 x 900"): return false
-	for size in [Vector2i(1920,1080),Vector2i(1366,768),Vector2i(2560,1080),Vector2i(3840,2160)]:
+	# Enough Infantry for the group portraits to fill all three rows (the play-test of 2026-12-01 overflowed with 14).
+	var worker = game.get_node("Entities/Units/Infantry")
+	for i in 33:
+		var unit: Node3D = load("res://scenes/gameplay/infantry.tscn").instantiate()
+		unit.position = worker.global_position+Vector3(2+(i%11)*1.5,0,6+(i/11)*1.5)
+		unit.set_meta("hud_scaling_crowd",true)
+		game.get_node("Entities/Units").add_child(unit)
+		unit.set_process(false); unit.set_physics_process(false)
+	await settle()
+	for size in [Vector2i(1600,900),Vector2i(1280,900),Vector2i(1920,1080),Vector2i(2560,1080)]:
 		await window(size)
 		if not await states("%d x %d" % [size.x,size.y]): return false
-	settings.set_ui_scale(1.25)
-	await window(Vector2i(1920,1080))
-	if not await states("1920 x 1080 at 125%"): return false
-	settings.set_ui_scale(0.8)
-	await settle()
-	if not await states("1920 x 1080 at 80%"): return false
-	settings.set_ui_scale(1.0)
 	return true
 
 ## A left click in window pixels, as the player makes it.
@@ -230,21 +166,19 @@ func clicks() -> bool:
 		if rig.get("edge_pan_enabled") != null: rig.edge_pan_enabled = false
 		if rig.get("confine_cursor") != null: rig.confine_cursor = false
 	var worker = game.get_node("Entities/Units/Infantry")
-	for entry in [[Vector2i(1920,1080),1.0],[Vector2i(2560,1440),1.25],[Vector2i(1280,900),1.0]]:
-		settings.set_ui_scale(entry[1])
-		await window(entry[0])
+	for size in [Vector2i(1920,1080),Vector2i(1280,900),Vector2i(2560,1080)]:
+		await window(size)
 		select([])
 		# The worker in the middle of the view the HUD leaves uncovered.
 		if rig != null: rig.set_view(worker.global_position-rig.uncovered_offset(rig.default_zoom),rig.default_zoom,rig.yaw_degrees,rig.pitch_degrees)
 		await settle()
 		var camera := root.get_camera_3d()
 		var canvas_point := camera.unproject_position(worker.global_position+Vector3.UP*0.8)
-		if not check(Rect2(Vector2(0,60),view()-Vector2(0,60+272)).has_point(canvas_point),"The worker should be in view above the panel in %s, at %s" % [entry[0],canvas_point]): return false
+		if not check(Rect2(Vector2(0,60),CANVAS-Vector2(0,60+272)).has_point(canvas_point),"The worker should be in view above the panel in %s, at %s" % [size,canvas_point]): return false
 		# The ground under a canvas point is the point it was projected from.
 		var ground = game.ground_at(camera.unproject_position(Vector3(worker.global_position.x,0,worker.global_position.z)))
-		if not check(ground != null and Vector2(ground.x,ground.z).distance_to(Vector2(worker.global_position.x,worker.global_position.z)) < 0.05,"The ground under the worker should pick back to it in %s: %s" % [entry[0],ground]): return false
+		if not check(ground != null and Vector2(ground.x,ground.z).distance_to(Vector2(worker.global_position.x,worker.global_position.z)) < 0.05,"The ground under the worker should pick back to it in %s: %s" % [size,ground]): return false
 		var pixel: Vector2 = root.get_final_transform()*canvas_point
 		await click_window(pixel)
-		if not check(worker.is_selected,"A click at window pixel %s (canvas %s) in %s at %d%% should select the worker" % [pixel.round(),canvas_point.round(),entry[0],roundi(entry[1]*100)]): return false
-	settings.set_ui_scale(1.0)
+		if not check(worker.is_selected,"A click at window pixel %s (canvas %s) in %s should select the worker" % [pixel.round(),canvas_point.round(),size]): return false
 	return true
