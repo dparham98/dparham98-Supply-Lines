@@ -19,6 +19,9 @@ var tile_costs := {}
 ## A group's unit types over its portraits, and your hubs at the top left (docs/HUD_READOUTS.md).
 @onready var type_pills = $Bottom/Body/Row/Info/Types
 @onready var hub_ribbon = $HubRibbon
+## The selected building's queue as pictures under its progress bar (docs/PRODUCTION_QUEUE.md).
+@onready var queue_strip = $Bottom/Body/Row/Context/Production/Queue
+var queue_building: Node3D
 var portrait_units: Array[Node3D] = []
 ## Top left: the energy banking rate and the Generator settings of the Depot in context. Top right: its
 ## storage. Both show while your Depot, or a building in its range, is selected (docs/DEPOT_PANELS.md).
@@ -162,6 +165,8 @@ func _ready() -> void:
 		portraits.get_child(i).pressed.connect(pick_portrait.bind(i))
 	type_pills.pill_pressed.connect(pick_type)
 	hub_ribbon.pill_pressed.connect(select_hub)
+	queue_strip.slot_pressed.connect(func(index: int):
+		if is_instance_valid(queue_building) and queue_building.team == "player" and not game.spectating: queue_building.cancel_queued(index))
 	for i in feed.get_child_count():
 		feed.get_child(i).pressed.connect(focus_alert.bind(i))
 	card.get_node("CancelPlan").pressed.connect(func():
@@ -834,9 +839,41 @@ func show_storage(title: String, stockpile: ResourceStockpile, section: Control 
 	var free: Control = segments.get_node("Free")
 	free.visible = stockpile.space() > 0
 	free.size_flags_stretch_ratio = maxf(stockpile.space(),0.001)
+## What a waiting job is short of, short enough to fit the progress line beside its name: "90 energy" for "90 more
+## energy". The building's own line and the slot's hint keep the whole words.
+static func short_wait(words: String) -> String:
+	return words.replace(" more ", " ")
+## A Keep's or Depot's job in progress and its queue: the time left, or what the head job waits for.
+func show_hub_queue(node: Node3D, verb: String) -> void:
+	var denom: float = maxf(0.1,node.current_seconds())
+	var ratio: float = node.progress/denom
+	var waiting: bool = not node.waiting_for.is_empty()
+	var value := short_wait(node.waiting_for) if waiting else "%d%% · %s s left" % [roundi(ratio*100),_seconds(ceilf(maxf(0.0,denom-node.progress)))]
+	show_progress(("Waiting · " if waiting else verb)+DEPOT_PRODUCTS.get(node.pending[0],str(node.pending[0]).capitalize()),value,ratio)
+	var jobs: Array = []
+	for kind in node.pending:
+		var id: String = "knights_train" if kind == "train" and node.is_in_group("keeps") else str(kind)
+		jobs.append([id,DEPOT_PRODUCTS.get(kind,str(kind).capitalize())])
+	show_queue(node,jobs,node.queue_limit,ratio)
+## The queue strip under the progress bar (docs/PRODUCTION_QUEUE.md): `jobs` is each queued job's [picture id, name],
+## head first. Only the head is paid for, once it starts; a job not paid for yet can be taken out with a click.
+func show_queue(node: Node3D, jobs: Array, limit: int, ratio: float) -> void:
+	queue_building = node
+	_stage(queue_strip,true)
+	var own: bool = node.team == "player" and not game.spectating
+	var slots: Array = []
+	for i in jobs.size():
+		var cancel: bool = own and node.can_cancel_queued(i)
+		var state := "queued · not paid for until it starts"
+		if i == 0 and node.head_paid: state = "in progress · paid for"
+		elif i == 0 and not node.waiting_for.is_empty(): state = "waiting for %s" % node.waiting_for
+		slots.append({picture = unit_image(jobs[i][0]), tip = "%s · %s%s" % [jobs[i][1],state,"\nClick: take it out of the queue (nothing was spent on it)" if cancel else ""], cancel = cancel})
+	queue_strip.show_queue(slots,limit,ratio,not node.waiting_for.is_empty())
 func show_progress(label: String, value: String, ratio: float) -> void:
 	var section = context.get_node("Production")
 	_stage(section,true)
+	# The queue strip shows only for a building with a queue, which calls show_queue next.
+	_stage(queue_strip,false)
 	section.get_node("Head/Label").text = label
 	section.get_node("Head/Value").text = value
 	section.get_node("Bar").max_value = 1.0
@@ -1373,10 +1410,7 @@ func _fill_contents() -> void:
 			commands.get_node("Title").text = "KEEP · PRODUCTION"
 			_set_state("%s · territory %.0f · %d Food · housing %s" % [team_label(node),node.rules.construction_radius,node.food,KnightHousing.text(get_tree(),node.team)])
 			if node.team != "player": show_storage("Loose storage",node.stockpile)
-			if node.queue > 0:
-				var kind: String = node.pending[0] if not node.pending.is_empty() else ""
-				var denom: float = maxf(0.1,node.current_seconds())
-				show_progress("Training · "+DEPOT_PRODUCTS.get(kind,kind.capitalize()),"%d%%%s" % [roundi(node.progress/denom*100)," · %d more queued" % (node.queue-1) if node.queue > 1 else ""],node.progress/denom)
+			if node.queue > 0 and not node.pending.is_empty(): show_hub_queue(node,"Training · ")
 			info.get_node("Details").text = "Queue %d / %d%s" % [node.queue,node.queue_limit," · capture %d%%" % roundi(node.capture_progress/node.rules.capture_seconds*100) if node.capture_progress > 0 else ""]
 			if node.team == "player":
 				show_button("MakeCrates","Make crates")
@@ -1400,9 +1434,7 @@ func _fill_contents() -> void:
 			_set_state("%s · territory %.0f · %+.1f E/s" % [team_label(node),node.rules.construction_radius,node.generation_rate()])
 			# Your own Depot's storage shows in the top-right panel instead.
 			if node.team != "player": show_storage("Loose storage",node.stockpile)
-			if node.queue > 0:
-				var kind: String = node.pending[0] if not node.pending.is_empty() else ""
-				show_progress("Producing · "+DEPOT_PRODUCTS.get(kind,kind.capitalize()),"%d%%%s" % [roundi(node.progress/node.current_seconds()*100)," · %d more queued" % (node.queue-1) if node.queue > 1 else ""],node.progress/node.current_seconds())
+			if node.queue > 0 and not node.pending.is_empty(): show_hub_queue(node,"Producing · ")
 			info.get_node("Details").text = "Queue %d / %d%s" % [node.queue,node.queue_limit," · capture %d%%" % roundi(node.capture_progress/node.rules.capture_seconds*100) if node.capture_progress > 0 else ""]
 			if node.team == "player":
 				show_button("MakeCrates","Make crates")
@@ -1424,7 +1456,14 @@ func _fill_contents() -> void:
 		var payer = node.assigned_depot
 		_set_state("%s · %s" % [team_label(node),("pays from "+str(payer.name)) if node.source_friendly() else "no friendly Depot in range"])
 		if node.queue > 0 and not node.pending.is_empty():
-			show_progress("Producing · "+node.unit_stats_for(node.pending[0]).display_name,"%d%%%s%s" % [roundi(node.fraction()*100)," · %d more queued" % (node.queue-1) if node.queue > 1 else "",node.brazier_note()],node.fraction())
+			var waiting: bool = not node.waiting_for.is_empty()
+			var value := short_wait(node.waiting_for) if waiting else "%d%% · %s s left%s" % [roundi(node.fraction()*100),_seconds(ceilf(node.seconds_left())),node.brazier_note()]
+			show_progress(("Waiting · " if waiting else "Producing · ")+node.unit_stats_for(node.pending[0]).display_name,value,node.fraction())
+			var jobs: Array = []
+			for scene in node.pending:
+				var unit: UnitStats = node.unit_stats_for(scene)
+				jobs.append([str(unit.unit_id),unit.display_name])
+			show_queue(node,jobs,node.stats.queue_limit,node.fraction())
 		if is_instance_valid(payer):
 			# A Keep pays in Food (docs/ARTHURIAN_KNIGHTS.md); a Depot in energy.
 			var primary := ["Food",grouped(payer.food)] if payer.is_in_group("keeps") else ["Energy",grouped(payer.energy)]

@@ -25,7 +25,7 @@ Each production building has a power setting, from 1x up to `max_power` (3x sinc
 At power p a unit:
 
 - prints in its build time divided by p;
-- costs its base energy plus (p − 1) × `extra_power_energy_scale` (0.35) of it on top. The base cost is paid when it is queued, as before. The extra is drawn from the assigned Depot while it prints, in step with the progress. Iron is unchanged.
+- costs its base energy plus (p − 1) × `extra_power_energy_scale` (0.35) of it on top. The base cost is paid when the unit starts ([PRODUCTION_QUEUE.md](PRODUCTION_QUEUE.md); it was paid when queued until 2026-12-01). The extra is drawn from the assigned Depot while it prints, in step with the progress. Iron is unchanged.
 
 At 2x an Infantry takes 5 s and 122 E (135% of 90). At 3x it takes 3.3 s and 153 E (170%). Before Round 3 the extra was the whole base per step: 2x cost 200% and 4x 400%.
 

@@ -210,12 +210,14 @@ func run() -> void:
 	if not check(keep.request_forester(), "Keep refused Forester Maiden"): return
 	if not check(keep.food == food_0 - 45 and keep.iron == iron_0, "Forester cost wrong: F=%d I=%d" % [keep.food, keep.iron]): return
 	if not check(keep.request_warhound(), "Keep refused Warhound"): return
-	if not check(keep.food == food_0 - 75 and keep.iron == iron_0 - 5, "Warhound cost wrong"): return
+	# Queued behind the Forester, the Warhound is paid for when it starts (docs/PRODUCTION_QUEUE.md).
+	if not check(keep.food == food_0 - 45 and keep.iron == iron_0, "A queued Warhound shouldn't be paid for yet: F=%d I=%d" % [keep.food, keep.iron]): return
 	var units_before := get_nodes_in_group("units").size()
 	for _s in range(25):
 		keep._process(1.0)
 		if keep.queue == 0: break
 	if not check(keep.queue == 0 and get_nodes_in_group("units").size() == units_before + 2, "Keep did not finish training both units"): return
+	if not check(keep.food == food_0 - 75 and keep.iron == iron_0 - 5, "Warhound cost wrong: F=%d I=%d" % [keep.food, keep.iron]): return
 
 	# Azure Dragons come from the Dragon Yard since 2026-11-25 (docs/KNIGHTS_RAIL.md).
 	if not check(not chapterhouse.request_unit(&"azure_dragon"), "The Chapterhouse should refuse an Azure Dragon"): return

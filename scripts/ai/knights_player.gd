@@ -269,7 +269,7 @@ func _iron_held() -> int:
 	return 0
 func _buy_train(depot: Node3D, line: Node3D) -> void:
 	var r := Supply.rules()
-	if depot.food >= r.train_food_cost and depot.wood >= r.train_wood_cost and depot.iron >= r.train_iron_cost: depot.request_train(line)
+	if spare(depot,&"food") >= r.train_food_cost and spare(depot,&"wood") >= r.train_wood_cost and spare(depot,&"iron") >= r.train_iron_cost: depot.request_train(line)
 ## Round 3 (docs/ROUND3_KNIGHTS_COAL.md): Forge research, the Dragon and the Braziers burn Coal, so home gets a Coal
 ## Mine and a coal hand once a second Keep, a Forge or a Dragon Yard is started, not only once trains run.
 func coal_economy(depot: Node3D) -> void:
@@ -329,7 +329,7 @@ func _coal(depot: Node3D) -> void:
 		var iron := _nearest_mine(depot.global_position,&"iron")
 		if iron != null: coal_hand.command_gather(iron)
 func _train_foresters(keep: Node3D, mine: Array, want_workers: int) -> void:
-	if mine.size()+keep.pending.count("forester_maiden") < want_workers and keep.food >= 45 and keep.queue < keep.queue_limit and Supply.room(get_tree(),team,&"forester_maiden"): keep.request_forester()
+	if mine.size()+keep.pending.count("forester_maiden") < want_workers and spare(keep,&"food") >= 45 and keep.queue < keep.queue_limit and Supply.room(get_tree(),team,&"forester_maiden"): keep.request_forester()
 func forest_at(point: Vector3) -> Node3D:
 	var centre = ground.get_tile_at_position(point)
 	if centre == null: return null
@@ -389,11 +389,11 @@ func produce(depot: Node3D = null) -> void:
 		var reserve := 45 if local < early_workers else 0
 		# Home leaves what the Forge's next level needs.
 		var hold: Vector2i = wants.get("research",Vector2i.ZERO) if source == home() else Vector2i.ZERO
-		if source.food-stats.food_cost < maxi(reserve,hold.x) or source.iron-stats.iron_cost < hold.y: continue
+		if spare(source,&"food")-stats.food_cost < maxi(reserve,hold.x) or spare(source,&"iron")-stats.iron_cost < hold.y: continue
 		if not Supply.room(get_tree(),team,id): continue
 		if hall.request_unit(id): _made += 1
 	var keep := home()
-	if keep != null and hound_scout and scout == null and not keep.pending.has("warhound") and elapsed > 90.0 and keep.food >= 75 and keep.iron >= 5 and Supply.room(get_tree(),team,&"warhound"): keep.request_warhound()
+	if keep != null and hound_scout and scout == null and not keep.pending.has("warhound") and elapsed > 90.0 and spare(keep,&"food") >= 75 and spare(keep,&"iron") >= 5 and Supply.room(get_tree(),team,&"warhound"): keep.request_warhound()
 func _next_knight() -> StringName:
 	if dragon_every > 0 and _made%dragon_every == dragon_every-1: return &"azure_dragon"
 	return knight_mix[_made%knight_mix.size()]

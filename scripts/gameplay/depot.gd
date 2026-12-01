@@ -48,6 +48,11 @@ var capture_team := ""
 var capture_progress := 0.0
 const Rally = preload("res://scripts/production/rally.gd")
 var pending: Array[String] = []
+## Pay when it starts (docs/PRODUCTION_QUEUE.md): only the job at the head of the queue is paid for, once it starts.
+## The ones behind it cost nothing until their turn, so cancelling one needs no refund.
+var head_paid := false
+## What the head job waits for while this stockpile is short, as the warning words it; "" while it isn't waiting.
+var waiting_for := ""
 ## Where new units go (docs/RALLY_POINTS.md): right-click with this building selected; Shift adds stops.
 var rally_points: Array[Dictionary] = []
 ## The chosen line for each queued train, in queue order: a piece of it, or null for any line.
@@ -141,9 +146,10 @@ func request_infantry() -> bool:
 func _process(delta: float) -> void:
 	update_capture(delta)
 	try_construction_infantry()
-	if queue <= 0: progress = 0; $Progress.text = "%s DEPOT · E %d / I %d · capture %d%%" % [team,energy,iron,roundi(capture_progress/rules.capture_seconds*100)]; return
+	if queue <= 0: progress = 0; head_paid = false; waiting_for = ""; $Progress.text = "%s DEPOT · E %d / I %d · capture %d%%" % [team,energy,iron,roundi(capture_progress/rules.capture_seconds*100)]; return
 	if not SupplySource.plays(team): return
 	if cancelling: _step_cancel(delta); return
+	if not _pay_head(): $Progress.text = "Waiting for %s" % waiting_for; return
 	var truck: bool = pending[0] == "truck"
 	var seconds := current_seconds()
 	if truck and truck_cells.is_empty():
@@ -166,6 +172,7 @@ func _process(delta: float) -> void:
 			train_stop = game.get_node("RailNetwork").spawn_stop(self,train_lines.front() if not train_lines.is_empty() else null)
 			if train_stop.is_empty(): $Progress.text = "Train needs friendly track in the Depot loading area"; return
 		var kind: String = pending.pop_front()
+		head_paid = false
 		if kind == "train" and not train_lines.is_empty(): train_lines.pop_front()
 		var scene: PackedScene = infantry_scene
 		if kind == "cargo": scene = game.get_node("DepotNetwork").cargo_scene
@@ -219,6 +226,7 @@ func _release_truck_side() -> void:
 func _complete_truck() -> void:
 	var where: Vector3 = $Visuals/Model.assembly.global_position
 	pending.pop_front()
+	head_paid = false
 	queue -= 1
 	progress = 0
 	_release_truck_side()
@@ -255,6 +263,11 @@ func _drop_current() -> void:
 	queue -= 1
 	progress = 0
 	cancelling = false
+	# Only a job that started was paid for (docs/PRODUCTION_QUEUE.md).
+	var paid := head_paid
+	head_paid = false
+	waiting_for = ""
+	if not paid: return
 	stockpile.deposit(&"energy",cost.x)
 	stockpile.deposit(&"iron",cost.y)
 func _job_cost(kind: String) -> Vector2i:
@@ -291,17 +304,65 @@ func spend_resources(costs: Dictionary) -> bool:
 	return stockpile.spend(costs)
 func request_truck() -> bool:
 	if not _can_queue("print a Depot truck",rules.truck_energy_cost,rules.truck_iron_cost): return false
-	if not spend_local(rules.truck_energy_cost,rules.truck_iron_cost): return false
-	pending.append("truck")
-	queue += 1
-	return true
+	return _queue_job("truck")
 func request_cargo() -> bool:
 	var config = game.get_node("DepotNetwork").supply_rules
 	if not _can_queue("print a Cargo vehicle",config.cargo_energy_cost,config.cargo_iron_cost): return false
-	if not spend_local(config.cargo_energy_cost,config.cargo_iron_cost): return false
-	pending.append("cargo")
+	return _queue_job("cargo")
+## What a job costs, by resource.
+func job_cost(kind: String) -> Dictionary:
+	var cost := _job_cost(kind)
+	return Shortfall.price(cost.x,cost.y)
+## Puts `kind` in the queue (docs/PRODUCTION_QUEUE.md): paid at once when it is the only job, else when its turn
+## comes. False, and nothing queued, if a lone job can't be paid.
+func _queue_job(kind: String) -> bool:
+	pending.append(kind)
 	queue += 1
+	if pending.size() == 1 and not _pay_head():
+		pending.pop_back()
+		queue -= 1
+		waiting_for = ""
+		return false
 	return true
+## Pays for the head job as it starts. While this stockpile is short it waits: the status says for what, and the
+## alert feed tells the player once.
+func _pay_head() -> bool:
+	if head_paid: return true
+	var cost := job_cost(pending[0])
+	if spend_resources(cost):
+		head_paid = true
+		waiting_for = ""
+		return true
+	var short := Shortfall.missing(self,cost)
+	if waiting_for.is_empty(): Shortfall.feed(game,self,team,self,cost)
+	waiting_for = ", ".join(short) if not short.is_empty() else "its stock"
+	return false
+## What the queued jobs not yet paid for will cost as they start (docs/PRODUCTION_QUEUE.md).
+func unpaid_cost() -> Dictionary:
+	var out := {}
+	for i in range(1 if head_paid else 0,pending.size()):
+		var cost := job_cost(pending[i])
+		for kind in cost: out[kind] = out.get(kind,0)+cost[kind]
+	return out
+## Takes queued job `index` out of the queue. Only a job not yet paid for goes: one behind the head, or the head
+## while it waits to be paid. Nothing was spent on it, so nothing is refunded (docs/PRODUCTION_QUEUE.md). The job in
+## progress is cancelled with `cancel_current`.
+func can_cancel_queued(index: int) -> bool:
+	return SupplySource.plays(team) and not cancelling and index >= 0 and index < pending.size() and (index > 0 or not head_paid)
+func cancel_queued(index: int) -> bool:
+	if not can_cancel_queued(index): return false
+	_forget_job(index)
+	pending.remove_at(index)
+	queue -= 1
+	if index == 0:
+		progress = 0
+		waiting_for = ""
+	return true
+## Drops what a queued job keeps in a list beside the queue: a train's chosen line.
+func _forget_job(index: int) -> void:
+	if pending[index] == "train":
+		var nth := pending.slice(0,index).count("train")
+		if nth < train_lines.size(): train_lines.remove_at(nth)
 func generation_rate() -> float:
 	var total := 0.0
 	for generator in assigned_generators(): total += generator.output_rate()
@@ -345,6 +406,8 @@ func update_capture(delta: float) -> void:
 		train_lines.clear()
 		queue = 0
 		progress = 0
+		head_paid = false
+		waiting_for = ""
 		game.get_node("DepotNetwork").select_depot(game.get_node("DepotNetwork").selected)
 		game.notify("Depot captured by %s; local inventory retained, queue cancelled." % team)
 func _exit_tree() -> void:
@@ -390,9 +453,10 @@ func try_construction_infantry() -> bool:
 func request_train(line: Node3D = null) -> bool:
 	var config = game.get_node("RailNetwork").rules
 	if health <= 0 or not _can_queue("print a train",config.cargo_energy_cost,config.cargo_iron_cost): return false
-	if not spend_local(config.cargo_energy_cost,config.cargo_iron_cost): return false
-	pending.append("train"); queue += 1
 	train_lines.append(line)
+	if not _queue_job("train"):
+		train_lines.pop_back()
+		return false
 	game.notify("Train queued%s; needs friendly track in this Depot loading area." % (" on the chosen line" if line != null else ""),team)
 	return true
 func paint_team() -> void:

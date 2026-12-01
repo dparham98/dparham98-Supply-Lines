@@ -99,7 +99,8 @@ func run() -> void:
 	game.ore = 125
 	game.depot.energy = 500
 	for i in range(5): assert(barracks.request_unit(&"infantry"))
-	assert(game.ore == 0 and not barracks.request_unit(&"infantry") and game.ore == 0)
+	# Only the first is paid for; each of the others pays when it starts (docs/PRODUCTION_QUEUE.md).
+	assert(game.ore == 100 and not barracks.request_unit(&"infantry") and game.ore == 100)
 	var blocked: Array[Vector2i] = []
 	var center = game.ground.get_tile_at_position(barracks.global_position)
 	for radius in range(5,16):

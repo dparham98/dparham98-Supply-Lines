@@ -169,14 +169,17 @@ func _process(_delta: float) -> void:
 	var recovery := false
 	for local in get_tree().get_nodes_in_group("depots"):
 		if local.team != "player": continue
+		# A queued job is a unit to come once it is paid for (docs/PRODUCTION_QUEUE.md); one waiting to be paid counts
+		# only through the funds checks.
+		var started: bool = local.queue > 0 and local.head_paid
 		if local.is_in_group("keeps"):
-			if local.queue > 0 or local.food >= 30: recovery = true
-		elif local.queue > 0 or ((local.energy >= local.rules.depot_energy_cost or local.generation_rate() > 0) and local.iron >= local.rules.depot_iron_cost): recovery = true
+			if started or local.food >= 30: recovery = true
+		elif started or ((local.energy >= local.rules.depot_energy_cost or local.generation_rate() > 0) and local.iron >= local.rules.depot_iron_cost): recovery = true
 	for local in get_tree().get_nodes_in_group("depots"):
 		if local.team == "player" and local.construction_infantry_pending: recovery = true
 	for building in get_tree().get_nodes_in_group("production_buildings"):
 		if not building.source_friendly(): continue
-		if building.queue > 0: recovery = true
+		if building.queue > 0 and building.head_paid: recovery = true
 		for scene in building.stats.unit_scenes:
 			var stats = building.unit_stats_for(scene)
 			var labor_ok: bool = building.assigned_depot.food >= stats.food_cost if stats.food_cost > 0 else (building.assigned_depot.energy >= stats.energy_cost or building.assigned_depot.generation_rate() > 0)

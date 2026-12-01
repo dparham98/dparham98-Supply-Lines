@@ -88,9 +88,11 @@ func run() -> void:
 	await click(hud.card.get_node("ProduceScout"))
 	await click(hud.card.get_node("ProduceGrenadier"))
 	await click(hud.card.get_node("PrintInfantry"))
-	if not check(barracks.queue == 3 and first.energy == 1570 and first.iron == 1785,"Barracks roster GUI costs mismatch"): return
+	# Only the Scout, first in the queue, is paid for yet (docs/PRODUCTION_QUEUE.md).
+	if not check(barracks.queue == 3 and first.energy == 1735 and first.iron == 1830,"Barracks roster GUI costs mismatch: %d E, %d I" % [first.energy,first.iron]): return
 	if not check(not barracks.request_unit(&"tank") and barracks.queue == 3,"Barracks accepted invalid/over-cap production"): return
 	for i in range(3): barracks._process(12.1)
+	if not check(first.energy == 1570 and first.iron == 1785,"Each unit should be paid for as it starts: %d E, %d I" % [first.energy,first.iron]): return
 	var ids: Array[StringName] = []
 	for unit in get_nodes_in_group("units"):
 		unit.set_process(false)

@@ -56,12 +56,13 @@ func run() -> void:
 		if not check(is_equal_approx(stats.build_seconds,times[id]),"%s should take %.0f s at 1x, not %.1f" % [id,times[id],stats.build_seconds]): return
 	if not check(barracks.stats.queue_limit == 5 and factory.stats.queue_limit == 5,"Production buildings queue five"): return
 	if not check(barracks.stats.max_power == 3.0 and factory.stats.max_power == 3.0 and barracks.power == 1.0,"Power starts at 1x and goes to 3x"): return
-	# Five queue, paying each unit's base cost; a sixth is refused and costs nothing.
+	# Five queue; only the first is paid for, each of the others when it starts (docs/PRODUCTION_QUEUE.md). A sixth is
+	# refused and costs nothing.
 	var energy: int = depot.energy
 	for i in range(5):
 		if not check(barracks.request_unit(&"infantry"),"Infantry %d not queued" % (i+1)): return
-	if not check(depot.energy == energy-450 and barracks.queue == 5,"Five Infantry should cost 5 x 90 E at queueing (%d)" % (energy-depot.energy)): return
-	if not check(not barracks.request_unit(&"infantry") and depot.energy == energy-450,"A sixth should be refused without payment"): return
+	if not check(depot.energy == energy-90 and barracks.queue == 5,"Five Infantry queued should cost the first's 90 E (%d)" % (energy-depot.energy)): return
+	if not check(not barracks.request_unit(&"infantry") and depot.energy == energy-90,"A sixth should be refused without payment"): return
 	# 1x: ten seconds and no more energy.
 	energy = depot.energy
 	var seconds := run_until_produced(barracks,30)
@@ -73,17 +74,19 @@ func run() -> void:
 	if not check(barracks.power == 1.0,"Power is at least 1x"): return
 	barracks.set_power(2.2)
 	if not check(barracks.power == 2.0,"Power snaps to the 0.5 step"): return
-	# 2x: five seconds for 35% more (31.5 E); 3x: 3.3 s for 70% more (63 E), the fastest a Barracks prints.
+	# 2x: five seconds for 35% more (31.5 E); 3x: 3.3 s for 70% more (63 E), the fastest a Barracks prints. Each of
+	# these starts in the run, so its 90 E is drawn too.
 	for case in [[2.0,5.0,32,122],[3.0,10.0/3.0,63,153]]:
 		barracks.set_power(case[0])
 		energy = depot.energy
 		seconds = run_until_produced(barracks,30)
 		var drawn: int = energy-depot.energy
-		if not check(absf(seconds-case[1]) < 0.03 and absi(drawn-case[2]) <= 1,"Infantry at %.0fx: %.1f s and %d E extra (%.2f s, %d E)" % [case[0],case[1],case[2],seconds,drawn]): return
+		if not check(absf(seconds-case[1]) < 0.03 and absi(drawn-90-case[2]) <= 1,"Infantry at %.0fx: %.1f s and %d E extra (%.2f s, %d E with its 90)" % [case[0],case[1],case[2],seconds,drawn]): return
 		if not check(is_equal_approx(barracks.seconds_at_power(),case[1]) and barracks.energy_at_power(barracks.pending[0]) == case[3],"The building should report the time and energy at this power (%d E)" % barracks.energy_at_power(barracks.pending[0])): return
 	# A starved Depot prints at 1x: the work goes on, slower, without spending what it does not have. Under 1 E
 	# of extra is drawn on credit before a whole one is owed, so the first few frames may still run at 3x.
-	depot.energy = 0
+	# It pays its 90 E as it starts, leaving none for the extra.
+	depot.energy = 90
 	seconds = run_until_produced(barracks,30)
 	if not check(absf(seconds-10.0) < 0.1 and depot.energy == 0,"With no energy the Infantry should print at 1x (%.2f s)" % seconds): return
 	# It picks up the power again once there is energy: half a second at 3x is 1.5 s of work.
