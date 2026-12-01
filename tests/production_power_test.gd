@@ -100,11 +100,11 @@ func run() -> void:
 	energy = depot.energy
 	seconds = run_until_produced(factory,60)
 	if not check(absf(seconds-28.0/3.0) < 0.03 and absi(energy-depot.energy-98) <= 1,"A Tank at 3x: 9.3 s for 98 E extra (%.2f s, %d E)" % [seconds,energy-depot.energy]): return
-	# The HUD: selecting the Barracks shows its power slider under the Depot panel, and the slider sets the power.
+	# The HUD: selecting the Barracks shows its power slider in the logistics bay, and the slider sets the power.
 	var hud = game.get_node("Interface")
 	game.selected_building = barracks
 	for frame in range(4): await process_frame
-	var panel: Control = hud.get_node("ProductionPanel")
+	var panel: Control = hud.production_panel
 	var slider: HSlider = panel.get_node("Body/PowerSlider")
 	if not check(panel.visible and slider.value == 3.0 and slider.max_value == 3.0,"The production panel should show the Barracks at 3x"): return
 	if not check(panel.get_node("Body/Power/Value").text == "3.0x energy","Power label: %s" % panel.get_node("Body/Power/Value").text): return

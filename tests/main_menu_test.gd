@@ -171,7 +171,7 @@ func run() -> void:
 	menu.get_node("%PlayerFaction").select(1)
 	game = await start_from_menu(menu,"ModeAI")
 	if not check(game != null and game.factions.player == &"arthurian_knights" and game.factions.enemy == &"cyborgs","The Knights match should load"): return
-	if not check_hud_frame(game, "res://assets/ui/knights_hud_frame.png"): return
+	if not check_hud_frame(game, "res://assets/ui/knights_hud_console_frame.png"): return
 	await process_frame
 	var keep: Node3D = game.depot
 	var start_at: Vector3 = game.get_node("Sites/PlayerStart").global_position
@@ -193,7 +193,7 @@ func run() -> void:
 	menu.get_node("%EnemyFaction").select(1)
 	game = await start_from_menu(menu,"ModeAI")
 	if not check(game != null and game.factions.enemy == &"arthurian_knights","The match against the Knights should load"): return
-	if not check_hud_frame(game, "res://assets/ui/hud_frame.png"): return
+	if not check_hud_frame(game, "res://assets/ui/hud_console_frame.png"): return
 	await process_frame
 	var east_ai: Node = game.enemy_player()
 	if not check(east_ai != null and str(east_ai.get_script().resource_path).ends_with("knights_player.gd") and east_ai.can_process(),"The Knights AI should play the East"): return

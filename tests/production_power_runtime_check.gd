@@ -23,9 +23,10 @@ func click_at(point: Vector2) -> void:
 		for frame in range(4): await process_frame
 func shot(name: String) -> void:
 	for frame in range(10): await process_frame
-	var panel: Control = hud.get_node("ProductionPanel")
+	# In the logistics bay under the storage, inside the bottom panel (docs/HUD_CONSOLE.md).
+	var panel: Control = hud.production_panel
 	if not check(panel.get_global_rect().end.y <= root.size.y+1,"%s: the panel overflows the window" % name): return
-	if not check(not panel.get_global_rect().intersects(hud.get_node("DepotPanel").get_global_rect()),"%s: the panel overlaps the Depot panel" % name): return
+	if not check(hud.get_node("Bottom").get_global_rect().encloses(panel.get_global_rect()) and not panel.get_global_rect().intersects(hud.storage_panel.get_global_rect()),"%s: the panel should sit in the bottom panel, clear of the storage" % name): return
 	if DisplayServer.get_name() == "headless": return
 	await RenderingServer.frame_post_draw
 	TestOutput.save_png(self, root.get_texture().get_image(), OUTPUT+name+".png")
@@ -62,10 +63,10 @@ func run() -> void:
 	for frame in range(180): rig.advance_camera(1.0/60)
 	for frame in range(30): await process_frame
 	await click_at(rig.camera.unproject_position(barracks.global_position+Vector3.UP*2.5))
-	if not check(game.selected_building == barracks and hud.get_node("ProductionPanel").visible,"Clicking the Barracks should show its production panel"): return
+	if not check(game.selected_building == barracks and hud.production_panel.visible,"Clicking the Barracks should show its production panel"): return
 	await shot("production_power_1x")
 	for i in range(3): barracks.request_unit(&"infantry")
-	hud.get_node("ProductionPanel/Body/PowerSlider").value = 3.0
+	hud.production_panel.get_node("Body/PowerSlider").value = 3.0
 	barracks._process(1.0)
 	if not check(barracks.power == 3.0 and absf(barracks.progress-3.0) < 0.01,"3x should do 3 s of work in a second"): return
 	await shot("production_power_3x")

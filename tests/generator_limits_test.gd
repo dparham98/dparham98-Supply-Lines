@@ -96,8 +96,8 @@ func run() -> void:
 	game.selected_building = depot
 	hud._process(0)
 	var body: Control = hud.depot_panel.get_node("Body")
-	var ceiling_slider: HSlider = body.get_node("CeilingSlider")
-	var coal_slider: HSlider = body.get_node("CoalSlider")
+	var ceiling_slider: HSlider = body.get_node("Ceiling/CeilingSlider")
+	var coal_slider: HSlider = body.get_node("Coal/CoalSlider")
 	if not check(hud.depot_panel.visible and hud.storage_panel.visible and not hud.info.get_node("Storage").visible,"Your Depot should show both panels, its storage moved out of the bottom panel"): return
 	if not check(not hud.card.has_node("EnergyCeiling") and not hud.card.has_node("CoalReserve") and not InputMap.has_action("command_energy_ceiling") and not InputMap.has_action("command_coal_reserve"),"The Depot card's setting tiles and keys should be gone"): return
 	if not check(body.get_node("Ceiling/Value").text == "600 E" and body.get_node("Coal/Value").text == "30" and ceiling_slider.value == 600 and coal_slider.value == 30,"The panel should show the settings: %s, %s" % [body.get_node("Ceiling/Value").text,body.get_node("Coal/Value").text]): return
@@ -127,8 +127,8 @@ func run() -> void:
 	hud._process(0)
 	if not check(body.get_node("Banking/Value").text == "0 E/s" and body.get_node("Note").visible and body.get_node("Note").text == "Paused by player","A stopped Generator should say why: "+body.get_node("Note").text): return
 	generator.enabled = true
-	# The storage panel's alert feed moves down under it.
-	if not check(hud.feed.offset_top > hud.storage_panel.position.y+hud.storage_panel.size.y,"The alert feed should sit under the storage panel"): return
+	# The panels sit in the logistics bay (docs/HUD_CONSOLE.md), so the alert feed keeps the top right.
+	if not check(hud.logistics.visible and hud.feed.offset_top == hud.FEED_TOP,"The panels should show in the logistics bay, the feed at the top right"): return
 	# A Generator in the Depot's range shows its Depot's panels.
 	game.selected_building = generator
 	hud._process(0)
@@ -141,7 +141,7 @@ func run() -> void:
 	depot.team = "player"
 	game.selected_building = null
 	hud._process(0)
-	if not check(not hud.depot_panel.visible and not hud.storage_panel.visible and hud.feed.offset_top == hud.FEED_TOP,"Nothing selected should hide the panels and put the feed back"): return
+	if not check(not hud.depot_panel.visible and not hud.storage_panel.visible and not hud.logistics.visible and hud.feed.offset_top == hud.FEED_TOP,"Nothing selected should hide the panels and the bay"): return
 	# Built at the real price: a Generator plan takes 40 iron and no energy.
 	var network = game.get_node("DepotNetwork")
 	var spec: Dictionary = network.plan_spec(&"generator")

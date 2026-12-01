@@ -1,5 +1,6 @@
 extends CanvasLayer
-const KNIGHTS_HUD_FRAME := preload("res://assets/ui/knights_hud_frame.png")
+## The console frames, with a pilaster between each pair of bays (scripts/tools/make_console_frames.gd).
+const KNIGHTS_HUD_FRAME := preload("res://assets/ui/knights_hud_console_frame.png")
 const KNIGHTS_HEADER_COLOR := Color("#122138")
 const CostLine = preload("res://scripts/ui/cost_line.gd")
 const MapOverlay = preload("res://scripts/ui/map_overlay.gd")
@@ -23,15 +24,19 @@ var tile_costs := {}
 @onready var queue_strip = $Bottom/Body/Row/Context/Production/Queue
 var queue_building: Node3D
 var portrait_units: Array[Node3D] = []
-## Top left: the energy banking rate and the Generator settings of the Depot in context. Top right: its
-## storage. Both show while your Depot, or a building in its range, is selected (docs/DEPOT_PANELS.md).
-@onready var depot_panel = $DepotPanel
-@onready var storage_panel = $StoragePanel
+## The logistics bay, between the selection's stats and the portrait (docs/HUD_CONSOLE.md): the storage of the Depot
+## or Keep in context, then its energy banking and Generator settings, or the selected production building's power.
+## They show while your Depot or Keep, or a building in its range, is selected (docs/DEPOT_PANELS.md). A group's
+## summary takes the bay instead.
+@onready var logistics = $Bottom/Body/Row/Logistics
+@onready var depot_panel = $Bottom/Body/Row/Logistics/DepotPanel
+@onready var storage_panel = $Bottom/Body/Row/Logistics/StoragePanel
 var panel_depot: Node3D
-## Under the Depot panel: the selected production building's power (docs/PRODUCTION_POWER.md).
-@onready var production_panel = $ProductionPanel
+## Under the storage: the selected production building's power (docs/PRODUCTION_POWER.md).
+@onready var production_panel = $Bottom/Body/Row/Logistics/ProductionPanel
 var panel_building: Node3D
-const FEED_TOP := 44.0
+## The alert feed's top, in the top right corner: the storage panel that sat above it is in the logistics bay now.
+const FEED_TOP := 12.0
 const PANEL_GAP := 8.0
 @onready var name_label: Label = $Bottom/Body/Row/Info/Head/Text/Name
 @onready var context = $Bottom/Body/Row/Context
@@ -49,11 +54,12 @@ const TIP_WIDTH := 260.0
 var tip_delay := TIP_DELAY
 var _tip_control: Control
 var _tip_since := 0.0
-## Fixed command slots, row-major in the 4 × 3 grid. Commands that never share a card may share a slot.
+## Fixed command slots, row-major in the 4 × 4 grid (docs/HUD_CONSOLE.md). Commands that never share a card may share
+## a slot. Cancel takes the bottom right, as Back does on the Build page.
 const SLOTS := {"Move": 0, "Stop": 1, "Attack": 2, "ToggleRefuel": 3, "Gather": 4, "Return": 5, "DropMaterials": 6, "Build": 7,
 	"BurnWood": 4, "BurnCoal": 5, "BurnEither": 6, "MakeCrates": 3, "Worksite": 7,
 	"Mist": 4, "Slow": 5, "Stimulus": 6,
-	"Repair": 8, "Heal": 8, "Derail": 8, "Capture": 9, "LayMine": 9, "BuyMine": 10, "DeployTruck": 10, "Fell": 10, "CancelPlan": 11,
+	"Repair": 8, "Heal": 8, "Derail": 8, "Capture": 9, "LayMine": 9, "BuyMine": 10, "DeployTruck": 10, "Fell": 10, "CancelPlan": 15,
 	"DeployCargo": 2, "Load": 4, "Unload": 5, "Trips": 6, "Disembark": 9,
 	"PrintTruck": 0, "PrintCargo": 1, "PrintTrain": 2,
 	"TrainForester": 0, "TrainWarhound": 1, "LaunchBalloon": 2, "FoundKeep": 3, "KeepTrain": 4,
@@ -72,6 +78,18 @@ const STAT_ICONS := {"Speed": "speed", "Range": "focus", "Damage": "damage", "Vi
 	"Energy": "generator", "Food": "crate", "Iron": "mine", "Queue": "queue", "Fuel left": "cargo", "Energy ceiling": "generator", "Coal kept": "refuel",
 	"Housing": "depot", "Food a beat": "crate", "Workers": "queue"}
 const TILE_GAP := 4
+## The Build page's tiles that keep their place on its 4 × 4 grid; the rest fill it from the top left in turn.
+const BUILD_FIXED := {"Pin": 14, "Back": 15}
+## The selection column's width (docs/HUD_CONSOLE.md): one selection's details beside its stats, or a group's
+## portraits across the whole selection bay, its stats then in the logistics bay.
+const INFO_WIDTH := 288.0
+const GROUP_INFO_WIDTH := 572.0
+## The Build page's payer line, in the selection column under "Construction plans", and its hint.
+var bank_line := ""
+var bank_hint := ""
+## A group of units is selected: its summary and stats take the logistics bay. A group of your buildings keeps the
+## bay, since power and the Depot's settings apply to all of them (docs/HUD_CONSOLE.md).
+var unit_group := false
 @onready var state_label: Label = $Bottom/Body/Row/Info/Head/Text/State
 const RESOURCE_KINDS := [&"energy",&"iron",&"wood",&"coal",&"food"]
 const UNIT_BUTTONS := {
@@ -227,9 +245,9 @@ func _ready() -> void:
 			load_tiles.get_node(pair[0]).accept_event())
 	load_tiles.get_node("Clear").pressed.connect(clear_manifest)
 	card.get_node("MakeCrates").pressed.connect(open_crate_page)
-	depot_panel.get_node("Body/CeilingSlider").value_changed.connect(func(value: float):
+	depot_panel.get_node("Body/Ceiling/CeilingSlider").value_changed.connect(func(value: float):
 		if is_instance_valid(panel_depot): panel_depot.set_energy_ceiling(value))
-	depot_panel.get_node("Body/CoalSlider").value_changed.connect(func(value: float):
+	depot_panel.get_node("Body/Coal/CoalSlider").value_changed.connect(func(value: float):
 		if is_instance_valid(panel_depot): panel_depot.set_coal_reserve(value))
 	production_panel.get_node("Body/PowerSlider").value_changed.connect(func(value: float):
 		if is_instance_valid(panel_building):
@@ -347,7 +365,7 @@ func use_knights_cards() -> void:
 		if button.theme_type_variation != &"CommandCard" or button.icon == null: continue
 		var twin := cobalt_card(button.icon.resource_path)
 		if twin != button.icon.resource_path: button.icon = load(twin)
-	for slot in card.get_node("Slots").get_children(): slot.add_theme_stylebox_override("panel",KNIGHTS_SLOT)
+	for slot in card.get_node("Slots").get_children()+build_menu.get_node("Slots").get_children(): slot.add_theme_stylebox_override("panel",KNIGHTS_SLOT)
 ## The Knights' copy of a ruby card, or the card itself where there is no copy.
 func cobalt_card(path: String) -> String:
 	if not path.begins_with(CARD_FOLDER) or path.begins_with(KNIGHTS_CARD_FOLDER): return path
@@ -476,11 +494,14 @@ func _process(_delta: float) -> void:
 	# B opens the build page; there, B is Barracks.
 	$Bottom/Body/Header/GlobalBuild.disabled = global_build_open
 	place_tiles()
+	if build_menu.visible: place_build_tiles()
 	update_tip()
 	update_depot_panels()
 	if game.spectating:
 		depot_panel.visible = false
 		production_panel.visible = false
+	var bay: bool = storage_panel.visible or depot_panel.visible or production_panel.visible
+	if logistics.visible != bay: logistics.visible = bay
 	update_feed()
 	update_guide()
 ## The player's Depot whose panels show for the selected object: the Depot itself, the Depot a Generator or
@@ -501,23 +522,21 @@ func context_depot(node: Node3D) -> Node3D:
 func update_depot_panels() -> void:
 	# The shown object may have been destroyed since update_contents last ran.
 	var depot := context_depot(shown if is_instance_valid(shown) else null)
+	# A unit group's summary and stats take the logistics bay (docs/HUD_CONSOLE.md).
+	if unit_group: depot = null
 	var is_keep := depot != null and depot.is_in_group("keeps")
 	update_production_panel(depot)
-	depot_panel.visible = depot != null and not is_keep
+	# Storage, then the Depot's energy or the production building's power: the bay holds two.
+	depot_panel.visible = depot != null and not is_keep and not production_panel.visible
 	storage_panel.visible = depot != null
-	# The alert feed sits under the storage panel while it shows.
-	var feed_top: float = storage_panel.position.y+storage_panel.size.y+PANEL_GAP if storage_panel.visible else FEED_TOP
-	if not is_equal_approx(feed.offset_top,feed_top): feed.offset_top = feed_top
 	if depot == null:
 		panel_depot = null
 		return
-	var panel_top: float = stack_top([$HousingPanel,hub_ribbon,get_node_or_null("PlaytestPanel")])
-	if not is_equal_approx(depot_panel.offset_top,panel_top): depot_panel.offset_top = panel_top
 	var body = depot_panel.get_node("Body")
 	body.get_node("Title").text = "%s · ENERGY" % str(depot.name).to_upper()
 	body.get_node("Stock/Value").text = "%s / %s E" % [grouped(depot.energy),grouped(depot.storage_capacity)]
-	var ceiling: HSlider = body.get_node("CeilingSlider")
-	var coal: HSlider = body.get_node("CoalSlider")
+	var ceiling: HSlider = body.get_node("Ceiling/CeilingSlider")
+	var coal: HSlider = body.get_node("Coal/CoalSlider")
 	ceiling.max_value = depot.storage_capacity
 	coal.max_value = depot.COAL_RESERVE_MAX
 	# The sliders write straight to the Depot with the same steps, so following the Depot each frame never
@@ -535,11 +554,13 @@ func update_depot_panels() -> void:
 	body.get_node("Banking/Value").text = "+%.1f E/s" % rate if rate > 0 else ("0 E/s" if not generators.is_empty() else "No Generators")
 	# Stopped: say why, from the first Generator that is not running.
 	var note := ""
-	if generators.is_empty(): note = "Build a Generator in this Depot's range to bank energy here."
+	if generators.is_empty(): note = "Build a Generator in range to bank energy here."
 	elif rate <= 0: note = generators[0].describe_state()
 	var note_label: Label = body.get_node("Note")
 	note_label.visible = not note.is_empty()
 	note_label.text = note
+	# One line in the bay; the whole note in its hint.
+	note_label.tooltip_text = note
 	show_storage("%s storage" % depot.name,depot.stockpile,storage_panel.get_node("Storage"),MapOverlay.ceiling_ratio(depot))
 	show_raw_ceiling(depot,storage_panel.get_node("Storage/Ceiling"))
 ## The stockpile's raw-material ceiling under its storage bar (docs/ROUND3_CYBORG_ECONOMY.md): what counts, how full,
@@ -562,16 +583,13 @@ func show_raw_ceiling(depot: Node3D, section: Control) -> void:
 	var note: Label = section.get_node("Note")
 	note.visible = depot.raw_ceiling_reached()
 	note.text = "Full: drop-offs wait here until some is spent." if keep else "Full: Iron and Wood drop-offs wait here until some is spent."
+	note.tooltip_text = note.text
 ## Your production building's power slider, under the Depot panel (docs/PRODUCTION_POWER.md).
 func update_production_panel(depot: Node3D) -> void:
-	var building: Node3D = shown if is_instance_valid(shown) and shown.is_in_group("production_buildings") and shown.team == "player" and not shown.stats.unit_scenes.is_empty() and shown.stats.max_power > 1.0 else null
+	var building: Node3D = shown if not unit_group and is_instance_valid(shown) and shown.is_in_group("production_buildings") and shown.team == "player" and not shown.stats.unit_scenes.is_empty() and shown.stats.max_power > 1.0 else null
 	production_panel.visible = building != null
 	panel_building = building
 	if building == null: return
-	# Under the Depot panel when it shows, which sizes itself a frame after its contents change; else under the housing
-	# and play-test panels.
-	var top: float = stack_top([$HousingPanel,hub_ribbon,get_node_or_null("PlaytestPanel"),depot_panel if depot != null else null])
-	if not is_equal_approx(production_panel.offset_top,top): production_panel.offset_top = top
 	var body = production_panel.get_node("Body")
 	body.get_node("Title").text = "%s · PRODUCTION SPEED" % building.stats.display_name.to_upper()
 	var slider: HSlider = body.get_node("PowerSlider")
@@ -982,6 +1000,10 @@ func update_unit_sections(node: Node3D, inspect := false) -> void:
 func update_portraits(units: Array[Node3D]) -> void:
 	var many := units.size() > 1 and not global_build_open
 	portraits.visible = many
+	unit_group = many and units[0].is_in_group("units")
+	# A group's portraits take the whole selection bay, its stats the logistics bay (docs/HUD_CONSOLE.md).
+	var width := GROUP_INFO_WIDTH if many else INFO_WIDTH
+	if info.custom_minimum_size.x != width: info.custom_minimum_size.x = width
 	portrait_units.clear()
 	# The single selection's health number, bars and details come back once the portraits go: they used to stay
 	# hidden after any group selection, which hid every vehicle's fuel and the health number from then on.
@@ -1150,7 +1172,9 @@ func update_guide() -> void:
 	# In the bottom panel, in place of the info and context columns, so it never covers the map.
 	if guide.visible != not mode.is_empty(): guide.visible = not mode.is_empty()
 	if info.visible != mode.is_empty(): info.visible = mode.is_empty()
-	if context.visible != mode.is_empty(): context.visible = mode.is_empty()
+	# A group of your buildings shows its logistics in the stats' place (docs/HUD_CONSOLE.md).
+	var stats_shown: bool = mode.is_empty() and not (portraits.visible and logistics.visible)
+	if context.visible != stats_shown: context.visible = stats_shown
 	if mode.is_empty(): return
 	var body := guide.get_node("Body")
 	var current := 0
@@ -1353,19 +1377,21 @@ func _fill_contents() -> void:
 		refresh_global_menu()
 		_stage(info.get_node("Health"),false)
 		name_label.text = "Worksite"
+		_set_state(bank_line)
 		var trucks := worksite_trucks()
 		info.get_node("HealthText").text = "%d truck%s will fetch" % [trucks.size(),"" if trucks.size() == 1 else "s"]
 		info.get_node("Details").text = "Place a building. The selected trucks\nbring exactly its materials from the\nnearest Depot, then Deforesters build it.\nShift places more and queues them."
-		hint_text = "Each tile's key places that building. The trucks load exact amounts, deliver them to the footprint and go back until it is covered. Esc stops placing; Back returns to the truck."
+		hint_text = "Each tile's key places that building. The trucks load exact amounts, deliver them to the footprint and go back until it is covered. Esc stops placing; Back returns to the truck.\n"+bank_hint
 		return
 	if global_build_open:
 		commands.get_node("Title").text = "GLOBAL BUILD · UNPAID PLANS"
 		refresh_global_menu()
 		_stage(info.get_node("Health"),false)
 		name_label.text = "Construction plans"
+		_set_state(bank_line)
 		info.get_node("HealthText").text = "%d pending" % get_tree().get_nodes_in_group("construction_plans").filter(func(p): return p.team == "player").size()
 		info.get_node("Details").text = "Place on valid terrain, or on a pile.\nDeliver iron to the footprint, then\norder Deforesters to construct; a covering\nstockpile pays the energy as they build."
-		hint_text = "B opens this page; each tile's key places that plan. Pin (P) makes new plans pay only from one Depot or deployed Cargo truck you pick on the map or minimap."
+		hint_text = "B opens this page; each tile's key places that plan. Pin (P) makes new plans pay only from one Depot or deployed Cargo truck you pick on the map or minimap.\n"+bank_hint
 		return
 	if is_instance_valid(node) and (node.is_in_group("forest_cells") or node.is_in_group("coal_cells")):
 		show_cell(node)
@@ -1667,6 +1693,19 @@ func set_tile(button: Button, label: String, detail: String) -> void:
 	if button.tooltip_text != tip: button.tooltip_text = tip
 func label_of(button: Button) -> String:
 	return str(button.get_meta("label",button.text))
+## The Build page's tiles on the same 4 × 4 grid as the card (docs/HUD_CONSOLE.md): each tile shown, in turn from the
+## top left, then Pin and Back at the bottom right.
+func place_build_tiles() -> void:
+	var next := 0
+	for button in build_menu.get_node("Actions").get_children():
+		if not (button is Button and button.visible): continue
+		var slot: int = BUILD_FIXED.get(str(button.name),-1)
+		if slot < 0:
+			slot = next
+			next += 1
+		var spot := Vector2((slot%4)*(TILE+TILE_GAP),(slot/4)*(TILE+TILE_GAP))
+		if button.position != spot: button.position = spot
+		if button.size != Vector2(TILE,TILE): button.size = Vector2(TILE,TILE)
 func place_tiles() -> void:
 	for button in card.get_children():
 		if button is Button and button.visible and SLOTS.has(str(button.name)):
@@ -2091,8 +2130,8 @@ func refresh_global_menu() -> void:
 	# The Hydro Dam is offered only on a map with dam channels, and trucks cannot unload on water.
 	build_menu.get_node("Actions/HydroDam").visible = build_kind_offered(&"hydro_dam") and not worksite_open and dam_sites_exist()
 	if worksite_open:
-		build_menu.get_node("Bank").text = "DELIVERS: EXACT MATERIALS"
-		build_menu.get_node("Bank").tooltip_text = "The selected trucks load exactly what the building needs and unload it on the footprint. A covering stockpile pays the energy as Deforesters build."
+		bank_line = "Delivers: exact materials"
+		bank_hint = "The selected trucks load exactly what the building needs and unload it on the footprint. A covering stockpile pays the energy as Deforesters build."
 		for pair in [[&"depot","Depot"],[&"generator","Generator"],[&"barracks","Barracks"],[&"tank_factory","TankFactory"],[&"temple_of_science","Temple"],[&"foundry","Foundry"],[&"iron_mine","Mine"],[&"coal_mine","CoalMine"]]:
 			var spec: Dictionary = network.plan_spec(pair[0])
 			var button: Button = build_menu.get_node("Actions/"+pair[1])
@@ -2100,10 +2139,10 @@ func refresh_global_menu() -> void:
 			set_tile(button,spec.title+" worksite","%d E · %d I · the trucks bring the %d iron; energy is paid as Deforesters build" % [spec.energy,spec.iron,spec.iron])
 		return
 	var pin_name := str(global_payer.name) if global_pinned and SupplySource.available(global_payer,"player") else ""
-	if not global_pinned: build_menu.get_node("Bank").text = "PAYS: AUTO (NEAREST)"
-	elif pin_name.is_empty(): build_menu.get_node("Bank").text = "PAYS: PIN LOST · PLANS WAIT"
-	else: build_menu.get_node("Bank").text = "PAYS: %s ONLY" % pin_name.to_upper()
-	build_menu.get_node("Bank").tooltip_text = "One covering Depot or deployed Cargo truck pays each plan's energy as Deforesters build it. Iron must be delivered to the footprint first. Rails pay fully from Depots. No pooled resources."
+	if not global_pinned: bank_line = "Pays: Auto (nearest)"
+	elif pin_name.is_empty(): bank_line = "Pays: pin lost · plans wait"
+	else: bank_line = "Pays: %s only" % pin_name
+	bank_hint = "One covering Depot or deployed Cargo truck pays each plan's energy as Deforesters build it. Iron must be delivered to the footprint first. Rails pay fully from Depots. No pooled resources."
 	var road_rules := KnightHousing.rules()
 	set_tile(build_menu.get_node("Actions/Road"),"King's Road","1 W per %s m · from a Keep covering either end · your ground units go %d%% faster on it" % [RoadNetwork.metres_per_wood(road_rules),roundi((road_rules.road_speed_scale-1.0)*100.0)])
 	set_card(build_menu.get_node("Actions/Pin"),"unpin_payer" if global_pinned else "pin_payer")

@@ -36,7 +36,8 @@ func run() -> void:
 		var slot: int = hud.SLOTS[str(button.name)]
 		if not check(not used.has(slot) and button.position == Vector2((slot%4)*50,(slot/4)*50) and button.text.is_empty(),"%s not on its own fixed slot" % button.name): return
 		used[slot] = true
-	if not check(hud.card.get_node("Slots").get_child_count() == 12,"Grid lacks 12 slots"): return
+	# Four rows of four since the console (docs/HUD_CONSOLE.md).
+	if not check(hud.card.get_node("Slots").get_child_count() == 16,"Grid lacks 16 slots"): return
 	# Tiles stay put between selections: Move and Stop never move.
 	var tank = load("res://scenes/gameplay/tank.tscn").instantiate()
 	tank.position = game.depot.global_position+Vector3(14,0,14)
@@ -60,13 +61,14 @@ func run() -> void:
 	press.pressed = false; Input.parse_input_event(press); Input.flush_buffered_events()
 	hud.tip_delay = hud.TIP_DELAY
 	if not check(ProjectSettings.get_setting("gui/timers/tooltip_delay_sec") >= 1000,"Godot's own tooltip popup is enabled again"): return
-	# The header Build page is a grid of the same tiles, with Back last; Infantry has no build tile.
+	# The header Build page lays the same tiles on the card's 4 x 4 grid, Back at the bottom right
+	# (docs/HUD_CONSOLE.md); Infantry has no build tile.
 	await select(worker)
 	if not check(not hud.card.has_node("Build"),"Infantry still has a Build tile"): return
 	hud.get_node("Bottom/Body/Header/GlobalBuild").pressed.emit()
 	hud._process(0)
-	var actions: GridContainer = hud.build_menu.get_node("Actions")
-	if not check(hud.build_menu.visible and not hud.card.visible and actions.columns == 4,"Build page not shown as a grid"): return
+	var actions: Control = hud.build_menu.get_node("Actions")
+	if not check(hud.build_menu.visible and not hud.card.visible and actions.get_node("Back").position == Vector2(150,150) and actions.get_node("Depot").position == Vector2.ZERO,"Build page not shown on the grid"): return
 	var last: Control = actions.get_child(actions.get_child_count()-1)
 	if not check(last.name == "Back" and actions.get_node("Depot").icon != null and actions.get_node("Depot").text.is_empty(),"Build tiles wrong"): return
 	if not check(" E · " in actions.get_node("Generator").tooltip_text and hud.label_of(actions.get_node("Generator")) == "Generator","Build tile tooltip lacks name or cost"): return

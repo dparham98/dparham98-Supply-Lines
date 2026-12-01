@@ -14,7 +14,7 @@ Each Depot has two settings that its assigned Generators follow (`scripts/gamepl
 - **Energy ceiling** (`energy_ceiling`, default 600): a Generator starts a cycle only while its Depot holds less energy than this, and burns no fuel while it waits. A cycle once started finishes, so the Depot reaches the ceiling and may pass it by less than one cycle (up to 29 E with coal), rather than stopping short of it. It still also needs free storage, as before.
 - **Coal kept for vehicles** (`coal_reserve`, default 60): a Generator never burns its Depot's coal below this, so vehicles can refuel. Wood has no reserve. In Either mode it burns all the wood, then only the coal above the reserve.
 
-The player sets both with sliders on the Depot panel at the top left (`docs/DEPOT_PANELS.md`): the ceiling from 0 to the Depot's storage capacity in 50 E steps (all the way right is no ceiling), and the coal kept from 0 to 300 in steps of 10. Until 2026-11-15 they were two Depot card buttons that stepped through presets (300, 600, 1000, none; and 0, 30, 60, 120).
+The player sets both with sliders on the Depot's energy section in the logistics bay (`docs/DEPOT_PANELS.md`, `docs/HUD_CONSOLE.md`): the ceiling from 0 to the Depot's storage capacity in 50 E steps (all the way right is no ceiling), and the coal kept from 0 to 300 in steps of 10. Until 2026-11-15 they were two Depot card buttons that stepped through presets (300, 600, 1000, none; and 0, 30, 60, 120).
 - **Generator card:**
   - The state line says "Paused · Depot at its 600 E ceiling" or "Waiting · 60 coal kept for vehicles".
   - Fuel left counts only what the Generator may burn.

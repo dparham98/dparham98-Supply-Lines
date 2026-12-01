@@ -16,7 +16,7 @@ queue display, item 6, is in docs/PRODUCTION_QUEUE.md.
 - **The raw-material ceiling mark.** A Depot's Iron, Wood and Coal stop at 1,400 of its 2,000 storage
   (`DepotRules.raw_material_ceiling`). Its storage bars mark how far they can go:
   - the bar over a hovered or selected Depot;
-  - the Depot storage panel at the top right;
+  - the Depot storage panel in the logistics bay (docs/HUD_CONSOLE.md);
   - the storage in the selection column.
   - The bar shows Energy first, so the mark sits at Energy's share plus 1,400 (`MapOverlay.tick_at`). A Keep's ceiling is its whole store, so its bars have no mark.
 - **The payer line.** With one of your buildings or construction plans selected, a faint dashed gold line runs from it

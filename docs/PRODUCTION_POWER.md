@@ -35,7 +35,7 @@ The Depot's own queue (Cargo Vehicles, Depot Trucks, Trains) keeps its print tim
 
 ## The panel
 
-Selecting one of your Barracks or Tank Factories shows a **Production speed** panel under the Depot panels (`ProductionPanel` in `scenes/ui/skirmish_hud.tscn`). It has:
+Selecting one of your Barracks or Tank Factories shows a **Production speed** panel in the logistics bay, under its Depot's storage (`Logistics/ProductionPanel` in `scenes/ui/skirmish_hud.tscn`, docs/HUD_CONSOLE.md). It has:
 
 - the power slider, with the setting next to it ("2.0x energy");
 - a line with what that means for the unit printing now, or the building's first unit when it is idle, for example "Infantry: 5 s for 122 E (base 10 s, 90 E)".
@@ -54,4 +54,4 @@ The building's progress bar, its Status label and the minimap production rings a
 - checks a Tank at 3x (9.3 s, 98 E extra);
 - checks the panel and slider.
 
-`tests/production_power_runtime_check.gd` (rendered) selects a Barracks with a real click and saves the panel at 1x and at 3x part way through an Infantry (`production_power_work/`). It checks that the panel fits the window and does not overlap the Depot panel.
+`tests/production_power_runtime_check.gd` (rendered) selects a Barracks with a real click and saves the panel at 1x and at 3x part way through an Infantry (`production_power_work/`). It checks that the panel sits inside the bottom HUD and clear of the storage section.
