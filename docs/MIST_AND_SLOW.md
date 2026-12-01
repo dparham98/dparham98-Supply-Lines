@@ -55,10 +55,9 @@ Round 3 added a third spell, Stimulus (E), and Forge research that costs coal: s
 - **Slow research price:** 100 F / 100 I and 60 s. The handoff gave no price.
 - **Cast range:** 20 m. The handoff gave none. Round 3 set it to 24 m.
 
-## Not done
+## AI
 
-- **AI:** the Knights AI researches Slow and its Sentinels cast both spells (`docs/KNIGHTS_AI.md`, Spells; `tests/ai_spells_test.gd`).
-- **Art:** no per-unit mark on a slowed unit (`speed_scale() < 1`); the sigil on the ground is the only sign.
+The Knights AI researches Slow and its Sentinels cast both spells. See `docs/KNIGHTS_AI.md` and `tests/ai_spells_test.gd`.
 
 ## Check
 
@@ -67,7 +66,7 @@ Round 3 added a third spell, Stimulus (E), and Forge research that costs coal: s
 - Mist's cost, and the hiding at 14 m and seeing at 7 m;
 - the Mist's end after 8 s;
 - Slow needing the research, its cost, and 60% on an enemy 3 m off but not on one 8 m off or a friend;
-- Slow wearing off after 5 s;
+- the time rings following affected units outside the cast area, matching vehicle footprints, and disappearing on expiry or death;
 - the reserve check;
 - the card tiles.
 
@@ -76,15 +75,12 @@ Round 3 added a third spell, Stimulus (E), and Forge research that costs coal: s
 Added on 2026-11-25. Gameplay scripts only set numbers; the looks are authored scenes that read them.
 
 - **Grail Sentinel.** The gold grail follows the right hand. The pivoting blue hourglass sits on the original shield. The editable rig and actions are in `Blender/Characters/GrailSentinel/GrailSentinel.blend`.
-- **Heal.** The Sentinel turns the cup toward the patient's torso. The `Heal` clip supplies the arm pose. After animation, `grail_heal_aim.gd` aligns the wrist using the rim center (`GrailLip`) and its outward direction (`GrailAxis`). The golden stream spans the distance to the patient, and a pulse travels along it on each successful heal.
-- **Mist and Slow.** Mist sweeps the cup out and pours from its rim. Slow drops into a shield brace and turns the glass in its mount. Both spells resolve at cast time, with their original costs and area effects.
-- **Mist** (`mist_cloud.tscn`). Three stacked discs at 0.3, 0.9 and 1.6 m draw a low rolling cloud with `assets/shaders/holy_mist.gdshader`: pale grey-white noise that swirls slowly about the centre, a frayed rim and faint gold motes. It is at most about a third opaque per layer, so the ground and the units in it still show from the RTS camera.
-- **Slow** (`slow_field.tscn`). One disc at 0.12 m draws a ground sigil with `assets/shaders/slow_sigil.gdshader`: a gold double ring with runes, a turning blue eight-pointed star, and a faint blue wash. It pulses gently. The field now has a `radius` (set from `slow_radius`) as well as `seconds`.
-- **Timing** (`scripts/components/spell_look.gd`, on each scene's Visuals). It reads the spell's `seconds` and `radius` each frame:
-  - Mist billows in over 0.5 s, growing from 55% of its radius, and thins over its last 1 s. The noise breaks up before the layer fades.
-  - The sigil draws in from the rim over 0.35 s and fades over its last 0.8 s.
+- **Heal.** The golden stream runs from the cup to the patient's torso for as long as the Sentinel is healing. The wrist follows the patient using the rim center (`GrailLip`) and its outward direction (`GrailAxis`). A gold ripple on the patient marks each transfer of HP.
+- **Mist.** The right-hand grail pours a pearl-white ribbon and gold sparks toward the cast point. A silver-gold ring outlines the 8 m concealment area as the low mist banks billow in. The translucent plumes and wisps leave the squad visible to its owner and thin during the final second.
+- **Slow.** The Sentinel braces its left shield, flips the hourglass and sends a cyan-and-gold bolt into the turning ground sigil. A holographic hourglass rises and dissolves in the first 1.65 s. The sigil then dims. Every enemy caught in the initial burst carries two counter-rotating rings and falling blue sand for the duration of its Slow, even after it leaves the circle.
+- Both spells take effect as soon as the cast succeeds. The delivery and impact scenes animate independently of the gameplay timer.
 - **Cards** (`Blender/UI/SpellCards/render_spell_cards.py`, framed by `render_hud_images.gd -- spell_cards`):
   - `sl_mist.png`: a gold grail over a swirl of mist with gold motes.
   - `sl_slow.png`: the sigil with an hourglass standing in it.
   - `sl_research_slow.png`: the hourglass rising from an open book over a ring of the sigil. `show_upgrade_building` shows plain research as `research_<id>`.
-- **Rendered check:** `tests/mist_slow_runtime_check.gd` shows the cast, the Mist over a squad and in its last second, and the Slow sigil under enemy infantry.
+- **Rendered check.** `tests/mist_slow_runtime_check.gd` captures delivery, full and thinning Mist, the hourglass impact, a slowed enemy leaving the circle, and continuous healing.

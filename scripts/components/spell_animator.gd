@@ -1,8 +1,10 @@
 extends "res://scripts/components/character_animator.gd"
-## Cast bursts stay on their instrument as the pose changes.
+## The instruments follow their bones while the delivery ribbon joins the release socket to the map point.
 @export var mist_fx: PackedScene
 @export var slow_fx: PackedScene
 @export var heal_fx: PackedScene
+@export var mist_arc: PackedScene
+@export var slow_bolt: PackedScene
 @onready var grail: BoneAttachment3D = $GrailLip
 @onready var hourglass: BoneAttachment3D = $ShieldGlass
 @onready var heal_aim := $Rig/Marine_Rig/Skeleton3D/HealAim
@@ -14,33 +16,27 @@ func _clip_for(kind: StringName) -> StringName:
 	if kind == &"heal": return &"Heal"
 	return super._clip_for(kind)
 
-func play_cast(kind: StringName) -> void:
+func play_cast(kind: StringName, target_point := Vector3.INF) -> void:
 	if _dying: return
-	if kind == &"mist":
-		play_action(&"Mist")
-		grail.add_child(mist_fx.instantiate())
-	elif kind == &"slow":
+	if kind == &"slow":
 		play_action(&"Slow")
 		hourglass.add_child(slow_fx.instantiate())
-	elif kind == &"stimulus":
-		# Round 3's Stimulus (docs/ROUND3_SPELLS_AND_RESEARCH.md) lifts the grail like Mist, with Mist's burst.
+		_deliver(slow_bolt, hourglass, target_point)
+	elif kind == &"mist" or kind == &"stimulus":
 		play_action(&"Mist")
-		grail.add_child(mist_fx.instantiate())
+		var burst := mist_fx.instantiate()
+		grail.add_child(burst)
+		if kind == &"mist":
+			_deliver(mist_arc, grail, target_point, burst.get_node("Model/Plume"))
+
+func _deliver(scene: PackedScene, socket: Node3D, target_point: Vector3, vapor: MeshInstance3D = null) -> void:
+	if not target_point.is_finite(): return
+	var delivery = scene.instantiate()
+	add_child(delivery)
+	delivery.launch(socket, target_point, vapor)
 
 func pulse_heal(patient: Node3D) -> void:
+	if not is_instance_valid(patient) or patient.is_queued_for_deletion(): return
 	var pulse: Node3D = heal_fx.instantiate()
-	add_child(pulse)
-	pulse.top_level = true
-	pulse.global_position = grail.global_position
-	var origin := pulse.global_position
-	var body: Node3D = patient.get_node("Visuals")
-	var tween := pulse.create_tween()
-	tween.tween_method(func(progress: float) -> void:
-		if not is_instance_valid(body) or not body.is_inside_tree():
-			pulse.queue_free()
-			return
-		var mouth := grail.global_position if heal_aim.patient_body == body else origin
-		pulse.global_position = mouth.lerp(body.global_position + Vector3.UP, progress)
-	, 0.0, 1.0, 0.32)
-	tween.tween_property(pulse,"scale",Vector3.ONE * 0.01,0.12)
-	tween.tween_callback(pulse.queue_free)
+	pulse.position = Vector3.UP
+	patient.get_node("Visuals").add_child(pulse)

@@ -2,41 +2,219 @@
 
 [ext_resource type="Script" path="res://scripts/gameplay/mist_cloud.gd" id="mist"]
 [ext_resource type="Script" path="res://scripts/components/spell_look.gd" id="look"]
-[ext_resource type="Shader" path="res://assets/shaders/holy_mist.gdshader" id="shader"]
+[ext_resource type="Shader" path="res://assets/shaders/holy_mist.gdshader" id="ground_shader"]
+[ext_resource type="Shader" path="res://assets/shaders/mist_bank.gdshader" id="bank_shader"]
+[ext_resource type="Shader" path="res://assets/shaders/mist_winding.gdshader" id="winding_shader"]
+[ext_resource type="Shader" path="res://assets/shaders/mist_perimeter.gdshader" id="ring_shader"]
+[ext_resource type="Shader" path="res://assets/shaders/mist_mote.gdshader" id="mote_shader"]
 
 [sub_resource type="ShaderMaterial" id="haze"]
-render_priority = 1
-shader = ExtResource("shader")
-shader_parameter/density = 0.34
+resource_name = "fx_mist_ground"
+render_priority = -2
+shader = ExtResource("ground_shader")
+shader_parameter/density = 0.14
 
-[sub_resource type="PlaneMesh" id="layer"]
+[sub_resource type="PlaneMesh" id="ground"]
 material = SubResource("haze")
 size = Vector2(2, 2)
 
+[sub_resource type="ShaderMaterial" id="boundary"]
+resource_name = "fx_mist_perimeter"
+render_priority = 2
+shader = ExtResource("ring_shader")
+
+[sub_resource type="PlaneMesh" id="perimeter"]
+material = SubResource("boundary")
+size = Vector2(2.05, 2.05)
+
+[sub_resource type="ShaderMaterial" id="pearl"]
+resource_name = "fx_mist_bank"
+shader = ExtResource("bank_shader")
+
+[sub_resource type="SphereMesh" id="bank"]
+material = SubResource("pearl")
+radius = 1.0
+height = 2.0
+radial_segments = 20
+rings = 9
+
+[sub_resource type="ShaderMaterial" id="silk"]
+resource_name = "fx_mist_winding"
+render_priority = 1
+shader = ExtResource("winding_shader")
+
+[sub_resource type="PlaneMesh" id="ribbon"]
+material = SubResource("silk")
+size = Vector2(2, 2)
+subdivide_width = 48
+subdivide_depth = 4
+
+[sub_resource type="ShaderMaterial" id="gold"]
+resource_name = "fx_sanctuary_mote"
+shader = ExtResource("mote_shader")
+render_priority = 2
+
+[sub_resource type="SphereMesh" id="mote"]
+material = SubResource("gold")
+radius = 0.054
+height = 0.15
+radial_segments = 5
+rings = 2
+
+[sub_resource type="ParticleProcessMaterial" id="drift"]
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.7
+emission_ring_radius = 7.1
+emission_ring_inner_radius = 2.0
+direction = Vector3(0, 1, 0)
+spread = 26.0
+initial_velocity_min = 0.15
+initial_velocity_max = 0.44
+gravity = Vector3(0.02, 0.12, 0)
+scale_min = 0.55
+scale_max = 1.4
+
 [node name="MistCloud" type="Node3D"]
 script = ExtResource("mist")
+metadata/not_selectable = true
 
-[node name="Visuals" type="Node3D" parent="."]
+[node name="Visuals" type="Node3D" parent="." node_paths=PackedStringArray("perimeter")]
 script = ExtResource("look")
-in_seconds = 0.5
+in_seconds = 0.62
 out_seconds = 1.0
-grow_from = 0.55
+grow_from = 0.36
 grow_height = 0.3
+perimeter = NodePath("Perimeter")
 
-[node name="Low" type="MeshInstance3D" parent="Visuals"]
-transform = Transform3D(1.04, 0, 0, 0, 1, 0, 0, 0, 1.04, 0, 0.3, 0)
+[node name="GroundHaze" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0.18, 0)
+mesh = SubResource("ground")
 cast_shadow = 0
-instance_shader_parameters/layer_seed = 0.0
-mesh = SubResource("layer")
+metadata/not_selectable = true
 
-[node name="Middle" type="MeshInstance3D" parent="Visuals"]
-transform = Transform3D(0.94, 0, 0, 0, 1, 0, 0, 0, 0.94, 0, 0.9, 0)
+[node name="Perimeter" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0.13, 0)
+mesh = SubResource("perimeter")
 cast_shadow = 0
-instance_shader_parameters/layer_seed = 0.37
-mesh = SubResource("layer")
+metadata/not_selectable = true
 
-[node name="High" type="MeshInstance3D" parent="Visuals"]
-transform = Transform3D(0.8, 0, 0, 0, 1, 0, 0, 0, 0.8, 0, 1.6, 0)
+[node name="Banks" type="Node3D" parent="Visuals"]
+
+[node name="West" type="MeshInstance3D" parent="Visuals/Banks"]
+position = Vector3(-0.6, 0.62, -0.1)
+rotation = Vector3(0, -0.22, 0)
+scale = Vector3(0.29, 0.62, 0.4)
+mesh = SubResource("bank")
 cast_shadow = 0
-instance_shader_parameters/layer_seed = 0.71
-mesh = SubResource("layer")
+instance_shader_parameters/layer_seed = 0.1
+metadata/not_selectable = true
+
+[node name="WestCrown" type="MeshInstance3D" parent="Visuals/Banks"]
+position = Vector3(-0.35, 0.86, -0.49)
+rotation = Vector3(0, 0.55, 0)
+scale = Vector3(0.36, 0.83, 0.27)
+mesh = SubResource("bank")
+cast_shadow = 0
+instance_shader_parameters/layer_seed = 1.2
+metadata/not_selectable = true
+
+[node name="North" type="MeshInstance3D" parent="Visuals/Banks"]
+position = Vector3(0.12, 0.81, -0.61)
+rotation = Vector3(0, -0.08, 0)
+scale = Vector3(0.43, 0.76, 0.27)
+mesh = SubResource("bank")
+cast_shadow = 0
+instance_shader_parameters/layer_seed = 3.4
+metadata/not_selectable = true
+
+[node name="EastCrown" type="MeshInstance3D" parent="Visuals/Banks"]
+position = Vector3(0.56, 0.72, -0.24)
+rotation = Vector3(0, 1.02, 0)
+scale = Vector3(0.35, 0.78, 0.28)
+mesh = SubResource("bank")
+cast_shadow = 0
+instance_shader_parameters/layer_seed = 4.8
+metadata/not_selectable = true
+
+[node name="East" type="MeshInstance3D" parent="Visuals/Banks"]
+position = Vector3(0.59, 0.61, 0.2)
+rotation = Vector3(0, 0.43, 0)
+scale = Vector3(0.25, 0.55, 0.4)
+mesh = SubResource("bank")
+cast_shadow = 0
+instance_shader_parameters/layer_seed = 5.9
+metadata/not_selectable = true
+
+[node name="South" type="MeshInstance3D" parent="Visuals/Banks"]
+position = Vector3(0.12, 0.48, 0.62)
+rotation = Vector3(0, -0.32, 0)
+scale = Vector3(0.44, 0.44, 0.23)
+mesh = SubResource("bank")
+cast_shadow = 0
+instance_shader_parameters/layer_seed = 7.2
+metadata/not_selectable = true
+
+[node name="SouthWest" type="MeshInstance3D" parent="Visuals/Banks"]
+position = Vector3(-0.46, 0.52, 0.44)
+rotation = Vector3(0, 0.65, 0)
+scale = Vector3(0.29, 0.51, 0.27)
+mesh = SubResource("bank")
+cast_shadow = 0
+instance_shader_parameters/layer_seed = 8.5
+metadata/not_selectable = true
+
+[node name="Windings" type="Node3D" parent="Visuals"]
+
+[node name="WestCurl" type="MeshInstance3D" parent="Visuals/Windings"]
+mesh = SubResource("ribbon")
+custom_aabb = AABB(-1.05, -0.25, -1.05, 2.1, 2.9, 2.1)
+cast_shadow = 0
+instance_shader_parameters/start_angle = 1.2
+instance_shader_parameters/sweep_angle = 3.2
+instance_shader_parameters/curl_radius = 0.83
+instance_shader_parameters/lift = 1.72
+metadata/not_selectable = true
+
+[node name="EastCurl" type="MeshInstance3D" parent="Visuals/Windings"]
+mesh = SubResource("ribbon")
+custom_aabb = AABB(-1.05, -0.25, -1.05, 2.1, 2.9, 2.1)
+cast_shadow = 0
+instance_shader_parameters/start_angle = -0.92
+instance_shader_parameters/sweep_angle = 2.58
+instance_shader_parameters/curl_radius = 0.79
+instance_shader_parameters/lift = 1.05
+metadata/not_selectable = true
+
+[node name="InnerCurl" type="MeshInstance3D" parent="Visuals/Windings"]
+mesh = SubResource("ribbon")
+custom_aabb = AABB(-1.05, -0.25, -1.05, 2.1, 2.9, 2.1)
+cast_shadow = 0
+instance_shader_parameters/start_angle = 3.3
+instance_shader_parameters/sweep_angle = 2.02
+instance_shader_parameters/curl_radius = 0.58
+instance_shader_parameters/lift = 1.52
+metadata/not_selectable = true
+
+[node name="LowWisp" type="MeshInstance3D" parent="Visuals/Windings"]
+mesh = SubResource("ribbon")
+custom_aabb = AABB(-1.05, -0.25, -1.05, 2.1, 2.9, 2.1)
+cast_shadow = 0
+instance_shader_parameters/start_angle = 0.96
+instance_shader_parameters/sweep_angle = 2.13
+instance_shader_parameters/curl_radius = 0.6
+instance_shader_parameters/lift = 0.48
+metadata/not_selectable = true
+
+[node name="SanctuaryMotes" type="GPUParticles3D" parent="Visuals"]
+position = Vector3(0, 0.48, 0)
+scale = Vector3(0.125, 1, 0.125)
+amount = 34
+lifetime = 2.2
+preprocess = 1.25
+local_coords = true
+visibility_aabb = AABB(-8, -1, -8, 16, 4.5, 16)
+cast_shadow = 0
+process_material = SubResource("drift")
+draw_pass_1 = SubResource("mote")
+metadata/not_selectable = true

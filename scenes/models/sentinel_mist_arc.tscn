@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/components/sentinel_delivery.gd" id="delivery"]
+[ext_resource type="Shader" path="res://assets/shaders/sentinel_cast_ribbon.gdshader" id="ribbon_shader"]
+[ext_resource type="Shader" path="res://assets/shaders/sentinel_clock_ring.gdshader" id="ring_shader"]
+
+[sub_resource type="ShaderMaterial" id="ribbon_material"]
+resource_name = "fx_pearl_vapor"
+shader = ExtResource("ribbon_shader")
+shader_parameter/pearl = Color(0.87, 0.94, 1.0, 1.0)
+shader_parameter/trim = Color(1.0, 0.78, 0.31, 1.0)
+shader_parameter/half_width = 0.51
+shader_parameter/turns = 2.2
+shader_parameter/prism = false
+
+[sub_resource type="PlaneMesh" id="ribbon_mesh"]
+material = SubResource("ribbon_material")
+size = Vector2(1, 1)
+subdivide_width = 47
+subdivide_depth = 1
+
+[sub_resource type="ShaderMaterial" id="ring_material"]
+resource_name = "fx_blessing_ripple"
+shader = ExtResource("ring_shader")
+shader_parameter/clock_face = false
+shader_parameter/outer_color = Color(0.95, 0.94, 0.82, 1.0)
+shader_parameter/inlay_color = Color(1.0, 0.76, 0.32, 1.0)
+
+[sub_resource type="QuadMesh" id="ring_mesh"]
+material = SubResource("ring_material")
+size = Vector2(2, 2)
+
+[node name="MistArc" type="Node3D"]
+script = ExtResource("delivery")
+metadata/not_selectable = true
+release_delay = 0.20
+travel_time = 0.35
+impact_radius = 2.4
+
+[node name="Ribbon" type="MeshInstance3D" parent="."]
+visible = false
+cast_shadow = 0
+mesh = SubResource("ribbon_mesh")
+metadata/not_selectable = true
+
+[node name="Impact" type="MeshInstance3D" parent="."]
+visible = false
+rotation = Vector3(-1.570796, 0, 0)
+cast_shadow = 0
+mesh = SubResource("ring_mesh")
+metadata/not_selectable = true

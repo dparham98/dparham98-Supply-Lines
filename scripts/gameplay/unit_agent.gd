@@ -20,11 +20,13 @@ var repair_payer: Node3D
 @export var spell_rules: SpellRules = preload("res://assets/combat/spell_rules.tres")
 @export var mist_scene: PackedScene = preload("res://scenes/gameplay/mist_cloud.tscn")
 @export var slow_scene: PackedScene = preload("res://scenes/gameplay/slow_field.tscn")
+@export var slow_debuff_scene: PackedScene = preload("res://scenes/models/slowed_debuff_fx.tscn")
 @export var stimulus_scene: PackedScene = preload("res://scenes/gameplay/stimulus_field.tscn")
 var _cast_point := Vector3.ZERO
 ## A Slow on this unit: seconds left and the share of its speed it keeps.
 var _slow_left := 0.0
 var _slow_factor := 1.0
+var _slow_mark: Node3D
 ## A Stimulus on this unit: seconds left and how much faster it moves and attacks meanwhile.
 var _stimulus_left := 0.0
 var _stimulus_boost := 0.0
@@ -416,7 +418,9 @@ func _process(delta: float) -> void:
 	if derail_cooldown > 0.0: derail_cooldown = maxf(0.0,derail_cooldown-delta)
 	if _slow_left > 0.0:
 		_slow_left = maxf(0.0,_slow_left-delta)
-		if _slow_left <= 0.0: _slow_factor = 1.0
+		if _slow_left <= 0.0:
+			_slow_factor = 1.0
+			_clear_slow_mark()
 	if _stimulus_left > 0.0:
 		_stimulus_left = maxf(0.0,_stimulus_left-delta)
 		if _stimulus_left <= 0.0: _stimulus_boost = 0.0
@@ -1383,6 +1387,7 @@ func take_damage(amount: int) -> void:
 	if health <= 0:
 		game.drop_material(self)
 		_dead = true
+		_clear_slow_mark()
 		for cell in _claimed.duplicate(): _release(cell)
 		remove_from_group("units")
 		_units_changed()
@@ -1557,6 +1562,24 @@ func _camouflage_tick(delta: float) -> void:
 func apply_slow(seconds: float, factor: float) -> void:
 	_slow_factor = minf(_slow_factor,factor) if _slow_left > 0.0 else factor
 	_slow_left = maxf(_slow_left,seconds)
+	if _dead or _slow_left <= 0.0 or _slow_factor >= 1.0 or is_instance_valid(_slow_mark): return
+	var visuals := get_node_or_null("Visuals")
+	if visuals == null or slow_debuff_scene == null: return
+	var footprint := Vector2(0.85, 0.85)
+	var marker := visuals.get_node_or_null("TeamMarker") as GeometryInstance3D
+	if marker:
+		var half_size = marker.get_instance_shader_parameter("half_size")
+		if half_size is Vector2 and half_size.x > 0.0 and half_size.y > 0.0: footprint = half_size
+	_slow_mark = slow_debuff_scene.instantiate()
+	_slow_mark.scale = Vector3(footprint.x, 1.0, footprint.y)
+	visuals.add_child(_slow_mark)
+
+func _clear_slow_mark() -> void:
+	if is_instance_valid(_slow_mark):
+		_slow_mark.hide()
+		_slow_mark.queue_free()
+		_slow_mark = null
+
 func spell_cost(kind: String) -> int:
 	match kind:
 		"mist": return spell_rules.mist_cost
@@ -1594,7 +1617,7 @@ func _spell_order() -> void:
 	_face(_cast_point)
 	med_reserve -= spell_cost(kind)
 	var animator := _animator()
-	if animator != null and animator.has_method("play_cast"): animator.play_cast(StringName(kind))
+	if animator != null and animator.has_method("play_cast"): animator.play_cast(StringName(kind), _cast_point)
 	var parent: Node = game.get_node("Entities")
 	if kind == "mist":
 		var mist = mist_scene.instantiate()
