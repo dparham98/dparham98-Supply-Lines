@@ -13,7 +13,8 @@ func select(unit: Node3D, building: Node3D = null) -> void:
 	for frame in 4: await process_frame
 	hud._process(0)
 func run() -> void:
-	root.size = Vector2i(1280,900)
+	# The game's 16:9 canvas, so window pixels are interface units for the hover below (docs/HUD_SCALING.md).
+	root.size = Vector2i(1600,900)
 	game = load("res://scenes/maps/resource_skirmish.tscn").instantiate()
 	root.add_child(game); await process_frame
 	game.set_process(false)
