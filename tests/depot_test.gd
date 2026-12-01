@@ -47,10 +47,12 @@ func run() -> void:
 	# A selected building shows every friendly Depot's range (docs/HUD_POLISH.md).
 	assert(first.get_node("Territory").visible and second.get_node("Territory").visible == (second.team == "player"))
 	assert(first.request_truck())
-	assert(first.energy == 230 and first.iron == 30)
-	# Complete both prepaid jobs through the original printer exit logic.
+	# Queued behind the Cargo vehicle, the truck is paid for when it starts (docs/PRODUCTION_QUEUE.md).
+	assert(first.energy == 380 and first.iron == 60 and first.can_cancel_queued(1) and not first.can_cancel_queued(0))
+	# Complete both jobs through the original printer exit logic.
 	first._process(3.1)
 	first._process(first.current_seconds()+0.1)
+	assert(first.energy == 230 and first.iron == 30)
 	var printed_truck: Node3D
 	for unit in get_nodes_in_group("units"):
 		unit.set_process(false)

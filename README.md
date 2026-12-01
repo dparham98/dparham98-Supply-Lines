@@ -4,7 +4,7 @@ The game opens on the main menu (press **F5**): pick one AI opponent, no opponen
 
 Latest engineering batch: [wood harvesting, capturable iron mines and local building repair](docs/ENGINEERING_BATCH.md). Open **scenes/maps/engineering_exercise.tscn** and press **F6** for a damaged-building test.
 
-Latest building/production batch: [Barracks, Tank Factory, original Depot cost and free construction infantry](docs/PRODUCTION_BATCH.md); production queues of five and the energy power setting are in [docs/PRODUCTION_POWER.md](docs/PRODUCTION_POWER.md); rally points in [docs/RALLY_POINTS.md](docs/RALLY_POINTS.md).
+Latest building/production batch: [Barracks, Tank Factory, original Depot cost and free construction infantry](docs/PRODUCTION_BATCH.md); production queues of five and the energy power setting are in [docs/PRODUCTION_POWER.md](docs/PRODUCTION_POWER.md); a queued job is paid for when it starts, and the panel shows the queue as pictures you can click to take a job out ([docs/PRODUCTION_QUEUE.md](docs/PRODUCTION_QUEUE.md)); rally points in [docs/RALLY_POINTS.md](docs/RALLY_POINTS.md).
 
 Implementation priority: [explicit original design backlog](docs/EXPLICIT_DESIGN_BACKLOG.md). This separates confirmed requirements from tentative abilities and prototype decisions.
 

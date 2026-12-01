@@ -8,6 +8,11 @@ var max_health: int:
 	get: return stats.max_health
 const Rally = preload("res://scripts/production/rally.gd")
 var pending: Array[PackedScene] = []
+## Pay when it starts (docs/PRODUCTION_QUEUE.md): only the unit at the head of the queue is paid for, once it starts.
+## The ones behind it cost nothing until their turn, so cancelling one needs no refund.
+var head_paid := false
+## What the head unit waits for while its payer is short, as the warning words it; "" while it isn't waiting.
+var waiting_for := ""
 ## Where new units go (docs/RALLY_POINTS.md): right-click with this building selected; Shift adds stops.
 var rally_points: Array[Dictionary] = []
 var queue: int:
@@ -92,10 +97,15 @@ func payer_for(energy: int, iron: int, food := 0, wood := 0, coal := 0) -> Node3
 func _can_pay(depot: Node3D, energy: int, iron: int, food: int, wood: int, coal := 0) -> bool:
 	return depot.energy >= energy and depot.iron >= iron and depot.food >= food and depot.wood >= wood and depot.coal >= coal
 func _source_changed() -> void:
-	# Preserve the existing Depot policy: paid queue cancellation without refund on source capture.
+	# Preserve the existing Depot policy: paid queue cancellation without refund on source capture. Only the head was
+	# paid for (docs/PRODUCTION_QUEUE.md).
+	_clear_queue()
+	_energy_owed = 0.0
+func _clear_queue() -> void:
 	pending.clear()
 	progress = 0
-	_energy_owed = 0.0
+	head_paid = false
+	waiting_for = ""
 ## Lights or puts out the Stoke Brazier, where the building has one.
 func set_brazier(on: bool) -> void:
 	brazier_on = on and stats.can_stoke_brazier
@@ -134,6 +144,12 @@ func set_power(value: float) -> void:
 func base_seconds(scene: PackedScene = null) -> float:
 	if scene == null: scene = pending[0] if not pending.is_empty() else null
 	return unit_stats_for(scene).build_seconds if scene != null else 1.0
+## Seconds until the head unit is done at the pace it works now: its power, unless the Depot is short of the energy
+## for it, and a lit brazier.
+func seconds_left() -> float:
+	if pending.is_empty(): return 0.0
+	var pace := (1.0 if power_starved else power)*(stats.stoked_speed if brazier_lit else 1.0)
+	return maxf(0.0,base_seconds()-progress)/maxf(pace,0.01)
 ## Seconds a unit takes at the power set now.
 func seconds_at_power(scene: PackedScene = null) -> float:
 	return base_seconds(scene)/power
@@ -153,9 +169,10 @@ func unit_stats_for(scene: PackedScene) -> UnitStats:
 		_stats_cache[key] = unit.unit_stats
 		unit.free()
 	return _stats_cache[key]
-## Queues one `id` paid from a covering stockpile. Refused, with a warning that says what is missing
-## (docs/SHORTFALL_WARNINGS.md), when no stockpile covers the building, the queue is full, the stockpile is short or
-## a Knights side has no housing for it.
+## Queues one `id`, paid from a covering stockpile when it starts (docs/PRODUCTION_QUEUE.md): at once into an empty
+## queue, else when its turn comes. Refused, with a warning that says what is missing (docs/SHORTFALL_WARNINGS.md),
+## when no stockpile covers the building, the queue is full, no stockpile could pay for it now or a Knights side has
+## no housing for it. A queued Knights unit holds its housing from the moment it is queued.
 func request_unit(id: StringName) -> bool:
 	for scene in stats.unit_scenes:
 		var resource := unit_stats_for(scene)
@@ -170,35 +187,71 @@ func request_unit(id: StringName) -> bool:
 			game.notify(Shortfall.warning(action,refused),team)
 			Shortfall.feed(game,self,team,assigned_depot if payer == null else payer,cost,resource.unit_id)
 			return false
+		if not pending.is_empty():
+			pending.append(scene)
+			game.notify("%s queued at %s; paid when it starts." % [resource.display_name,name],team)
+			return true
 		_set_source(payer)
-		var paid := false
-		if resource.food_cost > 0 or resource.wood_cost > 0 or resource.coal_cost > 0:
-			var costs := {}
-			if resource.energy_cost > 0: costs[&"energy"] = resource.energy_cost
-			if resource.iron_cost > 0: costs[&"iron"] = resource.iron_cost
-			if resource.food_cost > 0: costs[&"food"] = resource.food_cost
-			if resource.wood_cost > 0: costs[&"wood"] = resource.wood_cost
-			if resource.coal_cost > 0: costs[&"coal"] = resource.coal_cost
-			paid = assigned_depot.spend_resources(costs)
-		else: paid = assigned_depot.spend_local(resource.energy_cost,resource.iron_cost)
-		if not paid: game.notify(Shortfall.warning(action,["%s couldn't pay for it" % assigned_depot.name]),team); return false
+		if not _pay(resource): game.notify(Shortfall.warning(action,["%s couldn't pay for it" % assigned_depot.name]),team); return false
 		pending.append(scene)
+		head_paid = true
 		game.notify("%s queued at %s; paid by %s." % [resource.display_name,name,assigned_depot.name],team)
 		return true
 	game.notify("That unit is not produced by this building.",team)
 	return false
+## What a unit costs, by resource.
+static func cost_of(resource: UnitStats) -> Dictionary:
+	return Shortfall.price(resource.energy_cost,resource.iron_cost,resource.food_cost,resource.wood_cost,resource.coal_cost)
+## Pays for `resource` from the assigned stockpile; false if it can't.
+func _pay(resource: UnitStats) -> bool:
+	if resource.food_cost > 0 or resource.wood_cost > 0 or resource.coal_cost > 0: return assigned_depot.spend_resources(cost_of(resource))
+	return assigned_depot.spend_local(resource.energy_cost,resource.iron_cost)
+## Pays for the head unit as it starts, from whichever covering stockpile can. While none can it waits: the status
+## says for what, and the alert feed tells the player once (docs/PRODUCTION_QUEUE.md).
+func _pay_head() -> bool:
+	if head_paid: return true
+	var resource := unit_stats_for(pending[0])
+	var payer := payer_for(resource.energy_cost,resource.iron_cost,resource.food_cost,resource.wood_cost,resource.coal_cost)
+	if payer != null:
+		_set_source(payer)
+		if _pay(resource):
+			head_paid = true
+			waiting_for = ""
+			return true
+	var short := Shortfall.missing(assigned_depot,cost_of(resource))
+	var words := ", ".join(short) if not short.is_empty() else "its payer"
+	if waiting_for.is_empty(): Shortfall.feed(game,self,team,assigned_depot,cost_of(resource))
+	waiting_for = words
+	return false
+## Takes queued unit `index` out of the queue. Only a unit not yet paid for goes: one behind the head, or the head
+## while it waits to be paid. Nothing was spent on it, so nothing is refunded (docs/PRODUCTION_QUEUE.md).
+func can_cancel_queued(index: int) -> bool:
+	return index >= 0 and index < pending.size() and (index > 0 or not head_paid)
+func cancel_queued(index: int) -> bool:
+	if not can_cancel_queued(index): return false
+	pending.remove_at(index)
+	if index == 0:
+		progress = 0
+		waiting_for = ""
+	return true
 func _process(delta: float) -> void:
 	if not source_friendly():
-		pending.clear()
-		progress = 0
+		_clear_queue()
 		_show_model(&"show_idle")
 		$Status.text = stats.display_name+" · no Depot in range"
 		return
 	if pending.is_empty():
 		progress = 0
+		head_paid = false
+		waiting_for = ""
 		brazier_lit = false; brazier_starved = false
 		_show_model(&"show_idle")
 		$Status.text = "%s → %s" % [stats.display_name,assigned_depot.name]
+		return
+	if not _pay_head():
+		brazier_lit = false; brazier_starved = false
+		_show_model(&"show_idle")
+		$Status.text = "%s · waiting for %s" % [stats.display_name,waiting_for]
 		return
 	var queued_stats := unit_stats_for(pending[0])
 	var build: float = queued_stats.build_seconds
@@ -233,6 +286,7 @@ func _process(delta: float) -> void:
 		exit_blocked = cell.x < 0
 		if exit_blocked: $Status.text = stats.display_name+" · exit blocked, waiting"; return
 		var scene = pending.pop_front()
+		head_paid = false
 		var unit = scene.instantiate()
 		unit.team = team
 		if "start_fuelled" in unit: unit.start_fuelled = FuelRules.full_tanks_for(game)

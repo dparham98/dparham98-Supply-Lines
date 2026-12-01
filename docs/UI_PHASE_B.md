@@ -10,7 +10,7 @@ Phase B of `UI_OVERHAUL_PLAN.md`, on branch `feature/ui-selection-panels` from m
   - Fuel is labelled "Tank fuel" on Cargo vehicles and Trains.
   - The cargo bar is for Infantry ("4 / 10 iron").
 - **Storage:** Depots, Cargo vehicles and Trains, plus a generator's assigned Depot. It's one bar split by resource (energy, iron, wood, coal) against capacity, with "1,760 / 2,000" and a legend of exact amounts.
-- **Production:** shown only while something is queued, as "Producing · Cargo vehicle 62% · 1 more queued" with a progress bar. Mines reuse it for their remaining iron.
+- **Production:** shown only while something is queued, as "Producing · Cargo vehicle 62% · 1 more queued" with a progress bar. (Since 2026-12-01 it reads "62% · 4 s left", with the queue as pictures under the bar: [PRODUCTION_QUEUE.md](PRODUCTION_QUEUE.md).) Mines reuse it for their remaining iron.
 - **Route:** for a routed vehicle, a slim line from the load Depot to the unload Depot showing how far along it is.
 - **Stats:** plain label and value pairs with no boxes: speed, range, damage, vision, damage against buildings, splash and cost. Generators show output, fuel, cycle and mode. Production buildings show their payer's funds and queue.
 - **Abilities:** one muted line, for example "Fires while moving · Clears forest".

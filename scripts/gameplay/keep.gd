@@ -62,10 +62,8 @@ func _request_keep_unit(kind: String, verb := "train") -> bool:
 		game.notify(Shortfall.warning(action,refused),team)
 		Shortfall.feed(game,self,team,self,costs,stats.unit_id)
 		return false
-	if not spend_resources(costs): return false
-	pending.append(kind)
-	queue += 1
-	game.notify("%s queued at %s." % [stats.display_name, name], team)
+	if not _queue_job(kind): return false
+	game.notify("%s queued at %s%s." % [stats.display_name,name,"; paid when it starts" if pending.size() > 1 else ""],team)
 	return true
 
 ## Knights rail (docs/KNIGHTS_RAIL.md): why this Keep can't build a train now, or "".
@@ -88,10 +86,11 @@ func request_train(line: Node3D = null) -> bool:
 		game.notify(Shortfall.warning("build a train",refused),team)
 		Shortfall.feed(game,self,team,self,costs)
 		return false
-	if not spend_resources(costs): return false
-	pending.append("train"); queue += 1
 	train_lines.append(line)
-	game.notify("Train queued at %s." % name,team)
+	if not _queue_job("train"):
+		train_lines.pop_back()
+		return false
+	game.notify("Train queued at %s%s." % [name,"; paid when it starts" if pending.size() > 1 else ""],team)
 	return true
 func request_truck() -> bool:
 	game.notify("Keeps train Forester Maidens and Warhounds, not Cyborg Depot trucks.")
@@ -219,6 +218,19 @@ func launch_balloon_fx() -> void:
 	if model != null and model.has_method("play_launch_balloon"):
 		model.play_launch_balloon()
 
+## What a job costs, by resource: a unit's price, or the train's (docs/PRODUCTION_QUEUE.md).
+func job_cost(kind: String) -> Dictionary:
+	if kind == "train":
+		var r := KnightHousing.rules()
+		return Shortfall.price(0,r.train_iron_cost,r.train_food_cost,r.train_wood_cost)
+	var stats := unit_stats_for_kind(kind)
+	return Shortfall.price(stats.energy_cost,stats.iron_cost,stats.food_cost,stats.wood_cost)
+## A queued Found Keep also drops its chosen site.
+func _forget_job(index: int) -> void:
+	if pending[index] == "sky_pavilion":
+		var nth := pending.slice(0,index).count("sky_pavilion")
+		if nth < pavilion_sites.size(): pavilion_sites.remove_at(nth)
+	super._forget_job(index)
 func current_seconds() -> float:
 	if pending.is_empty(): return print_seconds
 	if pending[0] == "train": return KnightHousing.rules().train_build_seconds
@@ -231,8 +243,16 @@ func _drop_current() -> void:
 	progress = 0.0
 	cancelling = false
 	if kind == "sky_pavilion" and not pavilion_sites.is_empty(): pavilion_sites.pop_front()
+	# Only a job that started was paid for (docs/PRODUCTION_QUEUE.md).
+	var paid := head_paid
+	head_paid = false
+	waiting_for = ""
+	if kind == "train" and not train_lines.is_empty(): train_lines.pop_front()
+	if not paid:
+		var idle := get_node_or_null("Visuals/Model")
+		if idle != null and idle.has_method("show_idle"): idle.show_idle()
+		return
 	if kind == "train":
-		if not train_lines.is_empty(): train_lines.pop_front()
 		var r := KnightHousing.rules()
 		stockpile.deposit(&"food",r.train_food_cost)
 		stockpile.deposit(&"wood",r.train_wood_cost)
@@ -251,10 +271,16 @@ func _process(delta: float) -> void:
 	var model := get_node_or_null("Visuals/Model")
 	if queue <= 0 or pending.is_empty():
 		progress = 0.0
+		head_paid = false
+		waiting_for = ""
 		if model != null and model.has_method("show_idle"): model.show_idle()
 		$Progress.text = "%s KEEP · F %d / W %d / I %d · capture %d%%" % [team, food, wood, iron, roundi(capture_progress / rules.capture_seconds * 100)]
 		return
 	if not SupplySource.plays(team): return
+	if not _pay_head():
+		if model != null and model.has_method("show_idle"): model.show_idle()
+		$Progress.text = "Waiting for %s" % waiting_for
+		return
 	var kind: String = pending[0]
 	if kind == "train":
 		_train_tick(delta,model)
@@ -267,6 +293,7 @@ func _process(delta: float) -> void:
 	$Progress.text = "Training %s · %d%%" % [stats.display_name, roundi(progress / seconds * 100)]
 	if progress >= seconds and kind == "sky_pavilion":
 		pending.pop_front()
+		head_paid = false
 		queue -= 1
 		progress = 0.0
 		if model != null and model.has_method("unit_left"): model.unit_left()
@@ -279,6 +306,7 @@ func _process(delta: float) -> void:
 			$Progress.text = "Keep gate blocked · waiting"
 			return
 		pending.pop_front()
+		head_paid = false
 		var unit := _scene_for(kind).instantiate()
 		unit.team = team
 		unit.position = ground.tile_to_world(spawn)
@@ -301,6 +329,7 @@ func _train_tick(delta: float, model: Node) -> void:
 		$Progress.text = "Train needs friendly track in the Keep's loading area"
 		return
 	pending.pop_front()
+	head_paid = false
 	if not train_lines.is_empty(): train_lines.pop_front()
 	var unit = knights_train_scene.instantiate()
 	if "start_fuelled" in unit: unit.start_fuelled = FuelRules.full_tanks_for(game)

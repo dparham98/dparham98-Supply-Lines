@@ -38,7 +38,7 @@ A Depot Truck takes the length of both clips, about 14.2 s. Other Depot jobs sti
   - It is freed when the Depot is removed. Check: `tests/depot_apron_test.gd`.
   - Terrain is not checked at placement: a Depot against forest or water on that side still can't build trucks until the forest is cut.
 - A truck will not start until the Depot has finished unfolding.
-- The Cancel tile on a Depot cancels the job in progress for a full refund. A truck plays its animation backwards at `cancel_speed`, 2x by default, and the tractor ends at home.
+- The Cancel tile on a Depot cancels the job in progress for a full refund. A job waiting to be paid for refunds nothing, since it was never paid ([PRODUCTION_QUEUE.md](PRODUCTION_QUEUE.md)). A truck plays its animation backwards at `cancel_speed`, 2x by default, and the tractor ends at home.
 - Capturing the Depot cancels the queue without a refund, as before, and resets the tractor to home.
 - `depot_truck_drive.blend` is not used. `vehicle_rig.gd` rolls the wheels from real ground speed.
 - Checks: `tests/depot_truck_model_test.gd` and `tests/depot_truck_model_runtime_check.gd`.

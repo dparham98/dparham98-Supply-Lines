@@ -50,7 +50,7 @@ func run() -> void:
 	if not check(depot.request_cargo() and depot.request_cargo(),"Cargo production refused"): return
 	depot.progress = depot.print_seconds*0.5
 	hud._process(0)
-	if not check(shown("Production") and hud.context.get_node("Production/Head/Label").text == "Producing · Cargo vehicle" and "1 more queued" in hud.context.get_node("Production/Head/Value").text and is_equal_approx(hud.context.get_node("Production/Bar").value,0.5),"Depot production section wrong"): return
+	if not check(shown("Production") and hud.context.get_node("Production/Head/Label").text == "Producing · Cargo vehicle" and "s left" in hud.context.get_node("Production/Head/Value").text and hud.queue_strip.slots.size() == 2 and is_equal_approx(hud.context.get_node("Production/Bar").value,0.5),"Depot production section wrong"): return
 	depot.queue = 0; depot.pending.clear(); depot.progress = 0
 	# Infantry: cargo bar with value, plain stats, notes keep the nearest Depot.
 	var worker = game.get_node("Entities/Units/Infantry")
