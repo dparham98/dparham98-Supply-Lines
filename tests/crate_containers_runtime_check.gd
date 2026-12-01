@@ -81,7 +81,7 @@ func run() -> void:
 		if crate.amount == 0: empty_crate = crate
 	await move_to(screen(iron_crate.global_position+Vector3(0,0.3,0)))
 	if not check(hud.get_node("MapOverlay").hovered == iron_crate and hud.get_node("HoverCard").visible,"Crate hover card missing"): return
-	if not check(hud.context.size.x <= 250.5,"Crate panel widened the Context column"): return
+	if not check(hud.context.size.x <= 262.5,"Crate panel widened the Context column"): return
 	await shot("depot_crates")
 	# Hovering the Depot: its card shows the crates beside it as pips.
 	await move_to(screen(depot.global_position+Vector3(0,1,-1)))

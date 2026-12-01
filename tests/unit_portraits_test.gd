@@ -22,19 +22,21 @@ func run() -> void:
 	game.selected_building = null
 	for frame in range(3): await process_frame
 	if not check(portrait.visible and portrait.texture != null and portrait.texture.resource_path == "res://assets/ui/portraits/infantry.png","The Infantry portrait should show"): return
-	var narrow_width := 0.0
+	# The frame is fixed (docs/HUD_SCALING.md): drawn `frame_width` across at the right of the Ornament column, the
+	# portrait 172 x 204 in it, the same in a 1280 x 900 window and a wide one.
 	for window_size in [Vector2i(1280,900), Vector2i(1920,1080)]:
 		root.size = window_size
 		for frame in range(3): await process_frame
 		var artwork := portrait.get_global_rect()
-		var ornament := (portrait.get_parent() as Control).get_global_rect()
-		if not check(artwork.has_area() and ornament.encloses(artwork),"The portrait should fit inside its frame"): return
-		if not check(absf(artwork.get_center().x - ornament.get_center().x) <= 1.0,"The portrait should remain centered"): return
+		var ornament_node := portrait.get_parent() as Control
+		var ornament := ornament_node.get_global_rect()
+		var frame := Rect2(ornament.end.x-ornament_node.frame_width,ornament.position.y,ornament_node.frame_width,ornament.size.y)
+		if not check(artwork.has_area() and frame.encloses(artwork),"The portrait should fit inside its frame: %s in %s" % [artwork,frame]): return
+		if not check(absf(artwork.get_center().x - frame.get_center().x) <= 1.0,"The portrait should remain centered in its frame"): return
+		if not check(artwork.size.is_equal_approx(Vector2(172,204)),"The portrait should be 172 x 204 in a %s window: %s" % [window_size,artwork.size]): return
 		# Covering the frame, a frame wider than the image would trim its top and bottom: it must not.
 		if not check(portrait.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_COVERED,"The Deforester's composed portrait should cover the frame"): return
 		if not check(artwork.size.aspect() <= portrait.texture.get_size().aspect()+0.001,"The HUD must retain the crown and chin at %s" % str(window_size)): return
-		if narrow_width > 0.0 and not check(artwork.size.x > narrow_width,"The wide layout should expose more of the shoulders"): return
-		narrow_width = artwork.size.x
 	infantry.set_selected(false)
 	var derailer: Node3D = load("res://scenes/gameplay/motorcycle.tscn").instantiate()
 	derailer.position = game.depot.global_position + Vector3(10,0,12)
