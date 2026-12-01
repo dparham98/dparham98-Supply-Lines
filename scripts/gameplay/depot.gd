@@ -132,6 +132,7 @@ func _can_queue(action: String, energy_cost: int, iron_cost: int) -> bool:
 	var refused := PackedStringArray(["%s's queue is full (%d)" % [name,queue_limit]]) if queue >= queue_limit else Shortfall.reasons(get_tree(),team,self,Shortfall.price(energy_cost,iron_cost))
 	if refused.is_empty(): return true
 	game.notify(Shortfall.warning(action,refused),team)
+	Shortfall.feed(game,self,team,self,Shortfall.price(energy_cost,iron_cost))
 	return false
 func request_infantry() -> bool:
 	# Compatibility rejection: repeatable infantry production belongs to Barracks.

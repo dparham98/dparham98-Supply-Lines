@@ -6,6 +6,14 @@ const Bounds = preload("res://scripts/units/selection_bounds.gd")
 const Cursor = preload("res://scripts/ui/game_cursor.gd")
 const TEAM_COLORS := preload("res://scripts/units/team_colors.gd").COLORS
 const RESOURCE_COLORS := {&"energy": Color(0.818,0.771,0.652), &"iron": Color(0.604,0.655,0.678), &"wood": Color(0.435,0.682,0.353), &"coal": Color(0.788,0.541,0.29), &"food": Color(0.9,0.72,0.24)}
+## Each resource's icon (docs/RESOURCE_ICONS.md), drawn in its colour: a bolt, an ingot, a log, a coal lump, a wheat ear.
+const RESOURCE_ICONS := {
+	&"energy": preload("res://assets/ui/icons/res_energy.svg"),
+	&"iron": preload("res://assets/ui/icons/res_iron.svg"),
+	&"wood": preload("res://assets/ui/icons/res_wood.svg"),
+	&"coal": preload("res://assets/ui/icons/res_coal.svg"),
+	&"food": preload("res://assets/ui/icons/res_food.svg"),
+}
 const AMBER := Color(0.941,0.698,0.29)
 ## The dashed path through a selected unit's queued orders.
 const QUEUE_COLOR := Color(1,0.82,0.25,0.9)
@@ -151,35 +159,40 @@ func status_for(node: Node3D) -> Dictionary:
 		entry.storage = {stockpile = stockpile}
 	# Your Depots always show what they hold above them (docs/DEPOT_STOCK_PLATE.md).
 	if stockpile is ResourceStockpile and node.is_in_group("depots") and node.get("team") == "player":
-		entry.readout = {stockpile = stockpile}
+		entry.readout = {stockpile = stockpile, keep = node.is_in_group("keeps")}
 	if node.get("can_gather") == true and node.get("cargo") != null and node.cargo > 0:
 		entry.carry = {color = RESOURCE_COLORS.get(node.cargo_kind,Color.WHITE), ratio = float(node.cargo)/maxi(1,node.carry_capacity)}
 	if node.get("out_of_fuel") == true: entry.icons.append(["refuel",RED])
 	elif node.has_method("fuel_low") and node.fuel_low(): entry.icons.append(["refuel",AMBER])
 	return entry
 const READOUT_KINDS: Array[StringName] = [&"energy",&"iron",&"wood",&"coal"]
-const READOUT_LETTERS := {&"energy": "E", &"iron": "I", &"wood": "W", &"coal": "C", &"food": "F"}
-## A Depot's stock as one line above it: a swatch and amount per resource, on a dark plate.
-func draw_readout(stockpile: ResourceStockpile, centre: Vector2, font: Font) -> void:
+## The readout's icon side and the gap from an icon to its amount.
+const READOUT_ICON := 14.0
+const READOUT_ICON_GAP := 3.0
+## A Depot's or Keep's stock as one line above it: each resource's icon in its colour and the amount, on a dark plate
+## (docs/RESOURCE_ICONS.md). A Keep holds no Energy, so its plate leaves it out, as its storage panel does.
+func draw_readout(stockpile: ResourceStockpile, centre: Vector2, font: Font, keep := false) -> void:
 	var size := 13
 	var parts: Array = []
 	var width := 0.0
 	var kinds := READOUT_KINDS.duplicate()
+	if keep and stockpile.amount(&"energy") <= 0: kinds.erase(&"energy")
 	if stockpile.amount(&"food") > 0: kinds.append(&"food")
 	for kind in kinds:
-		var text := "%s %d" % [READOUT_LETTERS[kind],stockpile.amount(kind)]
+		var text := str(stockpile.amount(kind))
 		var w := font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
 		parts.append([kind,text,w])
-		width += 12+w
+		width += READOUT_ICON+READOUT_ICON_GAP+w
 	width += 8*(parts.size()-1)+12
 	var plate := Rect2(centre.x-width/2,centre.y-18,width,20)
 	draw_rect(plate,Color(0.05,0.055,0.047,0.9))
 	draw_rect(plate,Color(0.7,0.58,0.38,0.9),false,1)
 	var x := plate.position.x+6
 	for part in parts:
-		draw_rect(Rect2(x,plate.position.y+6,8,8),RESOURCE_COLORS[part[0]])
-		draw_string(font,Vector2(x+12,plate.position.y+15),part[1],HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color(0.96,0.94,0.83))
-		x += 12+part[2]+8
+		draw_texture_rect(RESOURCE_ICONS[part[0]],Rect2(x,plate.position.y+3,READOUT_ICON,READOUT_ICON),false,RESOURCE_COLORS[part[0]])
+		x += READOUT_ICON+READOUT_ICON_GAP
+		draw_string(font,Vector2(x,plate.position.y+15),part[1],HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color(0.96,0.94,0.83))
+		x += part[2]+8
 ## With a camera, only actors on or near the screen (SCREEN_MARGIN) are looked at.
 func entries(camera: Camera3D = null) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -357,7 +370,7 @@ func _draw() -> void:
 			var mana_y: float = y+5 if entry.health >= 0 else y
 			draw_rect(Rect2(x,mana_y,bar_width,3),TRACK)
 			draw_rect(Rect2(x,mana_y,bar_width*clampf(entry.mana,0,1),3),MANA)
-		if not entry.readout.is_empty(): draw_readout(entry.readout.stockpile,Vector2(top.x,y-(18 if entry.health >= 0 and show_all() else 8)),font)
+		if not entry.readout.is_empty(): draw_readout(entry.readout.stockpile,Vector2(top.x,y-(18 if entry.health >= 0 and show_all() else 8)),font,entry.readout.keep)
 		if not entry.storage.is_empty():
 			draw_storage(entry.storage.stockpile,Rect2(x,y+(10 if entry.progress >= 0 else 6),bar_width,4))
 		if entry.progress >= 0:

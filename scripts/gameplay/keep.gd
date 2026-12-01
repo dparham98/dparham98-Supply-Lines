@@ -60,6 +60,7 @@ func _request_keep_unit(kind: String, verb := "train") -> bool:
 	var refused := Shortfall.reasons(get_tree(),team,self,costs,stats.unit_id)
 	if not refused.is_empty():
 		game.notify(Shortfall.warning(action,refused),team)
+		Shortfall.feed(game,self,team,self,costs,stats.unit_id)
 		return false
 	if not spend_resources(costs): return false
 	pending.append(kind)
@@ -85,6 +86,7 @@ func request_train(line: Node3D = null) -> bool:
 	var refused := Shortfall.reasons(get_tree(),team,self,costs)
 	if not refused.is_empty():
 		game.notify(Shortfall.warning("build a train",refused),team)
+		Shortfall.feed(game,self,team,self,costs)
 		return false
 	if not spend_resources(costs): return false
 	pending.append("train"); queue += 1

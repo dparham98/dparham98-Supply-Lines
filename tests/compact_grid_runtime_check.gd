@@ -58,7 +58,7 @@ func run() -> void:
 	if not check(hud.card.get_node("Attack").tooltip_text.begins_with("Attack [A]"),"Tile tooltip lacks its name and key: %s" % hud.card.get_node("Attack").tooltip_text): return
 	# Let the hint panel open before the screenshot.
 	for frame in range(30): await process_frame
-	if not check(hud.get_node("Tip").visible and hud.get_node("Tip/Text").text.begins_with("Attack [A]"),"Hint panel not shown over the hovered tile"): return
+	if not check(hud.get_node("Tip").visible and hud.get_node("Tip/Body/Text").text.begins_with("Attack [A]"),"Hint panel not shown over the hovered tile"): return
 	await shot("tank_grid")
 	await click_at(target(worker))
 	# A click right after a screenshot capture can be dropped by the window; retry it once.

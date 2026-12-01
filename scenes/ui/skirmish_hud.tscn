@@ -10,6 +10,13 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/playtest_panel.tscn" id="playtest"]
 [ext_resource type="Theme" path="res://assets/ui/supply_lines_theme.tres" id="ui_theme"]
 [ext_resource type="Script" path="res://scripts/ui/hud_ornament.gd" id="ornament_script"]
+[ext_resource type="Script" path="res://scripts/ui/cost_line.gd" id="cost_line_script"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/res_housing.svg" id="res_housing"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/res_energy.svg" id="res_energy"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/res_iron.svg" id="res_iron"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/res_wood.svg" id="res_wood"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/res_coal.svg" id="res_coal"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/res_food.svg" id="res_food"]
 [ext_resource type="Texture2D" path="res://assets/ui/hud_frame.png" id="hud_frame"]
 [ext_resource type="Script" path="res://scripts/ui/map_overlay.gd" id="overlay_script"]
 [ext_resource type="Script" path="res://scripts/ui/pause_menu.gd" id="pause_menu_script"]
@@ -926,69 +933,94 @@ layout_mode = 2
 theme_override_constants/h_separation = 10
 [node name="Energy" type="HBoxContainer" parent="Bottom/Body/Row/Info/Storage/Legend"]
 layout_mode = 2
+tooltip_text = "Energy"
 theme_override_constants/separation = 4
-[node name="Swatch" type="ColorRect" parent="Bottom/Body/Row/Info/Storage/Legend/Energy"]
-custom_minimum_size = Vector2(8,8)
+[node name="Icon" type="TextureRect" parent="Bottom/Body/Row/Info/Storage/Legend/Energy"]
+custom_minimum_size = Vector2(14,14)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-color = Color(0.818,0.771,0.652,1)
+texture_filter = 4
+texture = ExtResource("res_energy")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.818,0.771,0.652,1)
 [node name="Amount" type="Label" parent="Bottom/Body/Row/Info/Storage/Legend/Energy"]
 layout_mode = 2
-text = "Energy 0"
+text = "0"
 theme_override_font_sizes/font_size = 12
 [node name="Iron" type="HBoxContainer" parent="Bottom/Body/Row/Info/Storage/Legend"]
 layout_mode = 2
+tooltip_text = "Iron"
 theme_override_constants/separation = 4
-[node name="Swatch" type="ColorRect" parent="Bottom/Body/Row/Info/Storage/Legend/Iron"]
-custom_minimum_size = Vector2(8,8)
+[node name="Icon" type="TextureRect" parent="Bottom/Body/Row/Info/Storage/Legend/Iron"]
+custom_minimum_size = Vector2(14,14)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-color = Color(0.604,0.655,0.678,1)
+texture_filter = 4
+texture = ExtResource("res_iron")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.604,0.655,0.678,1)
 [node name="Amount" type="Label" parent="Bottom/Body/Row/Info/Storage/Legend/Iron"]
 layout_mode = 2
-text = "Iron 0"
+text = "0"
 theme_override_font_sizes/font_size = 12
 [node name="Wood" type="HBoxContainer" parent="Bottom/Body/Row/Info/Storage/Legend"]
 layout_mode = 2
+tooltip_text = "Wood"
 theme_override_constants/separation = 4
-[node name="Swatch" type="ColorRect" parent="Bottom/Body/Row/Info/Storage/Legend/Wood"]
-custom_minimum_size = Vector2(8,8)
+[node name="Icon" type="TextureRect" parent="Bottom/Body/Row/Info/Storage/Legend/Wood"]
+custom_minimum_size = Vector2(14,14)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-color = Color(0.435,0.682,0.353,1)
+texture_filter = 4
+texture = ExtResource("res_wood")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.435,0.682,0.353,1)
 [node name="Amount" type="Label" parent="Bottom/Body/Row/Info/Storage/Legend/Wood"]
 layout_mode = 2
-text = "Wood 0"
+text = "0"
 theme_override_font_sizes/font_size = 12
 [node name="Coal" type="HBoxContainer" parent="Bottom/Body/Row/Info/Storage/Legend"]
 layout_mode = 2
+tooltip_text = "Coal"
 theme_override_constants/separation = 4
-[node name="Swatch" type="ColorRect" parent="Bottom/Body/Row/Info/Storage/Legend/Coal"]
-custom_minimum_size = Vector2(8,8)
+[node name="Icon" type="TextureRect" parent="Bottom/Body/Row/Info/Storage/Legend/Coal"]
+custom_minimum_size = Vector2(14,14)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-color = Color(0.788,0.541,0.29,1)
+texture_filter = 4
+texture = ExtResource("res_coal")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.788,0.541,0.29,1)
 [node name="Amount" type="Label" parent="Bottom/Body/Row/Info/Storage/Legend/Coal"]
 layout_mode = 2
-text = "Coal 0"
+text = "0"
 theme_override_font_sizes/font_size = 12
 [node name="Food" type="HBoxContainer" parent="Bottom/Body/Row/Info/Storage/Legend"]
 visible = false
 layout_mode = 2
+tooltip_text = "Food"
 theme_override_constants/separation = 4
-[node name="Swatch" type="ColorRect" parent="Bottom/Body/Row/Info/Storage/Legend/Food"]
-custom_minimum_size = Vector2(8,8)
+[node name="Icon" type="TextureRect" parent="Bottom/Body/Row/Info/Storage/Legend/Food"]
+custom_minimum_size = Vector2(14,14)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-color = Color(0.9,0.72,0.24,1)
+texture_filter = 4
+texture = ExtResource("res_food")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.9,0.72,0.24,1)
 [node name="Amount" type="Label" parent="Bottom/Body/Row/Info/Storage/Legend/Food"]
 layout_mode = 2
-text = "Food 0"
+text = "0"
 theme_override_font_sizes/font_size = 12
 [node name="Aboard" parent="Bottom/Body/Row/Info/Storage" instance=ExtResource("crate_pips")]
 visible = false
@@ -5466,11 +5498,27 @@ offset_bottom = 12.0
 tooltip_text = "Housing for your whole side."
 theme = ExtResource("ui_theme")
 theme_override_styles/panel = SubResource("hover_card")
-[node name="Text" type="Label" parent="HousingPanel"]
+[node name="Row" type="HBoxContainer" parent="HousingPanel"]
 layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+[node name="Icon" type="TextureRect" parent="HousingPanel/Row"]
+editor_description = "Housing's icon, as in the hints' costs (docs/RESOURCE_ICONS.md)."
+custom_minimum_size = Vector2(18,18)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture_filter = 4
+texture = ExtResource("res_housing")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.498, 0.827, 0.902, 1)
+[node name="Text" type="Label" parent="HousingPanel/Row"]
+layout_mode = 2
+mouse_filter = 2
 theme_override_colors/font_color = Color(0.855, 0.69, 0.4, 1)
 theme_override_font_sizes/font_size = 14
-text = "HOUSING  0 / 0"
+text = "0 / 0"
 [node name="DepotPanel" type="PanelContainer" parent="."]
 visible = false
 offset_left = 12.0
@@ -5687,69 +5735,94 @@ layout_mode = 2
 theme_override_constants/h_separation = 10
 [node name="Energy" type="HBoxContainer" parent="StoragePanel/Storage/Legend"]
 layout_mode = 2
+tooltip_text = "Energy"
 theme_override_constants/separation = 4
-[node name="Swatch" type="ColorRect" parent="StoragePanel/Storage/Legend/Energy"]
-custom_minimum_size = Vector2(8,8)
+[node name="Icon" type="TextureRect" parent="StoragePanel/Storage/Legend/Energy"]
+custom_minimum_size = Vector2(14,14)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-color = Color(0.818,0.771,0.652,1)
+texture_filter = 4
+texture = ExtResource("res_energy")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.818,0.771,0.652,1)
 [node name="Amount" type="Label" parent="StoragePanel/Storage/Legend/Energy"]
 layout_mode = 2
-text = "Energy 0"
+text = "0"
 theme_override_font_sizes/font_size = 12
 [node name="Iron" type="HBoxContainer" parent="StoragePanel/Storage/Legend"]
 layout_mode = 2
+tooltip_text = "Iron"
 theme_override_constants/separation = 4
-[node name="Swatch" type="ColorRect" parent="StoragePanel/Storage/Legend/Iron"]
-custom_minimum_size = Vector2(8,8)
+[node name="Icon" type="TextureRect" parent="StoragePanel/Storage/Legend/Iron"]
+custom_minimum_size = Vector2(14,14)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-color = Color(0.604,0.655,0.678,1)
+texture_filter = 4
+texture = ExtResource("res_iron")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.604,0.655,0.678,1)
 [node name="Amount" type="Label" parent="StoragePanel/Storage/Legend/Iron"]
 layout_mode = 2
-text = "Iron 0"
+text = "0"
 theme_override_font_sizes/font_size = 12
 [node name="Wood" type="HBoxContainer" parent="StoragePanel/Storage/Legend"]
 layout_mode = 2
+tooltip_text = "Wood"
 theme_override_constants/separation = 4
-[node name="Swatch" type="ColorRect" parent="StoragePanel/Storage/Legend/Wood"]
-custom_minimum_size = Vector2(8,8)
+[node name="Icon" type="TextureRect" parent="StoragePanel/Storage/Legend/Wood"]
+custom_minimum_size = Vector2(14,14)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-color = Color(0.435,0.682,0.353,1)
+texture_filter = 4
+texture = ExtResource("res_wood")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.435,0.682,0.353,1)
 [node name="Amount" type="Label" parent="StoragePanel/Storage/Legend/Wood"]
 layout_mode = 2
-text = "Wood 0"
+text = "0"
 theme_override_font_sizes/font_size = 12
 [node name="Coal" type="HBoxContainer" parent="StoragePanel/Storage/Legend"]
 layout_mode = 2
+tooltip_text = "Coal"
 theme_override_constants/separation = 4
-[node name="Swatch" type="ColorRect" parent="StoragePanel/Storage/Legend/Coal"]
-custom_minimum_size = Vector2(8,8)
+[node name="Icon" type="TextureRect" parent="StoragePanel/Storage/Legend/Coal"]
+custom_minimum_size = Vector2(14,14)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-color = Color(0.788,0.541,0.29,1)
+texture_filter = 4
+texture = ExtResource("res_coal")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.788,0.541,0.29,1)
 [node name="Amount" type="Label" parent="StoragePanel/Storage/Legend/Coal"]
 layout_mode = 2
-text = "Coal 0"
+text = "0"
 theme_override_font_sizes/font_size = 12
 [node name="Food" type="HBoxContainer" parent="StoragePanel/Storage/Legend"]
 visible = false
 layout_mode = 2
+tooltip_text = "Food"
 theme_override_constants/separation = 4
-[node name="Swatch" type="ColorRect" parent="StoragePanel/Storage/Legend/Food"]
-custom_minimum_size = Vector2(8,8)
+[node name="Icon" type="TextureRect" parent="StoragePanel/Storage/Legend/Food"]
+custom_minimum_size = Vector2(14,14)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-color = Color(0.9,0.72,0.24,1)
+texture_filter = 4
+texture = ExtResource("res_food")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.9,0.72,0.24,1)
 [node name="Amount" type="Label" parent="StoragePanel/Storage/Legend/Food"]
 layout_mode = 2
-text = "Food 0"
+text = "0"
 theme_override_font_sizes/font_size = 12
 [node name="Ceiling" type="VBoxContainer" parent="StoragePanel/Storage"]
 visible = false
@@ -5909,7 +5982,26 @@ offset_bottom = 40.0
 mouse_filter = 2
 theme = ExtResource("ui_theme")
 theme_override_styles/panel = SubResource("hover_card")
-[node name="Text" type="Label" parent="Tip"]
+[node name="Body" type="VBoxContainer" parent="Tip"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+[node name="Text" type="Label" parent="Tip/Body"]
+custom_minimum_size = Vector2(0,0)
+layout_mode = 2
+mouse_filter = 2
+autowrap_mode = 3
+text = ""
+theme_override_font_sizes/font_size = 12
+[node name="Cost" type="Control" parent="Tip/Body"]
+visible = false
+editor_description = "A priced tile's cost as resource icons and amounts, red where the payer is short (docs/RESOURCE_ICONS.md)."
+layout_mode = 2
+mouse_filter = 2
+texture_filter = 4
+script = ExtResource("cost_line_script")
+[node name="More" type="Label" parent="Tip/Body"]
+visible = false
 custom_minimum_size = Vector2(0,0)
 layout_mode = 2
 mouse_filter = 2

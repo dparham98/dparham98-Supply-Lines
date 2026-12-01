@@ -44,8 +44,14 @@ static func cost_text(entry: ResearchStats) -> String:
 	return " · ".join(parts)
 func request_research(id: StringName) -> bool:
 	var blocker := research_blocker(id)
-	if not blocker.is_empty(): game.notify(blocker,team); return false
 	var entry := research_by_id(id)
+	if not blocker.is_empty():
+		game.notify(blocker,team)
+		# No stockpile in range can pay: what the paying Depot or Keep is short of goes in the alert feed too
+		# (docs/SHORTFALL_WARNINGS.md).
+		if entry != null and payer_for(entry.energy_cost,entry.iron_cost,entry.food_cost,0,entry.coal_cost) == null:
+			Shortfall.feed(game,self,team,assigned_depot,Shortfall.price(entry.energy_cost,entry.iron_cost,entry.food_cost,0,entry.coal_cost))
+		return false
 	var payer := payer_for(entry.energy_cost,entry.iron_cost,entry.food_cost,0,entry.coal_cost)
 	_set_source(payer)
 	if not payer.spend_resources({&"energy":entry.energy_cost,&"iron":entry.iron_cost,&"food":entry.food_cost,&"coal":entry.coal_cost}): game.notify("%s lacks local resources for research." % payer.name,team); return false

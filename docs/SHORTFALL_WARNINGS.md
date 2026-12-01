@@ -23,6 +23,22 @@ The HUD tiles no longer add a message of their own on a refusal. Before, the Kee
 
 All the warnings are worded in one place, `scripts/economy/shortfall.gd` (`Shortfall`). The tiles' "needs ..." line is worded there too, so the tile and the warning match.
 
+A tile's hint also shows its price as resource icons, with what the payer is short of in red (docs/RESOURCE_ICONS.md).
+
+## In the alert feed
+
+Asked for at the play-test of 2026-12-01: "there isn't a warning at the right of the screen like there is for lost units when I try to buy something I require more resources for."
+
+A purchase refused for want of resources or housing also goes in the alert feed at the top right, where a lost unit is told:
+
+> Not enough Food and housing
+
+- **What it names:** the resources the payer is short of, then housing (`Shortfall.feed_text`). The full warning, with the amounts, stays in the message line.
+- **Look:** amber, with the cost icon, like a builders' stall. Clicking it moves the camera to the building.
+- **Not repeated:** the same line from the same building shows at most once every 10 s (`ALERT_REPEAT_SECONDS`), so clicking a tile again doesn't fill the feed.
+- **Which purchases:** units at production buildings, the Keep's units and coal train, the Depot's vehicles and train, and research and upgrades that no stockpile in range can pay (`Shortfall.feed`).
+- **Not told:** a refusal for a full queue or for no covering Depot or Keep (the message line still says so), an AI's refusals, and a spectated side's.
+
 ## Housing in the cost
 
 A Knights unit's tile shows the housing it takes as part of its cost, for example "45 F · 1 housing" for a Forester Maiden or "… · 2 housing" for a Round Table Marine (`skirmish_hud.gd` `show_production`).
@@ -56,6 +72,8 @@ Feed alerts of this kind ("short") use the cost icon in amber.
 - **Builders:** a House site with no Wood warns once, in the line and the feed, not every tick. After it goes on with Wood and stops again, it warns again.
 - **Cyborgs:** a Depot truck and a Cargo vehicle refused for Energy say how much more.
 - **Knights start on Two Lakes:** all 100 cells under the Keep block units, the Forester Maidens start beside it, and the camera starts on it.
+
+`tests/resource_icons_test.gd` checks the feed: a Marine refused for Food and housing says "Not enough Food and housing" once however often it is clicked, and goes to the Academy; a Forester refused for housing and a Depot truck refused for Energy say so; a spectated side's refusals stay out of the feed.
 
 `tests/hud_polish_test.gd` now expects a Barracks short of Energy to say "Can't train a …" and how much more Energy it needs.
 

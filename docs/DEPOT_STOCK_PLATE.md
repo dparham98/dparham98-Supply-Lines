@@ -1,6 +1,6 @@
 # Depot stock plate
 
-Each of your Depots always shows what it holds on a plate above it: a swatch and amount for energy, iron, wood and
+Each of your Depots always shows what it holds on a plate above it: each resource's icon in its colour and the amount (a swatch and a letter until 2026-12-01, docs/RESOURCE_ICONS.md) for energy, iron, wood and
 coal (`E 200 · I 60 · W 40 · C 60`). You can see which Depot can pay for something without selecting it.
 
 Asked for in the playtest of 2026-11-18, first only while building, then permanently.
