@@ -47,3 +47,19 @@ What the renders showed:
 - The disc is a mild help everywhere and costs nothing in clarity.
 - Kit pieces at life size are dark specks from the play camera. In clumps of three to five at over twice life size
   they read as flowers, tufts and stones. White flower clumps are as bright as a Knight in white armour.
+
+## Fourth pass: exaggerated grass, and how the small Cyborg units read
+
+`build_layers.py` now also writes three bolder grass layers (`0_grass_bold`, `_bolder`, `_tufts`): tufts of three to
+five fat tapered blades painted into the texture, so they cost no polygons. `GRASS=bold AIDS_ONLY=grass` on
+`unit_aids_shots.gd` renders one with blue units and the disc.
+
+| Grass | Busyness | Unit against ground | Ratio |
+| --- | --- | --- | --- |
+| A faint | 0.027 | 0.205 | 7.6 |
+| B bold | 0.036 | 0.252 | 7.0 |
+| C bolder, denser | 0.042 | 0.256 | 6.2 |
+| D few big tufts | 0.041 | 0.257 | 6.3 |
+
+Team paint visible from the close camera, in pixels: Deforester 241, Grenadier 377, Scout 314, against 1,539 for a
+Round Table Marine and 1,603 for a Grail Sentinel.

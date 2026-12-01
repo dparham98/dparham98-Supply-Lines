@@ -9,6 +9,7 @@ func file(name: String) -> String: return ProjectSettings.globalize_path("res://
 func array_of(suffix: String) -> Texture2DArray:
 	var images: Array[Image] = []
 	for name in NAMES:
+		if name == "0_grass" and OS.get_environment("GRASS") != "": name = "0_grass_"+OS.get_environment("GRASS")
 		var image := Image.load_from_file(file("%s_%s.png" % [name,suffix])); image.generate_mipmaps(); images.append(image)
 	var array := Texture2DArray.new(); array.create_from_images(images); return array
 func shot(rig: Node, at: Vector3, zoom: float, name: String) -> void:
@@ -76,6 +77,20 @@ func run() -> void:
 		for option in [["green",Color(0.37,0.82,0.54)],["white",Color(1,1,1)],["yellow",Color(1.0,0.9,0.2)],["cyan",Color(0.3,0.9,1.0)]]:
 			set_disc.call(true,1.0,option[1]); await shot(rig,at,zoom,"selected_"+option[0])
 		set_disc.call(false,0.0,Color.WHITE)
+	if only == "grass":
+		var tag := OS.get_environment("GRASS") if OS.get_environment("GRASS") != "" else "faint"
+		paint.albedo_color = Color(0.16,0.45,0.95); shadow_paint.albedo_color = Color(0.16,0.45,0.95).darkened(0.45)
+		set_disc.call(true,0.0,Color.WHITE)
+		await shot(rig,at,zoom,"grass_%s_units" % tag); await shot(rig,at,72.0,"grass_%s_play" % tag)
+		for unit in units: unit.visible = false
+		await shot(rig,at,zoom,"grass_%s_bare" % tag)
+		if tag == "faint":
+			for unit in units: unit.visible = true
+			set_disc.call(false,0.0,Color.WHITE)
+			await shot(rig,start+Vector3(18,0,12.5),9.0,"ids_close"); await shot(rig,start+Vector3(18,0,12.5),72.0,"ids_play")
+			paint.albedo_color = paint_now; shadow_paint.albedo_color = shadow_now
+			await shot(rig,start+Vector3(18,0,12.5),9.0,"ids_close_green")
+		quit(); return
 	if only == "outline":
 		set_outline.call(true); await shot(rig,at,zoom,"aid_2_outline"); set_disc.call(true,0.0,Color.WHITE); await shot(rig,at,zoom,"aid_3_both")
 		set_outline.call(false); set_disc.call(false,0.0,Color.WHITE)

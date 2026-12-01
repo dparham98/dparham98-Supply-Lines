@@ -62,6 +62,24 @@ def textures():
     g=lerp(g,col(0.22,0.38,0.09)*np.ones_like(g),stroke*0.35)
     blade=band(0.06,0.32,6,aniso=(2.6,0.28)); g=g*(1+0.30*(ss(0.55,0.8,blade)-ss(0.2,0.45,1-blade)))[...,None]
     save('0_grass',g,norm(v+blade*0.25),0.7)
+    # Exaggerated grass: tufts of a few fat tapered blades, big enough to see from the play camera. Three strengths.
+    for name,count,length,width,strength in (('bold',300,(0.45,0.8),0.085,0.75),('bolder',520,(0.55,1.0),0.11,0.9),('tufts',170,(0.7,1.2),0.13,1.0)):
+        r=np.random.default_rng(61); light=np.zeros((N,N)); alpha=np.zeros((N,N)); ppm=N/METRES
+        for i in range(count):
+            bx,by=r.uniform(0,N,2)
+            for k in range(r.integers(3,6)):
+                ang=r.uniform(-0.75,0.75); ln=r.uniform(*length)*ppm; wd=width*ppm*r.uniform(0.8,1.2)
+                ox=bx+r.uniform(-0.12,0.12)*ppm; dx,dy=np.sin(ang),-np.cos(ang)        # blades lean up the screen
+                x0=int(min(ox,ox+dx*ln)-wd-2); y0=int(by-ln-wd-2); w=int(abs(dx)*ln+2*wd+5); h=int(ln+2*wd+5)
+                xs=np.arange(x0,x0+w); ys=np.arange(y0,y0+h); px=xs[None,:]-ox; py=ys[:,None]-by
+                t=(px*dx+py*dy)/ln; side=np.abs(px*dy-py*dx); half=wd*0.5*(1-np.clip(t,0,1))**0.7
+                a=np.clip((half-side)+0.5,0,1)*((t>=0)&(t<=1)); tone=0.25+0.75*np.clip(t,0,1)
+                ix=np.ix_(ys%N,xs%N); cur=alpha[ix]; win=a>cur
+                la=light[ix]; la[win]=np.broadcast_to(tone,a.shape)[win]; light[ix]=la; cur[win]=a[win]; alpha[ix]=cur
+        base=tones(v,[(0.255,0.42,0.105),(0.285,0.455,0.115),(0.315,0.49,0.13)],0.09)
+        blade_col=lerp(col(0.17,0.32,0.08)*np.ones_like(base),col(0.44,0.62,0.17)*np.ones_like(base),light)
+        gb=lerp(base,blade_col,alpha*strength)
+        save('0_grass_'+name,gb,norm(v*0.6+alpha*light*0.6),0.9)
     # 1 dry grass
     v=norm(band(1.4,5,11)*0.85+band(0.4,1.0,12,aniso=(0.4,1.5))*0.15)
     d=tones(v,[(0.50,0.47,0.17),(0.55,0.51,0.19),(0.60,0.55,0.22)],0.09)
