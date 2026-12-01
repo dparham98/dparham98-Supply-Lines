@@ -751,7 +751,7 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("minimap_view_script")
 [node name="Info" type="VBoxContainer" parent="Bottom/Body/Row"]
-custom_minimum_size = Vector2(300,0)
+custom_minimum_size = Vector2(288,0)
 layout_mode = 2
 size_flags_horizontal = 0
 [node name="Head" type="HBoxContainer" parent="Bottom/Body/Row/Info"]
@@ -1002,7 +1002,7 @@ theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
 theme_override_font_sizes/font_size = 12
 [node name="Details" type="Label" parent="Bottom/Body/Row/Info"]
 layout_mode = 2
-custom_minimum_size = Vector2(300,0)
+custom_minimum_size = Vector2(288,0)
 autowrap_mode = 2
 text = "Object details appear here."
 theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
@@ -2763,7 +2763,7 @@ border_color = Color(0.95,0.78,0.42,1)
 border_width = 2.0
 editor_only = false
 [node name="Context" type="VBoxContainer" parent="Bottom/Body/Row"]
-custom_minimum_size = Vector2(250,0)
+custom_minimum_size = Vector2(262,0)
 layout_mode = 2
 size_flags_horizontal = 0
 theme_override_constants/separation = 5
@@ -2853,13 +2853,15 @@ layout_mode = 2
 text = ""
 theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
 theme_override_font_sizes/font_size = 12
-custom_minimum_size = Vector2(92,0)
+custom_minimum_size = Vector2(60,0)
 [node name="V1" type="Label" parent="Bottom/Body/Row/Context/Stats"]
 layout_mode = 2
 text = ""
 theme_override_font_sizes/font_size = 12
 size_flags_horizontal = 3
 horizontal_alignment = 2
+clip_text = true
+text_overrun_behavior = 3
 [node name="I2" type="TextureRect" parent="Bottom/Body/Row/Context/Stats"]
 custom_minimum_size = Vector2(14,14)
 layout_mode = 2
@@ -2872,13 +2874,15 @@ layout_mode = 2
 text = ""
 theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
 theme_override_font_sizes/font_size = 12
-custom_minimum_size = Vector2(92,0)
+custom_minimum_size = Vector2(60,0)
 [node name="V2" type="Label" parent="Bottom/Body/Row/Context/Stats"]
 layout_mode = 2
 text = ""
 theme_override_font_sizes/font_size = 12
 size_flags_horizontal = 3
 horizontal_alignment = 2
+clip_text = true
+text_overrun_behavior = 3
 [node name="I3" type="TextureRect" parent="Bottom/Body/Row/Context/Stats"]
 custom_minimum_size = Vector2(14,14)
 layout_mode = 2
@@ -2891,13 +2895,15 @@ layout_mode = 2
 text = ""
 theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
 theme_override_font_sizes/font_size = 12
-custom_minimum_size = Vector2(92,0)
+custom_minimum_size = Vector2(60,0)
 [node name="V3" type="Label" parent="Bottom/Body/Row/Context/Stats"]
 layout_mode = 2
 text = ""
 theme_override_font_sizes/font_size = 12
 size_flags_horizontal = 3
 horizontal_alignment = 2
+clip_text = true
+text_overrun_behavior = 3
 [node name="I4" type="TextureRect" parent="Bottom/Body/Row/Context/Stats"]
 custom_minimum_size = Vector2(14,14)
 layout_mode = 2
@@ -2910,13 +2916,15 @@ layout_mode = 2
 text = ""
 theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
 theme_override_font_sizes/font_size = 12
-custom_minimum_size = Vector2(92,0)
+custom_minimum_size = Vector2(60,0)
 [node name="V4" type="Label" parent="Bottom/Body/Row/Context/Stats"]
 layout_mode = 2
 text = ""
 theme_override_font_sizes/font_size = 12
 size_flags_horizontal = 3
 horizontal_alignment = 2
+clip_text = true
+text_overrun_behavior = 3
 [node name="I5" type="TextureRect" parent="Bottom/Body/Row/Context/Stats"]
 custom_minimum_size = Vector2(14,14)
 layout_mode = 2
@@ -2929,13 +2937,15 @@ layout_mode = 2
 text = ""
 theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
 theme_override_font_sizes/font_size = 12
-custom_minimum_size = Vector2(92,0)
+custom_minimum_size = Vector2(60,0)
 [node name="V5" type="Label" parent="Bottom/Body/Row/Context/Stats"]
 layout_mode = 2
 text = ""
 theme_override_font_sizes/font_size = 12
 size_flags_horizontal = 3
 horizontal_alignment = 2
+clip_text = true
+text_overrun_behavior = 3
 [node name="I6" type="TextureRect" parent="Bottom/Body/Row/Context/Stats"]
 custom_minimum_size = Vector2(14,14)
 layout_mode = 2
@@ -2948,13 +2958,15 @@ layout_mode = 2
 text = ""
 theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
 theme_override_font_sizes/font_size = 12
-custom_minimum_size = Vector2(92,0)
+custom_minimum_size = Vector2(60,0)
 [node name="V6" type="Label" parent="Bottom/Body/Row/Context/Stats"]
 layout_mode = 2
 text = ""
 theme_override_font_sizes/font_size = 12
 size_flags_horizontal = 3
 horizontal_alignment = 2
+clip_text = true
+text_overrun_behavior = 3
 [node name="Abilities" type="Label" parent="Bottom/Body/Row/Context"]
 layout_mode = 2
 visible = false
@@ -3081,22 +3093,24 @@ theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
 theme_override_font_sizes/font_size = 12
 text = ""
 [node name="Ornament" type="Control" parent="Bottom/Body/Row"]
+custom_minimum_size = Vector2(178,0)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 script = ExtResource("ornament_script")
 [node name="Portrait" type="TextureRect" parent="Bottom/Body/Row/Ornament"]
 visible = false
-custom_maximum_size = Vector2(360, 204)
+custom_maximum_size = Vector2(172, 204)
 layout_mode = 1
-anchors_preset = 15
+anchors_preset = 11
+anchor_left = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 3.0
+offset_left = -175.0
 offset_top = 3.0
 offset_right = -3.0
 offset_bottom = -3.0
-grow_horizontal = 2
+grow_horizontal = 0
 grow_vertical = 2
 mouse_filter = 2
 expand_mode = 1

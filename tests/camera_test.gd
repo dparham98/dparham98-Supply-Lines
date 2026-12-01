@@ -80,10 +80,13 @@ func test_camera() -> void:
 	assert(rig.edge_pan_vector(Vector2(-2, 480), Vector2(1280, 960)) == Vector2.LEFT)
 	assert(rig.edge_pan_vector(Vector2(600, 480), Vector2(1280, 960)) == Vector2.ZERO)
 	assert(rig.edge_pan_vector(Vector2(2, 480), Vector2(1280, 960)).x < 0)
-	# Overview fits every map corner at multiple aspect ratios and restores the previous view.
-	for viewport_size in [Vector2i(1280, 720), Vector2i(900, 900), Vector2i(720, 1280)]:
-		root.size = viewport_size
+	# Overview fits every map corner at multiple aspect ratios and restores the previous view. The corners are
+	# projected in interface units, the window scaled from 1280 x 900 (docs/HUD_SCALING.md), so they are checked
+	# against the interface's size, not the window's.
+	for window_size in [Vector2i(1280, 720), Vector2i(900, 900), Vector2i(720, 1280)]:
+		root.size = window_size
 		await process_frame
+		var viewport_size: Vector2 = root.get_visible_rect().size
 		rig.set_view(Vector3(25, 0, -20), 83, 23, 50)
 		var saved: Vector3 = rig.global_position
 		rig.show_overview()

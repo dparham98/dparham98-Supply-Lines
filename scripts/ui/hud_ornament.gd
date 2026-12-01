@@ -1,15 +1,18 @@
 extends Control
-# Decorative filler for spare HUD width: a framed panel with faint hatching, corner ticks and a
-# small emblem. It carries no information, so the fixed-size HUD never stretches content to fill space.
+# The portrait's frame: a framed panel with faint hatching, corner ticks and a small emblem behind the portrait.
+# Its size is fixed (docs/HUD_SCALING.md): `frame_width` across, at the right of this control next to the command card,
+# as it is in a 1280 x 900 window. Any spare width in a wider window is plain panel to its left, never a wider frame.
 @export var line_color := Color(0.451,0.42,0.349,1)
 @export var accent_color := Color(0.58,0.49,0.396,0.55)
 @export var hatch_spacing := 14.0
+@export var frame_width := 178.0
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	resized.connect(queue_redraw)
 func _draw() -> void:
 	if size.x < 24 or size.y < 24: return
-	var rect := Rect2(Vector2(2,2),size-Vector2(4,4))
+	var width := minf(frame_width,size.x)
+	var rect := Rect2(Vector2(size.x-width+2,2),Vector2(width,size.y)-Vector2(4,4))
 	draw_rect(rect,Color(0.05,0.055,0.047,0.6))
 	var hatch := Color(line_color,0.35)
 	var x := -rect.size.y

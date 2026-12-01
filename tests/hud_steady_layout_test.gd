@@ -1,7 +1,7 @@
 extends SceneTree
 # Headless: the HUD holds still and stays cheap (docs/HUD_PERFORMANCE.md). On Two Lakes, for both factions, in a
 # 1920 x 1080 window:
-# - the bottom panel stays 272 px tall and the portrait 360 x 204 in every state, the Build page included;
+# - the bottom panel stays 272 units tall and the portrait 172 x 204 in every state, the Build page included;
 # - the Build page no longer builds a Depot, Keep and production building each frame to read their costs;
 # - with nothing changing, the info and context columns are not laid out again frame after frame, and the alert feed's
 #   buttons are not restyled;
@@ -57,7 +57,7 @@ func layout_ok(label: String) -> bool:
 	var bottom: Control = hud.get_node("Bottom")
 	var portrait: TextureRect = hud.get_node("Bottom/Body/Row/Ornament/Portrait")
 	if not check(is_equal_approx(bottom.size.y,272.0),"%s: the bottom panel should stay 272 px tall, is %.0f" % [label,bottom.size.y]): return false
-	if portrait.is_visible_in_tree() and not check(portrait.size.is_equal_approx(Vector2(360,204)),"%s: the portrait should stay 360 x 204, is %s" % [label,portrait.size]): return false
+	if portrait.is_visible_in_tree() and not check(portrait.size.is_equal_approx(Vector2(172,204)),"%s: the portrait should stay 172 x 204, is %s" % [label,portrait.size]): return false
 	return true
 func steady_panel(faction: StringName, mine: Array) -> bool:
 	var worker: Node3D = mine[0]
