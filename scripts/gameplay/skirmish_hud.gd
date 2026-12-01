@@ -7,6 +7,8 @@ const KNIGHTS_HEADER_COLOR := Color("#122138")
 @onready var card = $Bottom/Body/Row/Commands/Main
 @onready var info = $Bottom/Body/Row/Info
 @onready var build_menu = $Bottom/Body/Row/Commands/BuildMenu
+## The resource chips over the card's priced tiles (docs/COST_CHIPS.md).
+@onready var cost_chips = $Bottom/Body/Row/Commands/Main/CostChips
 @onready var bars = $Bottom/Body/Row/Info/Bars
 @onready var feed = $Feed
 ## One portrait per selected unit while more than one is selected (docs/SELECTION_PORTRAITS.md).
@@ -414,6 +416,7 @@ func _process(_delta: float) -> void:
 	$SelectionBox.position = rect.position
 	$SelectionBox.size = rect.size
 	desired_buttons.clear()
+	cost_chips.begin()
 	_staging += 1
 	update_contents()
 	var units := selected_units()
@@ -459,6 +462,7 @@ func _process(_delta: float) -> void:
 	# B opens the build page; there, B is Barracks.
 	$Bottom/Body/Header/GlobalBuild.disabled = global_build_open
 	place_tiles()
+	cost_chips.commit(card)
 	update_tip()
 	update_depot_panels()
 	if game.spectating:
@@ -1625,10 +1629,18 @@ func show_production(id: String, title: String, energy_cost: int, iron_cost: int
 	desired_buttons.append(id)
 	var button: Button = card.get_node(id)
 	# What is missing is worded as the warning on a refused click words it (docs/SHORTFALL_WARNINGS.md).
-	var missing := Array(Shortfall.missing(payer,Shortfall.price(energy_cost,iron_cost,food_cost,wood_cost,coal_cost)))
+	var price := Shortfall.price(energy_cost,iron_cost,food_cost,wood_cost,coal_cost)
+	var missing := Array(Shortfall.missing(payer,price))
 	# Knights training waits for housing (docs/KNIGHTS_ECONOMY.md).
 	var room := Shortfall.housing(get_tree(),"player",unit_id) if not unit_id.is_empty() else ""
 	if not room.is_empty(): missing.append(room)
+	# One chip for each part of the price, red where the payer is short (docs/COST_CHIPS.md).
+	var short := Shortfall.short_kinds(payer,price)
+	var chips: Array = []
+	for kind in Shortfall.ORDER:
+		if price.has(kind): chips.append([kind,short.has(kind)])
+	if not unit_id.is_empty() and KnightHousing.cost(unit_id) > 0: chips.append([&"housing",not room.is_empty()])
+	cost_chips.put(id,chips)
 	var cost_text := price_text(energy_cost,iron_cost,food_cost,wood_cost,coal_cost,unit_id)
 	if missing.is_empty():
 		untint(button,"icon_normal_color")

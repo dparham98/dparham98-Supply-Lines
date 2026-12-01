@@ -12,15 +12,22 @@ static func price(energy := 0, iron := 0, food := 0, wood := 0, coal := 0) -> Di
 	for pair in [[&"food",food],[&"wood",wood],[&"energy",energy],[&"iron",iron],[&"coal",coal]]:
 		if pair[1] > 0: out[pair[0]] = pair[1]
 	return out
+## How much of `kind` `payer` holds.
+static func held(payer: Node, kind: StringName) -> int:
+	var amount = payer.get(kind)
+	return int(amount) if amount != null else 0
+## The resources `payer` holds too little of, in ORDER; none when it can pay or there is no payer. The cost chips on
+## the command card turn these red (docs/COST_CHIPS.md).
+static func short_kinds(payer: Node, cost: Dictionary) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if not is_instance_valid(payer): return out
+	for kind in ORDER:
+		if int(cost.get(kind,0)) > held(payer,kind): out.append(kind)
+	return out
 ## "20 more food" for each resource `payer` holds too little of; nothing when it can pay or there is no payer.
 static func missing(payer: Node, cost: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
-	if not is_instance_valid(payer): return out
-	for kind in ORDER:
-		var need := int(cost.get(kind,0))
-		var held = payer.get(kind)
-		var have := int(held) if held != null else 0
-		if need > have: out.append("%d more %s" % [need-have,kind])
+	for kind in short_kinds(payer,cost): out.append("%d more %s" % [int(cost[kind])-held(payer,kind),kind])
 	return out
 ## "Keep needs 20 more food and 5 more iron", or "" when `payer` holds the price.
 static func payer_reason(payer: Node, cost: Dictionary) -> String:

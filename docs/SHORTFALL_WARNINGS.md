@@ -23,6 +23,8 @@ The HUD tiles no longer add a message of their own on a refusal. Before, the Kee
 
 All the warnings are worded in one place, `scripts/economy/shortfall.gd` (`Shortfall`). The tiles' "needs ..." line is worded there too, so the tile and the warning match.
 
+Since 2026-11-30 the tiles also mark what is missing at a glance: a red chip for each resource, and for housing, the payer is short of (docs/COST_CHIPS.md).
+
 ## Housing in the cost
 
 A Knights unit's tile shows the housing it takes as part of its cost, for example "45 F · 1 housing" for a Forester Maiden or "… · 2 housing" for a Round Table Marine (`skirmish_hud.gd` `show_production`).
