@@ -35,8 +35,7 @@ shows. Spectating, the rows are the West AI and the East AI.
 - **Food:** a Knights player makes Food from Farms (docs/KNIGHTS_ECONOMY.md).
 
 **Graphics:** the Shadows choice (High, Medium, Low or Off) is saved at once and set on the map's Sun when a match
-loads (docs/SETTINGS.md). **Interface size** (80% to 125%) is saved and applied at once; a size the window can't hold
-is held back, and the line under it says so (docs/HUD_SCALING.md). In a short window the menu shrinks to fit.
+loads (docs/SETTINGS.md).
 
 **Start match** (Start watching, when spectating) loads the map behind the loading screen, which warms the match up
 before it starts (docs/LOADING_SCREEN.md); **Quit** closes the game. The menu remembers the last match when you come

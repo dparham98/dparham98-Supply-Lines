@@ -30,15 +30,6 @@ func _ready() -> void:
 	%ShadowRow.visible = settings != null
 	if settings != null: %ShadowQuality.select(maxi(0,settings.SHADOW_LEVELS.find(settings.shadow_quality)))
 	%ShadowQuality.item_selected.connect(_on_shadow_quality)
-	# Interface size (docs/HUD_SCALING.md): saved and applied at once, so the menu itself shows the new size.
-	%InterfaceRow.visible = settings != null
-	if settings != null:
-		%InterfaceSize.select(maxi(0,settings.UI_SCALES.find(settings.ui_scale)))
-		get_tree().root.size_changed.connect(refresh)
-	get_tree().root.size_changed.connect(_fit_panel)
-	$Center/Panel.resized.connect(_fit_panel)
-	_fit_panel.call_deferred()
-	%InterfaceSize.item_selected.connect(_on_interface_size)
 	# The menu opens on the last match chosen.
 	if setup != null and setup.configured:
 		{"ai": %ModeAI, "sandbox": %ModeSandbox, "spectate": %ModeSpectate}[setup.mode].button_pressed = true
@@ -49,9 +40,6 @@ func _ready() -> void:
 func _on_shadow_quality(index: int) -> void:
 	if settings != null: settings.set_shadow_quality(settings.SHADOW_LEVELS[clampi(index,0,settings.SHADOW_LEVELS.size()-1)])
 	refresh()
-func _on_interface_size(index: int) -> void:
-	if settings != null: settings.set_ui_scale(settings.UI_SCALES[clampi(index,0,settings.UI_SCALES.size()-1)])
-	refresh()
 func _on_mode(on: bool, new_mode: String) -> void:
 	if on: set_mode(new_mode)
 func set_mode(new_mode: String) -> void:
@@ -61,29 +49,12 @@ func refresh() -> void:
 	%ModeNote.text = NOTES[mode]
 	%ShadowNote.visible = settings != null
 	if settings != null: %ShadowNote.text = SHADOW_NOTES[settings.shadow_quality]
-	%InterfaceNote.visible = settings != null
-	if settings != null: %InterfaceNote.text = interface_note()
 	%EnemyRow.visible = mode != "sandbox"
 	%PlayerSide.text = "West AI" if mode == "spectate" else "You"
 	%EnemySide.text = "East AI" if mode == "spectate" else "AI opponent"
 	%Start.text = "Start watching" if mode == "spectate" else "Start match"
 	_lock_for_ai(%PlayerFaction,mode == "spectate")
 	_lock_for_ai(%EnemyFaction,true)
-## A short window (a big Interface size in a wide one) shrinks the panel to fit, so Start match never leaves the screen.
-## The CenterContainer is scaled about its middle: a container resets its children's scale when it lays them out.
-func _fit_panel() -> void:
-	var center: Control = $Center
-	var panel: Control = $Center/Panel
-	if panel.size.y <= 0.0: return
-	var fit := minf(1.0,(get_viewport_rect().size.y-24.0)/panel.size.y)
-	center.pivot_offset = center.size/2.0
-	if not center.scale.is_equal_approx(Vector2.ONE*fit): center.scale = Vector2.ONE*fit
-## The line under the Interface size choice: what 100% is, or what the window holds a bigger choice back to.
-func interface_note() -> String:
-	var shown: float = settings.effective_ui_scale()
-	if settings.ui_scale_applies and shown < settings.ui_scale-0.001:
-		return "%d%% here: a bigger size wouldn't fit this window's width. A wider window shows more." % roundi(shown*100)
-	return "The HUD keeps its proportions in any window. 100% is its size in a 1280 × 900 window, grown to fit yours."
 ## Locks the factions an AI can't play on a row an AI plays, and moves its choice off one.
 func _lock_for_ai(option: OptionButton, ai_side: bool) -> void:
 	if setup == null: return
