@@ -35,7 +35,8 @@ func shot(name: String) -> void:
 func target(node: Node3D) -> Vector2:
 	return game.get_viewport().get_camera_3d().unproject_position(node.global_position+Vector3.UP*1.5)
 func run() -> void:
-	root.size = Vector2i(1280,900)
+	# The game's 16:9 canvas, so window pixels are interface units for the hover below (docs/HUD_SCALING.md).
+	root.size = Vector2i(1600,900)
 	game = load("res://scenes/maps/resource_skirmish.tscn").instantiate()
 	root.add_child(game); await process_frame
 	game.set_process(false); hud = game.get_node("Interface")
