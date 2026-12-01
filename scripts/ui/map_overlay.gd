@@ -15,6 +15,23 @@ const RESOURCE_ICONS := {
 	&"food": preload("res://assets/ui/icons/res_food.svg"),
 }
 const AMBER := Color(0.941,0.698,0.29)
+## Badges over a unit for what is on it now (docs/HUD_READOUTS.md): the method that says so, the icon and its colour.
+## A Stimulus, Sundering Lances, a Slow, and Forest Camouflage while it hides the unit.
+const STATUS_BADGES := [[&"stimulated","stimulus",Color(1,0.84,0.35)],[&"sundered","sunder",Color(0.941,0.698,0.29)],[&"slowed","slow",Color(0.5,0.68,1)],[&"camouflaged","camouflage",Color(0.45,0.85,0.72)]]
+const BADGE_ICONS := {
+	"stimulus": preload("res://assets/ui/icons/stimulus.svg"),
+	"sunder": preload("res://assets/ui/icons/sunder.svg"),
+	"slow": preload("res://assets/ui/icons/slow.svg"),
+	"camouflage": preload("res://assets/ui/icons/camouflage.svg"),
+}
+## A badge's size, the step between badges and how far over the health bar their row's centre sits.
+const BADGE_SIZE := 12.0
+const BADGE_STEP := 17.0
+const BADGE_RISE := 16.0
+## The faint line from your selected building or plan to the Depot, Keep or Hearth-Wain that pays for it.
+const PAYER_COLOR := Color(0.96,0.86,0.55,0.75)
+## The marks on the bars: the raw-material ceiling on a storage bar, the Stimulus cost on a Sentinel's mana bar.
+const TICK := Color(0.96,0.94,0.83)
 ## The dashed path through a selected unit's queued orders.
 const QUEUE_COLOR := Color(1,0.82,0.25,0.9)
 const RALLY_COLOR := Color(0.55,0.9,0.5,0.95)
@@ -53,6 +70,7 @@ const SCREEN_MARGIN := 160.0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Cursor.use("pointer")
+	icons.merge(BADGE_ICONS)
 	if game != null:
 		game.resources_delivered.connect(_on_delivered)
 		game.order_given.connect(_on_order)
@@ -122,7 +140,7 @@ func team_color(node: Node) -> Color:
 	return TEAM_COLORS.get(str(node.get("team")),TEAM_COLORS["neutral"])
 # What to draw for one actor; tests read this instead of pixels.
 func status_for(node: Node3D) -> Dictionary:
-	var entry := {node = node, health = -1.0, health_text = "", mana = -1.0, progress = -1.0, icons = [], capture = -1.0, carry = {}, storage = {}, crate = {}, pips = [], readout = {}}
+	var entry := {node = node, health = -1.0, health_text = "", mana = -1.0, mana_tick = -1.0, progress = -1.0, icons = [], badges = [], capture = -1.0, carry = {}, storage = {}, crate = {}, pips = [], readout = {}}
 	# Crates on the map always show their fill; vehicles show one pip per crate slot.
 	if node.is_in_group("supply_crates"):
 		entry.crate = {color = RESOURCE_COLORS.get(node.resource_kind,CRATE_COLOR), ratio = float(node.amount)/node.CAPACITY}
@@ -150,13 +168,16 @@ func status_for(node: Node3D) -> Dictionary:
 	if stockpile is ResourceStockpile and (node.is_in_group("depots") or node.get("deployed") == true) and stockpile.capacity > 0 and stockpile.total() >= stockpile.capacity*STORAGE_WARNING:
 		entry.icons.append(["depot",AMBER])
 	if game.recently_attacked(node): entry.icons.append(["attack",RED])
+	if node.is_in_group("units"): add_badges(node,entry)
 	# An enemy unit shows its health only: not what it carries or its fuel (docs/SELECTION_INSPECT.md).
 	if node.is_in_group("units") and node.get("team") != "player": return entry
 	# A Grail Sentinel's mana, under its health, whenever it isn't full, or selected or hovered (docs/SENTINEL_MANA.md).
 	if node.get("can_heal") == true and node.get("med_reserve_capacity") != null and node.med_reserve_capacity > 0:
 		if node.med_reserve < node.med_reserve_capacity or is_selected(node) or node == hovered or show_all(): entry.mana = float(node.med_reserve)/node.med_reserve_capacity
+		# A mark where a Stimulus can be cast (docs/HUD_READOUTS.md).
+		if node.has_method("spell_cost"): entry.mana_tick = float(node.spell_cost("stimulus"))/node.med_reserve_capacity
 	if stockpile is ResourceStockpile and (node.is_in_group("depots") or node.get("is_cargo_vehicle") == true) and (node == hovered or is_selected(node) or show_all()):
-		entry.storage = {stockpile = stockpile}
+		entry.storage = {stockpile = stockpile, ceiling = ceiling_ratio(node)}
 	# Your Depots always show what they hold above them (docs/DEPOT_STOCK_PLATE.md).
 	if stockpile is ResourceStockpile and node.is_in_group("depots") and node.get("team") == "player":
 		entry.readout = {stockpile = stockpile, keep = node.is_in_group("keeps")}
@@ -165,6 +186,28 @@ func status_for(node: Node3D) -> Dictionary:
 	if node.get("out_of_fuel") == true: entry.icons.append(["refuel",RED])
 	elif node.has_method("fuel_low") and node.fuel_low(): entry.icons.append(["refuel",AMBER])
 	return entry
+## A unit's badges, in STATUS_BADGES order, drawn in a row centred over its bars. Another side's unit shows them only while you can see it, and never its
+## camouflage.
+func add_badges(node: Node3D, entry: Dictionary) -> void:
+	var own: bool = node.get("team") == "player"
+	if not own and not node.is_visible_in_tree(): return
+	for badge in STATUS_BADGES:
+		if badge[0] == &"camouflaged" and not own: continue
+		if node.has_method(badge[0]) and node.call(badge[0]): entry.badges.append([badge[1],badge[2]])
+## Where a stockpile's raw-material ceiling falls on its storage bar, 0 to 1, or -1 when it has none short of its
+## capacity (a Depot's Iron, Wood and Coal stop at 1,400 of 2,000; a Keep's ceiling is its whole store).
+static func ceiling_ratio(node: Node) -> float:
+	if not node.has_method("raw_ceiling") or node.get("stockpile") == null: return -1.0
+	var cap: int = node.stockpile.capacity
+	var ceiling: int = node.raw_ceiling()
+	return float(ceiling)/cap if ceiling > 0 and ceiling < cap else -1.0
+## The two ends of the line from your selected building or construction plan to what pays for it, or none.
+func payer_line() -> Array:
+	var node = game.selected_building
+	if not is_instance_valid(node) or node.get("team") != "player" or node.is_in_group("depots"): return []
+	var payer = node.get("payer") if node.is_in_group("construction_plans") else node.get("assigned_depot")
+	if not is_instance_valid(payer) or payer == node or not payer.is_inside_tree(): return []
+	return [node.global_position,payer.global_position]
 const READOUT_KINDS: Array[StringName] = [&"energy",&"iron",&"wood",&"coal"]
 ## The readout's icon side and the gap from an icon to its amount.
 const READOUT_ICON := 14.0
@@ -201,7 +244,7 @@ func entries(camera: Camera3D = null) -> Array[Dictionary]:
 		for node in get_tree().get_nodes_in_group(group):
 			if camera != null and (camera.is_position_behind(node.global_position) or not view.has_point(camera.unproject_position(node.global_position))): continue
 			var entry := status_for(node)
-			if entry.health >= 0 or entry.mana >= 0 or entry.progress >= 0 or not entry.icons.is_empty() or entry.capture >= 0 or not entry.carry.is_empty() or not entry.storage.is_empty() or not entry.crate.is_empty() or not entry.pips.is_empty() or not entry.readout.is_empty(): out.append(entry)
+			if entry.health >= 0 or entry.mana >= 0 or entry.progress >= 0 or not entry.icons.is_empty() or not entry.badges.is_empty() or entry.capture >= 0 or not entry.carry.is_empty() or not entry.storage.is_empty() or not entry.crate.is_empty() or not entry.pips.is_empty() or not entry.readout.is_empty(): out.append(entry)
 	return out
 # Route lines for selected friendly vehicles on a supply route.
 func route_lines() -> Array[Array]:
@@ -345,6 +388,12 @@ func _draw() -> void:
 		draw_ring(foot,Vector2(7,3.5),RALLY_COLOR,2)
 		draw_line(foot,foot+Vector2(0,-24),RALLY_COLOR,2)
 		draw_colored_polygon(PackedVector2Array([foot+Vector2(0,-24),foot+Vector2(13,-19),foot+Vector2(0,-14)]),RALLY_COLOR)
+	var paid_by := payer_line()
+	if not paid_by.is_empty() and not camera.is_position_behind(paid_by[0]) and not camera.is_position_behind(paid_by[1]):
+		var from := camera.unproject_position(paid_by[0])
+		var to := camera.unproject_position(paid_by[1])
+		draw_dashed_line(from,to,PAYER_COLOR,1.5,6)
+		draw_ring(to,Vector2(10,4),PAYER_COLOR,1.5)
 	for line in route_lines():
 		if camera.is_position_behind(line[0]) or camera.is_position_behind(line[1]): continue
 		var a := camera.unproject_position(line[0])
@@ -370,9 +419,12 @@ func _draw() -> void:
 			var mana_y: float = y+5 if entry.health >= 0 else y
 			draw_rect(Rect2(x,mana_y,bar_width,3),TRACK)
 			draw_rect(Rect2(x,mana_y,bar_width*clampf(entry.mana,0,1),3),MANA)
+			if entry.mana_tick > 0 and entry.mana_tick < 1:
+				var tick_x := roundf(x+bar_width*entry.mana_tick)
+				draw_line(Vector2(tick_x,mana_y-1),Vector2(tick_x,mana_y+4),TICK,1)
 		if not entry.readout.is_empty(): draw_readout(entry.readout.stockpile,Vector2(top.x,y-(18 if entry.health >= 0 and show_all() else 8)),font,entry.readout.keep)
 		if not entry.storage.is_empty():
-			draw_storage(entry.storage.stockpile,Rect2(x,y+(10 if entry.progress >= 0 else 6),bar_width,4))
+			draw_storage(entry.storage.stockpile,Rect2(x,y+(10 if entry.progress >= 0 else 6),bar_width,4),entry.storage.ceiling)
 		if entry.progress >= 0:
 			draw_rect(Rect2(x,y+6,bar_width,3),TRACK)
 			draw_rect(Rect2(x,y+6,bar_width*clampf(entry.progress,0,1),3),Color(0.498,0.827,0.902))
@@ -397,6 +449,13 @@ func _draw() -> void:
 				draw_circle(Vector2(ix+8,y+1),10,TRACK)
 				draw_texture_rect(texture,Rect2(ix+1,y-6,14,14),false,icon[1])
 			ix += 21
+		# Badges over the unit, clear of its carry bar and crate pips (docs/HUD_READOUTS.md).
+		for i in entry.badges.size():
+			var badge: Array = entry.badges[i]
+			var texture: Texture2D = icons.get(badge[0])
+			var at := Vector2(top.x+(i-(entry.badges.size()-1)/2.0)*BADGE_STEP,y-BADGE_RISE)
+			draw_circle(at,BADGE_SIZE/2+2,TRACK)
+			if texture != null: draw_texture_rect(texture,Rect2(at-Vector2.ONE*BADGE_SIZE/2,Vector2.ONE*BADGE_SIZE),false,badge[1])
 		if entry.capture >= 0:
 			var center := camera.unproject_position(node.global_position)
 			draw_arc(center,18,-PI/2,-PI/2+TAU*clampf(entry.capture,0,1),32,TEAM_COLORS.get(str(node.capture_team),AMBER),3)
@@ -409,13 +468,24 @@ func _draw() -> void:
 		color.a = 1.0-age
 		draw_string(font,at-Vector2(20,0),popup.text,HORIZONTAL_ALIGNMENT_LEFT,-1,13,color)
 # One bar split by resource against capacity, matching the HUD storage bar.
-func draw_storage(stockpile: ResourceStockpile, rect: Rect2) -> void:
+func draw_storage(stockpile: ResourceStockpile, rect: Rect2, ceiling := -1.0) -> void:
 	draw_rect(rect,TRACK)
 	var x := rect.position.x
 	for kind in RESOURCE_COLORS:
 		var width := rect.size.x*stockpile.amount(kind)/maxf(1,stockpile.capacity)
 		if width > 0: draw_rect(Rect2(x,rect.position.y,width,rect.size.y),RESOURCE_COLORS[kind])
 		x += width
+	# The raw-material ceiling: Iron, Wood and Coal, drawn after Energy, can fill the bar up to this mark.
+	var mark := tick_at(stockpile,ceiling)
+	if mark > 0:
+		var tick_x := roundf(rect.position.x+rect.size.x*mark)
+		draw_line(Vector2(tick_x,rect.position.y-2),Vector2(tick_x,rect.end.y+2),TICK,1)
+## Where the ceiling mark goes on a storage bar that starts with Energy, 0 to 1, or -1 for none: Iron, Wood and
+## Coal come after the Energy, so they can reach Energy's share plus the ceiling's.
+static func tick_at(stockpile: ResourceStockpile, ceiling: float) -> float:
+	if ceiling <= 0: return -1.0
+	var mark := float(stockpile.amount(&"energy"))/maxf(1,stockpile.capacity)+ceiling
+	return mark if mark < 1.0 else -1.0
 func armed_kind() -> String:
 	if not game.pending_unit_command.is_empty(): return game.pending_unit_command
 	if game.placing_depot or game.placing_generator or game.placing_rail or game.get("placing_road") == true or not game.placing_structure.is_empty() or not game.global_plan_kind.is_empty(): return "build"
