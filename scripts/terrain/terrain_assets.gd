@@ -29,6 +29,7 @@ func _ready() -> void:
 			if not copies.has(batch.material_override):
 				copies[batch.material_override] = batch.material_override.duplicate()
 				copies[batch.material_override].set_shader_parameter("cleared_cells",$Ground.material_override.get_shader_parameter("cleared_cells"))
+				copies[batch.material_override].set_shader_parameter("wind_sway",wind_sway)
 			batch.material_override = copies[batch.material_override]
 	# Ore rocks, old and sculpted, are hidden under mines and mine sites.
 	ore_state = OreStateVisuals.new()
@@ -42,6 +43,13 @@ func _ready() -> void:
 	if sculpted != null and $Ground.material_override is ShaderMaterial and sculpted.mesh.surface_get_material(0) is ShaderMaterial:
 		sculpted.material_override = sculpted.mesh.surface_get_material(0).duplicate()
 		sculpted.material_override.set_shader_parameter("cleared_cells",$Ground.material_override.get_shader_parameter("cleared_cells"))
+	# A Terrain3D ground (docs/TERRAIN3D.md) keeps its finest mesh where the camera looks, not where it stands.
+	if has_node("Terrain3D"): _follow_camera.call_deferred()
+
+func _follow_camera() -> void:
+	var rig: Node = get_viewport().get_camera_3d()
+	while rig != null and not rig.has_method("focus_position"): rig = rig.get_parent()
+	if rig is Node3D: $Terrain3D.set_clipmap_target(rig)
 
 # Felled trees topple over a second or two; this only moves saved batch instances.
 func _process(delta: float) -> void:
@@ -72,6 +80,8 @@ func _process(delta: float) -> void:
 ## When above zero, forest batches are split into squares this many metres across, so the renderer can skip the
 ## ones off screen. Maps with a lot of forest need it; 0 keeps one batch per patch scene.
 @export_range(0, 250, 1) var forest_chunk_metres: int = 0
+## Metres the tops of the forest tiles sway in the wind. 0 holds them still, as on the maps that do not set it.
+@export_range(0.0, 0.5, 0.01) var wind_sway: float = 0.0
 ## The scenery scene Rebuild writes and the Landmarks child shows. Each map's terrain scene has its own.
 @export_file("*.tscn") var landmarks_path := "res://scenes/maps/terrain_landmarks.tscn"
 @export var scatter_seed: int = 2817
@@ -84,7 +94,7 @@ func rebuild_scenery() -> void:
 	var baker = load("res://scripts/tools/terrain_baker.gd").new()
 	# The scenery is baked from the same cells the Ground node plays on.
 	var cells_path = $Ground.get("cells_path")
-	var output: Node3D = baker.build(tree_scene, mountain_scene, ore_scene, scatter_seed, forest_tile_scenes, mountain_mesh, landscape, cells_path if cells_path else baker.DEFAULT_CELLS, coal_scene, forest_chunk_metres, {"reeds": reed_scenes, "rocks": shore_rock_scenes, "lilies": lily_scenes, "basin": water_basin_mesh, "surface": water_surface_mesh, "ground_material": $Ground.material_override})
+	var output: Node3D = baker.build(tree_scene, mountain_scene, ore_scene, scatter_seed, forest_tile_scenes, mountain_mesh, landscape, cells_path if cells_path else baker.DEFAULT_CELLS, coal_scene, forest_chunk_metres, {"reeds": reed_scenes, "rocks": shore_rock_scenes, "lilies": lily_scenes, "basin": water_basin_mesh, "surface": water_surface_mesh, "ground_material": $Ground.material_override, "ground_sculpted": has_node("Terrain3D")})
 	if output.get_child_count() == 0:
 		output.free()
 		return

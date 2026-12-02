@@ -15,6 +15,11 @@ uniform sampler2D cleared_cells : hint_default_black, filter_linear, repeat_disa
 uniform float seam_thinning = 0.85;
 uniform float clump_metres = 0.7;
 uniform float trunk_height = 1.1;
+// Wind: metres the tops of the trees sway, set per map by terrain_assets.gd (0 holds them still), how fast, and
+// the height at which the sway is full. Gusts cross the wood as waves, so neighbouring trees move together.
+uniform float wind_sway = 0.0;
+uniform float wind_speed = 1.0;
+uniform float sway_height = 3.2;
 varying vec3 world_position;
 float seam_hash(ivec3 p) {
  uint h = uint(p.x) * 1597334677u + uint(p.y) * 3812015801u + uint(p.z) * 2798796415u;
@@ -34,6 +39,19 @@ float seam_clumps(vec3 p) {
 }
 void vertex() {
  world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+ if (wind_sway > 0.0) {
+  float lift = clamp((world_position.y - trunk_height * 0.4) / sway_height, 0.0, 1.0);
+  float along = dot(world_position.xz, vec2(0.085, 0.05));
+  float gust = sin(TIME * wind_speed * 1.1 - along) + 0.45 * sin(TIME * wind_speed * 2.6 - along * 2.3 + world_position.z * 0.7);
+  vec3 push = vec3(0.85, 0.0, 0.5) * gust * wind_sway * lift * lift;
+  // A little of the sway is each bough's own, so a crown does not move as one board.
+  push.y = sin(TIME * wind_speed * 3.1 + world_position.x * 2.1 + world_position.z * 1.7) * wind_sway * 0.25 * lift;
+  world_position += push;
+  // Back into the tile's own space. A tile is only turned and scaled, so its matrix turned over and divided by
+  // its scale squared does what a full inverse would, for every vertex of sixteen million triangles.
+  mat3 turn = mat3(MODEL_MATRIX);
+  VERTEX += (push * turn) / dot(turn[0], turn[0]);
+ }
  if (vertex_color_is_srgb) {
   COLOR.rgb = mix(pow((COLOR.rgb + vec3(0.055)) * (1.0 / 1.055), vec3(2.4)), COLOR.rgb * (1.0 / 12.92), lessThan(COLOR.rgb, vec3(0.04045)));
  }

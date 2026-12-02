@@ -1,0 +1,9 @@
+[gd_resource type="Terrain3DMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/terrain3d_ground.gdshader" id="1_os643"]
+
+[resource]
+world_background = 0
+projection_enabled = true
+shader_override_enabled = true
+shader_override = ExtResource("1_os643")

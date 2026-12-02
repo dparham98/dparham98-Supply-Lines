@@ -1,0 +1,8 @@
+Ground037 (forest floor) and Rock023 (cliff) are from ambientCG, provided under the
+Creative Commons CC0 1.0 Universal License: https://docs.ambientcg.com/license/
+
+  https://ambientcg.com/view?id=Ground037
+  https://ambientcg.com/view?id=Rock023
+
+These copies are the ones packed for the Terrain3D demo (colour with height in alpha, normal with roughness in
+alpha). scripts/tools/build_terrain3d_textures.gd reads them.
