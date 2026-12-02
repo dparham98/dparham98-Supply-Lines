@@ -5,6 +5,8 @@
 [ext_resource type="PackedScene" path="res://scenes/models/sentinel_heal_pulse.tscn" id="heal_fx"]
 [ext_resource type="PackedScene" path="res://scenes/models/sentinel_cast_mist_fx.tscn" id="mist_fx"]
 [ext_resource type="PackedScene" path="res://scenes/models/sentinel_cast_slow_fx.tscn" id="slow_fx"]
+[ext_resource type="PackedScene" path="res://scenes/models/sentinel_mist_arc.tscn" id="mist_arc"]
+[ext_resource type="PackedScene" path="res://scenes/models/sentinel_slow_bolt.tscn" id="slow_bolt"]
 [ext_resource type="PackedScene" path="res://assets/models/units/grail_sentinel.glb" id="rig"]
 
 [node name="GrailSentinelModel" type="Node3D"]
@@ -16,6 +18,8 @@ run_reference_speed = 2.8
 mist_fx = ExtResource("mist_fx")
 slow_fx = ExtResource("slow_fx")
 heal_fx = ExtResource("heal_fx")
+mist_arc = ExtResource("mist_arc")
+slow_bolt = ExtResource("slow_bolt")
 
 [node name="Rig" parent="." instance=ExtResource("rig")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
@@ -24,6 +28,7 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
 script = ExtResource("heal_aim")
 
 [node name="Halo_Energy_Aura" parent="Rig/Marine_Rig/Skeleton3D"]
+cast_shadow = 0
 metadata/not_selectable = true
 
 [node name="Heal_Light_Stream" parent="Rig/Marine_Rig/Skeleton3D"]

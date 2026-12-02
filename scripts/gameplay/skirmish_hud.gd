@@ -815,7 +815,7 @@ const RENDER_PATH := "res://assets/ui/renders/%s.png"
 const PORTRAIT_PATH := "res://assets/ui/portraits/%s.png"
 ## Portraits composed for the frame itself, which fill it and trim to fit (docs/UNIT_PORTRAITS.md); every other
 ## portrait is a render, shown whole and centred (docs/HUD_RENDERS.md).
-const COMPOSED_PORTRAITS := ["infantry","motorcycle","grail_sentinel"]
+const COMPOSED_PORTRAITS := ["infantry","motorcycle"]
 ## Animated portraits (PortraitClips) played over the still one, by the same id: the Deforester's so far.
 const PORTRAIT_CLIPS_PATH := "res://assets/ui/portraits/%s_clips.tres"
 const GLYPH_TINT := Color(0.855,0.69,0.4)

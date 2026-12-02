@@ -58,7 +58,7 @@ func run() -> void:
 	caster_model._process(0.1)
 	if not check(caster_model.current_clip() == &"Heal","The grail should stay offered while tending a patient"): return
 	sentinel._process(1.0)
-	if not check(marine.health == marine.max_health and caster_model.get_node_or_null("GrailPulse") != null,"A successful heal should launch a pulse"): return
+	if not check(marine.health == marine.max_health and marine.has_node("Visuals/GrailPulse"),"A successful heal should flash on its patient"): return
 	place(marine,spot)
 	sentinel.med_reserve = 200
 	if fog != null: fog.update_now()
@@ -72,9 +72,10 @@ func run() -> void:
 	# The art: the Sentinel raises its arm with a burst of light, and the cloud's look follows its seconds.
 	var model = sentinel.get_node("Visuals/Model")
 	if not check(model.acting() and model.current_clip() == &"Mist","The Sentinel should play its Cast clip (%s)" % model.current_clip()): return
-	if not check(model.grail.get_children().any(func(n): return n.name.begins_with("SentinelCastMist")),"The Mist cast burst should show on the Sentinel"): return
+	if not check(model.grail.get_children().any(func(n): return n.scene_file_path == "res://scenes/models/sentinel_cast_mist_fx.tscn") and model.has_node("MistArc"),"Mist should pour from the grail and send a ribbon to the cast point"): return
 	var look = mist.get_node("Visuals")
 	if not check(look.progress().x < 0.2 and look.scale.x < mist.radius,"The Mist should start billowing in"): return
+	if not check(is_equal_approx(look.get_node("Perimeter").global_basis.get_scale().x,mist.radius),"The perimeter should mark the full concealment radius while the banks are forming"): return
 	if not check(not watcher.team_sees(marine),"In the Mist the Marine is hidden from an enemy 14 m off"): return
 	if fog != null:
 		fog.update_now()
@@ -93,12 +94,28 @@ func run() -> void:
 	place(near,spot+Vector3(3,0,0))
 	place(far,spot+Vector3(8,0,0))
 	if not check(cast(sentinel,"slow",spot) and sentinel.med_reserve == 135,"Slow should cost 25 reserve points (%d left)" % sentinel.med_reserve): return
-	if not check(model.current_clip() == &"Slow" and model.hourglass.get_child_count() == 1,"Slow uses the shield glass"): return
+	if not check(model.current_clip() == &"Slow" and model.hourglass.get_child_count() == 1 and model.has_node("SlowBolt"),"Slow should release the chrono-bolt from the shield glass"): return
 	var fields := root.find_children("*","Node3D",true,false).filter(func(n): return n.name.begins_with("SlowField"))
 	if not check(fields.size() == 1 and is_equal_approx(fields[0].radius,5.0),"One Slow sigil of 5 m should mark the point"): return
 	if not check(is_equal_approx(near.speed_scale(),0.6) and is_equal_approx(far.speed_scale(),1.0) and is_equal_approx(marine.speed_scale(),1.0),"Only enemy units within 5 m are slowed to 60%"): return
+	var mark := near.get_node_or_null("Visuals/SlowedDebuff") as Node3D
+	if not check(mark != null and mark.visible and not far.has_node("Visuals/SlowedDebuff") and not marine.has_node("Visuals/SlowedDebuff"),"Only affected enemies should carry the time rings"): return
+	place(near,spot + Vector3(8,0,1))
+	place(far,spot)
+	if not check(mark.global_position.distance_to(near.global_position) < 0.05 and not far.has_node("Visuals/SlowedDebuff"),"The rings follow the affected unit out of the circle and ignore late arrivals"): return
+	near.apply_slow(2.0,0.8)
+	if not check(near._slow_mark == mark and near.speed_scale() < 0.61,"A weaker reapplication should reuse the mark and retain the stronger Slow"): return
+	var picking = preload("res://scripts/units/selection_bounds.gd")
+	if not check(not picking.meshes(near).has(mark.get_node("WaistDial")), "Time rings must stay outside picking and outlines"): return
 	near._process(5.1)
-	if not check(is_equal_approx(near.speed_scale(),1.0),"The Slow wears off after 5 s"): return
+	if not check(is_equal_approx(near.speed_scale(),1.0) and not mark.visible,"The Slow and its mark wear off after 5 s"): return
+	var tank := spawn("tank","enemy",spot + Vector3(9,0,0))
+	tank.apply_slow(5,0.6)
+	var tank_mark: Node3D = tank.get_node("Visuals/SlowedDebuff")
+	var half: Vector2 = tank.get_node("Visuals/TeamMarker").get_instance_shader_parameter("half_size")
+	if not check(Vector2(tank_mark.scale.x,tank_mark.scale.z).is_equal_approx(half),"The rings must fit the vehicle's footprint"): return
+	tank.take_damage(100000)
+	if not check(not tank_mark.visible,"The rings should disappear on death"): return
 	# Not enough reserve.
 	sentinel.med_reserve = 20
 	if not check(sentinel.spell_blocker("mist").contains("mana") and sentinel.spell_blocker("slow").contains("mana"),"Casting needs the reserve points"): return
