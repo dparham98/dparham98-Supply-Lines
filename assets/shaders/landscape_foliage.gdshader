@@ -73,8 +73,10 @@ void fragment() {
  if (world_position.y > 0.9 && cleared > mix(0.3, 0.7, grain_pick)) { discard; }
  if (world_position.y > 1.1 && UV.y < 0.5 && mask.g * seam_thinning > seam_clumps(world_position / clump_metres)) { discard; }
  // The OBJ files hold display colours.
+ // With MSAA a pixel on a thin edge is shaded from colours carried past its triangle, which can dip below 0, and pow()
+ // of a negative number is undefined: the glow spread each such pixel into a white blob. Hence the max().
  float mottle = value_noise(world_position / mottle_metres) * 0.65 + value_noise(world_position / (mottle_metres * 0.37)) * 0.35;
- ALBEDO = pow(COLOR.rgb, vec3(2.2)) * (1.0 + (mottle - 0.5) * 2.0 * mottle_strength * UV.x * 2.0 * (1.0 - UV.y));
+ ALBEDO = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2)) * (1.0 + (mottle - 0.5) * 2.0 * mottle_strength * UV.x * 2.0 * (1.0 - UV.y));
  // Bark: long furrows, broken by plates, with a paler ridge between them.
  vec3 grain = world_position * vec3(bark_furrows, 1.4, bark_furrows);
  float furrow = value_noise(grain) * 0.6 + value_noise(grain * vec3(2.3, 2.6, 2.3)) * 0.4;

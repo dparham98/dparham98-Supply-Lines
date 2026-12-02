@@ -57,7 +57,9 @@ void fragment() {
  if (reveal_position.y > 1.1 && mask.g * seam_thinning > seam_clumps(reveal_position / clump_metres)) { discard; }
  vec4 leaf = texture(leaf_atlas, UV);
  // The OBJ files hold display colours.
- ALBEDO = pow(COLOR.rgb, vec3(2.2)) * mix(0.45, 1.3, leaf.r);
+ // With MSAA a pixel on a thin edge is shaded from colours carried past its triangle, which can dip below 0, and pow()
+ // of a negative number is undefined: the glow spread each such pixel into a white blob. Hence the max().
+ ALBEDO = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2)) * mix(0.45, 1.3, leaf.r);
  ALPHA = leaf.a;
  ALPHA_SCISSOR_THRESHOLD = cutout;
  ROUGHNESS = 0.82;
