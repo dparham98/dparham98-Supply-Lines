@@ -15,7 +15,7 @@ blender -b --factory-startup -P Blender/Characters/Infantry/Astra_Cyborg/source/
 blender -b --factory-startup -P Blender/Characters/Infantry/Astra_Cyborg/source/render_hud_portrait.py -- --unit motorcycle
 ```
 
-The Grail Sentinel also uses a composed 720 × 408 portrait. Its hood, closed visor and halo sit in the center crop. To render it again, open the saved working model and render its Rest pose with Blender:
+The Grail Sentinel uses an 860 × 1000 transparent bust. The HUD fits the entire portrait into the panel at every width so the raised cup, shield and halo stay in view. Render it again from the anticipation pose in its Mist animation with Blender:
 
 ```text
 blender -b Blender/Characters/GrailSentinel/GrailSentinel.blend -P Blender/Characters/GrailSentinel/render_sentinel.py -- portrait assets/ui/portraits/grail_sentinel.png

@@ -310,28 +310,31 @@ def _bind_by_y_axis(obj, rig, stops, blend_radius=0.14):
 
 def bind_all_meshes(col, rig):
     """Bind every mesh in the azure_dragon collection to Azure_Dragon_Rig and verify 100% coverage."""
+    from build_azure_dragon import DRAGON_SCALE
+    S = DRAGON_SCALE
     objs = {obj.name: obj for obj in col.objects if obj.type == "MESH"}
 
     # 1. Spine, Neck, Tail & Surface Scales/Scutes/Spines
     # Continuous polyline from tail tip -> pelvis -> spine.01 -> chest -> neck -> occiput
+    head_pos = rig.data.bones["head"].head_local.copy()
     spine_chain = [
         _bone_seg(rig, "tail.05"),
         _bone_seg(rig, "tail.04"),
         _bone_seg(rig, "tail.03"),
         _bone_seg(rig, "tail.02"),
         _bone_seg(rig, "tail.01"),
-        _bone_seg(rig, "pelvis", Vector((0, 0.60, 1.35)), Vector((0, 0.12, 1.40))),
+        _bone_seg(rig, "pelvis", rig.data.bones["tail.01"].head_local.copy(), rig.data.bones["pelvis"].tail_local.copy()),
         _bone_seg(rig, "spine.01"),
         _bone_seg(rig, "chest"),
         _bone_seg(rig, "neck.01"),
         _bone_seg(rig, "neck.02"),
-        _bone_seg(rig, "head", Vector((0, -1.04, 2.20)), Vector((0, -1.06, 2.23))),
+        _bone_seg(rig, "head", head_pos, head_pos + Vector((0, -0.04 * S, 0.04 * S))),
     ]
     for name, by_island, rad in [
-        ("Dragon_Body", False, 0.15),
-        ("Dragon_Belly_Scutes", False, 0.11),
-        ("Dragon_Body_Scales", True, 0.12),
-        ("Dragon_Dorsal_Spines", True, 0.12),
+        ("Dragon_Body", False, 0.15 * S),
+        ("Dragon_Belly_Scutes", False, 0.11 * S),
+        ("Dragon_Body_Scales", True, 0.12 * S),
+        ("Dragon_Dorsal_Spines", True, 0.12 * S),
     ]:
         if name in objs:
             weight_along_chain(objs[name], rig, spine_chain, blend_radius=rad, by_island=by_island)
@@ -348,10 +351,11 @@ def bind_all_meshes(col, rig):
 
     if "Dragon_Tongue" in objs:
         to_arm = rig.matrix_world.inverted() @ objs["Dragon_Tongue"].matrix_world
+        jaw_y = rig.data.bones["jaw"].head_local.y
         vw = []
         for v in objs["Dragon_Tongue"].data.vertices:
             y = (to_arm @ v.co).y
-            t = smoothstep(-1.05, -1.20, y)
+            t = smoothstep(jaw_y - 0.02 * S, jaw_y - 0.17 * S, y)
             vw.append({"head": 1.0 - t, "jaw": t} if t < 0.99 else {"jaw": 1.0})
         set_vertex_weights(objs["Dragon_Tongue"], vw)
         add_armature_modifier(objs["Dragon_Tongue"], rig)
@@ -359,18 +363,19 @@ def bind_all_meshes(col, rig):
     # 3. Forelegs & Hindlegs + Feet + Scales + Hock Spurs
     for side in (-1.0, 1.0):
         tag = "L" if side > 0 else "R"
-
-        fore_chain = [
-            _bone_seg(rig, "chest", Vector((side * 0.18, -0.54, 1.32)), rig.data.bones[f"fore_upper.{tag}"].head_local),
+        f_head = rig.data.bones[f"fore_upper.{tag}"].head_local
+        f_chain = [
+            _bone_seg(rig, "chest", Vector((side * 0.18 * S, f_head.y, f_head.z + 0.08 * S)), f_head),
             _bone_seg(rig, f"fore_upper.{tag}"),
             _bone_seg(rig, f"fore_lower.{tag}"),
             _bone_seg(rig, f"fore_foot.{tag}"),
         ]
         if f"Dragon_Foreleg_{tag}" in objs:
-            weight_along_chain(objs[f"Dragon_Foreleg_{tag}"], rig, fore_chain, blend_radius=0.11, by_island=False)
+            weight_along_chain(objs[f"Dragon_Foreleg_{tag}"], rig, f_chain, blend_radius=0.11 * S, by_island=False)
         if f"Dragon_Foreleg_Scales_{tag}" in objs:
-            weight_along_chain(objs[f"Dragon_Foreleg_Scales_{tag}"], rig, fore_chain[1:3], blend_radius=0.09, by_island=True)
+            weight_along_chain(objs[f"Dragon_Foreleg_Scales_{tag}"], rig, f_chain[1:3], blend_radius=0.09 * S, by_island=True)
 
+        wr_z = rig.data.bones[f"fore_foot.{tag}"].head_local.z
         for name, ob in objs.items():
             if name.startswith(f"Dragon_Forefoot_{tag}_"):
                 if name.endswith("_Paw"):
@@ -378,27 +383,29 @@ def bind_all_meshes(col, rig):
                     vw = []
                     for v in ob.data.vertices:
                         z = (to_arm @ v.co).z
-                        t_up = smoothstep(0.14, 0.21, z) * 0.45
+                        t_up = smoothstep(wr_z * 0.78, wr_z * 1.15, z) * 0.45
                         vw.append({f"fore_foot.{tag}": 1.0 - t_up, f"fore_lower.{tag}": t_up})
                     set_vertex_weights(ob, vw)
                     add_armature_modifier(ob, rig)
                 else:
                     set_rigid_weight(ob, rig, f"fore_foot.{tag}")
 
+        h_head = rig.data.bones[f"hind_thigh.{tag}"].head_local
         hind_chain = [
-            _bone_seg(rig, "pelvis", Vector((side * 0.18, 0.52, 1.28)), rig.data.bones[f"hind_thigh.{tag}"].head_local),
+            _bone_seg(rig, "pelvis", Vector((side * 0.18 * S, h_head.y, h_head.z + 0.04 * S)), h_head),
             _bone_seg(rig, f"hind_thigh.{tag}"),
             _bone_seg(rig, f"hind_shin.{tag}"),
             _bone_seg(rig, f"hind_ankle.{tag}"),
             _bone_seg(rig, f"hind_foot.{tag}"),
         ]
         if f"Dragon_Hindleg_{tag}" in objs:
-            weight_along_chain(objs[f"Dragon_Hindleg_{tag}"], rig, hind_chain, blend_radius=0.11, by_island=False)
+            weight_along_chain(objs[f"Dragon_Hindleg_{tag}"], rig, hind_chain, blend_radius=0.11 * S, by_island=False)
         if f"Dragon_Hindleg_Scales_{tag}" in objs:
-            weight_along_chain(objs[f"Dragon_Hindleg_Scales_{tag}"], rig, hind_chain[1:3], blend_radius=0.09, by_island=True)
+            weight_along_chain(objs[f"Dragon_Hindleg_Scales_{tag}"], rig, hind_chain[1:3], blend_radius=0.09 * S, by_island=True)
         if f"Dragon_Hock_Spur_{tag}" in objs:
             set_rigid_weight(objs[f"Dragon_Hock_Spur_{tag}"], rig, f"hind_shin.{tag}")
 
+        ak_z = rig.data.bones[f"hind_foot.{tag}"].head_local.z
         for name, ob in objs.items():
             if name.startswith(f"Dragon_Hindfoot_{tag}_"):
                 if name.endswith("_Paw"):
@@ -406,7 +413,7 @@ def bind_all_meshes(col, rig):
                     vw = []
                     for v in ob.data.vertices:
                         z = (to_arm @ v.co).z
-                        t_up = smoothstep(0.14, 0.21, z) * 0.45
+                        t_up = smoothstep(ak_z * 0.78, ak_z * 1.15, z) * 0.45
                         vw.append({f"hind_foot.{tag}": 1.0 - t_up, f"hind_ankle.{tag}": t_up})
                     set_vertex_weights(ob, vw)
                     add_armature_modifier(ob, rig)
@@ -414,13 +421,14 @@ def bind_all_meshes(col, rig):
                     set_rigid_weight(ob, rig, f"hind_foot.{tag}")
 
         # 4. Wings
+        w_head = rig.data.bones[f"wing_arm.{tag}"].head_local
         wing_arm_chain = [
-            _bone_seg(rig, "chest", Vector((side * 0.12, -0.24, 1.54)), rig.data.bones[f"wing_arm.{tag}"].head_local),
+            _bone_seg(rig, "chest", Vector((side * 0.12 * S, w_head.y - 0.15 * S, w_head.z - 0.12 * S)), w_head),
             _bone_seg(rig, f"wing_arm.{tag}"),
             _bone_seg(rig, f"wing_forearm.{tag}"),
         ]
         if f"Dragon_Wing_Arm_{tag}" in objs:
-            weight_along_chain(objs[f"Dragon_Wing_Arm_{tag}"], rig, wing_arm_chain, blend_radius=0.12, by_island=False)
+            weight_along_chain(objs[f"Dragon_Wing_Arm_{tag}"], rig, wing_arm_chain, blend_radius=0.12 * S, by_island=False)
         if f"Dragon_Wing_Thumb_Claw_{tag}" in objs:
             set_rigid_weight(objs[f"Dragon_Wing_Thumb_Claw_{tag}"], rig, f"wing_forearm.{tag}")
         if f"Dragon_Wing_Edge_Spur_{tag}" in objs:
@@ -441,9 +449,9 @@ def bind_all_meshes(col, rig):
         ("Dragon_Chest_Shield", "chest"),
         ("Dragon_Shoulder_Barding_L", "pauldron.L"),
         ("Dragon_Shoulder_Barding_R", "pauldron.R"),
-        ("Dragon_War_Saddle_Seat", "spine.01"),
-        ("Dragon_Saddle_Skirt", "spine.01"),
-        ("Dragon_Girth_Straps", "spine.01"),
+        ("Dragon_War_Saddle_Seat", "chest"),
+        ("Dragon_Saddle_Skirt", "chest"),
+        ("Dragon_Girth_Straps", "chest"),
         ("Dragon_Crupper_Plate_0", "pelvis"),
         ("Dragon_Crupper_Plate_1", "pelvis"),
         ("Dragon_Crupper_Plate_2", "tail.01"),
@@ -457,31 +465,33 @@ def bind_all_meshes(col, rig):
         if name in objs:
             set_rigid_weight(objs[name], rig, b_name)
 
+    chest_tail_y = rig.data.bones["chest"].tail_local.y
     for tag in ("L", "R"):
         s_name = f"Dragon_Shoulder_Strap_{tag}"
         if s_name in objs:
-            _bind_by_y_axis(objs[s_name], rig, [("chest", -0.78), (f"pauldron.{tag}", -0.45)], blend_radius=0.10)
+            sh_y = rig.data.bones[f"pauldron.{tag}"].head_local.y
+            _bind_by_y_axis(objs[s_name], rig, [("chest", chest_tail_y), (f"pauldron.{tag}", sh_y)], blend_radius=0.10 * S)
 
     if "Dragon_Reins" in objs:
         _bind_by_y_axis(
             objs["Dragon_Reins"], rig,
-            [("head", -0.98), ("neck.02", -0.84), ("neck.01", -0.66), ("chest", -0.44), ("spine.01", -0.22)],
-            blend_radius=0.10
+            [
+                ("head", rig.data.bones["head"].head_local.y + 0.08 * S),
+                ("neck.02", rig.data.bones["neck.02"].head_local.y),
+                ("neck.01", rig.data.bones["neck.01"].head_local.y),
+                ("chest", rig.data.bones["chest"].head_local.y - 0.35 * S),
+            ],
+            blend_radius=0.10 * S
         )
 
     # 6. Fire Breath Long-Cone FX & Dynamic Plumes
+    breath_stops = [
+        (f"breath_seg_{i}", 0.5 * (rig.data.bones[f"breath_seg_{i}"].head_local.y + rig.data.bones[f"breath_seg_{i}"].tail_local.y))
+        for i in range(4)
+    ]
     for name in ("Dragon_Fire_Cone_Core", "Dragon_Fire_Cone_Mid", "Dragon_Fire_Cone_Outer"):
         if name in objs:
-            _bind_by_y_axis(
-                objs[name], rig,
-                [
-                    ("breath_seg_0", -2.42),
-                    ("breath_seg_1", -4.29),
-                    ("breath_seg_2", -6.17),
-                    ("breath_seg_3", -8.04),
-                ],
-                blend_radius=0.55
-            )
+            _bind_by_y_axis(objs[name], rig, breath_stops, blend_radius=0.55)
 
     for k in range(6):
         p_name = f"Dragon_Fire_Plume_{k}"

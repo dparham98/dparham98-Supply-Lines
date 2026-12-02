@@ -141,7 +141,9 @@ func run() -> void:
 	depot.team = "player"
 	game.selected_building = null
 	hud._process(0)
-	if not check(not hud.depot_panel.visible and not hud.storage_panel.visible and hud.feed.offset_top == hud.FEED_TOP,"Nothing selected should hide the panels and put the feed back"): return
+	# The feed goes back under the side plaque, which the Cyborgs show too since docs/HUD_EXTRAS.md.
+	var feed_top: float = maxf(hud.FEED_TOP,hud.stack_top([hud.get_node("HousingPanel")]))
+	if not check(not hud.depot_panel.visible and not hud.storage_panel.visible and hud.get_node("HousingPanel").visible and hud.feed.offset_top == feed_top,"Nothing selected should hide the panels and put the feed back under the side plaque: %.0f, not %.0f" % [hud.feed.offset_top,feed_top]): return
 	# Built at the real price: a Generator plan takes 40 iron and no energy.
 	var network = game.get_node("DepotNetwork")
 	var spec: Dictionary = network.plan_spec(&"generator")

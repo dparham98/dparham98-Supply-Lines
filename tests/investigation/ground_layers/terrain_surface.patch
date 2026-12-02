@@ -1,0 +1,84 @@
+diff --git a/assets/shaders/terrain_surface.gdshader b/assets/shaders/terrain_surface.gdshader
+index 5aa2c27..9f8e21c 100644
+--- a/assets/shaders/terrain_surface.gdshader
++++ b/assets/shaders/terrain_surface.gdshader
+@@ -73,6 +73,15 @@ uniform vec4 landscape_region = vec4(0.0);
+ // buildings. 1.0 leaves it as drawn.
+ uniform float ground_saturation = 1.0;
+ uniform float ground_value = 1.0;
++// Layered ground (prototype, docs/GROUND_LAYERS_PROTOTYPE.md): inside layer_region, six painted layers replace the
++// two-material ground. xy is the region's corner in metres from the map's corner, z its size. 0 size switches it off.
++uniform vec3 layer_region = vec3(0.0);
++uniform sampler2DArray layer_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
++uniform sampler2DArray layer_normal : filter_linear_mipmap_anisotropic, repeat_enable;
++uniform sampler2D layer_control_a : filter_linear, repeat_disable;
++uniform sampler2D layer_control_b : filter_linear, repeat_disable;
++uniform float layer_metres = 8.0;
++uniform float layer_blend_depth = 0.18;
+ const float MAP_METRES = 500.0;
+ const float BLEND_RANGE = 8.0;
+ // All tiles of a set share their borders, so any variant can sit beside any other. UVs stay continuous
+@@ -124,6 +133,15 @@ void ground_set(vec2 tile_uv, float first_layer, vec3 map_color, vec3 mean, floa
+  vec3 average = textureLod(tile_albedo, vec3(0.5, 0.5, first_layer), 9.0).rgb;
+  albedo *= mix(vec3(1.0), clamp(large / max(average, vec3(0.01)), vec3(0.5), vec3(1.6)), breakup);
+ }
++// One layer at this point: colour with height in alpha. A second, larger and turned copy is mixed in by a slow
++// noise so the 8 m repeat does not show from the play camera.
++vec4 layer_sample(vec2 metres, float layer, out vec3 normal_rgb) {
++ vec2 uv = metres / layer_metres;
++ vec2 uv2 = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * uv * 0.61 + vec2(0.31, 0.17);
++ float pick = smoothstep(0.35, 0.65, layered_noise(metres / 11.0 + vec2(layer * 7.0, 3.0), 2));
++ normal_rgb = mix(texture(layer_normal, vec3(uv, layer)).rgb, texture(layer_normal, vec3(uv2, layer)).rgb, pick);
++ return mix(texture(layer_albedo, vec3(uv, layer)), texture(layer_albedo, vec3(uv2, layer)), pick);
++}
+ void fragment() {
+  if (UV.x > landscape_region.x && UV.y > landscape_region.y && UV.x < landscape_region.z && UV.y < landscape_region.w) { discard; }
+  vec3 color = texture(surface_map, UV).rgb;
+@@ -149,6 +167,16 @@ void fragment() {
+   vec3 grass; vec3 grass_normal; vec3 desert; vec3 desert_normal;
+   ground_set(tile_uv, 0.0, color, terrain == 3.0 ? forest_surface_mean : grass_surface_mean, map_tint, breakup_strength, grass, grass_normal);
+   ground_set(tile_uv, 4.0, color, desert_surface_mean, map_tint, breakup_strength, desert, desert_normal);
++  // Layered ground: how far inside the painted region this point is, 0 outside and 1 past its 6 m edge.
++  vec2 in_region = (metres - layer_region.xy) / max(layer_region.z, 1.0);
++  float layered = layer_region.z <= 0.0 ? 0.0 : smoothstep(0.0, 6.0 / layer_region.z, min(min(in_region.x, in_region.y), min(1.0 - in_region.x, 1.0 - in_region.y)));
++  float base_height = 0.5;
++  if (layered > 0.0) {
++   vec3 n0; vec4 g0 = layer_sample(metres, 0.0, n0);
++   grass = mix(grass, g0.rgb * (terrain == 3.0 ? vec3(0.62, 0.7, 0.6) : vec3(1.0)), layered);
++   grass_normal = mix(grass_normal, n0, layered);
++   base_height = g0.a;
++  }
+   float wander = (layered_noise(metres * 0.32, 4) - 0.5) * 4.0 * border_wander;
+   float softness = max(border_softness, fwidth(signed_metres) * 1.5);
+   float into_desert = smoothstep(-softness, softness, signed_metres + wander);
+@@ -165,6 +193,30 @@ void fragment() {
+   desert *= mix(vec3(1.0), vec3(0.86, 0.82, 0.76), (1.0 - smoothstep(0.34, 0.6, patches)) * 0.7 * macro_strength);
+   color = mix(grass, desert, into_desert);
+   normal_map = mix(grass_normal, desert_normal, into_desert);
++  if (layered > 0.0) {
++   // Each painted layer competes with what is under it by paint plus its own height, so stones stand through
++   // dirt and grass keeps to the hollows, instead of one fading evenly into the next.
++   vec4 paint_a = texture(layer_control_a, in_region) * layered;
++   float paint_meadow = texture(layer_control_b, in_region).r * layered * (1.0 - into_desert);
++   float paints[5] = float[5](paint_a.r * (1.0 - into_desert), paint_a.g, paint_a.b, paint_a.a, paint_meadow);
++   float top_paint = max(max(max(paints[0], paints[1]), max(paints[2], paints[3])), paints[4]);
++   float scores[6]; vec3 colors[6]; vec3 normals[6];
++   scores[0] = (1.0 - top_paint) + (mix(base_height, 0.5, into_desert) - 0.5) * 0.5;
++   colors[0] = color; normals[0] = normal_map;
++   float best = scores[0];
++   for (int i = 0; i < 5; i++) {
++    vec3 n; vec4 c = layer_sample(metres, float(i + 1), n);
++    scores[i + 1] = paints[i] > 0.004 ? paints[i] + (c.a - 0.5) * 0.5 : -10.0;
++    colors[i + 1] = c.rgb; normals[i + 1] = n;
++    best = max(best, scores[i + 1]);
++   }
++   vec3 mixed = vec3(0.0); vec3 mixed_normal = vec3(0.0); float total = 0.0;
++   for (int i = 0; i < 6; i++) {
++    float share = max(scores[i] - best + layer_blend_depth, 0.0);
++    mixed += colors[i] * share; mixed_normal += normals[i] * share; total += share;
++   }
++   color = mixed / total; normal_map = mixed_normal / total;
++  }
+   // Rolling relief from the slope of a smooth height field, and a little colour from its height.
+   float relief = mix(grass_relief, desert_relief, into_desert);
+   vec2 relief_uv = metres / 22.0;

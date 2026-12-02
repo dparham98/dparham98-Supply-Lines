@@ -49,7 +49,7 @@ def setup_studio(draft=False):
     sky.inputs[1].default_value = 0.45
     sc.world = world
 
-    bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, -0.002))
+    bpy.ops.mesh.primitive_plane_add(size=2000, location=(0, 0, -0.002))
     floor = bpy.context.object
     mat = bpy.data.materials.new("Studio_Canvas")
     mat.use_nodes = True
@@ -123,6 +123,7 @@ def render_shot(sc, cam, out_path, direction, aim, ortho_scale, size, percent=10
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, default=BASE / "preview")
+    parser.add_argument("--hud-portrait", type=Path, default=None)
     parser.add_argument("--draft", action="store_true")
     opts = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
     opts.output.mkdir(parents=True, exist_ok=True)
@@ -143,4 +144,18 @@ if __name__ == "__main__":
     # 4. Rear 3/4 view (showing saddle, flank tassets, wings, and tail curve)
     render_shot(sc, cam, opts.output / "azure_dragon_rear.png", (-0.75, 0.85, 0.22), (0.0, 0.20, 1.42), 4.85, (1100, 1100), pct)
     # 5. Head & Peytral Shield Close-up Portrait
-    render_shot(sc, cam, opts.output / "azure_dragon_portrait.png", (-0.70, -1.05, 0.26), (0.0, -0.48, 2.03), 2.85, (1000, 1000), pct)
+    render_shot(sc, cam, opts.output / "azure_dragon_portrait.png", (-0.88, -0.78, 0.16), (0.0, -1.02, 2.52), 3.15, (1000, 1000), pct)
+    if opts.hud_portrait is not None:
+        opts.hud_portrait.parent.mkdir(parents=True, exist_ok=True)
+        # Wide 720x408 HUD portrait framing the scaled head, horns, shield, and neck-mounted knight
+        sc.frame_set(1)
+        target = Vector((0.0, -0.80, 2.52))
+        cam.location = target + Vector((-0.88, -0.78, 0.16)).normalized() * 14.0
+        cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
+        cam.data.ortho_scale = 3.95
+        sc.render.resolution_x, sc.render.resolution_y = (720, 408)
+        sc.render.resolution_percentage = 100
+        sc.render.filepath = str(opts.hud_portrait.resolve())
+        sc.render.image_settings.file_format = "PNG"
+        sc.render.image_settings.color_mode = "RGB"
+        bpy.ops.render.render(write_still=True)

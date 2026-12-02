@@ -1,0 +1,77 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/slowed_temporal_rings.gdshader" id="rings"]
+
+[sub_resource type="ShaderMaterial" id="ankle"]
+resource_name = "fx_chrono_ankle"
+shader = ExtResource("rings")
+shader_parameter/spin = -0.75
+shader_parameter/opacity = 0.74
+
+[sub_resource type="ShaderMaterial" id="waist"]
+resource_name = "fx_chrono_waist"
+shader = ExtResource("rings")
+
+[sub_resource type="PlaneMesh" id="ankle_plane"]
+material = SubResource("ankle")
+size = Vector2(2.3, 2.3)
+
+[sub_resource type="PlaneMesh" id="waist_plane"]
+material = SubResource("waist")
+size = Vector2(2.3, 2.3)
+
+[sub_resource type="StandardMaterial3D" id="sand_material"]
+resource_name = "fx_chrono_sand"
+shading_mode = 0
+albedo_color = Color(0.30, 0.86, 1, 1)
+emission_enabled = true
+emission = Color(0.15, 0.78, 1, 1)
+
+[sub_resource type="SphereMesh" id="grain"]
+material = SubResource("sand_material")
+radius = 0.028
+height = 0.09
+radial_segments = 4
+rings = 1
+
+[sub_resource type="ParticleProcessMaterial" id="falling_sand"]
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_radius = 0.95
+emission_ring_inner_radius = 0.71
+emission_ring_height = 0.18
+direction = Vector3(0, -1, 0)
+spread = 10.0
+initial_velocity_min = 0.45
+initial_velocity_max = 0.60
+gravity = Vector3(0, -0.6, 0)
+scale_min = 0.60
+scale_max = 1.12
+
+[node name="SlowedDebuff" type="Node3D"]
+metadata/not_selectable = true
+
+[node name="AnkleDial" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.14, 0)
+cast_shadow = 0
+mesh = SubResource("ankle_plane")
+metadata/not_selectable = true
+
+[node name="WaistDial" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.95, 0)
+cast_shadow = 0
+mesh = SubResource("waist_plane")
+metadata/not_selectable = true
+
+[node name="ChronoSand" type="GPUParticles3D" parent="."]
+position = Vector3(0, 1.18, 0)
+cast_shadow = 0
+amount = 12
+lifetime = 1.05
+preprocess = 0.65
+fixed_fps = 24
+local_coords = true
+visibility_aabb = AABB(-1.4, -1.4, -1.4, 2.8, 1.9, 2.8)
+process_material = SubResource("falling_sand")
+draw_pass_1 = SubResource("grain")
+metadata/not_selectable = true

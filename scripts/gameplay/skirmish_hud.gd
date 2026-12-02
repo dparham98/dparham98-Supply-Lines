@@ -22,6 +22,7 @@ var tile_costs := {}
 @onready var hub_ribbon = $HubRibbon
 ## The selected building's queue as pictures under its progress bar (docs/PRODUCTION_QUEUE.md).
 @onready var queue_strip = $Bottom/Body/Row/Context/Production/Queue
+@onready var queue_rows = $Bottom/Body/Row/Context/Rows
 var queue_building: Node3D
 var portrait_units: Array[Node3D] = []
 ## Top left: the energy banking rate and the Generator settings of the Depot in context. Top right: its
@@ -176,6 +177,7 @@ func _ready() -> void:
 		portraits.get_child(i).pressed.connect(pick_portrait.bind(i))
 	type_pills.pill_pressed.connect(pick_type)
 	hub_ribbon.pill_pressed.connect(select_hub)
+	queue_rows.row_pressed.connect(select_row)
 	queue_strip.slot_pressed.connect(func(index: int):
 		if is_instance_valid(queue_building) and queue_building.team == "player" and not game.spectating: queue_building.cancel_queued(index))
 	for i in feed.get_child_count():
@@ -586,7 +588,8 @@ static func _seconds(value: float) -> String:
 	return ("%.1f" % value).trim_suffix(".0")
 # A Knights side's housing is shared by every Keep and House, so a plaque at the top right shows it whatever is
 # selected (docs/PLAYTEST_FIXES_NOV29.md, docs/HUD_CONSOLE.md): housing's icon, as in the hints' costs, then "23 / 44"
-# (docs/RESOURCE_ICONS.md). Amber when full. Hidden for a side without Keeps, and while spectating.
+# (docs/RESOURCE_ICONS.md). Amber when full. A side without Keeps (the Cyborgs) shows its net energy there instead, and
+# both sides their upgrade levels: the side plaque (docs/HUD_EXTRAS.md). Hidden while spectating.
 # It sits beside the storage panel's corner and keeps its place while that is hidden; the alert feed stacks under both.
 # The play-test panel stacks under the hub pills at the top left.
 func update_housing(delta: float) -> void:
@@ -600,9 +603,22 @@ func update_housing(delta: float) -> void:
 	_housing_wait = HOUSING_EVERY
 	var label: Label = panel.get_node("Row/Text")
 	var icon: TextureRect = panel.get_node("Row/Icon")
-	var show: bool = not game.spectating and KnightHousing.applies(get_tree(),"player")
+	# The side plaque (docs/HUD_EXTRAS.md): housing for a Knights side, net energy for the Cyborgs, and the side's
+	# attack and armour upgrade levels for both.
+	var show: bool = not game.spectating
 	if panel.visible != show: panel.visible = show
 	if not show: return
+	var knights: bool = KnightHousing.applies(get_tree(),"player")
+	var tips: PackedStringArray = []
+	update_side_tiers(panel,knights,tips)
+	_stage_plain(panel.get_node("Row/Energy"),not knights)
+	if not knights: tips.insert(0,update_net_energy(panel.get_node("Row/Energy")))
+	_stage_plain(label,knights)
+	_stage_plain(icon,knights)
+	if not knights:
+		var side_tip := "\n".join(tips)
+		if panel.tooltip_text != side_tip: panel.tooltip_text = side_tip
+		return
 	var used: int = KnightHousing.used(get_tree(),"player")
 	var cap: int = KnightHousing.cap(get_tree(),"player")
 	var text := "%d / %d" % [used,cap]
@@ -615,12 +631,51 @@ func update_housing(delta: float) -> void:
 	var r := KnightHousing.rules()
 	var tip := "Housing for your whole side: each Keep gives %d, each House inside a Keep's range %d. Forester and Warhound take 1, Marines and Sentinel 2, Azure Dragon 4; units in training count too." % [r.keep_room,r.house_room]
 	if full: tip += "\nFull: build a House inside a Keep's range to train more."
+	tips.insert(0,tip)
+	tip = "\n".join(tips)
 	if panel.tooltip_text != tip: panel.tooltip_text = tip
+## Shows or hides a plaque part only when that changes.
+static func _stage_plain(control: Control, show: bool) -> void:
+	if control.visible != show: control.visible = show
+const ROMAN := ["–","I","II","III"]
+const TIER_NONE := Color(0.55,0.52,0.45)
+## The side's upgrade levels on the plaque: Arms and Mail for the Knights; Infantry and Vehicle Weapons and Armour for
+## the Cyborgs, each pair after its kind's picture (docs/UPGRADES.md). Adds each line's words to `tips`.
+func update_side_tiers(panel: Control, knights: bool, tips: PackedStringArray) -> void:
+	var pairs := [["Infantry",Upgrades.ARMS,Upgrades.MAIL]] if knights else [["Infantry",Upgrades.INFANTRY_WEAPONS,Upgrades.INFANTRY_ARMOUR],["Vehicles",Upgrades.VEHICLE_WEAPONS,Upgrades.VEHICLE_ARMOUR]]
+	_stage_plain(panel.get_node("Row/Vehicles"),not knights)
+	_stage_plain(panel.get_node("Row/Infantry/Kind"),not knights)
+	_stage_plain(panel.get_node("Row/Vehicles/Kind"),not knights)
+	var words: PackedStringArray = []
+	for pair in pairs:
+		var box: Control = panel.get_node("Row/"+pair[0])
+		for part in [["Weapons",pair[1]],["Armour",pair[2]]]:
+			var level: int = Upgrades.level(game,"player",part[1])
+			var text: Label = box.get_node(part[0]+"Text")
+			if text.text != ROMAN[level]: text.text = ROMAN[level]
+			tint(text,"font_color",GLYPH_TINT if level > 0 else TIER_NONE)
+			words.append("%s %d/%d" % [str(part[1]).capitalize(),level,Upgrades.LEVELS])
+	tips.append("Upgrades for your whole side, researched at the %s: %s." % ["Forge" if knights else "Foundry"," · ".join(words)])
+## The Cyborgs' net energy on the plaque: what every Generator and Hydro Dam of your side banks now, a second. Returns
+## its hint.
+func update_net_energy(box: Control) -> String:
+	var rate := 0.0
+	var sources := 0
+	for group in ["energy_generators","hydro_dams"]:
+		for node in get_tree().get_nodes_in_group(group):
+			if node.get("team") != "player" or node.health <= 0 or not node.has_method("output_rate"): continue
+			sources += 1
+			rate += node.output_rate()
+	var text := "+%.1f E/s" % rate if rate > 0 else "0 E/s"
+	var label: Label = box.get_node("Text")
+	if label.text != text: label.text = text
+	tint(label,"font_color",GLYPH_TINT if rate > 0 else TIER_NONE)
+	return "Energy your whole side banks now: %s from %d Generator%s and Hydro Dam%s. Each Depot's panel shows its own." % [text,sources,"" if sources == 1 else "s","" if sources == 1 else "s"]
 ## Where the next panel at the top left starts: under the lowest of `above` that shows, else at the top.
-## Your hubs at the top left (docs/HUD_READOUTS.md): a pill for each of your Keeps, Depots and pitched Hearth-Wains, in
-## that order, with its picture and how full its storage is (a Hearth-Wain: its Food). The pill's edge is gold while the
-## hub is selected, red while it is under attack, amber when its storage is nearly full or its Iron, Wood and Coal are
-## at their ceiling. Click selects the hub; a double click also takes the camera there. In the top left corner (the
+## Your hubs at the top left (docs/HUD_READOUTS.md): a pill for each of your Keeps, Depots, pitched Hearth-Wains and
+## deployed Cargo trucks (docs/HUD_EXTRAS.md), in that order, with its picture and how full its storage is (a
+## Hearth-Wain: its Food). The pill's edge is gold while the hub is selected, red while it is under attack, amber when
+## its storage is nearly full. A red coal lump at its end says something it pays for is short of Coal (`coal_shortage`). Click selects the hub; a double click also takes the camera there. In the top left corner (the
 ## housing plaque is at the top right); the play-test, Depot and production panels stack under it. Hidden while
 ## spectating.
 const HUB_EDGE := Color(0.55,0.47,0.33)
@@ -637,8 +692,12 @@ func player_hubs() -> Array[Node3D]:
 		else: depots.append(node)
 	for wain in get_tree().get_nodes_in_group("hearth_wains"):
 		if wain.get("team") == "player" and wain.health > 0 and not wain.is_queued_for_deletion() and wain.pitched(): wains.append(wain)
+	var trucks: Array[Node3D] = []
+	for truck in get_tree().get_nodes_in_group("mobile_supplies"):
+		if truck.get("team") != "player" or truck.is_in_group("hearth_wains") or truck.is_in_group("rail_trains"): continue
+		if truck.deployed and truck.health > 0 and not truck.is_queued_for_deletion(): trucks.append(truck)
 	var hubs: Array[Node3D] = []
-	for list in [keeps,depots,wains]:
+	for list in [keeps,depots,wains,trucks]:
 		list.sort_custom(func(a,b): return str(a.name).naturalnocasecmp_to(str(b.name)) < 0)
 		hubs.append_array(list)
 	return hubs
@@ -660,9 +719,32 @@ func hub_pill(hub: Node3D) -> Dictionary:
 			full = true
 			state += " · nearly full"
 	if attacked: state += " · under attack"
+	if hub.is_in_group("mobile_supplies") and not hub.is_in_group("hearth_wains"): state += " · deployed"
+	var coal := coal_shortage(hub)
+	if not coal.is_empty(): state += "\nShort of Coal: " + coal
 	var selected: bool = hub == game.selected_building or (hub.is_in_group("units") and hub.get("is_selected") == true)
 	var edge := HUB_SELECTED if selected else (MapOverlay.RED if attacked else (MapOverlay.AMBER if full else HUB_EDGE))
-	return {picture = unit_image(icon_name(hub)), text = text, edge = edge, tip = "%s · %s\nClick: select it · Double-click: go there" % [object_name(hub),state]}
+	return {picture = unit_image(icon_name(hub)), text = text, edge = edge, badge = MapOverlay.RESOURCE_ICONS[&"coal"] if not coal.is_empty() else null, badge_tint = MapOverlay.RED, tip = "%s · %s\nClick: select it · Double-click: go there" % [object_name(hub),state]}
+## What `hub` pays for that is short of Coal, in words, or "": its Generators waiting for coal fuel (or for the coal it
+## keeps for vehicles), braziers with no Coal to burn, and queues waiting for Coal, its own included.
+func coal_shortage(hub: Node3D) -> String:
+	var reasons: Array[String] = []
+	var generators := 0
+	for generator in get_tree().get_nodes_in_group("energy_generators"):
+		if generator.get("assigned_depot") != hub or generator.health <= 0: continue
+		var state: String = generator.describe_state()
+		if state.begins_with("Waiting") and (state.contains("coal") or state.contains("either")): generators += 1
+	if generators > 0: reasons.append("%d Generator%s waiting for coal" % [generators,"" if generators == 1 else "s"])
+	var braziers := 0
+	var queues := 0
+	for building in get_tree().get_nodes_in_group("production_buildings"):
+		if building.get("assigned_depot") != hub or building.health <= 0: continue
+		if building.brazier_starved: braziers += 1
+		if str(building.waiting_for).to_lower().contains("coal"): queues += 1
+	if str(hub.get("waiting_for")).to_lower().contains("coal"): queues += 1
+	if braziers > 0: reasons.append("%d brazier%s unlit" % [braziers,"" if braziers == 1 else "s"])
+	if queues > 0: reasons.append("%d queue%s waiting" % [queues,"" if queues == 1 else "s"])
+	return ", ".join(reasons)
 func update_hubs(delta: float) -> void:
 	if not hub_ribbon.position.is_equal_approx(Vector2(12,12)): hub_ribbon.position = Vector2(12,12)
 	_hubs_wait -= delta
@@ -677,17 +759,23 @@ func update_hubs(delta: float) -> void:
 ## A hub pill clicked: that hub alone is selected; a double click also takes the camera there.
 func select_hub(index: int, double: bool) -> void:
 	if game.spectating or index >= hub_nodes.size() or not is_instance_valid(hub_nodes[index]): return
-	var hub: Node3D = hub_nodes[index]
+	select_only(hub_nodes[index],double)
+	_hubs_wait = 0.0
+## Selects `node` alone, a unit or a building; `double` also takes the camera there.
+func select_only(node: Node3D, double: bool) -> void:
 	var manager = get_node("/root/SelectionManager")
 	for unit in selected_units(): unit.set_selected(false)
-	if hub.is_in_group("units"):
-		hub.set_selected(true)
-		manager.selection_changed(hub)
+	if node.is_in_group("units"):
+		node.set_selected(true)
+		manager.selection_changed(node)
 	else:
-		var picked: Array[Node3D] = [hub]
-		manager.selection_changed(hub,picked)
-	if double: game.get_node("CameraRig").focus_position(hub.global_position)
-	_hubs_wait = 0.0
+		var picked: Array[Node3D] = [node]
+		manager.selection_changed(node,picked)
+	if double: game.get_node("CameraRig").focus_position(node.global_position)
+## A building's line clicked (docs/HUD_EXTRAS.md): that building alone is selected; a double click also goes there.
+func select_row(index: int, double: bool) -> void:
+	if game.spectating or index >= row_nodes.size() or not is_instance_valid(row_nodes[index]): return
+	select_only(row_nodes[index],double)
 func stack_top(above: Array) -> float:
 	var top := 12.0
 	for control in above:
@@ -727,7 +815,7 @@ const RENDER_PATH := "res://assets/ui/renders/%s.png"
 const PORTRAIT_PATH := "res://assets/ui/portraits/%s.png"
 ## Portraits composed for the frame itself, which fill it and trim to fit (docs/UNIT_PORTRAITS.md); every other
 ## portrait is a render, shown whole and centred (docs/HUD_RENDERS.md).
-const COMPOSED_PORTRAITS := ["infantry","motorcycle","grail_sentinel"]
+const COMPOSED_PORTRAITS := ["infantry","motorcycle"]
 const GLYPH_TINT := Color(0.855,0.69,0.4)
 func set_icon(id: String) -> void:
 	if _staging > 0: _wanted_icon = id; _icon_staged = true; return
@@ -770,6 +858,38 @@ func update_portrait(node) -> void:
 	if not _icons.has(path): _icons[path] = load(path)
 	frame.texture = _icons[path]
 	frame.visible = true
+## Across the foot of the portrait (docs/HUD_EXTRAS.md): the outlined unit's name, with "×6" when six of its type are
+## selected, then its weapons and armour levels (I to III, a dim "–" for none) while it has any upgrade. Shown for a
+## unit with a portrait when more of its type are selected or it has an upgrade; never for a building.
+func update_caption(node) -> void:
+	var caption: Control = $Bottom/Body/Row/Ornament/Caption
+	var portrait: Control = $Bottom/Body/Row/Ornament/Portrait
+	if not is_instance_valid(node) or not node.is_in_group("units") or not portrait.visible:
+		_stage(caption,false)
+		return
+	var count := 0
+	if node.get("team") == "player":
+		for unit in selected_units():
+			if unit.scene_file_path == node.scene_file_path: count += 1
+	count = maxi(count,1)
+	var attack := Upgrades.attack_level(node)
+	var armour := Upgrades.armour_level(node)
+	var upgraded := attack > 0 or armour > 0
+	_stage(caption,count > 1 or upgraded)
+	if count <= 1 and not upgraded: return
+	var row: Control = caption.get_node("Row")
+	_set_text(row.get_node("Name"),object_name(node)+(" ×%d" % count if count > 1 else ""))
+	for part in [["Weapons",attack],["Armour",armour]]:
+		_stage_plain(row.get_node(part[0]),upgraded)
+		var text: Label = row.get_node(part[0]+"Text")
+		_stage_plain(text,upgraded)
+		_set_text(text,ROMAN[mini(part[1],3)])
+		tint(text,"font_color",GLYPH_TINT if part[1] > 0 else TIER_NONE)
+	var tips: PackedStringArray = []
+	if count > 1: tips.append("%d of this type selected; the card shows its commands." % count)
+	if upgraded: tips.append("Upgrades: %s" % Upgrades.summary(node))
+	var tip := "\n".join(tips)
+	if caption.tooltip_text != tip: caption.tooltip_text = tip
 func icon_name(node: Node) -> String:
 	# A Keep is in the depots group too, but has its own model.
 	if node.is_in_group("keeps"): return "keep"
@@ -849,7 +969,8 @@ func show_hub_queue(node: Node3D, verb: String) -> void:
 	show_queue(node,jobs,node.queue_limit,ratio)
 ## The queue strip under the progress bar (docs/PRODUCTION_QUEUE.md): `jobs` is each queued job's [picture id, name],
 ## head first. Only the head is paid for, once it starts; a job not paid for yet can be taken out with a click.
-func show_queue(node: Node3D, jobs: Array, limit: int, ratio: float) -> void:
+## `status` is the status pills after the slots (`work_status`).
+func show_queue(node: Node3D, jobs: Array, limit: int, ratio: float, status: Array = []) -> void:
 	queue_building = node
 	_stage(queue_strip,true)
 	var own: bool = node.team == "player" and not game.spectating
@@ -860,7 +981,60 @@ func show_queue(node: Node3D, jobs: Array, limit: int, ratio: float) -> void:
 		if i == 0 and node.head_paid: state = "in progress · paid for"
 		elif i == 0 and not node.waiting_for.is_empty(): state = "waiting for %s" % node.waiting_for
 		slots.append({picture = unit_image(jobs[i][0]), tip = "%s · %s%s" % [jobs[i][1],state,"\nClick: take it out of the queue (nothing was spent on it)" if cancel else ""], cancel = cancel})
-	queue_strip.show_queue(slots,limit,ratio,not node.waiting_for.is_empty())
+	queue_strip.show_queue(slots,limit,ratio,not node.waiting_for.is_empty(),status)
+## How a production building's work goes (docs/HUD_EXTRAS.md), for the status pills after its queue and the marks on
+## its line when several are selected: exit blocked, a Stoke Brazier with no Coal or burning, and power above 1x or
+## starved of the energy for it. Each is {text, color, tip}: amber, red, orange (Stoked) or cyan (2x power).
+const STOKED := Color(1,0.6,0.25)
+const OVERCLOCKED := Color(0.45,0.85,1)
+func work_status(node: Node3D) -> Array:
+	var out: Array = []
+	if node.exit_blocked: out.append({text = "Exit blocked", color = MapOverlay.AMBER, tip = "Exit blocked: a finished unit waits for a free cell beside the building."})
+	if node.brazier_starved: out.append({text = "No Coal", color = MapOverlay.RED, tip = "The Stoke Brazier is on with no Coal to burn: work goes at 1×."})
+	elif node.brazier_lit: out.append({text = "Stoked %s×" % _seconds(node.stats.stoked_speed), color = STOKED, tip = "The Stoke Brazier burns: work goes %s× as fast, for 1 Coal every %s s." % [_seconds(node.stats.stoked_speed),_seconds(node.stats.brazier_coal_interval)]})
+	if node.power > 1.0 and node.queue > 0:
+		if node.power_starved: out.append({text = "No energy", color = MapOverlay.RED, tip = "Set to %s× power, but its Depot can't pay the energy for it: work goes at 1×." % _seconds(node.power)})
+		else: out.append({text = "%s× power" % _seconds(node.power), color = OVERCLOCKED, tip = "Working at %s× power: %s× as fast, for more energy a unit." % [_seconds(node.power),_seconds(node.power)]})
+	return out
+var row_nodes: Array[Node3D] = []
+## Several of your selected buildings of the shown one's type (docs/HUD_EXTRAS.md): a line each in place of the queue,
+## the shown one first and edged gold, each with its head job, time left, queued jobs and marks.
+func show_rows(nodes: Array[Node3D]) -> void:
+	row_nodes = nodes
+	_stage(queue_rows,true)
+	var rows: Array = []
+	for node in nodes:
+		var working: bool = node.queue > 0 and not node.pending.is_empty()
+		var waiting: bool = working and not node.waiting_for.is_empty()
+		var picture: Texture2D = null
+		var text := "Idle"
+		var state := "idle"
+		var queued: Array = []
+		if working:
+			var head: UnitStats = node.unit_stats_for(node.pending[0])
+			picture = unit_image(str(head.unit_id))
+			text = "Waiting" if waiting else "%s s" % _seconds(ceilf(node.seconds_left()))
+			state = ("waiting for %s" % node.waiting_for) if waiting else "%s · %d%% · %s s left" % [head.display_name,roundi(node.fraction()*100),_seconds(ceilf(node.seconds_left()))]
+			for i in range(1,node.pending.size()): queued.append(unit_image(str(node.unit_stats_for(node.pending[i]).unit_id)))
+		var status := work_status(node)
+		var tip := "%s · %s · queue %d / %d" % [object_name(node),state,node.queue,node.stats.queue_limit]
+		for pill in status: tip += "\n" + pill.tip
+		tip += "\nClick: select it alone · Double-click: go there"
+		rows.append({picture = picture, progress = node.fraction() if working else 0.0, text = text, waiting = waiting, queued = queued, limit = node.stats.queue_limit, marks = status.map(func(pill): return [pill.text,pill.color]), shown = node == shown, tip = tip})
+	# More than fit: the last line ends in "+N", and its hint says what the rest are doing.
+	var hidden: int = rows.size()-queue_rows.max_rows
+	if hidden > 0:
+		var counts := {"working": 0, "waiting": 0, "idle": 0}
+		for i in range(queue_rows.max_rows,rows.size()):
+			var row: Dictionary = rows[i]
+			counts["idle" if row.picture == null else ("waiting" if row.waiting else "working")] += 1
+		var words: PackedStringArray = []
+		for state in counts:
+			if counts[state] > 0: words.append("%d %s" % [counts[state],state])
+		var last: Dictionary = rows[queue_rows.max_rows-1]
+		last.more = hidden
+		last.tip += "\n+%d more selected, not listed: %s. Select fewer to see them." % [hidden,", ".join(words)]
+	queue_rows.show_rows(rows)
 func show_progress(label: String, value: String, ratio: float) -> void:
 	var section = context.get_node("Production")
 	_stage(section,true)
@@ -1333,13 +1507,14 @@ func _fill_contents() -> void:
 		shown = node
 	for bar in bars.get_children(): _stage(bar,false)
 	_stage(bars.get_node("Fuel/Need"),false)
-	for section in ["Group","Production","Route","Stats","Abilities"]: _stage(context.get_node(section),false)
+	for section in ["Group","Production","Rows","Route","Stats","Abilities"]: _stage(context.get_node(section),false)
 	_stage(info.get_node("Storage"),false)
 	_stage(info.get_node("Storage/Aboard"),false)
 	_stage(info.get_node("Warning"),false)
 	_set_state("")
 	set_icon("")
 	update_portrait(node)
+	update_caption(node)
 	hint_text = ""
 	var show_build := global_build_open
 	build_menu.visible = show_build
@@ -1388,7 +1563,15 @@ func _fill_contents() -> void:
 			hint_text = "Rail completes when the tile is clear and one covering Depot can pay. Cancel is free."
 		else:
 			info.get_node("HealthText").text = ("Materials on site" if node.materials_covered() else "Needs materials on site") if not node.state.begins_with("Constructing") else node.state
-			info.get_node("Details").text = "%s\n%s\nEnergy %d/%d from %s\n%s" % [node.site_text().replace(" · ","\n"),node.state,node.energy_paid,node.spec.energy,payer_text,"Does not block movement"]
+			# A line a material, and the energy only when it costs any, so a two-material plan fits (docs/HUD_EXTRAS.md).
+			var lines: PackedStringArray = []
+			for material in node.materials():
+				lines.append("%s on site %d/%d · built %d/%d" % [str(material).capitalize(),node.on_site(material),node.needed(material),node.added.get(material,0),node.materials()[material]])
+			if lines.is_empty(): lines.append("No materials needed")
+			lines.append(node.state)
+			if node.spec.energy > 0: lines.append("Energy %d/%d from %s" % [node.energy_paid,node.spec.energy,payer_text])
+			lines.append("Does not block movement")
+			info.get_node("Details").text = "\n".join(lines)
 			hint_text = "Unload a Cargo truck here, or right-click with a worker carrying iron, to pile materials on the footprint. Right-click with Deforesters to construct: 5 iron per saw blow, energy charged as they build. Cancel is free; piles stay."
 		commands.get_node("Title").text = "PENDING CONSTRUCTION"
 		show_button("CancelPlan","Cancel plan")
@@ -1461,13 +1644,18 @@ func _fill_contents() -> void:
 		_set_state("%s · %s" % [team_label(node),("pays from "+str(payer.name)) if node.source_friendly() else "no friendly Depot in range"])
 		if node.queue > 0 and not node.pending.is_empty():
 			var waiting: bool = not node.waiting_for.is_empty()
-			var value := short_wait(node.waiting_for) if waiting else "%d%% · %s s left%s" % [roundi(node.fraction()*100),_seconds(ceilf(node.seconds_left())),node.brazier_note()]
+			var value := short_wait(node.waiting_for) if waiting else "%d%% · %s s left" % [roundi(node.fraction()*100),_seconds(ceilf(node.seconds_left()))]
 			show_progress(("Waiting · " if waiting else "Producing · ")+node.unit_stats_for(node.pending[0]).display_name,value,node.fraction())
 			var jobs: Array = []
 			for scene in node.pending:
 				var unit: UnitStats = node.unit_stats_for(scene)
 				jobs.append([str(unit.unit_id),unit.display_name])
-			show_queue(node,jobs,node.stats.queue_limit,node.fraction())
+			show_queue(node,jobs,node.stats.queue_limit,node.fraction(),work_status(node))
+		# Several of the same building selected: a line each in place of the one queue (docs/HUD_EXTRAS.md).
+		var same := same_buildings()
+		if same.size() > 1:
+			_stage(context.get_node("Production"),false)
+			show_rows(same)
 		if is_instance_valid(payer):
 			# A Keep pays in Food (docs/ARTHURIAN_KNIGHTS.md); a Depot in energy.
 			var primary := ["Food",grouped(payer.food)] if payer.is_in_group("keeps") else ["Energy",grouped(payer.energy)]
@@ -1524,7 +1712,7 @@ the one shown while it can, else another that can."
 		elif node._since_provision < 1.5: status += " · Provisioning Grail"
 		_set_state("%s · %s" % [team_label(node),status])
 		set_stats([["Food a pick","%d%s" % [node.food_per_beat()," · lakeside" if node.lakeside else ""]],["Farmer","%d / 1" % (1 if tiller != null else 0)]])
-		info.get_node("Details").text = "A field any unit can walk over. Its Farmer picks grapes along the rows and carries the basket to a Keep or pitched Hearth-Wain. While an enemy ground unit stands on it, it yields nothing. With no Keep or pitched Hearth-Wain covering it, it lies dormant. A Grail Sentinel on or beside it while it works refills its mana, a Food off each payout."
+		info.get_node("Details").text = "A field units can cross. Its Farmer carries grapes to a Keep or pitched Hearth-Wain in range; with neither, it lies dormant, and an enemy ground unit on it stops it. A Grail Sentinel beside it refills mana, a Food off each payout."
 		hint_text = "Right-click the Farm with one Forester Maiden: she becomes its Farmer for good and no longer builds, fells or fights. A Farm takes one Farmer; she may leave a dormant one for another Farm. The Food goes to the nearest Keep or pitched Hearth-Wain."
 	elif node.is_in_group("railheads"):
 		commands.get_node("Title").text = "RAILHEAD · TRAIN STOP"

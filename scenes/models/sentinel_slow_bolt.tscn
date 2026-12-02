@@ -1,0 +1,98 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/components/sentinel_delivery.gd" id="delivery"]
+[ext_resource type="Shader" path="res://assets/shaders/sentinel_cast_ribbon.gdshader" id="ribbon_shader"]
+[ext_resource type="Shader" path="res://assets/shaders/sentinel_clock_ring.gdshader" id="ring_shader"]
+
+[sub_resource type="ShaderMaterial" id="ribbon_material"]
+resource_name = "fx_chrono_filament"
+shader = ExtResource("ribbon_shader")
+shader_parameter/pearl = Color(0.20, 0.95, 1.0, 1.0)
+shader_parameter/trim = Color(1.0, 0.78, 0.31, 1.0)
+shader_parameter/half_width = 0.23
+shader_parameter/turns = 2.2
+shader_parameter/prism = true
+
+[sub_resource type="PlaneMesh" id="ribbon_mesh"]
+material = SubResource("ribbon_material")
+size = Vector2(1, 1)
+subdivide_width = 47
+subdivide_depth = 1
+
+[sub_resource type="ShaderMaterial" id="ring_material"]
+resource_name = "fx_hourglass_dial"
+shader = ExtResource("ring_shader")
+shader_parameter/clock_face = true
+shader_parameter/outer_color = Color(0.23, 0.95, 1.0, 1.0)
+shader_parameter/inlay_color = Color(1.0, 0.76, 0.32, 1.0)
+
+[sub_resource type="QuadMesh" id="ring_mesh"]
+material = SubResource("ring_material")
+size = Vector2(2, 2)
+
+[sub_resource type="StandardMaterial3D" id="prism_ice"]
+resource_name = "fx_prism_ice"
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.22, 1.0, 1.0, 1.0)
+
+[sub_resource type="StandardMaterial3D" id="prism_gold"]
+resource_name = "fx_prism_gold"
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1.0, 0.72, 0.20, 1.0)
+
+[sub_resource type="CylinderMesh" id="ice_tip"]
+material = SubResource("prism_ice")
+top_radius = 0.0
+bottom_radius = 0.15
+height = 0.69
+radial_segments = 5
+rings = 0
+
+[sub_resource type="CylinderMesh" id="gold_tail"]
+material = SubResource("prism_gold")
+top_radius = 0.15
+bottom_radius = 0.0
+height = 0.35
+radial_segments = 5
+rings = 0
+
+[node name="SlowBolt" type="Node3D"]
+script = ExtResource("delivery")
+metadata/not_selectable = true
+release_delay = 0.14
+travel_time = 0.18
+arc_height_per_metre = 0.0
+target_lift = 0.2
+impact_radius = 2.1
+
+[node name="Ribbon" type="MeshInstance3D" parent="."]
+visible = false
+cast_shadow = 0
+mesh = SubResource("ribbon_mesh")
+metadata/not_selectable = true
+
+[node name="Impact" type="MeshInstance3D" parent="."]
+visible = false
+rotation = Vector3(-1.570796, 0, 0)
+cast_shadow = 0
+mesh = SubResource("ring_mesh")
+metadata/not_selectable = true
+
+[node name="Prism" type="Node3D" parent="."]
+visible = false
+
+[node name="Ice" type="MeshInstance3D" parent="Prism"]
+rotation = Vector3(-1.570796, 0, 0)
+position = Vector3(0, 0, 0.345)
+cast_shadow = 0
+mesh = SubResource("ice_tip")
+metadata/not_selectable = true
+
+[node name="Gold" type="MeshInstance3D" parent="Prism"]
+rotation = Vector3(-1.570796, 0, 0)
+position = Vector3(0, 0, 0.865)
+cast_shadow = 0
+mesh = SubResource("gold_tail")
+metadata/not_selectable = true

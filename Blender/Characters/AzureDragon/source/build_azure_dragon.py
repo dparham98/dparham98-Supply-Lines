@@ -21,7 +21,10 @@ PACKAGE = HERE.parent
 BLEND_PATH = HERE / "Azure_Dragon.blend"
 EXPORT_PATH = PACKAGE / "export" / "azure_dragon.glb"
 
-MUZZLE_POS = Vector((0.0, -1.48, 2.09))
+DRAGON_SCALE = 1.32
+MUZZLE_OFFSET = Vector((0.0, -0.44, -0.13)) * DRAGON_SCALE
+HEAD_BASE = Vector((0.0, -1.62, 3.04))
+MUZZLE_POS = HEAD_BASE + MUZZLE_OFFSET
 BREATH_LENGTH = 7.50
 
 
@@ -228,23 +231,23 @@ def loft_rings(name, collection, parent, rings, ring_mats=None, default_mat="Dra
 # ---------------------------------------------------------------------------
 
 SPINE_CONTROLS = [
-    (0.00, -1.05, 2.20, 0.145, 0.155, 0.145),  # 0: skull base / atlas
-    (0.00, -1.01, 1.98, 0.165, 0.175, 0.165),  # 1: upper neck
-    (0.00, -0.96, 1.72, 0.210, 0.215, 0.195),  # 2: mid neck
-    (0.00, -0.87, 1.48, 0.285, 0.280, 0.260),  # 3: lower neck
-    (0.00, -0.68, 1.30, 0.420, 0.370, 0.380),  # 4: chest entry
-    (0.00, -0.40, 1.36, 0.470, 0.410, 0.430),  # 5: broad thorax / shoulders
-    (0.00, -0.06, 1.42, 0.420, 0.350, 0.380),  # 6: mid-back (under saddle)
-    (0.00, +0.28, 1.41, 0.390, 0.330, 0.340),  # 7: lumbar / loins
-    (0.00, +0.60, 1.35, 0.360, 0.300, 0.300),  # 8: pelvis / croup
-    (0.000, 0.93, 1.22, 0.270, 0.240, 0.230),  # first caudal vertebrae
-    (0.014, 1.26, 1.04, 0.215, 0.195, 0.190),
-    (0.047, 1.58, 0.86, 0.170, 0.155, 0.155),
-    (0.077, 1.91, 0.70, 0.130, 0.125, 0.120),
-    (0.089, 2.24, 0.59, 0.097, 0.095, 0.092),
-    (0.079, 2.57, 0.52, 0.068, 0.068, 0.065),
-    (0.043, 2.88, 0.48, 0.040, 0.043, 0.040),
-    (-0.009, 3.16, 0.46, 0.009, 0.011, 0.010),  # relaxed tapered tip
+    (0.00, -1.62, 3.02, 0.190, 0.205, 0.190),  # 0: skull base / atlas
+    (0.00, -1.52, 2.70, 0.218, 0.230, 0.215),  # 1: upper neck
+    (0.00, -1.42, 2.38, 0.255, 0.275, 0.250),  # 2: mid neck
+    (0.00, -1.16, 2.02, 0.305, 0.300, 0.315),  # 3: lower neck
+    (0.00, -0.82, 1.80, 0.375, 0.345, 0.435),  # 4: neck-base / withers saddle hollow
+    (0.00, -0.42, 1.84, 0.565, 0.460, 0.525),  # 5: broad thorax / shoulders
+    (0.00, +0.02, 1.88, 0.535, 0.440, 0.485),  # 6: mid-back
+    (0.00, +0.42, 1.86, 0.500, 0.420, 0.435),  # 7: lumbar / loins
+    (0.00, +0.80, 1.78, 0.465, 0.390, 0.390),  # 8: pelvis / croup
+    (0.000, 1.21, 1.61, 0.356, 0.317, 0.304),  # first caudal vertebrae
+    (0.018, 1.63, 1.37, 0.284, 0.257, 0.251),
+    (0.062, 2.03, 1.14, 0.224, 0.205, 0.205),
+    (0.102, 2.44, 0.92, 0.172, 0.165, 0.158),
+    (0.117, 2.85, 0.78, 0.128, 0.125, 0.121),
+    (0.104, 3.26, 0.69, 0.090, 0.090, 0.086),
+    (0.057, 3.65, 0.63, 0.053, 0.057, 0.053),
+    (-0.012, 4.00, 0.60, 0.012, 0.015, 0.013),  # relaxed tapered tip
 ]
 
 
@@ -336,11 +339,11 @@ def build_throat_and_tail_scutes(collection, root, ring_frames):
             faces.append((b + 2, b + 6, b + 7, b + 3))
             mats.append("Dragon_Cream_Recess")
 
-    for idx in range(1, 19, 2):
-        add_scute_band(ring_frames[idx], ring_frames[idx + 2], half_ang=0.58, thickness=0.022)
+    for idx in range(1, 17, 2):
+        add_scute_band(ring_frames[idx], ring_frames[idx + 2], half_ang=0.58, thickness=0.022 * DRAGON_SCALE)
 
     for idx in range(50, 86, 2):
-        add_scute_band(ring_frames[idx], ring_frames[idx + 2], half_ang=0.50, thickness=0.015)
+        add_scute_band(ring_frames[idx], ring_frames[idx + 2], half_ang=0.50, thickness=0.015 * DRAGON_SCALE)
 
     create_mesh_obj("Dragon_Belly_Scutes", collection, root, verts, faces, mats, smooth=False)
 
@@ -376,7 +379,7 @@ def build_layered_body_scales(collection, root, ring_frames):
     verts, faces, mats = [], [], []
     for idx in range(2, len(ring_frames) - 3):
         t, pos, right, up, forward, rx, rz_top, rz_bot = ring_frames[idx]
-        if 0.21 < t < 0.33 or 0.38 < t < 0.49:
+        if 0.18 < t < 0.34:
             continue
         n_row = 11 if t < 0.65 else 8
         for k in range(n_row):
@@ -385,17 +388,19 @@ def build_layered_body_scales(collection, root, ring_frames):
             for side in (-1.0, 1.0):
                 sa = side * sin(ang)
                 ca = cos(ang)
+                if 0.45 < t < 0.60 and ca > 0.35:
+                    continue
                 rz = rz_top if ca >= 0 else rz_bot
                 surf_pt = pos + right * (rx * sa) + up * (rz * ca)
-                if 0.44 < t < 0.58 and surf_pt.z > 1.02 and abs(surf_pt.x) > 0.26:
+                if 0.43 < t < 0.57 and surf_pt.z > 1.02 * DRAGON_SCALE and abs(surf_pt.x) > 0.26 * DRAGON_SCALE:
                     continue
                 nrm = (right * (sa / max(0.05, rx)) + up * (ca / max(0.05, rz))).normalized()
                 tan_side = forward.cross(nrm).normalized()
-                scale_len = lerp(0.088, 0.042, smoothstep(0.55, 0.98, t))
+                scale_len = lerp(0.088, 0.042, smoothstep(0.55, 0.98, t)) * DRAGON_SCALE
                 scale_wid = scale_len * 0.78
                 add_diamond_scale(
                     verts, faces, mats,
-                    surf_pt - nrm * 0.002,
+                    surf_pt - nrm * (0.002 * DRAGON_SCALE),
                     forward, tan_side, nrm,
                     length=scale_len, width=scale_wid, thickness=scale_len * 0.13
                 )
@@ -403,15 +408,15 @@ def build_layered_body_scales(collection, root, ring_frames):
 
 
 def build_dorsal_spines(collection, root, ring_frames):
-    """Build swept-back ivory & gold dorsal spines along the neck and tail."""
+    """Build swept-back ivory & gold dorsal spines along the upper neck and tail."""
     verts, faces, mats = [], [], []
 
     def add_spine(pos, right, up, forward, height, base_len, base_w):
         b = len(verts)
-        p_front = pos - forward * (base_len * 0.55) - up * 0.015
-        p_back = pos + forward * (base_len * 0.55) - up * 0.015
-        p_left = pos + right * base_w - up * 0.01
-        p_right = pos - right * base_w - up * 0.01
+        p_front = pos - forward * (base_len * 0.55) - up * (0.015 * DRAGON_SCALE)
+        p_back = pos + forward * (base_len * 0.55) - up * (0.015 * DRAGON_SCALE)
+        p_left = pos + right * base_w - up * (0.01 * DRAGON_SCALE)
+        p_right = pos - right * base_w - up * (0.01 * DRAGON_SCALE)
         p_mid_f = pos - forward * (base_len * 0.10) + up * (height * 0.50)
         p_mid_b = pos + forward * (base_len * 0.70) + up * (height * 0.40)
         p_mid_l = pos + forward * (base_len * 0.28) + right * (base_w * 0.52) + up * (height * 0.46)
@@ -434,18 +439,18 @@ def build_dorsal_spines(collection, root, ring_frames):
         ])
         mats.extend(["Dragon_Horn_Ivory"] * 4)
 
-    for idx in range(1, 18, 2):
+    for idx in range(1, 14, 2):
         t, pos, right, up, forward, rx, rz_top, _ = ring_frames[idx]
         top_pt = pos + up * (rz_top * 1.01)
-        h = lerp(0.180, 0.115, (idx - 1) / 16.0)
-        add_spine(top_pt, right, up, forward, height=h, base_len=h * 0.90, base_w=0.028)
+        h = lerp(0.180, 0.115, (idx - 1) / 12.0) * DRAGON_SCALE
+        add_spine(top_pt, right, up, forward, height=h, base_len=h * 0.90, base_w=0.028 * DRAGON_SCALE)
 
     for idx in range(54, 89, 2):
         t, pos, right, up, forward, rx, rz_top, _ = ring_frames[idx]
         top_pt = pos + up * (rz_top * 1.00)
         u = (idx - 54) / 34.0
-        h = lerp(0.145, 0.050, u)
-        add_spine(top_pt, right, up, forward, height=h, base_len=h * 0.95, base_w=lerp(0.026, 0.010, u))
+        h = lerp(0.145, 0.050, u) * DRAGON_SCALE
+        add_spine(top_pt, right, up, forward, height=h, base_len=h * 0.95, base_w=lerp(0.026, 0.010, u) * DRAGON_SCALE)
 
     create_mesh_obj("Dragon_Dorsal_Spines", collection, root, verts, faces, mats, smooth=False)
 
@@ -482,7 +487,8 @@ def _add_tooth(verts, faces, mats, base_pos, tip_pos, radius=0.011, mat="Dragon_
 
 def build_dragon_head(collection, root):
     """Build the faceted azure dragon head, mandible, glowing golden eyes, teeth, palate, tongue, and horns."""
-    head_base = Vector((0.0, -1.04, 2.22))
+    S = DRAGON_SCALE
+    head_base = HEAD_BASE
 
     skull_sections = [
         (+0.06, -0.02, 0.155, 0.175, +0.14, -0.09),  # occiput / back of cranium
@@ -496,18 +502,19 @@ def build_dragon_head(collection, root):
 
     rings = []
     for dy, dz, wt, wj, zt, zb in skull_sections:
-        y = head_base.y + dy
-        z0 = head_base.z + dz
+        y = head_base.y + dy * S
+        z0 = head_base.z + dz * S
+        wt, wj, zt, zb = wt * S, wj * S, zt * S, zb * S
         zm = z0 + 0.5 * (zt + zb)
         rings.append([
             Vector((0.0, y, z0 + zt * 1.06)),
             Vector((wt * 0.62, y, z0 + zt * 0.96)),
             Vector((wt * 1.12, y, z0 + zt * 0.62)),
-            Vector((wj * 0.98, y, zm + 0.005)),
+            Vector((wj * 0.98, y, zm + 0.005 * S)),
             Vector((wj * 0.92, y, z0 + zb)),
-            Vector((0.0, y, z0 + zb - 0.012)),
+            Vector((0.0, y, z0 + zb - 0.012 * S)),
             Vector((-wj * 0.92, y, z0 + zb)),
-            Vector((-wj * 0.98, y, zm + 0.005)),
+            Vector((-wj * 0.98, y, zm + 0.005 * S)),
             Vector((-wt * 1.12, y, z0 + zt * 0.62)),
             Vector((-wt * 0.62, y, z0 + zt * 0.96)),
         ])
@@ -531,8 +538,9 @@ def build_dragon_head(collection, root):
     ]
     jaw_rings = []
     for dy, dz, w, zt, zb in jaw_sections:
-        y = head_base.y + dy
-        z0 = head_base.z + dz
+        y = head_base.y + dy * S
+        z0 = head_base.z + dz * S
+        w, zt, zb = w * S, zt * S, zb * S
         jaw_rings.append([
             Vector((0.0, y, z0 + zt)),
             Vector((w * 0.88, y, z0 + zt)),
@@ -547,18 +555,21 @@ def build_dragon_head(collection, root):
 
     # Inner glowing throat & palate ceiling inside the upper skull (visible when jaw opens)
     palate_rings = []
-    for dy, w, z_roof, z_lip in [
-        (-0.02, 0.11, 2.185, 2.095),
-        (-0.16, 0.105, 2.185, 2.135),
-        (-0.34, 0.082, 2.178, 2.142),
-        (-0.54, 0.052, 2.172, 2.148),
+    for dy, w, dz_roof, dz_lip in [
+        (-0.02, 0.11, -0.035, -0.125),
+        (-0.16, 0.105, -0.035, -0.085),
+        (-0.34, 0.082, -0.042, -0.078),
+        (-0.54, 0.052, -0.048, -0.072),
     ]:
-        y = head_base.y + dy
+        y = head_base.y + dy * S
+        w = w * S
+        z_roof = head_base.z + dz_roof * S
+        z_lip = head_base.z + dz_lip * S
         palate_rings.append([
             Vector((0.0, y, z_roof)),
             Vector((w * 0.72, y, lerp(z_roof, z_lip, 0.35))),
             Vector((w, y, z_lip)),
-            Vector((0.0, y, z_lip + 0.012)),
+            Vector((0.0, y, z_lip + 0.012 * S)),
             Vector((-w, y, z_lip)),
             Vector((-w * 0.72, y, lerp(z_roof, z_lip, 0.35))),
         ])
@@ -566,14 +577,17 @@ def build_dragon_head(collection, root):
 
     # Sculpted Dragon Tongue resting on the mandible floor
     tongue_rings = []
-    for dy, w, z_top, z_bot in [
-        (-0.06, 0.058, 2.142, 2.118),
-        (-0.22, 0.052, 2.144, 2.122),
-        (-0.38, 0.040, 2.148, 2.128),
-        (-0.52, 0.022, 2.150, 2.136),
-        (-0.58, 0.006, 2.148, 2.142),
+    for dy, w, dz_top, dz_bot in [
+        (-0.06, 0.058, -0.078, -0.102),
+        (-0.22, 0.052, -0.076, -0.098),
+        (-0.38, 0.040, -0.072, -0.092),
+        (-0.52, 0.022, -0.070, -0.084),
+        (-0.58, 0.006, -0.072, -0.078),
     ]:
-        y = head_base.y + dy
+        y = head_base.y + dy * S
+        w = w * S
+        z_top = head_base.z + dz_top * S
+        z_bot = head_base.z + dz_bot * S
         tongue_rings.append([
             Vector((0.0, y, z_top)),
             Vector((w, y, 0.5 * (z_top + z_bot))),
@@ -589,30 +603,30 @@ def build_dragon_head(collection, root):
         # Prominent upper front canine fang + 3 smaller maxillary teeth
         _add_tooth(
             ut_v, ut_f, ut_m,
-            Vector((side * 0.044, head_base.y - 0.54, 2.155)),
-            Vector((side * 0.040, head_base.y - 0.53, 2.104)),
-            radius=0.011
+            head_base + Vector((side * 0.044, -0.54, -0.065)) * S,
+            head_base + Vector((side * 0.040, -0.53, -0.116)) * S,
+            radius=0.011 * S
         )
         for dy_t, x_t, h_t in [(-0.45, 0.064, 0.032), (-0.36, 0.076, 0.030), (-0.27, 0.094, 0.028)]:
             _add_tooth(
                 ut_v, ut_f, ut_m,
-                Vector((side * x_t, head_base.y + dy_t, 2.150)),
-                Vector((side * x_t * 0.95, head_base.y + dy_t + 0.008, 2.150 - h_t)),
-                radius=0.0075
+                head_base + Vector((side * x_t, dy_t, -0.070)) * S,
+                head_base + Vector((side * x_t * 0.95, dy_t + 0.008, -0.070 - h_t)) * S,
+                radius=0.0075 * S
             )
         # Prominent lower front tusk + 3 smaller mandibular teeth
         _add_tooth(
             lt_v, lt_f, lt_m,
-            Vector((side * 0.030, head_base.y - 0.56, 2.145)),
-            Vector((side * 0.028, head_base.y - 0.555, 2.186)),
-            radius=0.0095
+            head_base + Vector((side * 0.030, -0.56, -0.075)) * S,
+            head_base + Vector((side * 0.028, -0.555, -0.034)) * S,
+            radius=0.0095 * S
         )
         for dy_t, x_t, h_t in [(-0.47, 0.048, 0.028), (-0.38, 0.062, 0.026), (-0.29, 0.078, 0.025)]:
             _add_tooth(
                 lt_v, lt_f, lt_m,
-                Vector((side * x_t, head_base.y + dy_t, 2.138)),
-                Vector((side * x_t * 0.96, head_base.y + dy_t + 0.006, 2.138 + h_t)),
-                radius=0.007
+                head_base + Vector((side * x_t, dy_t, -0.082)) * S,
+                head_base + Vector((side * x_t * 0.96, dy_t + 0.006, -0.082 + h_t)) * S,
+                radius=0.007 * S
             )
     create_mesh_obj("Dragon_Upper_Teeth", collection, root, ut_v, ut_f, ut_m, smooth=False)
     create_mesh_obj("Dragon_Lower_Teeth", collection, root, lt_v, lt_f, lt_m, smooth=False)
@@ -620,13 +634,14 @@ def build_dragon_head(collection, root):
     verts, faces, mats = [], [], []
     for dy_c, h_c, l_c in [(-0.52, 0.060, 0.075), (-0.36, 0.044, 0.065), (-0.21, 0.032, 0.060)]:
         b = len(verts)
-        yc = head_base.y + dy_c
-        zc = head_base.z + 0.082
+        yc = head_base.y + dy_c * S
+        zc = head_base.z + 0.082 * S
+        l_c, h_c = l_c * S, h_c * S
         verts.extend([
-            Vector((0.0, yc - l_c * 0.5, zc - 0.01)),
-            Vector((0.018, yc, zc - 0.01)),
-            Vector((0.0, yc + l_c * 0.5, zc - 0.005)),
-            Vector((-0.018, yc, zc - 0.01)),
+            Vector((0.0, yc - l_c * 0.5, zc - 0.01 * S)),
+            Vector((0.018 * S, yc, zc - 0.01 * S)),
+            Vector((0.0, yc + l_c * 0.5, zc - 0.005 * S)),
+            Vector((-0.018 * S, yc, zc - 0.01 * S)),
             Vector((0.0, yc + l_c * 0.35, zc + h_c)),
         ])
         faces.extend([
@@ -639,13 +654,13 @@ def build_dragon_head(collection, root):
 
     for side in (-1.0, 1.0):
         eb = len(verts)
-        ex, ey, ez = side * 0.160, head_base.y - 0.19, head_base.z + 0.048
+        ex, ey, ez = side * 0.160 * S, head_base.y - 0.19 * S, head_base.z + 0.048 * S
         verts.extend([
-            Vector((ex - side * 0.005, ey - 0.045, ez - 0.008)),
-            Vector((ex + side * 0.010, ey - 0.008, ez + 0.024)),
-            Vector((ex + side * 0.005, ey + 0.045, ez + 0.012)),
-            Vector((ex + side * 0.008, ey - 0.005, ez - 0.024)),
-            Vector((ex + side * 0.024, ey - 0.005, ez + 0.002)),
+            Vector((ex - side * 0.005 * S, ey - 0.045 * S, ez - 0.008 * S)),
+            Vector((ex + side * 0.010 * S, ey - 0.008 * S, ez + 0.024 * S)),
+            Vector((ex + side * 0.005 * S, ey + 0.045 * S, ez + 0.012 * S)),
+            Vector((ex + side * 0.008 * S, ey - 0.005 * S, ez - 0.024 * S)),
+            Vector((ex + side * 0.024 * S, ey - 0.005 * S, ez + 0.002 * S)),
         ])
         faces.extend([
             (eb + 0, eb + 1, eb + 4),
@@ -661,34 +676,34 @@ def build_dragon_head(collection, root):
         mats.extend(["Dragon_Eye_Gold"] * 4)
 
         pb = len(verts)
-        px = ex + side * 0.025
+        px = ex + side * 0.025 * S
         verts.extend([
-            Vector((px, ey - 0.010, ez + 0.001)),
-            Vector((px, ey - 0.005, ez + 0.016)),
-            Vector((px, ey + 0.001, ez + 0.002)),
-            Vector((px, ey - 0.005, ez - 0.014)),
+            Vector((px, ey - 0.010 * S, ez + 0.001 * S)),
+            Vector((px, ey - 0.005 * S, ez + 0.016 * S)),
+            Vector((px, ey + 0.001 * S, ez + 0.002 * S)),
+            Vector((px, ey - 0.005 * S, ez - 0.014 * S)),
         ])
         faces.append((pb + 0, pb + 1, pb + 2, pb + 3) if side > 0 else (pb + 3, pb + 2, pb + 1, pb + 0))
         mats.append("Dragon_Pupil")
 
         nb = len(verts)
-        nx, ny, nz = side * 0.078, head_base.y - 0.54, head_base.z + 0.022
+        nx, ny, nz = side * 0.078 * S, head_base.y - 0.54 * S, head_base.z + 0.022 * S
         verts.extend([
-            Vector((nx, ny - 0.022, nz - 0.006)),
-            Vector((nx + side * 0.004, ny, nz + 0.014)),
-            Vector((nx + side * 0.006, ny + 0.024, nz + 0.008)),
-            Vector((nx + side * 0.004, ny, nz - 0.012)),
+            Vector((nx, ny - 0.022 * S, nz - 0.006 * S)),
+            Vector((nx + side * 0.004 * S, ny, nz + 0.014 * S)),
+            Vector((nx + side * 0.006 * S, ny + 0.024 * S, nz + 0.008 * S)),
+            Vector((nx + side * 0.004 * S, ny, nz - 0.012 * S)),
         ])
         faces.append((nb + 0, nb + 1, nb + 2, nb + 3) if side > 0 else (nb + 3, nb + 2, nb + 1, nb + 0))
         mats.append("Dragon_Deep_Azure")
 
         bb = len(verts)
         verts.extend([
-            Vector((side * 0.105, head_base.y - 0.29, head_base.z + 0.080)),
-            Vector((side * 0.178, head_base.y - 0.27, head_base.z + 0.060)),
-            Vector((side * 0.215, head_base.y - 0.07, head_base.z + 0.135)),
-            Vector((side * 0.135, head_base.y - 0.06, head_base.z + 0.158)),
-            Vector((side * 0.185, head_base.y - 0.17, head_base.z + 0.125)),
+            head_base + Vector((side * 0.105, -0.29, +0.080)) * S,
+            head_base + Vector((side * 0.178, -0.27, +0.060)) * S,
+            head_base + Vector((side * 0.215, -0.07, +0.135)) * S,
+            head_base + Vector((side * 0.135, -0.06, +0.158)) * S,
+            head_base + Vector((side * 0.185, -0.17, +0.125)) * S,
         ])
         if side > 0:
             faces.extend([
@@ -735,30 +750,31 @@ def build_curved_horn(collection, root, name, ctrl_pts, radii, ring_sides=8, gol
 
 
 def build_head_horns(collection, root, head_base):
+    S = DRAGON_SCALE
     for side in (-1.0, 1.0):
         tag = "L" if side > 0 else "R"
         main_pts = [
-            head_base + Vector((side * 0.13, -0.09, 0.12)),
-            head_base + Vector((side * 0.19, +0.08, 0.21)),
-            head_base + Vector((side * 0.24, +0.28, 0.24)),
-            head_base + Vector((side * 0.27, +0.48, 0.29)),
-            head_base + Vector((side * 0.27, +0.64, 0.39)),
+            head_base + Vector((side * 0.13, -0.09, 0.12)) * S,
+            head_base + Vector((side * 0.22, +0.06, 0.21)) * S,
+            head_base + Vector((side * 0.30, +0.21, 0.25)) * S,
+            head_base + Vector((side * 0.35, +0.36, 0.31)) * S,
+            head_base + Vector((side * 0.38, +0.50, 0.41)) * S,
         ]
-        build_curved_horn(collection, root, f"Dragon_Crown_Horn_{tag}", main_pts, (0.068, 0.010), ring_sides=8, gold_split=0.28)
+        build_curved_horn(collection, root, f"Dragon_Crown_Horn_{tag}", main_pts, (0.068 * S, 0.010 * S), ring_sides=8, gold_split=0.28)
 
         brow_pts = [
-            head_base + Vector((side * 0.15, -0.12, 0.11)),
-            head_base + Vector((side * 0.20, -0.02, 0.18)),
-            head_base + Vector((side * 0.23, +0.09, 0.24)),
+            head_base + Vector((side * 0.15, -0.12, 0.11)) * S,
+            head_base + Vector((side * 0.21, -0.02, 0.18)) * S,
+            head_base + Vector((side * 0.25, +0.09, 0.24)) * S,
         ]
-        build_curved_horn(collection, root, f"Dragon_Brow_Spike_{tag}", brow_pts, (0.036, 0.005), ring_sides=6, gold_split=0.35)
+        build_curved_horn(collection, root, f"Dragon_Brow_Spike_{tag}", brow_pts, (0.036 * S, 0.005 * S), ring_sides=6, gold_split=0.35)
 
         sec_pts = [
-            head_base + Vector((side * 0.17, -0.02, 0.05)),
-            head_base + Vector((side * 0.25, +0.16, 0.10)),
-            head_base + Vector((side * 0.31, +0.36, 0.15)),
+            head_base + Vector((side * 0.17, -0.02, 0.05)) * S,
+            head_base + Vector((side * 0.26, +0.16, 0.10)) * S,
+            head_base + Vector((side * 0.33, +0.34, 0.16)) * S,
         ]
-        build_curved_horn(collection, root, f"Dragon_Temple_Horn_{tag}", sec_pts, (0.048, 0.008), ring_sides=6, gold_split=0.35)
+        build_curved_horn(collection, root, f"Dragon_Temple_Horn_{tag}", sec_pts, (0.048 * S, 0.008 * S), ring_sides=6, gold_split=0.35)
 
         for idx, (y_off, z_off, x_out, y_back, z_up, r0) in enumerate([
             (-0.04, -0.02, 0.31, +0.22, +0.02, 0.046),
@@ -766,11 +782,11 @@ def build_head_horns(collection, root, head_base):
             (-0.14, -0.11, 0.24, +0.06, -0.10, 0.034),
         ]):
             sp_pts = [
-                head_base + Vector((side * 0.15, y_off, z_off)),
-                head_base + Vector((side * (0.15 + 0.55 * (x_out - 0.15)), y_off + 0.55 * (y_back - y_off), z_off + 0.55 * (z_up - z_off))),
-                head_base + Vector((side * x_out, y_back, z_up)),
+                head_base + Vector((side * 0.15, y_off, z_off)) * S,
+                head_base + Vector((side * (0.15 + 0.55 * (x_out - 0.15)), y_off + 0.55 * (y_back - y_off), z_off + 0.55 * (z_up - z_off))) * S,
+                head_base + Vector((side * x_out, y_back, z_up)) * S,
             ]
-            build_curved_horn(collection, root, f"Dragon_Cheek_Spike_{tag}_{idx}", sp_pts, (r0, 0.006), ring_sides=6, gold_split=0.45)
+            build_curved_horn(collection, root, f"Dragon_Cheek_Spike_{tag}_{idx}", sp_pts, (r0 * S, 0.006 * S), ring_sides=6, gold_split=0.45)
 
 
 # ---------------------------------------------------------------------------
@@ -807,20 +823,47 @@ def build_limb_tube(name, collection, parent, joints, n_sides=14):
     return obj, frames
 
 
+def limb_landmarks(side):
+    """Shared forelimb and hindlimb joint landmarks so meshes, greaves, and bones align."""
+    S = DRAGON_SCALE
+    fy = (-0.05 if side < 0 else +0.04) * S
+    hy = (-0.05 if side < 0 else +0.07) * S
+    fore = {
+        "inner": Vector((side * 0.22 * S, -0.60 + fy * 0.3, 1.32 * S)),
+        "shoulder": Vector((side * 0.34 * S, -0.60 + fy * 0.3, 1.24 * S)),
+        "bicep": Vector((side * 0.42 * S, -0.51 + fy * 0.6, 1.06 * S)),
+        "elbow": Vector((side * 0.45 * S, -0.46 + fy * 0.8, 0.82 * S)),
+        "mid": Vector((side * 0.45 * S, -0.62 + fy, 0.50 * S)),
+        "wrist": Vector((side * 0.45 * S, -0.76 + fy, 0.18 * S)),
+        "foot_tip": Vector((side * 0.45 * S, -0.76 - 0.22 * S + fy, 0.02)),
+    }
+    hind = {
+        "inner": Vector((side * 0.20 * S, +0.69 + hy * 0.3, 1.28 * S)),
+        "hip": Vector((side * 0.30 * S, +0.69 + hy * 0.3, 1.24 * S)),
+        "thigh": Vector((side * 0.43 * S, +0.48 + hy * 0.6, 0.98 * S)),
+        "knee": Vector((side * 0.47 * S, +0.37 + hy * 0.8, 0.76 * S)),
+        "hock": Vector((side * 0.47 * S, +1.00 + hy, 0.48 * S)),
+        "ankle": Vector((side * 0.46 * S, +0.82 + hy, 0.18 * S)),
+        "foot_tip": Vector((side * 0.46 * S, +0.82 - 0.22 * S + hy, 0.02)),
+    }
+    return fore, hind
+
+
 def build_foot_and_talons(name, collection, parent, ankle_pos, side, is_front=True):
     """Build a heavy draconic foot planted at Z = 0 with arched toes and large curved ivory talons."""
-    paw_ground = Vector((ankle_pos.x, ankle_pos.y - (0.07 if is_front else 0.09), 0.075))
+    S = DRAGON_SCALE
+    paw_ground = Vector((ankle_pos.x, ankle_pos.y - (0.07 if is_front else 0.09) * S, 0.075 * S))
     paw_rings = [
         [
-            ankle_pos + Vector((cos(tau * k / 10) * 0.11, sin(tau * k / 10) * 0.125, 0.02))
+            ankle_pos + Vector((cos(tau * k / 10) * 0.11 * S, sin(tau * k / 10) * 0.125 * S, 0.02 * S))
             for k in range(10)
         ],
         [
-            paw_ground + Vector((cos(tau * k / 10) * 0.15, sin(tau * k / 10) * 0.16, 0.0))
+            paw_ground + Vector((cos(tau * k / 10) * 0.15 * S, sin(tau * k / 10) * 0.16 * S, 0.0))
             for k in range(10)
         ],
         [
-            Vector((paw_ground.x + cos(tau * k / 10) * 0.155, paw_ground.y + sin(tau * k / 10) * 0.165, 0.002))
+            Vector((paw_ground.x + cos(tau * k / 10) * 0.155 * S, paw_ground.y + sin(tau * k / 10) * 0.165 * S, 0.002))
             for k in range(10)
         ],
     ]
@@ -841,13 +884,14 @@ def build_foot_and_talons(name, collection, parent, ankle_pos, side, is_front=Tr
         ]
 
     for t_idx, (yaw_deg, t_len, t_rad, c_len, c_rad) in enumerate(toe_specs):
+        t_len, t_rad, c_len, c_rad = t_len * S, t_rad * S, c_len * S, c_rad * S
         yaw = radians(yaw_deg)
         dir_xy = Vector((sin(yaw), -cos(yaw), 0.0)).normalized()
         perp_xy = Vector((cos(yaw), sin(yaw), 0.0)).normalized()
 
-        t_start = Vector((paw_ground.x, paw_ground.y, 0.08)) + dir_xy * 0.06
-        t_mid = Vector((t_start.x, t_start.y, 0.105)) + dir_xy * (t_len * 0.50)
-        t_end = Vector((t_start.x, t_start.y, 0.068)) + dir_xy * t_len
+        t_start = Vector((paw_ground.x, paw_ground.y, 0.08 * S)) + dir_xy * (0.06 * S)
+        t_mid = Vector((t_start.x, t_start.y, 0.105 * S)) + dir_xy * (t_len * 0.50)
+        t_end = Vector((t_start.x, t_start.y, 0.068 * S)) + dir_xy * t_len
 
         toe_rings = []
         for p, rx, rz_t, rz_b in [
@@ -865,16 +909,16 @@ def build_foot_and_talons(name, collection, parent, ankle_pos, side, is_front=Tr
             toe_rings.append(ring)
         loft_rings(f"{name}_Toe_{t_idx}", collection, parent, toe_rings, default_mat="Dragon_Azure_Scales", smooth=False)
 
-        claw_base = t_end - dir_xy * 0.02
-        claw_arch = claw_base + dir_xy * (c_len * 0.38) + Vector((0, 0, 0.028))
-        claw_lower = claw_base + dir_xy * (c_len * 0.74) + Vector((0, 0, -0.015))
+        claw_base = t_end - dir_xy * (0.02 * S)
+        claw_arch = claw_base + dir_xy * (c_len * 0.38) + Vector((0, 0, 0.028 * S))
+        claw_lower = claw_base + dir_xy * (c_len * 0.74) + Vector((0, 0, -0.015 * S))
         claw_tip = Vector((claw_base.x + dir_xy.x * c_len, claw_base.y + dir_xy.y * c_len, 0.002))
         claw_rings = []
         for cp, crx, crz in [
             (claw_base,  c_rad * 1.00, c_rad * 1.15),
             (claw_arch,  c_rad * 0.82, c_rad * 0.98),
             (claw_lower, c_rad * 0.46, c_rad * 0.56),
-            (claw_tip,   0.005, 0.005),
+            (claw_tip,   0.005 * S, 0.005 * S),
         ]:
             c_ring = [
                 cp + perp_xy * (crx * cos(tau * k / 6)) + Vector((0, 0, max(0.002 - cp.z, crz * sin(tau * k / 6))))
@@ -888,33 +932,29 @@ def build_foot_and_talons(name, collection, parent, ankle_pos, side, is_front=Tr
         )
 
     if not is_front:
-        dew_base = ankle_pos + Vector((0.0, 0.09, 0.02))
+        dew_base = ankle_pos + Vector((0.0, 0.09 * S, 0.02 * S))
         build_curved_horn(
             collection, parent, f"{name}_Dewclaw",
-            [dew_base, dew_base + Vector((0, 0.07, -0.02)), dew_base + Vector((0, 0.12, -0.08))],
-            (0.032, 0.004), ring_sides=6, gold_split=0.35
+            [dew_base, dew_base + Vector((0, 0.07, -0.02)) * S, dew_base + Vector((0, 0.12, -0.08)) * S],
+            (0.032 * S, 0.004 * S), ring_sides=6, gold_split=0.35
         )
 
 
 def build_limbs(collection, root):
+    S = DRAGON_SCALE
     for side in (-1.0, 1.0):
         tag = "L" if side > 0 else "R"
-
-        fore_y_shift = -0.06 if side < 0 else +0.05
-        hind_y_shift = -0.05 if side < 0 else +0.07
+        fore, hind = limb_landmarks(side)
 
         fore_joints = [
-            (Vector((side * 0.22, -0.54 + fore_y_shift * 0.3, 1.32)), 0.17, 0.19),
-            (Vector((side * 0.42, -0.45 + fore_y_shift * 0.6, 1.06)), 0.18, 0.20),
-            (Vector((side * 0.45, -0.40 + fore_y_shift * 0.8, 0.82)), 0.14, 0.155),
-            (Vector((side * 0.45, -0.53 + fore_y_shift,       0.50)), 0.112, 0.125),
-            (Vector((side * 0.45, -0.63 + fore_y_shift,       0.19)), 0.098, 0.110),
+            (fore["inner"], 0.17 * S, 0.19 * S),
+            (fore["bicep"], 0.18 * S, 0.20 * S),
+            (fore["elbow"], 0.14 * S, 0.155 * S),
+            (fore["mid"],   0.112 * S, 0.125 * S),
+            (fore["wrist"] + Vector((0, 0, 0.013)), 0.098 * S, 0.110 * S),
         ]
         _, fore_frames = build_limb_tube(f"Dragon_Foreleg_{tag}", collection, root, fore_joints)
-        build_foot_and_talons(
-            f"Dragon_Forefoot_{tag}", collection, root,
-            Vector((side * 0.45, -0.63 + fore_y_shift, 0.18)), side, is_front=True
-        )
+        build_foot_and_talons(f"Dragon_Forefoot_{tag}", collection, root, fore["wrist"], side, is_front=True)
 
         s_verts, s_faces, s_mats = [], [], []
         for f_idx in range(3, 11):
@@ -923,27 +963,24 @@ def build_limbs(collection, root):
                 ang = lerp(-0.95, 0.95, (k + 0.5 * (f_idx % 2)) / 5.5)
                 nrm = (right * (side * cos(ang)) + fwd * sin(ang)).normalized()
                 pt = pos + right * (side * rx * cos(ang)) + fwd * (ry * sin(ang))
-                if pt.z > 1.20:
+                if pt.z > 1.20 * S:
                     continue
                 add_diamond_scale(
                     s_verts, s_faces, s_mats,
-                    pt - nrm * 0.002, -up_limb, nrm.cross(-up_limb).normalized(), nrm,
-                    length=0.088, width=0.072, thickness=0.011
+                    pt - nrm * (0.002 * S), -up_limb, nrm.cross(-up_limb).normalized(), nrm,
+                    length=0.088 * S, width=0.072 * S, thickness=0.011 * S
                 )
         create_mesh_obj(f"Dragon_Foreleg_Scales_{tag}", collection, root, s_verts, s_faces, s_mats, smooth=False)
 
         hind_joints = [
-            (Vector((side * 0.20, +0.52 + hind_y_shift * 0.3, 1.28)), 0.18, 0.20),
-            (Vector((side * 0.43, +0.36 + hind_y_shift * 0.6, 0.98)), 0.20, 0.23),
-            (Vector((side * 0.47, +0.28 + hind_y_shift * 0.8, 0.76)), 0.15, 0.17),
-            (Vector((side * 0.47, +0.76 + hind_y_shift,       0.48)), 0.115, 0.13),
-            (Vector((side * 0.46, +0.62 + hind_y_shift,       0.18)), 0.098, 0.112),
+            (hind["inner"], 0.18 * S, 0.20 * S),
+            (hind["thigh"], 0.20 * S, 0.23 * S),
+            (hind["knee"],  0.15 * S, 0.17 * S),
+            (hind["hock"],  0.115 * S, 0.13 * S),
+            (hind["ankle"], 0.098 * S, 0.112 * S),
         ]
         _, hind_frames = build_limb_tube(f"Dragon_Hindleg_{tag}", collection, root, hind_joints)
-        build_foot_and_talons(
-            f"Dragon_Hindfoot_{tag}", collection, root,
-            Vector((side * 0.46, +0.62 + hind_y_shift, 0.18)), side, is_front=False
-        )
+        build_foot_and_talons(f"Dragon_Hindfoot_{tag}", collection, root, hind["ankle"], side, is_front=False)
 
         h_verts, h_faces, h_mats = [], [], []
         for f_idx in range(3, 11):
@@ -952,20 +989,20 @@ def build_limbs(collection, root):
                 ang = lerp(-0.90, 0.95, (k + 0.5 * (f_idx % 2)) / 5.5)
                 nrm = (right * (side * cos(ang)) + fwd * sin(ang)).normalized()
                 pt = pos + right * (side * rx * cos(ang)) + fwd * (ry * sin(ang))
-                if pt.z > 0.97 and pt.y < 0.48:
+                if pt.z > 0.97 * S and pt.y < hind["knee"].y + 0.20 * S:
                     continue
                 add_diamond_scale(
                     h_verts, h_faces, h_mats,
-                    pt - nrm * 0.002, -up_limb, nrm.cross(-up_limb).normalized(), nrm,
-                    length=0.092, width=0.075, thickness=0.011
+                    pt - nrm * (0.002 * S), -up_limb, nrm.cross(-up_limb).normalized(), nrm,
+                    length=0.092 * S, width=0.075 * S, thickness=0.011 * S
                 )
         create_mesh_obj(f"Dragon_Hindleg_Scales_{tag}", collection, root, h_verts, h_faces, h_mats, smooth=False)
 
-        hock_pos = Vector((side * 0.47, +0.78 + hind_y_shift, 0.48))
+        hock_pos = hind["hock"] + Vector((0.0, 0.026, 0.0))
         build_curved_horn(
             collection, root, f"Dragon_Hock_Spur_{tag}",
-            [hock_pos, hock_pos + Vector((0, 0.08, 0.05)), hock_pos + Vector((0, 0.15, 0.12))],
-            (0.032, 0.005), ring_sides=6, gold_split=0.65
+            [hock_pos, hock_pos + Vector((0, 0.08, 0.05)) * S, hock_pos + Vector((0, 0.15, 0.12)) * S],
+            (0.032 * S, 0.005 * S), ring_sides=6, gold_split=0.65
         )
 
 
@@ -974,28 +1011,27 @@ def build_limbs(collection, root):
 # ---------------------------------------------------------------------------
 
 def wing_landmarks(side):
-    """Fold the elbow back, bring the wrist forward, and stack the digits along the ribs."""
+    """Fold the elbow back behind the neck-base rider, bring the wrist outward, and sweep digits along the flanks."""
     def point(x, y, z):
         return Vector((side * x, y, z))
 
-    shoulder = point(0.145, -0.025, 1.725)
-    elbow = point(0.81, 0.065, 1.83)
-    wrist = point(0.80, -0.49, 2.12)
-    # The longer upper fingers ride over the shorter inner ones. Their decreasing
-    # heights leave the saddle, the rider's boot and the hock visible from the side.
+    shoulder = point(0.24, -0.05, 2.26)
+    elbow = point(0.88, +0.28, 2.28)
+    wrist = point(0.92, -0.26, 2.74)
     fingers = [
-        [wrist, point(0.99, 0.23, 1.69), point(0.91, 1.08, 1.56), point(0.41, 1.87, 1.37)],
-        [wrist, point(1.045, 0.13, 1.59), point(1.13, 0.94, 1.41), point(0.88, 1.65, 1.20)],
-        [wrist, point(1.05, 0.01, 1.54), point(1.15, 0.73, 1.30), point(1.04, 1.39, 1.08)],
-        [wrist, point(1.025, -0.08, 1.47), point(1.15, 0.55, 1.21), point(1.15, 1.13, 1.02)],
+        [wrist, point(1.14, 0.45, 2.24), point(1.05, 1.48, 2.04), point(0.55, 2.52, 1.78)],
+        [wrist, point(1.20, 0.35, 2.10), point(1.26, 1.30, 1.86), point(1.02, 2.22, 1.56)],
+        [wrist, point(1.21, 0.22, 2.02), point(1.28, 1.04, 1.71), point(1.16, 1.88, 1.40)],
+        [wrist, point(1.18, 0.10, 1.92), point(1.28, 0.80, 1.59), point(1.26, 1.54, 1.32)],
     ]
     body_anchor = [
-        shoulder, point(0.20, -0.010, 1.735), point(0.275, 0.025, 1.70), point(0.33, 0.06, 1.66)
+        shoulder, point(0.30, -0.02, 2.26), point(0.38, 0.08, 2.21), point(0.44, 0.18, 2.15)
     ]
     return shoulder, elbow, wrist, fingers, body_anchor
 
 
 def build_wings(collection, root):
+    S = DRAGON_SCALE
     for side in (-1.0, 1.0):
         tag = "L" if side > 0 else "R"
         shoulder, elbow, wrist, fingers, anchor = wing_landmarks(side)
@@ -1011,7 +1047,7 @@ def build_wings(collection, root):
             loft_rings(name, collection, root, rings, face_mat_fn=material)
 
         spar(f"Dragon_Wing_Arm_{tag}", [shoulder, elbow, wrist],
-             lambda t: lerp(0.088, 0.052, t) + 0.012 * sin(pi * t) ** 10,
+             lambda t: (lerp(0.088, 0.052, t) + 0.012 * sin(pi * t) ** 10) * S,
              lambda *args: "Dragon_Azure_Scales")
 
         for index, points in enumerate(fingers, start=1):
@@ -1021,27 +1057,25 @@ def build_wings(collection, root):
                 return "Dragon_Azure_Scales"
 
             spar(f"Dragon_Wing_Finger_{tag}_{index}", points,
-                 lambda t: lerp(0.038 if index == 1 else 0.027, 0.011, t), finger_material)
+                 lambda t, ix=index: lerp(0.038 if ix == 1 else 0.027, 0.011, t) * S, finger_material)
             tip = points[-1]
             tangent = (tip - points[-2]).normalized()
-            hook = Vector((-side * 0.04, 0.01, -0.04))
+            hook = Vector((-side * 0.04, 0.01, -0.04)) * S
             build_curved_horn(collection, root, f"Dragon_Wing_Tip_Claw_{tag}_{index}",
-                              [tip - 0.035 * tangent, tip + 0.065 * tangent, tip + 0.13 * tangent + hook],
-                              (0.021 if index == 1 else 0.016, 0.002), ring_sides=6, gold_split=0.45)
+                              [tip - 0.035 * S * tangent, tip + 0.065 * S * tangent, tip + 0.13 * S * tangent + hook],
+                              ((0.021 if index == 1 else 0.016) * S, 0.002 * S), ring_sides=6, gold_split=0.45)
 
-        # A wrist thumb curves forward and down. Its barb and the leading knuckle
-        # stay in silhouette at game scale without spreading sideways like antlers.
         build_curved_horn(collection, root, f"Dragon_Wing_Thumb_Claw_{tag}",
-                          [wrist + Vector((-side * 0.025, 0.03, -0.04)),
-                           wrist + Vector((side * 0.02, -0.035, 0.075)),
-                           wrist + Vector((side * 0.035, -0.12, 0.085)),
-                           wrist + Vector((side * 0.028, -0.165, 0.025))],
-                          (0.045, 0.003), ring_sides=8, gold_split=0.39)
+                          [wrist + Vector((-side * 0.025, 0.03, -0.04)) * S,
+                           wrist + Vector((side * 0.02, -0.035, 0.075)) * S,
+                           wrist + Vector((side * 0.035, -0.12, 0.085)) * S,
+                           wrist + Vector((side * 0.028, -0.165, 0.025)) * S],
+                          (0.045 * S, 0.003 * S), ring_sides=8, gold_split=0.39)
         knuckle, _ = catmull_rom(fingers[0], 0.36)
         build_curved_horn(collection, root, f"Dragon_Wing_Edge_Spur_{tag}",
-                          [knuckle, knuckle + Vector((side * 0.017, 0.045, 0.022)),
-                           knuckle + Vector((side * 0.022, 0.095, 0.020))],
-                          (0.022, 0.002), ring_sides=6, gold_split=0.5)
+                          [knuckle, knuckle + Vector((side * 0.017, 0.045, 0.022)) * S,
+                           knuckle + Vector((side * 0.022, 0.095, 0.020)) * S],
+                          (0.022 * S, 0.002 * S), ring_sides=6, gold_split=0.5)
 
         vertices, faces, colors = [], [], []
         rows, cols = 16, 8  # Shared with the skin-binding code.
@@ -1057,18 +1091,14 @@ def build_wings(collection, root):
                     valley = sin(pi * v)
                     pt = a.lerp(b, v)
                     if panel == 3:
-                        # The leading edge follows the folded wristâ€“elbowâ€“shoulder
-                        # bend rather than bridging it with a triangle of loose skin.
                         support, _ = catmull_rom([wrist, elbow, shoulder], v)
                         pt += (support - wrist.lerp(shoulder, v)) * (1.0 - smoothstep(0, 0.55, u))
-                        pt.x += side * 0.275 * valley * smoothstep(0.12, 0.82, u)
-                        pt.y -= 0.24 * valley * smoothstep(0.12, 0.82, u)
-                    # Collapsed membrane folds follow the parallel fingers, with
-                    # shallow scallops drawn forward between their tapered claws.
-                    pt.x -= side * (0.048 if panel < 3 else 0.030) * valley * sin(pi * u)
-                    pt.y -= (0.17 if panel < 3 else 0.105) * valley * u ** 2
-                    pt.z += 0.040 * valley * u ** 2
-                    thickness = Vector((side * 0.0035, 0.0, 0.0))
+                        pt.x += side * 0.25 * S * valley * smoothstep(0.12, 0.82, u)
+                        pt.y -= 0.24 * S * valley * smoothstep(0.12, 0.82, u)
+                    pt.x -= side * (0.048 if panel < 3 else 0.030) * S * valley * sin(pi * u)
+                    pt.y -= (0.17 if panel < 3 else 0.105) * S * valley * u ** 2
+                    pt.z += 0.040 * S * valley * u ** 2
+                    thickness = Vector((side * 0.0035 * S, 0.0, 0.0))
                     outer_surface.append(pt + thickness)
                     inner_surface.append(pt - thickness)
                     light = (0.48 + 0.52 * u) * (1.0 - 0.43 * valley)
@@ -1230,13 +1260,14 @@ def add_arthurian_emblem(verts, faces, mats, center, right_vec, up_vec, out_vec,
 
 def build_chest_barding_and_shield(collection, root):
     """Build the peytral chest barding, separate L/R shoulder pauldrons, and front heraldic shield."""
+    S = DRAGON_SCALE
     verts, faces, mats = [], [], []
-    chest_core = Vector((0.0, -0.50, 1.26))
+    chest_core = Vector((0.0, -0.58, 1.66))
 
     for tier, (z_top, z_bot, y_front, r_width, y_wrap, drop) in enumerate([
-        (1.58, 1.28, -1.03, 0.47, 0.44, 0.20),
-        (1.30, 1.05, -0.97, 0.47, 0.46, 0.16),
-        (1.07, 0.87, -0.86, 0.43, 0.44, 0.13),
+        (1.92, 1.62, -1.18, 0.36, 0.44, 0.22),
+        (1.66, 1.40, -1.06, 0.40, 0.48, 0.19),
+        (1.42, 1.22, -0.92, 0.39, 0.44, 0.14),
     ]):
         rows_pts = []
         n_rows, n_cols = 7, 17
@@ -1246,13 +1277,13 @@ def build_chest_barding_and_shield(collection, root):
             for c in range(n_cols):
                 u = -1.0 + 2.0 * c / (n_cols - 1)
                 x = u * r_width * lerp(0.96, 1.04, v)
-                y = y_front + (u * u) * y_wrap + v * 0.08 + tier * 0.018
+                y = y_front + (u * u) * y_wrap + v * 0.11 + tier * 0.022
                 z = lerp(z_top, z_bot, v) - drop * (1.0 - abs(u)) ** 1.4
                 row.append(Vector((x, y, z)))
             rows_pts.append(row)
         b_rows = (0,) if tier == 0 else ()
         add_thick_plate(
-            verts, faces, mats, rows_pts, thickness=0.028,
+            verts, faces, mats, rows_pts, thickness=0.026 * S,
             mat_face="Ivory_Armor", mat_rim="Heraldic_Brass" if tier == 0 else "Ivory_Armor",
             outward_ref=chest_core, border_rows=b_rows, border_cols=(0, -1)
         )
@@ -1271,23 +1302,23 @@ def build_chest_barding_and_shield(collection, root):
             for c in range(n_c):
                 u = c / (n_c - 1)
                 ang = lerp(0.24, 1.32, v)
-                x = side * (0.22 + 0.34 * sin(ang) + 0.03 * sin(pi * u))
-                y = lerp(-0.68, -0.22, u) - 0.04 * (1.0 - v)
-                z = lerp(1.56, 1.23, v) - 0.03 * (u - 0.35) ** 2
+                x = side * (0.28 + 0.36 * sin(ang) + 0.03 * sin(pi * u))
+                y = lerp(-0.74, -0.20, u) - 0.04 * (1.0 - v)
+                z = lerp(1.94, 1.52, v) - 0.04 * (u - 0.35) ** 2
                 row.append(Vector((x, y, z)))
             p_grid.append(row)
         add_thick_plate(
-            pv, pf, pm, p_grid, thickness=0.026,
+            pv, pf, pm, p_grid, thickness=0.026 * S,
             mat_face="Ivory_Armor", mat_rim="Heraldic_Brass",
-            outward_ref=Vector((0.0, -0.46, 1.28))
+            outward_ref=Vector((0.0, -0.52, 1.66))
         )
         create_mesh_obj(f"Dragon_Shoulder_Barding_{tag}", collection, root, pv, pf, pm, smooth=False)
 
     # Front Heraldic Escutcheon (Heater Shield)
     s_verts, s_faces, s_mats = [], [], []
-    sh_center = Vector((0.0, -1.07, 1.25))
+    sh_center = Vector((0.0, -1.16, 1.56))
     sh_right = Vector((1.0, 0.0, 0.0))
-    sh_up = Vector((0.0, -0.20, 0.98)).normalized()
+    sh_up = Vector((0.0, -0.36, 0.933)).normalized()
     sh_out = sh_right.cross(sh_up).normalized()
 
     shield_outline = [
@@ -1307,6 +1338,7 @@ def build_chest_barding_and_shield(collection, root):
     n_sh = len(shield_outline)
 
     def sh_pt(lx, lz, scale_xy=1.0, depth_out=0.0):
+        lx, lz, depth_out = lx * S, lz * S, depth_out * S
         crease = -0.025 * abs(lx)
         return sh_center + sh_right * (lx * scale_xy) + sh_up * (lz * scale_xy) + sh_out * (depth_out + crease)
 
@@ -1331,14 +1363,15 @@ def build_chest_barding_and_shield(collection, root):
 
     add_arthurian_emblem(
         s_verts, s_faces, s_mats,
-        sh_center + sh_out * 0.027,
-        sh_right, sh_up, sh_out, scale=1.12
+        sh_center + sh_out * (0.027 * S),
+        sh_right, sh_up, sh_out, scale=1.12 * S
     )
     create_mesh_obj("Dragon_Chest_Shield", collection, root, s_verts, s_faces, s_mats, smooth=False)
 
 
 def build_war_saddle_and_flank_tassets(collection, root):
-    """Build contoured war-saddle, saddle skirt, crupper plates (separate tiers), L/R flank shields, and tack."""
+    """Build contoured neck-base war-saddle, saddle skirt, crupper plates, L/R flank shields, and tack."""
+    S = DRAGON_SCALE
     sk_v, sk_f, sk_m = [], [], []
     for side in (-1.0, 1.0):
         g = []
@@ -1347,34 +1380,36 @@ def build_war_saddle_and_flank_tassets(collection, root):
             row = []
             for c in range(9):
                 u = c / 8.0
-                ang = lerp(0.18, 1.22, v)
-                x = side * 0.44 * sin(ang)
-                y = lerp(-0.22, +0.34, u)
-                z = 1.43 + 0.34 * cos(ang) - 0.03 * sin(pi * u)
+                ang = lerp(0.24, 1.18, v)
+                width_scale = lerp(0.32, 0.49, u)
+                x = side * width_scale * sin(ang)
+                y = lerp(-1.12, -0.54, u)
+                z = 1.84 + 0.36 * cos(ang) + 0.04 * (u - 0.5) ** 2
                 row.append(Vector((x, y, z)))
             g.append(row)
         add_thick_plate(
-            sk_v, sk_f, sk_m, g, thickness=0.024,
+            sk_v, sk_f, sk_m, g, thickness=0.022 * S,
             mat_face="Ivory_Armor", mat_rim="Heraldic_Brass",
-            outward_ref=Vector((0.0, 0.06, 1.32))
+            outward_ref=Vector((0.0, -0.82, 1.78))
         )
     create_mesh_obj("Dragon_Saddle_Skirt", collection, root, sk_v, sk_f, sk_m, smooth=False)
 
+    # Low-profile sculpted leather & brass neck-base war-saddle hugging the withers hollow
     seat_rings = []
     for y, w, z_base, arch_h in [
-        (-0.22, 0.16, 1.74, 0.15),
-        (-0.14, 0.21, 1.73, 0.11),
-        (-0.02, 0.24, 1.71, 0.04),
-        (+0.12, 0.25, 1.72, 0.06),
-        (+0.24, 0.24, 1.75, 0.17),
-        (+0.31, 0.20, 1.75, 0.18),
+        (-1.14, 0.21, 2.30, 0.16),
+        (-1.02, 0.25, 2.23, 0.11),
+        (-0.84, 0.27, 2.17, 0.04),
+        (-0.68, 0.29, 2.20, 0.07),
+        (-0.54, 0.28, 2.27, 0.19),
+        (-0.45, 0.24, 2.30, 0.20),
     ]:
         ring = []
         for k in range(12):
             a = tau * k / 12
             ca, sa = cos(a), sin(a)
-            bolster = 0.035 * (ca ** 2) if sa > 0 else 0.0
-            pt = Vector((w * ca, y, z_base + (arch_h if sa > 0 else 0.04) * sa + bolster))
+            bolster = 0.032 * (ca ** 2) if sa > 0 else 0.0
+            pt = Vector((w * ca, y, z_base + (arch_h if sa > 0 else 0.06) * sa + bolster))
             ring.append(pt)
         seat_rings.append(ring)
     loft_rings(
@@ -1402,19 +1437,19 @@ def build_war_saddle_and_flank_tassets(collection, root):
                 ang = u * 0.92
                 pt = (
                     pos
-                    + right * ((rx + 0.022 + tier * 0.004) * w_scale * sin(ang))
-                    + up * ((rz_top + 0.024 + tier * 0.004) * cos(ang))
+                    + right * ((rx + (0.022 + tier * 0.004) * S) * w_scale * sin(ang))
+                    + up * ((rz_top + (0.024 + tier * 0.004) * S) * cos(ang))
                 )
                 row.append(pt)
             c_grid.append(row)
-        add_thick_plate(cv, cf, cm, c_grid, thickness=0.020, outward_ref=Vector((0.0, 0.65, 1.10)))
+        add_thick_plate(cv, cf, cm, c_grid, thickness=0.020 * S, outward_ref=Vector((0.0, 0.85, 1.45)))
         create_mesh_obj(f"Dragon_Crupper_Plate_{tier}", collection, root, cv, cf, cm, smooth=False)
 
     # Separate L and R Heraldic Flank Tassets
     for side in (-1.0, 1.0):
         tag = "L" if side > 0 else "R"
         t_verts, t_faces, t_mats = [], [], []
-        tc = Vector((side * 0.51, +0.26, 1.28))
+        tc = Vector((side * 0.51 * S, +0.26 * S, 1.28 * S))
         t_up = Vector((-side * 0.28, +0.16, 0.94)).normalized()
         t_out = Vector((side * 0.94, -0.10, 0.30)).normalized()
         t_right = t_up.cross(t_out).normalized()
@@ -1432,7 +1467,8 @@ def build_war_saddle_and_flank_tassets(collection, root):
         nt = len(tasset_outline)
 
         def t_pt(lx, lz, sc=1.0, dout=0.0):
-            curve = -0.02 * (lx * lx / 0.05)
+            lx, lz, dout = lx * S, lz * S, dout * S
+            curve = -0.02 * S * (lx * lx / (0.05 * S * S))
             return tc + t_right * (lx * sc) + t_up * (lz * sc) + t_out * (dout + curve)
 
         r_back = [t_pt(x, z, 1.08, 0.000) for x, z in tasset_outline]
@@ -1459,22 +1495,22 @@ def build_war_saddle_and_flank_tassets(collection, root):
 
         add_arthurian_emblem(
             t_verts, t_faces, t_mats,
-            tc + t_out * 0.025,
-            t_right, t_up, t_out, scale=1.05
+            tc + t_out * (0.025 * S),
+            t_right, t_up, t_out, scale=1.05 * S
         )
         create_mesh_obj(f"Dragon_Flank_Tasset_{tag}", collection, root, t_verts, t_faces, t_mats, smooth=False)
 
     build_leather_tack_and_buckles(collection, root)
 
 
-def add_strap_strip(verts, faces, mats, path_pts, width=0.055, thickness=0.014, mat="Harness_Leather"):
+def add_strap_strip(verts, faces, mats, path_pts, width=0.055, thickness=0.014, mat="Harness_Leather", ref_center=Vector((0.0, 0.0, 1.72))):
     """Build a 3D leather strap along path_pts."""
     n_steps = 18
     grid = []
     for i in range(n_steps):
         t = i / (n_steps - 1)
         pos, tan = catmull_rom(path_pts, t)
-        nrm = (pos - Vector((0.0, pos.y, 1.32)))
+        nrm = (pos - Vector((0.0, pos.y, ref_center.z)))
         if nrm.length < 1e-4:
             nrm = Vector((0, 0, 1))
         nrm.normalize()
@@ -1483,7 +1519,7 @@ def add_strap_strip(verts, faces, mats, path_pts, width=0.055, thickness=0.014, 
     add_thick_plate(
         verts, faces, mats, grid, thickness=thickness,
         mat_face=mat, mat_rim=mat, mat_back=mat,
-        outward_ref=Vector((0.0, 0.0, 1.30))
+        outward_ref=ref_center
     )
 
 
@@ -1512,6 +1548,7 @@ def add_brass_buckle(verts, faces, mats, center, normal, strap_dir, width=0.078,
 
 
 def build_leather_tack_and_buckles(collection, root):
+    S = DRAGON_SCALE
     gv, gf, gm = [], [], []
     rv, rf, rm = [], [], []
 
@@ -1519,43 +1556,43 @@ def build_leather_tack_and_buckles(collection, root):
         tag = "L" if side > 0 else "R"
         sv, sf, sm = [], [], []
         sh_strap = [
-            Vector((side * 0.44, -0.78, 1.38)),
-            Vector((side * 0.56, -0.58, 1.40)),
-            Vector((side * 0.55, -0.38, 1.43)),
+            Vector((side * 0.42, -0.96, 1.78)),
+            Vector((side * 0.58, -0.72, 1.82)),
+            Vector((side * 0.62, -0.46, 1.84)),
         ]
-        add_strap_strip(sv, sf, sm, sh_strap, width=0.068, thickness=0.016)
+        add_strap_strip(sv, sf, sm, sh_strap, width=0.068 * S, thickness=0.016 * S, ref_center=Vector((0.0, -0.72, 1.70)))
         add_brass_buckle(
             sv, sf, sm,
-            Vector((side * 0.56, -0.58, 1.40)),
+            Vector((side * 0.58, -0.72, 1.82)),
             Vector((side * 0.92, -0.32, 0.22)),
             Vector((0.0, 0.98, 0.12)),
-            width=0.088, length=0.105
+            width=0.088 * S, length=0.105 * S, thickness=0.018 * S
         )
         create_mesh_obj(f"Dragon_Shoulder_Strap_{tag}", collection, root, sv, sf, sm, smooth=False)
 
-        for y_off, z_buckle in [(-0.14, 1.20), (-0.02, 1.17)]:
+        for y_off, z_buckle in [(-0.92, 1.62), (-0.74, 1.56)]:
             girth_strap = [
-                Vector((side * 0.39, y_off, 1.36)),
-                Vector((side * 0.42, y_off, 1.20)),
-                Vector((side * 0.28, y_off, 1.09)),
-                Vector((0.0,         y_off, 1.07)),
+                Vector((side * 0.39, y_off, 1.94)),
+                Vector((side * 0.44, y_off, 1.64)),
+                Vector((side * 0.32, y_off, 1.44)),
+                Vector((0.0,         y_off, 1.38)),
             ]
-            add_strap_strip(gv, gf, gm, girth_strap, width=0.056, thickness=0.014)
+            add_strap_strip(gv, gf, gm, girth_strap, width=0.056 * S, thickness=0.014 * S, ref_center=Vector((0.0, y_off, 1.72)))
             add_brass_buckle(
                 gv, gf, gm,
-                Vector((side * 0.43, y_off, z_buckle)),
+                Vector((side * 0.45, y_off, z_buckle)),
                 Vector((side * 0.95, 0.0, -0.15)),
                 Vector((0.0, 0.0, -1.0)),
-                width=0.076, length=0.088
+                width=0.076 * S, length=0.088 * S, thickness=0.018 * S
             )
 
         rein_pts = [
-            Vector((side * 0.16, -0.96, 2.02)),
-            Vector((side * 0.28, -0.68, 1.72)),
-            Vector((side * 0.30, -0.42, 1.66)),
-            Vector((side * 0.16, -0.22, 1.78)),
+            HEAD_BASE + Vector((side * 0.16, +0.06, -0.18)) * S,
+            Vector((side * 0.28, -1.24, 2.58)),
+            Vector((side * 0.26, -1.05, 2.46)),
+            Vector((side * 0.20, -0.92, 2.50)),
         ]
-        add_strap_strip(rv, rf, rm, rein_pts, width=0.040, thickness=0.012)
+        add_strap_strip(rv, rf, rm, rein_pts, width=0.040, thickness=0.012, ref_center=Vector((0.0, -1.15, 2.40)))
 
     create_mesh_obj("Dragon_Girth_Straps", collection, root, gv, gf, gm, smooth=False)
     create_mesh_obj("Dragon_Reins", collection, root, rv, rf, rm, smooth=False)
@@ -1563,69 +1600,69 @@ def build_leather_tack_and_buckles(collection, root):
 
 def build_leg_greaves(collection, root):
     """Build separate L/R foreleg and hindleg greaves for rigid lower-limb weighting."""
+    S = DRAGON_SCALE
     for side in (-1.0, 1.0):
         tag = "L" if side > 0 else "R"
-        fore_y_shift = -0.06 if side < 0 else +0.05
-        hind_y_shift = -0.05 if side < 0 else +0.07
+        fore, hind = limb_landmarks(side)
 
         fv, ff, fm = [], [], []
-        f_top = Vector((side * 0.45, -0.42 + fore_y_shift * 0.85, 0.84))
-        f_bot = Vector((side * 0.45, -0.63 + fore_y_shift,        0.20))
+        f_top = fore["elbow"] + Vector((0.0, -0.02 * S, 0.02 * S))
+        f_bot = fore["wrist"] + Vector((0.0, 0.0, 0.02 * S))
         f_grid = []
         n_r, n_c = 8, 9
         for r in range(n_r):
             v = r / (n_r - 1)
             p_axis = f_top.lerp(f_bot, v)
-            rad = lerp(0.142, 0.105, v)
+            rad = lerp(0.142, 0.105, v) * S
             row = []
             for c in range(n_c):
                 u = -1.0 + 2.0 * c / (n_c - 1)
                 ang = radians(-95.0 + side * (-20.0 + u * 105.0))
                 ridge = 1.14 if abs(u) < 0.14 else 1.0
-                wing_lift = 0.15 * (1.0 - v) ** 1.5 * max(0.0, 1.0 - abs(u - 0.35) * 1.6)
-                wing_flare = 0.04 * (1.0 - v) ** 1.5 * max(0.0, u)
-                ankle_dip = -0.03 * (v ** 2) * max(0.0, 1.0 - abs(u) * 1.5)
+                wing_lift = 0.15 * S * (1.0 - v) ** 1.5 * max(0.0, 1.0 - abs(u - 0.35) * 1.6)
+                wing_flare = 0.04 * S * (1.0 - v) ** 1.5 * max(0.0, u)
+                ankle_dip = -0.03 * S * (v ** 2) * max(0.0, 1.0 - abs(u) * 1.5)
                 x = p_axis.x + cos(ang) * (rad * ridge + wing_flare)
                 y = p_axis.y + sin(ang) * (rad * ridge + wing_flare)
                 z = p_axis.z + wing_lift + ankle_dip
                 row.append(Vector((x, y, z)))
             f_grid.append(row)
         add_thick_plate(
-            fv, ff, fm, f_grid, thickness=0.018,
+            fv, ff, fm, f_grid, thickness=0.018 * S,
             outward_ref=f_top.lerp(f_bot, 0.5),
             border_rows=(0, -1), border_cols=(0, -1)
         )
         for v_s in (0.30, 0.75):
             p_s = f_top.lerp(f_bot, v_s)
-            r_s = lerp(0.14, 0.105, v_s)
+            r_s = lerp(0.14, 0.105, v_s) * S
             s_pts = [
                 p_s + Vector((cos(radians(-95 + side * k)) * r_s, sin(radians(-95 + side * k)) * r_s, 0.0))
                 for k in range(-95, 195, 45)
             ]
-            add_strap_strip(fv, ff, fm, s_pts, width=0.038, thickness=0.010)
+            add_strap_strip(fv, ff, fm, s_pts, width=0.038 * S, thickness=0.010 * S, ref_center=f_top.lerp(f_bot, 0.5))
         create_mesh_obj(f"Dragon_Foreleg_Greave_{tag}", collection, root, fv, ff, fm, smooth=False)
 
         hv, hf, hm = [], [], []
-        h_top = Vector((side * 0.47, +0.74 + hind_y_shift, 0.48))
-        h_bot = Vector((side * 0.46, +0.62 + hind_y_shift, 0.19))
+        h_top = hind["hock"] - Vector((0.0, 0.02 * S, 0.0))
+        h_bot = hind["ankle"] + Vector((0.0, 0.0, 0.01 * S))
         h_grid = []
         for r in range(6):
             v = r / 5.0
             p_axis = h_top.lerp(h_bot, v)
-            rad = lerp(0.122, 0.104, v)
+            rad = lerp(0.122, 0.104, v) * S
             row = []
             for c in range(9):
                 u = -1.0 + 2.0 * c / 8.0
                 ang = radians(-90.0 + side * (-15.0 + u * 105.0))
                 ridge = 1.12 if abs(u) < 0.15 else 1.0
-                hock_flare = 0.08 * (1.0 - v) ** 1.5 * max(0.0, 1.0 - abs(u - 0.35) * 1.6)
+                hock_flare = 0.08 * S * (1.0 - v) ** 1.5 * max(0.0, 1.0 - abs(u - 0.35) * 1.6)
                 x = p_axis.x + cos(ang) * rad * ridge
                 y = p_axis.y + sin(ang) * rad * ridge
                 z = p_axis.z + hock_flare
                 row.append(Vector((x, y, z)))
             h_grid.append(row)
         add_thick_plate(
-            hv, hf, hm, h_grid, thickness=0.016,
+            hv, hf, hm, h_grid, thickness=0.016 * S,
             outward_ref=h_top.lerp(h_bot, 0.5),
             border_rows=(0, -1), border_cols=(0, -1)
         )
@@ -1790,6 +1827,7 @@ def build_fire_breath_fx(collection, rig):
 
 def build_armature(collection):
     """Create Azure_Dragon_Rig with full spine, limbs, articulated wings, jaw, Rider_Mount, and breath cone bones."""
+    S = DRAGON_SCALE
     arm_data = bpy.data.armatures.new("Azure_Dragon_Rig")
     arm_obj = bpy.data.objects.new("Azure_Dragon_Rig", arm_data)
     collection.objects.link(arm_obj)
@@ -1811,16 +1849,17 @@ def build_armature(collection):
         b.align_roll(ref)
         return b
 
-    b_root = add_bone("root", (0, 0, 0), (0, -0.35, 0), up_ref=(0, 0, 1))
-    b_pelvis = add_bone("pelvis", (0, 0.48, 1.34), (0, 0.12, 1.40), b_root)
-    b_spine1 = add_bone("spine.01", (0, 0.12, 1.40), (0, -0.26, 1.38), b_pelvis, True)
-    b_chest = add_bone("chest", (0, -0.26, 1.38), (0, -0.72, 1.32), b_spine1, True)
-    b_neck1 = add_bone("neck.01", (0, -0.72, 1.32), (0, -0.95, 1.66), b_chest, True, up_ref=(0, -1, 0))
-    b_neck2 = add_bone("neck.02", (0, -0.95, 1.66), (0, -1.04, 2.20), b_neck1, True, up_ref=(0, -1, 0))
-    b_head = add_bone("head", (0, -1.04, 2.20), (0, -1.65, 2.18), b_neck2, True)
-    add_bone("jaw", (0, -1.03, 2.14), (0, -1.64, 2.11), b_head)
+    skull_head = Vector((0.0, -1.62, 3.02))
+    b_root = add_bone("root", (0, 0, 0), (0, -0.35 * S, 0), up_ref=(0, 0, 1))
+    b_pelvis = add_bone("pelvis", (0, 0.68, 1.78), (0, 0.16, 1.86), b_root)
+    b_spine1 = add_bone("spine.01", (0, 0.16, 1.86), (0, -0.34, 1.84), b_pelvis, True)
+    b_chest = add_bone("chest", (0, -0.34, 1.84), (0, -1.00, 1.86), b_spine1, True)
+    b_neck1 = add_bone("neck.01", (0, -1.00, 1.86), (0, -1.38, 2.34), b_chest, True, up_ref=(0, -1, 0))
+    b_neck2 = add_bone("neck.02", (0, -1.38, 2.34), skull_head, b_neck1, True, up_ref=(0, -1, 0))
+    b_head = add_bone("head", skull_head, skull_head + Vector((0, -0.61 * S, -0.02 * S)), b_neck2, True)
+    add_bone("jaw", skull_head + Vector((0, +0.01 * S, -0.06 * S)), skull_head + Vector((0, -0.60 * S, -0.09 * S)), b_head)
 
-    add_bone("Rider_Mount", (0, -0.02, 1.71), (0, -0.02, 2.11), b_spine1, up_ref=(0, -1, 0))
+    add_bone("Rider_Mount", (0, -0.82, 2.20), (0, -0.82, 2.60), b_chest, up_ref=(0, -1, 0))
 
     # Fire-breath cone bone hierarchy under head
     b_muzzle = add_bone("breath_muzzle", MUZZLE_POS, MUZZLE_POS + Vector((0, -0.30, 0)), b_head)
@@ -1844,30 +1883,18 @@ def build_armature(collection):
     # Limbs, armor followers & articulated wing fingers
     for side in (-1.0, 1.0):
         tag = "L" if side > 0 else "R"
-        fy = -0.06 if side < 0 else +0.05
-        hy = -0.05 if side < 0 else +0.07
+        fore, hind = limb_landmarks(side)
 
-        sh_pos = (side * 0.34, -0.50 + fy * 0.3, 1.24)
-        el_pos = (side * 0.45, -0.40 + fy * 0.8, 0.82)
-        wr_pos = (side * 0.45, -0.63 + fy, 0.18)
-        ft_pos = (side * 0.45, -0.85 + fy, 0.02)
+        f_up = add_bone(f"fore_upper.{tag}", fore["shoulder"], fore["elbow"], b_chest, up_ref=(0, -1, 0))
+        f_lo = add_bone(f"fore_lower.{tag}", fore["elbow"], fore["wrist"], f_up, True, up_ref=(0, -1, 0))
+        add_bone(f"fore_foot.{tag}", fore["wrist"], fore["foot_tip"], f_lo, True, up_ref=(0, 0, 1))
+        add_bone(f"pauldron.{tag}", fore["shoulder"], fore["elbow"], b_chest, up_ref=(0, -1, 0))
 
-        f_up = add_bone(f"fore_upper.{tag}", sh_pos, el_pos, b_chest, up_ref=(0, -1, 0))
-        f_lo = add_bone(f"fore_lower.{tag}", el_pos, wr_pos, f_up, True, up_ref=(0, -1, 0))
-        add_bone(f"fore_foot.{tag}", wr_pos, ft_pos, f_lo, True, up_ref=(0, 0, 1))
-        add_bone(f"pauldron.{tag}", sh_pos, el_pos, b_chest, up_ref=(0, -1, 0))
-
-        hp_pos = (side * 0.30, 0.52 + hy * 0.3, 1.24)
-        kn_pos = (side * 0.47, 0.28 + hy * 0.8, 0.76)
-        hk_pos = (side * 0.47, 0.76 + hy, 0.48)
-        ak_pos = (side * 0.46, 0.62 + hy, 0.18)
-        hf_pos = (side * 0.46, 0.40 + hy, 0.02)
-
-        h_up = add_bone(f"hind_thigh.{tag}", hp_pos, kn_pos, b_pelvis, up_ref=(0, -1, 0))
-        h_mid = add_bone(f"hind_shin.{tag}", kn_pos, hk_pos, h_up, True, up_ref=(0, -1, 0))
-        h_lo = add_bone(f"hind_ankle.{tag}", hk_pos, ak_pos, h_mid, True, up_ref=(0, -1, 0))
-        add_bone(f"hind_foot.{tag}", ak_pos, hf_pos, h_lo, True, up_ref=(0, 0, 1))
-        add_bone(f"flank_tasset.{tag}", hp_pos, kn_pos, b_pelvis, up_ref=(0, -1, 0))
+        h_up = add_bone(f"hind_thigh.{tag}", hind["hip"], hind["knee"], b_pelvis, up_ref=(0, -1, 0))
+        h_mid = add_bone(f"hind_shin.{tag}", hind["knee"], hind["hock"], h_up, True, up_ref=(0, -1, 0))
+        h_lo = add_bone(f"hind_ankle.{tag}", hind["hock"], hind["ankle"], h_mid, True, up_ref=(0, -1, 0))
+        add_bone(f"hind_foot.{tag}", hind["ankle"], hind["foot_tip"], h_lo, True, up_ref=(0, 0, 1))
+        add_bone(f"flank_tasset.{tag}", hind["hip"], hind["knee"], b_pelvis, up_ref=(0, -1, 0))
 
         w_root, w_elbow, w_wrist, fingers, _ = wing_landmarks(side)
         w_arm = add_bone(f"wing_arm.{tag}", w_root, w_elbow, b_chest)
@@ -1922,12 +1949,15 @@ def build_all():
     mount_empty.parent_type = "BONE"
     mount_empty.parent_bone = "Rider_Mount"
     bpy.context.view_layer.update()
-    mount_empty.matrix_world.translation = Vector((0.0, -0.02, 1.71))
+    mount_empty.matrix_world.translation = Vector((0.0, -0.82, 2.20))
 
     rig_dragon.bind_all_meshes(col, rig)
     animate_dragon.build_all_animations(rig)
     import mounted_knight
-    mounted_knight.install(col, rig, PACKAGE.parent / "ArthurianMarines" / "export" / "round_table_marine.glb")
+    marine_path = PACKAGE.parent / "ArthurianMarines" / "export" / "round_table_marine.glb"
+    if not marine_path.is_file():
+        marine_path = PACKAGE.parents[2] / "assets" / "models" / "units" / "round_table_marine.glb"
+    mounted_knight.install(col, rig, marine_path)
     scene.frame_set(1)
     bpy.ops.object.select_all(action="DESELECT")
     rig.select_set(True)
@@ -1939,8 +1969,8 @@ def build_all():
                 space.shading.color_type = "MATERIAL"
                 space.overlay.show_overlays = False
                 space.region_3d.view_perspective = "ORTHO"
-                space.region_3d.view_location = Vector((0.0, 0.60, 1.5))
-                space.region_3d.view_distance = 7.5
+                space.region_3d.view_location = Vector((0.0, 0.50, 1.95))
+                space.region_3d.view_distance = 9.5
                 space.region_3d.view_rotation = Vector((-4.7, 5.1, -2.0)).to_track_quat("-Z", "Y")
 
     HERE.mkdir(parents=True, exist_ok=True)
