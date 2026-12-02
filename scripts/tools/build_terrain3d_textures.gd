@@ -23,6 +23,8 @@ const SETS := [
 	["dirt", TILES+"tile_desert_02_albedo.png", TILES+"tile_desert_02_normal.png", Color(0.6,0.55,0.45), 0.3, 0.96],
 	["snow", "", "", Color(0.9,0.93,0.98), 1.0, 0.55],
 	["coal", TILES+"tile_desert_04_albedo.png", TILES+"tile_desert_04_normal.png", Color(0.24,0.245,0.27), 0.0, 0.5],
+	# The cliff's stone again, paler and greyer, for the weathered tops and shelves of the rock.
+	["stone", DEMO+"rock023_alb_ht.png", DEMO+"rock023_nrm_rgh.png", Color(1.12,1.1,1.06), 0.55, -1.0],
 ]
 const IMPORT := """[remap]
 

@@ -27,13 +27,13 @@ const MARGIN := 48
 const FIELD := MAP+MARGIN*2
 enum Kind { GRASS, WATER, DESERT, FOREST, MOUNTAIN, ORE, COAL, MINE_SITE }
 ## Texture slots, in the order of the texture list.
-enum Tex { GRASS, FLOWERS, FOREST_FLOOR, SAND, SAND_STONES, CRACKED, CLIFF, SCREE, DIRT, SNOW, COAL }
+enum Tex { GRASS, FLOWERS, FOREST_FLOOR, SAND, SAND_STONES, CRACKED, CLIFF, SCREE, DIRT, SNOW, COAL, STONE }
 # name, metres one repeat covers, how far each repeat is turned to hide the repeat, normal depth.
 const TEXTURE_LIST := [
 	["grass", 4.0, 0.12, 1.0], ["grass_flowers", 4.0, 0.12, 1.0], ["forest_floor", 7.0, 0.2, 1.2],
 	["sand", 4.0, 0.1, 1.0], ["sand_stones", 4.0, 0.1, 1.1], ["cracked_earth", 5.0, 0.08, 1.1],
 	["cliff", 9.0, 0.04, 1.6], ["scree", 3.0, 0.2, 1.3], ["dirt", 4.0, 0.15, 1.0], ["snow", 8.0, 0.2, 0.4],
-	["coal", 3.0, 0.2, 1.6]]
+	["coal", 3.0, 0.2, 1.6], ["stone", 6.0, 0.35, 0.9]]
 ## Snow lies above this on the map's own rock, and far higher on the mountains round it.
 const SNOW_LINE := 8.7
 ## Every colour is multiplied by the colour map, which cannot brighten: plain ground sits this far below white so
@@ -462,25 +462,38 @@ func _paint_rock(w: PackedFloat32Array, px: int, pz: int, x: float, z: float, h:
 	var up := heights[maxi(pz-1,0)*PIXELS+px]
 	var down := heights[mini(pz+1,PIXELS-1)*PIXELS+px]
 	var slope := Vector2(right-left,down-up).length()/(2.0*SPACING)
-	var steep := smoothstep(0.55,1.15,slope)
+	# A face or a shelf, with little between: the rock reads as cut blocks, not as one swell.
+	var steep := smoothstep(0.7,1.0,slope)
 	var snow_line := SNOW_LINE+smoothstep(6.0,110.0,beyond)*24.0
 	var snow := smoothstep(snow_line-0.8,snow_line+1.0,h+small*1.0)*(1.0-steep*0.85)
 	# Rough grass (or blown sand) on the low shelves.
 	var shelf := (1.0-steep)*smoothstep(0.0,0.3,patch_noise.get_noise_2d(x+7.0,z+400.0)+small*0.5)*(1.0-smoothstep(4.5,7.5,h))*0.75*(1.0-snow)
-	var cliff := maxf(steep,0.3)*(1.0-snow)*(1.0-shelf)
-	var scree := (1.0-maxf(steep,0.3))*(1.0-snow)*(1.0-shelf)
+	var cliff := steep*(1.0-snow)*(1.0-shelf)
+	# Tops and shelves are pale weathered stone, with broken stone lying on them in places.
+	var top := (1.0-steep)*(1.0-snow)*(1.0-shelf)
+	var rubble := smoothstep(0.1,0.5,small_noise.get_noise_2d(x-60.0,z+25.0))*0.3
 	_scale(w,1.0-rockness)
 	w[Tex.CLIFF] += cliff*rockness
-	w[Tex.SCREE] += scree*rockness
+	w[Tex.STONE] += top*(1.0-rubble)*rockness
+	w[Tex.SCREE] += top*rubble*rockness
 	w[Tex.SNOW] += snow*rockness
 	w[Tex.GRASS] += shelf*(1.0-desert)*rockness
 	w[Tex.SAND] += shelf*desert*rockness
 	# Crevices sit below the ground around them and lie in shade; strata run in bands; the stone warms and cools.
 	var far := 3
 	var around := (heights[pz*PIXELS+maxi(px-far,0)]+heights[pz*PIXELS+mini(px+far,PIXELS-1)]+heights[maxi(pz-far,0)*PIXELS+px]+heights[mini(pz+far,PIXELS-1)*PIXELS+px])*0.25
+	var wide := 9
+	var about := (heights[pz*PIXELS+maxi(px-wide,0)]+heights[pz*PIXELS+mini(px+wide,PIXELS-1)]+heights[maxi(pz-wide,0)*PIXELS+px]+heights[mini(pz+wide,PIXELS-1)*PIXELS+px])*0.25
 	var hollow := clampf(0.5+(h-around)*0.9,0.0,1.0)
-	var strata := 0.9+0.1*sin(h*2.7+small*2.5)
-	var stone := Vector3(0.9,0.84,0.76).lerp(Vector3(0.78,0.8,0.84),smoothstep(-0.3,0.3,broad))*lerpf(0.62,1.0,hollow)*strata
+	# Crests and the lips of shelves stand above what is round them and catch the light; hollows and gullies do not.
+	var standing := clampf(0.5+(h-around)*0.7+(h-about)*0.16,0.0,1.0)
+	var strata := 0.88+0.12*sin(h*2.7+small*2.5)
+	var warmth := smoothstep(-0.3,0.3,broad)
+	var face := Vector3(0.78,0.7,0.62).lerp(Vector3(0.68,0.68,0.7),warmth)*strata*lerpf(0.7,1.0,hollow)
+	var crown := Vector3(0.7,0.65,0.57).lerp(Vector3(0.63,0.64,0.66),warmth)*lerpf(0.8,1.14,standing)
+	var stone := crown.lerp(face,steep)
+	# The foot of the rock stands in its own shade.
+	stone *= lerpf(0.7,1.0,smoothstep(0.2,2.6,h))
 	stone = stone.lerp(stone*Vector3(1.08,0.98,0.84),desert*0.6)
 	stone = stone.lerp(Vector3(0.8,0.88,0.72)*lerpf(0.8,1.0,hollow),shelf*(1.0-desert))
 	# Snow is the one thing drawn at full white.
