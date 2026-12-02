@@ -22,6 +22,7 @@ var tile_costs := {}
 @onready var hub_ribbon = $HubRibbon
 ## The selected building's queue as pictures under its progress bar (docs/PRODUCTION_QUEUE.md).
 @onready var queue_strip = $Bottom/Body/Row/Context/Production/Queue
+@onready var queue_rows = $Bottom/Body/Row/Context/Rows
 var queue_building: Node3D
 var portrait_units: Array[Node3D] = []
 ## Top left: the energy banking rate and the Generator settings of the Depot in context. Top right: its
@@ -176,6 +177,7 @@ func _ready() -> void:
 		portraits.get_child(i).pressed.connect(pick_portrait.bind(i))
 	type_pills.pill_pressed.connect(pick_type)
 	hub_ribbon.pill_pressed.connect(select_hub)
+	queue_rows.row_pressed.connect(select_row)
 	queue_strip.slot_pressed.connect(func(index: int):
 		if is_instance_valid(queue_building) and queue_building.team == "player" and not game.spectating: queue_building.cancel_queued(index))
 	for i in feed.get_child_count():
@@ -757,17 +759,23 @@ func update_hubs(delta: float) -> void:
 ## A hub pill clicked: that hub alone is selected; a double click also takes the camera there.
 func select_hub(index: int, double: bool) -> void:
 	if game.spectating or index >= hub_nodes.size() or not is_instance_valid(hub_nodes[index]): return
-	var hub: Node3D = hub_nodes[index]
+	select_only(hub_nodes[index],double)
+	_hubs_wait = 0.0
+## Selects `node` alone, a unit or a building; `double` also takes the camera there.
+func select_only(node: Node3D, double: bool) -> void:
 	var manager = get_node("/root/SelectionManager")
 	for unit in selected_units(): unit.set_selected(false)
-	if hub.is_in_group("units"):
-		hub.set_selected(true)
-		manager.selection_changed(hub)
+	if node.is_in_group("units"):
+		node.set_selected(true)
+		manager.selection_changed(node)
 	else:
-		var picked: Array[Node3D] = [hub]
-		manager.selection_changed(hub,picked)
-	if double: game.get_node("CameraRig").focus_position(hub.global_position)
-	_hubs_wait = 0.0
+		var picked: Array[Node3D] = [node]
+		manager.selection_changed(node,picked)
+	if double: game.get_node("CameraRig").focus_position(node.global_position)
+## A building's line clicked (docs/HUD_EXTRAS.md): that building alone is selected; a double click also goes there.
+func select_row(index: int, double: bool) -> void:
+	if game.spectating or index >= row_nodes.size() or not is_instance_valid(row_nodes[index]): return
+	select_only(row_nodes[index],double)
 func stack_top(above: Array) -> float:
 	var top := 12.0
 	for control in above:
@@ -929,7 +937,8 @@ func show_hub_queue(node: Node3D, verb: String) -> void:
 	show_queue(node,jobs,node.queue_limit,ratio)
 ## The queue strip under the progress bar (docs/PRODUCTION_QUEUE.md): `jobs` is each queued job's [picture id, name],
 ## head first. Only the head is paid for, once it starts; a job not paid for yet can be taken out with a click.
-func show_queue(node: Node3D, jobs: Array, limit: int, ratio: float) -> void:
+## `status` is the status pills after the slots (`work_status`).
+func show_queue(node: Node3D, jobs: Array, limit: int, ratio: float, status: Array = []) -> void:
 	queue_building = node
 	_stage(queue_strip,true)
 	var own: bool = node.team == "player" and not game.spectating
@@ -940,7 +949,45 @@ func show_queue(node: Node3D, jobs: Array, limit: int, ratio: float) -> void:
 		if i == 0 and node.head_paid: state = "in progress · paid for"
 		elif i == 0 and not node.waiting_for.is_empty(): state = "waiting for %s" % node.waiting_for
 		slots.append({picture = unit_image(jobs[i][0]), tip = "%s · %s%s" % [jobs[i][1],state,"\nClick: take it out of the queue (nothing was spent on it)" if cancel else ""], cancel = cancel})
-	queue_strip.show_queue(slots,limit,ratio,not node.waiting_for.is_empty())
+	queue_strip.show_queue(slots,limit,ratio,not node.waiting_for.is_empty(),status)
+## How a production building's work goes (docs/HUD_EXTRAS.md), for the status pills after its queue and the marks on
+## its line when several are selected: exit blocked, a Stoke Brazier with no Coal or burning, and power above 1x or
+## starved of the energy for it. Each is {text, color, tip}.
+func work_status(node: Node3D) -> Array:
+	var out: Array = []
+	if node.exit_blocked: out.append({text = "Exit blocked", color = MapOverlay.AMBER, tip = "Exit blocked: a finished unit waits for a free cell beside the building."})
+	if node.brazier_starved: out.append({text = "No Coal", color = MapOverlay.RED, tip = "The Stoke Brazier is on with no Coal to burn: work goes at 1×."})
+	elif node.brazier_lit: out.append({text = "Stoked %s×" % _seconds(node.stats.stoked_speed), color = MapOverlay.STOKED, tip = "The Stoke Brazier burns: work goes %s× as fast, for 1 Coal every %s s." % [_seconds(node.stats.stoked_speed),_seconds(node.stats.brazier_coal_interval)]})
+	if node.power > 1.0 and node.queue > 0:
+		if node.power_starved: out.append({text = "No energy", color = MapOverlay.RED, tip = "Set to %s× power, but its Depot can't pay the energy for it: work goes at 1×." % _seconds(node.power)})
+		else: out.append({text = "%s× power" % _seconds(node.power), color = MapOverlay.OVERCLOCKED, tip = "Working at %s× power: %s× as fast, for more energy a unit." % [_seconds(node.power),_seconds(node.power)]})
+	return out
+var row_nodes: Array[Node3D] = []
+## Several of your selected buildings of the shown one's type (docs/HUD_EXTRAS.md): a line each in place of the queue,
+## the shown one first and edged gold, each with its head job, time left, queued jobs and marks.
+func show_rows(nodes: Array[Node3D]) -> void:
+	row_nodes = nodes
+	_stage(queue_rows,true)
+	var rows: Array = []
+	for node in nodes:
+		var working: bool = node.queue > 0 and not node.pending.is_empty()
+		var waiting: bool = working and not node.waiting_for.is_empty()
+		var picture: Texture2D = null
+		var text := "Idle"
+		var state := "idle"
+		var queued: Array = []
+		if working:
+			var head: UnitStats = node.unit_stats_for(node.pending[0])
+			picture = unit_image(str(head.unit_id))
+			text = "Waiting" if waiting else "%s s" % _seconds(ceilf(node.seconds_left()))
+			state = ("waiting for %s" % node.waiting_for) if waiting else "%s · %d%% · %s s left" % [head.display_name,roundi(node.fraction()*100),_seconds(ceilf(node.seconds_left()))]
+			for i in range(1,node.pending.size()): queued.append(unit_image(str(node.unit_stats_for(node.pending[i]).unit_id)))
+		var status := work_status(node)
+		var tip := "%s · %s · queue %d / %d" % [object_name(node),state,node.queue,node.stats.queue_limit]
+		for pill in status: tip += "\n" + pill.tip
+		tip += "\nClick: select it alone · Double-click: go there"
+		rows.append({picture = picture, progress = node.fraction() if working else 0.0, text = text, waiting = waiting, queued = queued, limit = node.stats.queue_limit, marks = status.map(func(pill): return [pill.text,pill.color]), shown = node == shown, tip = tip})
+	queue_rows.show_rows(rows)
 func show_progress(label: String, value: String, ratio: float) -> void:
 	var section = context.get_node("Production")
 	_stage(section,true)
@@ -1413,7 +1460,7 @@ func _fill_contents() -> void:
 		shown = node
 	for bar in bars.get_children(): _stage(bar,false)
 	_stage(bars.get_node("Fuel/Need"),false)
-	for section in ["Group","Production","Route","Stats","Abilities"]: _stage(context.get_node(section),false)
+	for section in ["Group","Production","Rows","Route","Stats","Abilities"]: _stage(context.get_node(section),false)
 	_stage(info.get_node("Storage"),false)
 	_stage(info.get_node("Storage/Aboard"),false)
 	_stage(info.get_node("Warning"),false)
@@ -1541,13 +1588,18 @@ func _fill_contents() -> void:
 		_set_state("%s · %s" % [team_label(node),("pays from "+str(payer.name)) if node.source_friendly() else "no friendly Depot in range"])
 		if node.queue > 0 and not node.pending.is_empty():
 			var waiting: bool = not node.waiting_for.is_empty()
-			var value := short_wait(node.waiting_for) if waiting else "%d%% · %s s left%s" % [roundi(node.fraction()*100),_seconds(ceilf(node.seconds_left())),node.brazier_note()]
+			var value := short_wait(node.waiting_for) if waiting else "%d%% · %s s left" % [roundi(node.fraction()*100),_seconds(ceilf(node.seconds_left()))]
 			show_progress(("Waiting · " if waiting else "Producing · ")+node.unit_stats_for(node.pending[0]).display_name,value,node.fraction())
 			var jobs: Array = []
 			for scene in node.pending:
 				var unit: UnitStats = node.unit_stats_for(scene)
 				jobs.append([str(unit.unit_id),unit.display_name])
-			show_queue(node,jobs,node.stats.queue_limit,node.fraction())
+			show_queue(node,jobs,node.stats.queue_limit,node.fraction(),work_status(node))
+		# Several of the same building selected: a line each in place of the one queue (docs/HUD_EXTRAS.md).
+		var same := same_buildings()
+		if same.size() > 1:
+			_stage(context.get_node("Production"),false)
+			show_rows(same)
 		if is_instance_valid(payer):
 			# A Keep pays in Food (docs/ARTHURIAN_KNIGHTS.md); a Depot in energy.
 			var primary := ["Food",grouped(payer.food)] if payer.is_in_group("keeps") else ["Energy",grouped(payer.energy)]

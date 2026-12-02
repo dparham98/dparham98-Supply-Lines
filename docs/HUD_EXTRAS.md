@@ -71,6 +71,33 @@ The map overlay (`MapOverlay`, docs/HUD_READOUTS.md) shows three more states.
 Drone gone or the camouflage over; an enemy camouflaged unit beside your Depot has a teal eye. An idle Barracks has
 no marks; stoked at 2x it has an orange flame and cyan chevrons; with no Coal and no energy both are red.
 
+## 4. The queue: status pills and a line per building
+
+The production queue in the Context bay (`Production/Queue`, docs/PRODUCTION_QUEUE.md) already counts down the head
+job ("40% · 3 s left"). Two additions:
+- **Status pills:** up to two small pills after the queue's slots, one over the other, say how the head job goes:
+  - "Exit blocked" (amber): a finished unit waits for a free cell;
+  - "No Coal" (red): the Stoke Brazier is on with nothing to burn, so it works at 1x; or "Stoked 1.6×" (orange)
+    while it burns;
+  - "2× power" (cyan) while it works above 1x power; "No energy" (red) while its Depot can't pay for that.
+
+  The hint over a pill says it in full. The brazier's words left the progress line ("· Brazier lit"), as the pill
+  says it; a research building's line keeps them.
+- **A line per building:** with several of your buildings of one type selected, the queue gives way to a line for
+  each (`Context/Rows`, up to four), the one the card shows first and edged gold. Each line has the head job's
+  picture and progress, its time left ("3 s"), "Waiting" or "Idle", a small picture for each job behind it, dashed
+  free places, and its marks as coloured words. The hint gives its state in full; a click selects that building alone,
+  a double click also goes there. Orders from the card still go to the least busy one.
+
+**Code:** `work_status`, `show_rows`, `select_row` and `select_only` (now also behind `select_hub`) in
+`scripts/gameplay/skirmish_hud.gd`; the status pills in `scripts/ui/queue_strip.gd`; the new
+`scripts/ui/queue_rows.gd` on the saved `Context/Rows` node in `scenes/ui/skirmish_hud.tscn`.
+
+**Checks:** a Barracks at 2x shows one cyan "2× power" pill, and the queue with its pills fits the 262 px bay; with
+its brazier starved, "No Coal" comes first. One Barracks shows no lines. Two selected: lines in place of the queue,
+the shown one first, counting down with its marks; the other "Idle". The console stays 272 tall. Clicking the second
+line selects that Barracks alone, and the lines go.
+
 ## Play-test
 
 1. **The side plaque:** play once as each side. The Cyborgs see their energy rise as Generators start; both sides see
@@ -79,3 +106,5 @@ no marks; stoked at 2x it has an orange flame and cyan chevrons; with no Coal an
    arrives. Deploy a Cargo truck: it gets a pill; pack it and the pill goes.
 3. **Badges:** as the Knights, take camouflaged Warhounds into forest near an enemy Depot or Drone: a red eye. Stoke
    a Brazier (flame) and, as the Cyborgs, raise a Barracks' power (chevrons).
+4. **The queue:** raise a Barracks' power and queue units: a "2× power" pill after the queue. Box-select three
+   Barracks with different queues: a line each; click one to select it alone.

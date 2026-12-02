@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://scripts/ui/cost_line.gd" id="cost_line_script"]
 [ext_resource type="Script" path="res://scripts/ui/pill_row.gd" id="pill_row_script"]
 [ext_resource type="Script" path="res://scripts/ui/queue_strip.gd" id="queue_strip_script"]
+[ext_resource type="Script" path="res://scripts/ui/queue_rows.gd" id="queue_rows_script"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/res_housing.svg" id="res_housing"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/res_energy.svg" id="res_energy"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/res_iron.svg" id="res_iron"]
@@ -3606,6 +3607,10 @@ theme_override_styles/fill = SubResource("progress_fill")
 [node name="Queue" type="Control" parent="Bottom/Body/Row/Context/Production"]
 layout_mode = 2
 script = ExtResource("queue_strip_script")
+[node name="Rows" type="Control" parent="Bottom/Body/Row/Context"]
+layout_mode = 2
+visible = false
+script = ExtResource("queue_rows_script")
 [node name="Manifest" type="VBoxContainer" parent="Bottom/Body/Row/Context"]
 layout_mode = 2
 visible = false

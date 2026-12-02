@@ -4,6 +4,7 @@ extends SceneTree
 # - the side plaque: net energy (Cyborgs) or housing (Knights), and the side's upgrade levels;
 # - hub pills: a coal lump on a hub whose Generators wait for coal, and a pill for a deployed Cargo truck;
 # - badges: the Detected eye over a camouflaged unit seen through, and a building's Stoked and Overclocked marks;
+# - the queue: status pills after a production queue, and a line per building when several are selected;
 var game: Node3D
 var hud: CanvasLayer
 var network: Node
@@ -44,6 +45,7 @@ func run() -> void:
 	if not await cyborg_plaque(): return
 	if not await hub_pills(): return
 	if not await badges(): return
+	if not await queue_status(): return
 	await load_map("res://scenes/maps/arthurian_skirmish.tscn")
 	if not await knights_plaque(): return
 	print("HUD_EXTRAS_TEST_PASSED")
@@ -174,6 +176,56 @@ func badges() -> bool:
 	if not check(shown.has(["flame",overlay.RED]) and shown.has(["speed",overlay.RED]),"With no Coal and no energy both marks turn red: %s" % [shown]): return false
 	if not check(overlay.icons.has("flame") and overlay.icons.has("speed") and overlay.icons.has("eye"),"The overlay should have the flame, chevron and eye icons"): return false
 	barracks.pending.clear(); barracks.brazier_starved = false; barracks.power_starved = false; barracks.power = 1.0
+	return true
+## Status pills after the queue (No Coal before 2x power); with two Barracks selected, a line each in place of the
+## queue, the shown one edged gold; a click on a line selects that Barracks alone.
+func queue_status() -> bool:
+	var depot = game.depot
+	var barracks: Array[Node3D] = []
+	for node in get_nodes_in_group("production_buildings"):
+		if node.team == "player" and node.stats.building_id == &"barracks": barracks.append(node)
+	while barracks.size() < 2:
+		depot.wood = 600; depot.iron = 600
+		var made := make(&"barracks",depot,depot)
+		if not check(made != null,"A second Barracks should fit"): return false
+		barracks.append(made)
+	var first: Node3D = barracks[0]
+	var second: Node3D = barracks[1]
+	for node in barracks: node.set_process(false)
+	first.pending.append(first.stats.unit_scenes[0])
+	first.head_paid = true
+	first.progress = first.base_seconds()*0.4
+	first.power = 2.0
+	var manager = root.get_node("SelectionManager")
+	await select([])
+	var one: Array[Node3D] = [first]
+	manager.selection_changed(first,one)
+	await frames()
+	var strip = hud.queue_strip
+	var texts: Array = strip.status.map(func(pill): return pill.text)
+	if not check(texts == ["2× power"] and strip.status[0].color == overlay.OVERCLOCKED,"At 2x power the queue should show one cyan pill: %s" % [texts]): return false
+	if not check(strip.get_combined_minimum_size().x <= 262.0,"The queue and its pills should fit the Context bay: %.0f" % strip.get_combined_minimum_size().x): return false
+	first.brazier_starved = true
+	await frames()
+	texts = strip.status.map(func(pill): return pill.text)
+	if not check(texts == ["No Coal","2× power"] and strip.status[0].tip.contains("Coal"),"No Coal first, then the power: %s" % [texts]): return false
+	if not check(not hud.queue_rows.visible,"One Barracks shows no lines"): return false
+	# Both selected: a line each, the shown one first.
+	var both: Array[Node3D] = [first,second]
+	manager.selection_changed(first,both)
+	await frames()
+	var rows: Array = hud.queue_rows.rows
+	if not check(hud.queue_rows.visible and not hud.context.get_node("Production").visible,"Two Barracks: lines in place of the queue"): return false
+	if not check(rows.size() == 2 and rows[0].shown and not rows[1].shown,"A line each, the shown one first: %d" % rows.size()): return false
+	if not check(rows[0].text.ends_with(" s") and rows[0].picture != null and rows[0].progress > 0.3 and rows[1].text == "Idle" and rows[1].picture == null,"The first line counts down, the second is idle: %s / %s" % [rows[0].text,rows[1].text]): return false
+	if not check(rows[0].marks.map(func(mark): return mark[0]) == ["No Coal","2× power"] and rows[0].tip.contains("Click: select it alone"),"The first line carries its marks: %s" % [rows[0].marks]): return false
+	if not check(is_equal_approx(hud.get_node("Bottom").size.y,272.0),"The console should stay 272 tall: %.0f" % hud.get_node("Bottom").size.y): return false
+	hud.select_row(1,false)
+	await frames()
+	if not check(game.selected_building == second and game.building_selection() == [second],"Clicking the second line selects that Barracks alone"): return false
+	if not check(not hud.queue_rows.visible,"Alone again: no lines"): return false
+	first.pending.clear(); first.head_paid = false; first.progress = 0.0; first.power = 1.0; first.brazier_starved = false
+	for node in barracks: node.set_process(true)
 	return true
 ## The side plaque for the Knights: housing, then Arms and Mail; no energy and no vehicle line.
 func knights_plaque() -> bool:
