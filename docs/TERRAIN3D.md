@@ -70,3 +70,7 @@ Measured on 2026-12-01 at 1280 x 900 on the development machine: 342 frames a se
 - A height map cannot overhang, so the wall of a mine's cut is a half-metre slope with stretched texture; the mine's own rock collar covers it.
 - Coal no longer glints: it is a painted texture, not the old shader's sparkle.
 - The region files are about 29 MB in the repository.
+
+## The minimap
+
+`scripts/tools/render_minimap.gd` renders `assets/maps/lakes/minimap.png` from the terrain scene (run it without `--headless`, then import). It is a picture only; the minimap's markers, fog and orders are drawn over it as before. Run it again after a new bake, new textures or a change of light.
