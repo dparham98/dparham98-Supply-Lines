@@ -816,6 +816,8 @@ const PORTRAIT_PATH := "res://assets/ui/portraits/%s.png"
 ## Portraits composed for the frame itself, which fill it and trim to fit (docs/UNIT_PORTRAITS.md); every other
 ## portrait is a render, shown whole and centred (docs/HUD_RENDERS.md).
 const COMPOSED_PORTRAITS := ["infantry","motorcycle","grail_sentinel"]
+## Animated portraits (PortraitClips) played over the still one, by the same id: the Deforester's so far.
+const PORTRAIT_CLIPS_PATH := "res://assets/ui/portraits/%s_clips.tres"
 const GLYPH_TINT := Color(0.855,0.69,0.4)
 func set_icon(id: String) -> void:
 	if _staging > 0: _wanted_icon = id; _icon_staged = true; return
@@ -858,6 +860,12 @@ func update_portrait(node) -> void:
 	if not _icons.has(path): _icons[path] = load(path)
 	frame.texture = _icons[path]
 	frame.visible = true
+	# Its animated portrait, where it has one, plays over the still; it carries on when another of the type is shown.
+	var clip_path := PORTRAIT_CLIPS_PATH % id
+	if not _icons.has(clip_path): _icons[clip_path] = load(clip_path) if ResourceLoader.exists(clip_path) else null
+	var clip: Control = frame.get_node("Clip")
+	clip.clips = _icons[clip_path]
+	clip.visible = clip.clips != null
 ## Across the foot of the portrait (docs/HUD_EXTRAS.md): the outlined unit's name, with "×6" when six of its type are
 ## selected, then its weapons and armour levels (I to III, a dim "–" for none) while it has any upgrade. Shown for a
 ## unit with a portrait when more of its type are selected or it has an upgrade; never for a building.

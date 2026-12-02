@@ -21,4 +21,19 @@ The Grail Sentinel also uses a composed 720 × 408 portrait. Its hood, closed vi
 blender -b Blender/Characters/GrailSentinel/GrailSentinel.blend -P Blender/Characters/GrailSentinel/render_sentinel.py -- portrait assets/ui/portraits/grail_sentinel.png
 ```
 
+## The Deforester's animated portrait
+
+Asked for on 2026-12-01: the Deforester's portrait cycles through three clips, spending most of its time on idle.
+
+- **Clips:** idle, revving (the chainsaw comes up into the bottom of the frame) and talking, each 30 frames at 10 fps (3 s). They come from the GIFs kept in `assets/ui/portraits/source/clips`, cropped to 360 × 427 (rows 20–446 of 640, the helmet to the chest, which is the frame's shape) and laid out six across in one sheet per clip in `assets/ui/portraits/clips`. The sheets import VRAM-compressed with mipmaps (about 6 MB each).
+- **Resource:** `assets/ui/portraits/infantry_clips.tres` (`PortraitClips`, `scripts/ui/portrait_clips.gd`) names the sheets and the timing. Idle runs 3 to 5 times, then revving or talking plays once, never the same one twice running, then idle again. Idle takes about 80% of the time. Each switch fades over 0.2 s, because revving ends with the saw raised, not in the idle pose.
+- **Player:** `Ornament/Portrait/Clip` (`scripts/ui/portrait_clip_player.gd`) draws the clip over the still portrait, covering the frame. `update_portrait` gives it `<id>_clips.tres` where one exists, so another unit gets one by adding that file. It keeps playing when another Deforester is shown, and stops while hidden.
+- **Rebuild a sheet** from a GIF with FFmpeg:
+
+```text
+ffmpeg -i "assets/ui/portraits/source/clips/Deforester Idle.gif" -vf "crop=360:427:0:20,tile=6x5" -frames:v 1 -c:v libwebp -quality 90 assets/ui/portraits/clips/infantry_idle.webp
+```
+
+`tests/portrait_clips_test.gd` checks that a selected Deforester plays the clips over the frame. Over ten simulated minutes it checks that idle takes 70–90% of the time, that both other clips play with a fade at every switch and idle between them, and that a Derailer or a Depot shows none.
+
 `tests/unit_portraits_test.gd` checks that a selected Deforester's portrait covers the frame with its whole helmet at narrow and wide windows, that a Depot's render shows whole and centred, and that nothing selected shows none.
