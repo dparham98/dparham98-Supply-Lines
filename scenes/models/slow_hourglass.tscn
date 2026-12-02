@@ -1,0 +1,159 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/chrono_projection.gdshader" id="projection"]
+
+[sub_resource type="ShaderMaterial" id="glass"]
+resource_name = "fx_chrono_glass"
+shader = ExtResource("projection")
+shader_parameter/glass = true
+shader_parameter/tint = Color(0.22, 0.88, 1, 1)
+
+[sub_resource type="ShaderMaterial" id="gold"]
+resource_name = "fx_chrono_brass"
+shader = ExtResource("projection")
+shader_parameter/tint = Color(1, 0.82, 0.42, 1)
+shader_parameter/strength = 0.66
+
+[sub_resource type="ShaderMaterial" id="silver"]
+resource_name = "fx_chrono_silver"
+shader = ExtResource("projection")
+shader_parameter/tint = Color(0.52, 0.94, 1, 1)
+shader_parameter/strength = 0.82
+
+[sub_resource type="CylinderMesh" id="bulbs"]
+material = SubResource("glass")
+top_radius = 0.57
+bottom_radius = 0.57
+height = 2.08
+radial_segments = 24
+rings = 22
+
+[sub_resource type="TorusMesh" id="brass_rim"]
+material = SubResource("gold")
+inner_radius = 0.54
+outer_radius = 0.65
+rings = 36
+ring_segments = 8
+
+[sub_resource type="TorusMesh" id="silver_rim"]
+material = SubResource("silver")
+inner_radius = 0.545
+outer_radius = 0.608
+rings = 36
+ring_segments = 8
+
+[sub_resource type="CylinderMesh" id="post"]
+material = SubResource("silver")
+top_radius = 0.026
+bottom_radius = 0.026
+height = 2.10
+radial_segments = 6
+rings = 0
+
+[sub_resource type="CylinderMesh" id="sand_pile"]
+material = SubResource("silver")
+top_radius = 0.02
+bottom_radius = 0.38
+height = 0.35
+radial_segments = 18
+rings = 0
+
+[sub_resource type="CylinderMesh" id="upper_sand"]
+material = SubResource("silver")
+top_radius = 0.30
+bottom_radius = 0.027
+height = 0.35
+radial_segments = 18
+rings = 0
+
+[sub_resource type="SphereMesh" id="grain"]
+material = SubResource("silver")
+radius = 0.029
+height = 0.085
+radial_segments = 4
+rings = 2
+
+[sub_resource type="ParticleProcessMaterial" id="falling_sand"]
+emission_shape = 1
+emission_sphere_radius = 0.027
+direction = Vector3(0, -1, 0)
+spread = 4.0
+initial_velocity_min = 0.34
+initial_velocity_max = 0.77
+gravity = Vector3(0, -2.4, 0)
+scale_min = 0.7
+scale_max = 1.3
+
+[node name="Hourglass" type="Node3D"]
+metadata/not_selectable = true
+
+[node name="Chambers" type="MeshInstance3D" parent="."]
+mesh = SubResource("bulbs")
+cast_shadow = 0
+metadata/not_selectable = true
+
+[node name="TopCap" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.083, 0)
+mesh = SubResource("brass_rim")
+cast_shadow = 0
+metadata/not_selectable = true
+
+[node name="TopMoulding" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.014, 0)
+mesh = SubResource("silver_rim")
+cast_shadow = 0
+metadata/not_selectable = true
+
+[node name="Base" type="MeshInstance3D" parent="."]
+position = Vector3(0, -1.083, 0)
+mesh = SubResource("brass_rim")
+cast_shadow = 0
+metadata/not_selectable = true
+
+[node name="BaseMoulding" type="MeshInstance3D" parent="."]
+position = Vector3(0, -1.014, 0)
+mesh = SubResource("silver_rim")
+cast_shadow = 0
+metadata/not_selectable = true
+
+[node name="LeftStay" type="MeshInstance3D" parent="."]
+position = Vector3(-0.558, 0, 0.162)
+mesh = SubResource("post")
+cast_shadow = 0
+metadata/not_selectable = true
+
+[node name="RightStay" type="MeshInstance3D" parent="."]
+position = Vector3(0.418, 0, 0.402)
+mesh = SubResource("post")
+cast_shadow = 0
+metadata/not_selectable = true
+
+[node name="BackStay" type="MeshInstance3D" parent="."]
+position = Vector3(0.139, 0, -0.567)
+mesh = SubResource("post")
+cast_shadow = 0
+metadata/not_selectable = true
+
+[node name="FallingReservoir" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.27, 0)
+mesh = SubResource("upper_sand")
+cast_shadow = 0
+metadata/not_selectable = true
+
+[node name="LowerReservoir" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.862, 0)
+mesh = SubResource("sand_pile")
+cast_shadow = 0
+metadata/not_selectable = true
+
+[node name="ChronoSand" type="GPUParticles3D" parent="."]
+position = Vector3(0, 0.13, 0)
+amount = 23
+lifetime = 0.63
+preprocess = 0.55
+local_coords = true
+visibility_aabb = AABB(-0.5, -1.1, -0.5, 1, 1.4, 1)
+cast_shadow = 0
+process_material = SubResource("falling_sand")
+draw_pass_1 = SubResource("grain")
+metadata/not_selectable = true

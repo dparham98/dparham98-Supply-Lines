@@ -2,6 +2,8 @@
 
 This is the main location for Supply Lines Blender work. Open these for future edits:
 
+- [Grail Sentinel](Characters/GrailSentinel/GrailSentinel.blend) holds the hooded Knights healer and its Rest, Run, Heal, Mist and Slow actions. Run `upgrade_grail_sentinel.py` on this working model to rebuild the two battlefield casts, then `export_grail_sentinel.py` to publish the game model. The transparent bust uses `render_sentinel.py`. See [the spell effects](../docs/MIST_AND_SLOW.md) and [portrait rendering instructions](../docs/UNIT_PORTRAITS.md).
+
 - [Ubermech](Characters/Ubermech/source/Ubermech.blend) is the Cyborg faction’s giant walker. Its editable linkages, material finishes and publishing instructions are in the [character guide](Characters/Ubermech/README.md).
 - [Warhound](Characters/Warhound/README.md) is the Knights' armored hound, the game's Warhound (`assets/models/units/warhound.glb`, `scenes/models/warhound_model.tscn`). Rest, Run (a gallop authored for 4 m/s), Attack and Die. Edit `Characters/Warhound/source/warhound.blend`; the HUD portrait is cropped from `previews/warhound-hero.png`.
 
