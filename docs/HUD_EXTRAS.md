@@ -49,9 +49,33 @@ The hub pills at the top left (`HubRibbon`, docs/HUD_READOUTS.md) warn of two mo
 and its hint says "1 Generator waiting for coal"; with coal back the lump goes. A packed truck has no pill; deployed it
 is the last hub, its hint says "deployed", and clicking its pill selects it.
 
+## 3. Badges: Detected, Stoked and Overclocked
+
+The map overlay (`MapOverlay`, docs/HUD_READOUTS.md) shows three more states.
+- **Detected:** an eye after a unit's other badges while it is camouflaged and a detector sees through it
+  (`Detection.detected`, docs/MINES.md).
+  - Red over your unit: within another side's Depot, Keep, Drone or Warhound range, so the camouflage hides it from
+    no one there.
+  - Teal over another side's unit: within one of your detectors, so you see it although it is camouflaged.
+- **Stoked:** an orange flame beside your production building's bars while its Stoke Brazier burns; red while it is
+  on with no Coal to burn (the building works at 1x).
+- **Overclocked:** a cyan double chevron beside your production building's bars while it works above 1x power; red
+  while its Depot can't pay for the extra power.
+- Both building marks sit with its other marks (exit blocked, under attack), so they show when its bars do or while
+  they are the building's only marks. The icons are `eye.svg`, `flame.svg` and the existing `speed.svg`.
+
+**Code:** `Detection.detected` in `scripts/combat/detection.gd`; `add_badges` and `add_work_marks` in
+`scripts/ui/map_overlay.gd`; the `flame` and `speed` icons in `MapOverlay`'s `icons` in `scenes/ui/skirmish_hud.tscn`.
+
+**Checks:** your camouflaged unit has no eye out of the enemy's reach, a red eye beside an enemy Drone, none with the
+Drone gone or the camouflage over; an enemy camouflaged unit beside your Depot has a teal eye. An idle Barracks has
+no marks; stoked at 2x it has an orange flame and cyan chevrons; with no Coal and no energy both are red.
+
 ## Play-test
 
 1. **The side plaque:** play once as each side. The Cyborgs see their energy rise as Generators start; both sides see
    a level appear after a Foundry or Forge research.
 2. **Hub pills:** set a Generator to Coal with none in its Depot: a red lump on the Depot's pill, gone when coal
    arrives. Deploy a Cargo truck: it gets a pill; pack it and the pill goes.
+3. **Badges:** as the Knights, take camouflaged Warhounds into forest near an enemy Depot or Drone: a red eye. Stoke
+   a Brazier (flame) and, as the Cyborgs, raise a Barracks' power (chevrons).

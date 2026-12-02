@@ -22,6 +22,20 @@ static func hidden_from(node: Node, side: String) -> bool:
 	if not is_instance_valid(node) or node.get("team") == side or not is_camouflaged(node): return false
 	return not detects(node,side,node.global_position)
 
+## Whether a hidden thing (`is_camouflaged`) lies within a detector of any side but its own: its camouflage doesn't
+## hide it from them now. The map overlay's Detected eye (docs/HUD_EXTRAS.md).
+static func detected(node: Node) -> bool:
+	if not is_camouflaged(node) or not node.is_inside_tree(): return false
+	var team = node.get("team")
+	var sides := {}
+	for group in ["depots","units"]:
+		for other in node.get_tree().get_nodes_in_group(group):
+			var side = other.get("team")
+			if side != null and side != team and side != "neutral": sides[side] = true
+	for side in sides:
+		if detects(node,side,node.global_position): return true
+	return false
+
 ## Whether `team` has a detector covering `point`. `from` is any node in the map.
 static func detects(from: Node, team: String, point: Vector3) -> bool:
 	if from == null or not from.is_inside_tree(): return false

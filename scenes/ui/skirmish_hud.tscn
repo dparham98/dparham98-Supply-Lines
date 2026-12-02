@@ -29,6 +29,8 @@
 [ext_resource type="Texture2D" path="res://assets/ui/icons/cancel.svg" id="icon_cancel"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/pause.svg" id="icon_pause"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/refuel.svg" id="icon_refuel"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/flame.svg" id="icon_flame"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/speed.svg" id="icon_speed"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/weapons.svg" id="icon_weapons"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/armour.svg" id="icon_armour"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/infantry.svg" id="icon_infantry"]
@@ -675,7 +677,7 @@ grow_vertical = 2
 mouse_filter = 2
 theme = ExtResource("ui_theme")
 script = ExtResource("overlay_script")
-icons = {"cancel": ExtResource("icon_cancel"), "pause": ExtResource("icon_pause"), "mine": ExtResource("icon_mine"), "depot": ExtResource("icon_depot"), "attack": ExtResource("icon_attack"), "refuel": ExtResource("icon_refuel")}
+icons = {"cancel": ExtResource("icon_cancel"), "pause": ExtResource("icon_pause"), "mine": ExtResource("icon_mine"), "depot": ExtResource("icon_depot"), "attack": ExtResource("icon_attack"), "refuel": ExtResource("icon_refuel"), "flame": ExtResource("icon_flame"), "speed": ExtResource("icon_speed")}
 [node name="Bottom" type="PanelContainer" parent="."]
 theme = ExtResource("ui_theme")
 anchors_preset = 12

@@ -23,7 +23,16 @@ const BADGE_ICONS := {
 	"sunder": preload("res://assets/ui/icons/sunder.svg"),
 	"slow": preload("res://assets/ui/icons/slow.svg"),
 	"camouflage": preload("res://assets/ui/icons/camouflage.svg"),
+	"eye": preload("res://assets/ui/icons/eye.svg"),
 }
+## The Detected eye (docs/HUD_EXTRAS.md): red over your camouflaged unit that another side's detector sees through,
+## teal over another side's camouflaged unit that yours reveals.
+const DETECTED_OWN := Color(0.89,0.35,0.31)
+const DETECTED_THEIRS := Color(0.45,0.85,0.72)
+## A production building's marks (docs/HUD_EXTRAS.md): a flame while its Stoke Brazier burns (red with no Coal), and
+## a double chevron while it works above 1x power (red while the Depot can't pay for it).
+const STOKED := Color(1,0.6,0.25)
+const OVERCLOCKED := Color(0.45,0.85,1)
 ## A badge's size, the step between badges and how far over the health bar their row's centre sits.
 const BADGE_SIZE := 12.0
 const BADGE_STEP := 17.0
@@ -160,6 +169,7 @@ func status_for(node: Node3D) -> Dictionary:
 	elif node.is_in_group("production_buildings"):
 		if node.queue > 0: entry.progress = node.fraction()
 		if node.exit_blocked: entry.icons.append(["cancel",AMBER])
+	if node.is_in_group("production_buildings") and node.get("team") == "player": add_work_marks(node,entry)
 	if node.is_in_group("energy_generators") and not node.enabled: entry.icons.append(["pause",AMBER])
 	if node.is_in_group("mines") and node.remaining <= 0: entry.icons.append(["mine",TEAM_COLORS["neutral"]])
 	var stockpile = node.get("stockpile")
@@ -185,13 +195,20 @@ func status_for(node: Node3D) -> Dictionary:
 	elif node.has_method("fuel_low") and node.fuel_low(): entry.icons.append(["refuel",AMBER])
 	return entry
 ## A unit's badges, in STATUS_BADGES order, drawn in a row centred over its bars. Another side's unit shows them only while you can see it, and never its
-## camouflage.
+## camouflage. Last, the Detected eye while a camouflaged unit is seen through (`Detection.detected`).
 func add_badges(node: Node3D, entry: Dictionary) -> void:
 	var own: bool = node.get("team") == "player"
 	if not own and not node.is_visible_in_tree(): return
 	for badge in STATUS_BADGES:
 		if badge[0] == &"camouflaged" and not own: continue
 		if node.has_method(badge[0]) and node.call(badge[0]): entry.badges.append([badge[1],badge[2]])
+	if own and Detection.detected(node): entry.badges.append(["eye",DETECTED_OWN])
+	elif not own and Detection.is_camouflaged(node) and Detection.detects(node,"player",node.global_position): entry.badges.append(["eye",DETECTED_THEIRS])
+## Your production building's marks while it works: Stoked (flame) and Overclocked (double chevron).
+func add_work_marks(node: Node3D, entry: Dictionary) -> void:
+	if node.brazier_lit: entry.icons.append(["flame",STOKED])
+	elif node.brazier_starved: entry.icons.append(["flame",RED])
+	if node.power > 1.0 and node.queue > 0: entry.icons.append(["speed",RED if node.power_starved else OVERCLOCKED])
 const READOUT_KINDS: Array[StringName] = [&"energy",&"iron",&"wood",&"coal"]
 ## The readout's icon side and the gap from an icon to its amount.
 const READOUT_ICON := 14.0
