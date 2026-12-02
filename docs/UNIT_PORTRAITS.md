@@ -21,6 +21,13 @@ The Grail Sentinel uses an 860 × 1000 transparent bust. The HUD fits the entire
 blender -b Blender/Characters/GrailSentinel/GrailSentinel.blend -P Blender/Characters/GrailSentinel/render_sentinel.py -- portrait assets/ui/portraits/grail_sentinel.png
 ```
 
+The Round Table Marine and Questing Marine also use 860 × 1000 transparent Blender studio busts (`assets/ui/portraits/round_table_marine.png` and `assets/ui/portraits/questing_marine.png`), exported alongside their GLBs:
+
+```text
+blender -b Blender/Characters/RoundTableMarine/RoundTableMarine.blend -P Blender/Characters/RoundTableMarine/export_round_table_marine.py
+blender -b Blender/Characters/QuestingMarine/QuestingMarine.blend -P Blender/Characters/QuestingMarine/export_questing_marine.py
+```
+
 ## The Deforester's animated portrait
 
 Asked for on 2026-12-01: the Deforester's portrait cycles through three clips, spending most of its time on idle.

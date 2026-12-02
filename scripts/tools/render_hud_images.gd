@@ -71,15 +71,17 @@ const ENTRIES := {
 ## Entries shot only for their cards: no selection icon or portrait is written for them.
 const CARD_ONLY := ["derailer_mines","derailer_buy_mine","sentinel_stimulus","questing_sundering","warhound_camouflage","forge_brazier","road"]
 ## Portraits made in Blender for a model that has not changed since: the tool writes their render and card but keeps
-## the portrait (the Warhound's from PR #145, the Azure Dragon's from PR #140).
-const BLENDER_PORTRAITS := ["warhound","azure_dragon","grail_sentinel"]
+## the portrait (the Warhound's, the Azure Dragon's, the Grail Sentinel's, and the two Marines' from their export scripts).
+const BLENDER_PORTRAITS := ["warhound","azure_dragon","grail_sentinel","round_table_marine","questing_marine"]
 ## Parts shown only in action, hidden for the picture: the Azure Dragon's breath cones, whose meshes would otherwise
-## stretch its framing 9 m ahead of it.
+## stretch its framing 9 m ahead of it, the Sentinel's casts and the Questing Marine's muzzle flash.
 const GRAIL_CAST_EFFECTS := ["Heal_Light_Stream","Halo_Energy_Aura"]
 const HIDDEN_PARTS := {
 	"azure_dragon": ["Dragon_Fire_Cone_Outer","Dragon_Fire_Cone_Mid","Dragon_Fire_Cone_Core"],
 	"grail_sentinel": GRAIL_CAST_EFFECTS,
 	"sentinel_stimulus": GRAIL_CAST_EFFECTS,
+	"questing_marine": ["Lance_Muzzle_Flash"],
+	"questing_sundering": ["Lance_Muzzle_Flash"],
 }
 ## Entries whose materials make their textures as they load (the road's stone, a NoiseTexture2D, made on a worker
 ## thread): the picture waits this many frames for them.
