@@ -63,7 +63,8 @@ func housing_header(spot: Vector3) -> bool:
 	hud.update_housing(1.0)
 	await process_frame
 	var width: float = hud.get_viewport().get_visible_rect().size.x
-	if not check(panel.visible and panel.position.x+panel.size.x >= width-16 and panel.position.y <= 16,"Housing should sit at the top right: %s" % panel.get_rect()): return false
+	# Beside the storage panel's corner since 2026-12-01 (docs/HUD_CONSOLE.md).
+	if not check(panel.visible and panel.position.x+panel.size.x >= width-hud.storage_panel.size.x-24 and panel.position.x > width/2 and panel.position.y <= 16,"Housing should sit at the top right: %s" % panel.get_rect()): return false
 	var used: int = KnightHousing.used(self,"player")
 	var cap: int = KnightHousing.cap(self,"player")
 	if not check(label.text == "%d / %d" % [used,cap],"The plaque should show housing with nothing selected: '%s'" % label.text): return false

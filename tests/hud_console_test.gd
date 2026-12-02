@@ -3,11 +3,12 @@ extends SceneTree
 # - five fixed bays, minimap, selection, a free third bay, portrait and command grid, the same for a unit, the Depot, a
 #   Barracks, two Barracks and a group, with the frame's pilasters in the gaps between them and clear of every column;
 # - the third bay stays empty but for a group's stats; the Depot, storage and production panels stay in the top
-#   corners as before, and the housing plaque sits at the top right, over the storage panel and the alert feed;
+#   corners as before, and the housing plaque sits at the top right beside the storage panel, over the alert feed;
 # - the command grid is 4 x 4, and the Build page lays its tiles on the same grid, Pin and Back at the bottom right,
 #   on Two Lakes (where the Hydro Dam makes the Cyborgs' longest page) and for the Knights; its payer line is in the
 #   selection column;
-# - the console frames: both images, the pilasters painted where the tool says, and the Knights' frame in their match.
+# - the console frames: both images, the pilasters painted where the tool says, and the Knights' frame in their match;
+# - a Farm's long text ends in an ellipsis inside the console, whole in its hint, so the console keeps its height.
 const FrameTool = preload("res://scripts/tools/make_console_frames.gd")
 ## Each bay's x range: the minimap, the selection (details and stats), the free bay, the portrait, the command grid.
 const BAYS := [Vector2(30,238),Vector2(260,832),Vector2(854,1140),Vector2(1162,1340),Vector2(1362,1570)]
@@ -191,7 +192,8 @@ func knights_console() -> bool:
 	var frame: NinePatchRect = hud.get_node("HudFrame/Right")
 	if not check(frame.texture.resource_path == "res://assets/ui/knights_hud_console_frame.png","The Knights should have their console frame"): return false
 	if not check(hud.build_menu.get_node("Slots").get_child(15).get_theme_stylebox("panel") == hud.card.get_node("Slots").get_child(15).get_theme_stylebox("panel"),"The Build page's slots should be the Knights' too"): return false
-	# The Keep: housing at the top right, its storage under it, then the feed; the hub pills at the top left.
+	# The Keep: its storage in the top right corner with the housing beside it, then the feed under both; the hub pills
+	# at the top left.
 	var keep: Node3D = game.get_node("Entities/Buildings/Keep")
 	await select([],keep)
 	hud.update_housing(1.0)
@@ -199,14 +201,36 @@ func knights_console() -> bool:
 	await frames()
 	if not bays_ok("The Keep") or not third_bay_free("The Keep"): return false
 	var plaque: Control = hud.get_node("HousingPanel")
-	if not check(in_corner(plaque,true) and plaque.get_global_rect().position.y <= 16,"Housing should sit at the top right: %s" % plaque.get_global_rect()): return false
-	if not check(in_corner(hud.storage_panel,true) and hud.storage_panel.get_global_rect().position.y >= plaque.get_global_rect().end.y and not hud.depot_panel.visible,"The Keep's storage should sit under the housing: %s" % hud.storage_panel.get_global_rect()): return false
-	if not check(hud.feed.offset_top >= hud.storage_panel.get_global_rect().end.y,"The alert feed should sit under the Keep's storage"): return false
+	var storage: Rect2 = hud.storage_panel.get_global_rect()
+	var housing: Rect2 = plaque.get_global_rect()
+	if not check(in_corner(hud.storage_panel,true) and storage.position.y <= 16 and not hud.depot_panel.visible,"The Keep's storage should sit in the top right corner: %s" % storage): return false
+	var gap: float = storage.position.x-housing.end.x
+	if not check(plaque.visible and is_equal_approx(housing.position.y,storage.position.y) and gap >= 4 and gap <= 12,"Housing should sit beside the storage panel: %s, %s" % [housing,storage]): return false
+	if not check(hud.feed.offset_top >= maxf(storage.end.y,housing.end.y),"The alert feed should sit under the Keep's storage"): return false
+	var before: Vector2 = plaque.position
 	if not check(hud.hub_ribbon.visible and hud.hub_ribbon.position == Vector2(12,12),"The hub pills should take the top left corner: %s" % hud.hub_ribbon.position): return false
 	await select([])
+	if not check(plaque.position == before,"Housing should keep its place with the storage panel hidden: %s, was %s" % [plaque.position,before]): return false
 	if not check(hud.feed.offset_top >= plaque.get_global_rect().end.y,"With nothing selected the feed should sit under the housing"): return false
 	var army: Array = get_nodes_in_group("units").filter(func(u): return u.team == "player")
 	await select(army)
 	if not bays_ok("The Knights army"): return false
+	# A Farm: its long text used to make the console taller than its frame (play-test of 2026-12-01). It ends in an
+	# ellipsis instead, with the whole text as its hint.
+	var farm: Node3D = null
+	for radius in range(14,90,4):
+		for offset in [Vector3(radius,0,0),Vector3(-radius,0,0),Vector3(0,0,radius),Vector3(0,0,-radius)]:
+			if farm == null:
+				var plan = network.queue_plan(keep.global_position+offset,&"farm",keep,true,false)
+				if plan != null: farm = plan.complete_from_stock()
+	if not check(farm != null,"A Farm should fit near the Keep"): return false
+	await select([],farm)
+	await frames()
+	if not bays_ok("A Farm"): return false
+	var details: Label = row("Info/Details")
+	if not check(details.visible and details.get_visible_line_count() < details.get_line_count() and details.tooltip_text == details.text,"The Farm's text should end in an ellipsis, whole in its hint: %d of %d lines, hint '%s'" % [details.get_visible_line_count(),details.get_line_count(),details.tooltip_text]): return false
+	if not check(details.get_global_rect().end.y <= hud.get_node("Bottom").get_global_rect().end.y,"The Farm's text should end inside the console: %s" % details.get_global_rect()): return false
+	await select([],keep)
+	if not check(row("Info/Details").tooltip_text.is_empty(),"Text that fits needs no hint: '%s'" % row("Info/Details").tooltip_text): return false
 	await select([])
 	return await build_page("The Knights Build page",12,[])

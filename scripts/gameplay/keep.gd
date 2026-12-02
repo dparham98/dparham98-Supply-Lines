@@ -345,11 +345,5 @@ func _train_tick(delta: float, model: Node) -> void:
 ## its storage panel shows (docs/ROUND3_PLAYTEST_FIXES.md). At it, every drop-off waits.
 func default_storage_capacity() -> int:
 	return rules.keep_storage_capacity
-func raw_material_total() -> int:
-	return stockpile.total()
 func raw_ceiling() -> int:
 	return stockpile.capacity
-func raw_ceiling_label() -> String:
-	return "all resources"
-func holds_dropoff(_kind: StringName) -> bool:
-	return raw_ceiling_reached()

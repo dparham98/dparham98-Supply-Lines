@@ -517,9 +517,7 @@ func update_depot_panels() -> void:
 	update_production_panel(depot)
 	depot_panel.visible = depot != null and not is_keep
 	storage_panel.visible = depot != null
-	# Top right: the housing plaque, the storage panel under it, then the alert feed.
-	var storage_top: float = stack_top([$HousingPanel])
-	if not is_equal_approx(storage_panel.offset_top,storage_top): storage_panel.offset_top = storage_top
+	# Top right: the storage panel in the corner with the housing plaque beside it, then the alert feed under both.
 	var feed_top: float = maxf(FEED_TOP,stack_top([$HousingPanel,storage_panel]))
 	if not is_equal_approx(feed.offset_top,feed_top): feed.offset_top = feed_top
 	if depot == null:
@@ -555,28 +553,12 @@ func update_depot_panels() -> void:
 	var note_label: Label = body.get_node("Note")
 	note_label.visible = not note.is_empty()
 	note_label.text = note
-	show_storage("%s storage" % depot.name,depot.stockpile,storage_panel.get_node("Storage"),MapOverlay.ceiling_ratio(depot))
-	show_raw_ceiling(depot,storage_panel.get_node("Storage/Ceiling"))
-## The stockpile's raw-material ceiling under its storage bar (docs/ROUND3_CYBORG_ECONOMY.md): what counts, how full,
-## and that Iron and Wood drop-offs wait once it is reached.
-func show_raw_ceiling(depot: Node3D, section: Control) -> void:
-	var cap: int = depot.raw_ceiling() if depot.has_method("raw_ceiling") else 0
-	# A Keep's ceiling is its whole store, which the bar above already shows: only the warning, once full. Shown or
-	# hidden once: showing it and then hiding it laid the panel out again every frame.
-	var keep: bool = depot.is_in_group("keeps")
-	section.visible = cap > 0 and (not keep or depot.raw_ceiling_reached())
-	if cap <= 0: return
-	var total: int = depot.raw_material_total()
-	section.get_node("Head").visible = not keep
-	section.get_node("Bar").visible = not keep
-	section.get_node("Head/Label").text = "Ceiling · %s" % depot.raw_ceiling_label()
-	section.get_node("Head/Value").text = "%s / %s" % [grouped(total),grouped(cap)]
-	var bar: ProgressBar = section.get_node("Bar")
-	bar.max_value = cap
-	bar.value = mini(total,cap)
-	var note: Label = section.get_node("Note")
-	note.visible = depot.raw_ceiling_reached()
-	note.text = "Full: drop-offs wait here until some is spent." if keep else "Full: Iron and Wood drop-offs wait here until some is spent."
+	show_storage("%s storage" % depot.name,depot.stockpile,storage_panel.get_node("Storage"))
+	# A full Keep makes every drop-off wait (docs/ROUND3_PLAYTEST_FIXES.md); a Depot has no ceiling short of its
+	# storage. Shown or hidden once: showing it and then hiding it laid the panel out again every frame.
+	var full: Label = storage_panel.get_node("Storage/Full")
+	var is_full: bool = depot.raw_ceiling_reached()
+	if full.visible != is_full: full.visible = is_full
 ## Your production building's power slider, under the Depot panel (docs/PRODUCTION_POWER.md).
 func update_production_panel(depot: Node3D) -> void:
 	var building: Node3D = shown if is_instance_valid(shown) and shown.is_in_group("production_buildings") and shown.team == "player" and not shown.stats.unit_scenes.is_empty() and shown.stats.max_power > 1.0 else null
@@ -605,7 +587,8 @@ static func _seconds(value: float) -> String:
 # A Knights side's housing is shared by every Keep and House, so a plaque at the top right shows it whatever is
 # selected (docs/PLAYTEST_FIXES_NOV29.md, docs/HUD_CONSOLE.md): housing's icon, as in the hints' costs, then "23 / 44"
 # (docs/RESOURCE_ICONS.md). Amber when full. Hidden for a side without Keeps, and while spectating.
-# The storage panel and the alert feed stack under it; the play-test panel stacks under the hub pills at the top left.
+# It sits beside the storage panel's corner and keeps its place while that is hidden; the alert feed stacks under both.
+# The play-test panel stacks under the hub pills at the top left.
 func update_housing(delta: float) -> void:
 	var panel: Control = $HousingPanel
 	var playtest: Control = get_node_or_null("PlaytestPanel")
@@ -673,10 +656,7 @@ func hub_pill(hub: Node3D) -> Dictionary:
 		var held := stock.total()+stock.reserved
 		text = "%d%%" % roundi(100.0*held/maxi(1,stock.capacity))
 		state = "storage %s / %s" % [grouped(held),grouped(stock.capacity)]
-		if hub.raw_ceiling_reached() and not hub.is_in_group("keeps"):
-			full = true
-			state += " · Iron, Wood and Coal at the ceiling"
-		elif held >= stock.capacity*MapOverlay.STORAGE_WARNING:
+		if held >= stock.capacity*MapOverlay.STORAGE_WARNING:
 			full = true
 			state += " · nearly full"
 	if attacked: state += " · under attack"
@@ -825,11 +805,8 @@ func grouped(value: int) -> String:
 		out += digits[i]
 	return ("-" if value < 0 else "")+out
 # One storage bar split by resource against capacity, with a legend of exact amounts.
-## `ceiling`: where the holder's raw-material ceiling falls, as a share of its capacity (MapOverlay.ceiling_ratio), or
-## -1 for none; marked on the bar after the Energy (docs/HUD_READOUTS.md).
-func show_storage(title: String, stockpile: ResourceStockpile, section: Control = null, ceiling := -1.0) -> void:
+func show_storage(title: String, stockpile: ResourceStockpile, section: Control = null) -> void:
 	if section == null: section = info.get_node("Storage")
-	section.get_node("Track/Tick").mark = MapOverlay.tick_at(stockpile,ceiling)
 	_stage(section,true)
 	section.get_node("Head/Label").text = title
 	section.get_node("Legend").visible = true
@@ -1342,6 +1319,13 @@ func update_contents() -> void:
 	_staging += 1
 	_fill_contents()
 	_end_staging()
+	_tip_details()
+## Details too long for the column end in an ellipsis, so a long text like the Farm's no longer makes the console
+## taller than its frame (play-test of 2026-12-01, docs/HUD_CONSOLE.md). The whole text is then the hint.
+func _tip_details() -> void:
+	var details: Label = info.get_node("Details")
+	var tip := details.text if details.visible and details.get_visible_line_count() < details.get_line_count() else ""
+	if details.tooltip_text != tip: details.tooltip_text = tip
 func _fill_contents() -> void:
 	var node = selected_object()
 	if node != shown:

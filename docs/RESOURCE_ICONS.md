@@ -37,7 +37,7 @@ Hovering a priced tile shows its price as icons with amounts, between the tile's
 
 ## The housing plaque
 
-The plaque at the top right (docs/PLAYTEST_FIXES_NOV29.md, moved from the top left on 2026-12-01) is the house icon and "23 / 44", in place of
+The plaque at the top right, beside the storage panel (docs/PLAYTEST_FIXES_NOV29.md, moved from the top left on 2026-12-01, docs/HUD_CONSOLE.md) is the house icon and "23 / 44", in place of
 "HOUSING 23 / 44". The icon is light blue, and turns amber with the count when the side is full.
 
 ## Storage

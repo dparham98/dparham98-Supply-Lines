@@ -6,7 +6,7 @@ a console of five bays, and the command card grows to 4 × 4 so the Build page f
 - **A new painted frame.** Each faction gets a new full-width frame with the bay dividers painted in, made from its
   current frame art by a tool.
 
-## After the play-test (2026-12-01)
+## After the first play-test (2026-12-01)
 
 The first version moved the Depot, storage and production panels into the third bay. The owner: "The logistics bay
 information should still be at the top left and right like it was before. The housing indicator can go on the top
@@ -14,14 +14,32 @@ right. I may want to use the logistics bay space for something else later. I lik
 - **The corner panels are back as they were** (`docs/DEPOT_PANELS.md`, `docs/PRODUCTION_POWER.md`): the Depot's energy
   at the top left, the production power under it, the storage at the top right with the alert feed under it.
 - **The third bay is kept free** for later, but for a group's stats (below).
-- **The housing plaque** moved from the top left to the top right, over the storage panel and the feed. The hub pills
-  (`docs/HUD_READOUTS.md`) now have the top left to themselves, with the play-test, Depot and production panels under
-  them.
+- **The housing plaque** moved from the top left to the top right, over the storage panel and the feed (beside it
+  since the second play-test, below). The hub pills (`docs/HUD_READOUTS.md`) now have the top left to themselves, with
+  the play-test, Depot and production panels under them.
 - **No payer line from finished buildings.** "I don't really care for barracks and other buildings having lines
-  connecting them to their depot/keep." A construction plan still shows the line to its payer, which may be pinned
-  (`MapOverlay.payer_line`).
+  connecting them to their depot/keep." A construction plan kept its line, as its payer may be pinned, until the
+  second play-test (below).
 - **Cancelling a plan leaves its materials on the site.** What was already built in goes back onto the site as piles,
   as the piles and crates lying there already stayed (`docs/SITE_CONSTRUCTION.md`).
+
+## After the second play-test (2026-12-01)
+
+The owner: "unfinished buildings don't need the lines either. The housing can be beside the storage panel. There
+doesn't need to be a non-energy storage ceiling for depots, and thus the tracker for that doesn't need to be there
+either." Then a screenshot, in fullscreen, of the console with a Farm selected. So:
+- **No payer lines at all.** A selected construction plan no longer draws one either (`MapOverlay` has no
+  `payer_line`).
+- **The housing plaque sits beside the storage panel:** at the top, to the left of the panel's corner (the panel is 300
+  wide, 12 from the edge, with an 8 gap). The storage panel is back at the very top right, as on main. The plaque keeps
+  its place while the storage panel is hidden, so selecting a Keep doesn't move it. The alert feed stacks under both.
+- **No raw-material ceiling for a Depot,** and no tracker for it: the storage panel's Ceiling row and the mark on the
+  storage bars are gone (docs/ROUND3_CYBORG_ECONOMY.md). A full Keep's warning stays, as its own label
+  (`StoragePanel/Storage/Full`).
+- **Long details no longer make the console taller.** The Farm's text wrapped to 8 lines in the 288-wide column, so
+  the column grew to 249 and the console to 311, and the painted frame no longer fit it: the header line and its
+  buttons sat on the frame's top border. `Info/Details` now fills what is left of the column and ends in an ellipsis
+  when its text doesn't fit; the whole text is then its hint (`_tip_details`).
 
 ## The bays
 
@@ -43,6 +61,8 @@ Left to right in `Bottom/Body/Row` (`scenes/ui/skirmish_hud.tscn`), with x measu
 - **A group** (portraits showing), of units or of your buildings, widens `Info` to 572, so its portraits fill bay 2.
   Its stats (`Context`) then sit in bay 3 (`INFO_WIDTH`, `GROUP_INFO_WIDTH` in `skirmish_hud.gd`).
 - **The placement guide** (`Guide`) is 572 wide, filling bay 2 while you lay rail or place a building.
+- **The details** (`Info/Details`) fill what is left of `Info` under the health and bars. Text too long for them ends
+  in an ellipsis, with the whole text as the hint, so the panel never grows past 272 (see the second play-test).
 
 ## The command grid
 
@@ -108,9 +128,11 @@ Godot --headless --path . --import
   Barracks.
 - **Knights, on their map:**
   - their frame and slot style;
-  - a Keep: the housing plaque at the top right, its storage under it, the feed under that, the hub pills at the top
-    left;
+  - a Keep: its storage in the top right corner with the housing plaque beside it, the feed under both, the hub pills
+    at the top left; the plaque keeps its place with nothing selected;
   - an army selection;
+  - a Farm: the panel stays 272 tall, its text ends in an ellipsis inside it with the whole text as its hint, and a
+    Keep's shorter text has no hint;
   - a 12-tile Build page.
 - **Every Build page:** Pin and Back at the bottom right, and the payer line in the state line.
 
@@ -121,17 +143,19 @@ Godot --headless --path . --import
 | `compact_grid_test` | the Build page on the grid |
 | `bottom_hud_test`, `truck_worksites_test` | the payer line in the state line |
 | `main_menu_test` | the frame paths |
-| `hud_readouts_test` | the map's payer line for plans only; the hub pills at the top left |
-| `playtest_fixes_nov29_test` | the housing plaque at the top right |
+| `hud_readouts_test` | no payer lines; no ceiling mark on the storage bars; a Depot's pill amber only when nearly full; the hub pills at the top left |
+| `playtest_fixes_nov29_test` | the housing plaque at the top right, beside the storage panel |
 | `site_construction_test` | cancel puts built-in iron back on the site |
+| `cyborg_iron_and_dam_test` | a Depot takes Iron and Wood past 1,400, until its storage is full |
+| `round3_playtest_fixes_test` | a full Keep's warning (`Storage/Full`); a Depot has no ceiling and no warning |
 
 ## Play-test
 
 1. **A Depot:** its energy panel at the top left and storage at the top right, as before the console.
 2. **A Barracks:** Production speed under the Depot panel. Double-click two Barracks: their portraits fill bay 2, and
    power applies to both.
-3. **A Keep (Knights):** the housing plaque at the top right, the Keep's storage under it, the hub pills at the top
-   left.
+3. **A Keep (Knights):** the Keep's storage in the top right corner, the housing plaque beside it, the hub pills at
+   the top left. Deselect: the plaque stays where it was.
 4. **A group of units:** portraits across bay 2, with the stats in bay 3.
 5. **The Build page (B):**
    - the tiles sit on the grid, with Pin and Back at the bottom right;
@@ -139,5 +163,7 @@ Godot --headless --path . --import
    - pin a Depot to see "Pays: … only".
 6. **A construction plan:** its Cancel tile is at the bottom right, and X still cancels it. Cancel a part-built plan:
    all its iron is left on the site as a pile.
-7. **Payer lines:** a selected plan shows the dashed line to its payer; a selected Barracks shows none.
-8. **Both frames:** play once as each faction.
+7. **No payer lines:** neither a selected plan nor a selected Barracks draws one.
+8. **A Farm:** the console keeps its height; its text ends in "…", and hovering it shows the rest.
+9. **A Depot's storage:** workers keep dropping Iron and Wood past 1,400, with no Ceiling row under its storage bar.
+10. **Both frames:** play once as each faction.

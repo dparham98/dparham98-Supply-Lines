@@ -1,8 +1,7 @@
 extends SceneTree
 ## Item 5 of the round-3 HUD plan (docs/HUD_READOUTS.md):
-## - map extras: status badges over units, the Stimulus mark on a Sentinel's mana bar, the raw-material ceiling mark on
-##   storage bars, and the line from a selected construction plan to what pays for it (none from a finished
-##   building, since the play-test of 2026-12-01);
+## - map extras: status badges over units and the Stimulus mark on a Sentinel's mana bar; no ceiling mark on storage
+##   bars and no payer lines, since the play-tests of 2026-12-01;
 ## - hub pills at the top left for your Keeps, Depots and pitched Hearth-Wains;
 ## - a group's mode: a pill per unit type in place of the name line, mana and fuel under the portraits' health, and the
 ##   group's summary at the top of the Context column.
@@ -64,24 +63,8 @@ func knights() -> bool:
 	var entry: Dictionary = overlay.status_for(sentinel)
 	var wanted: float = float(sentinel.spell_cost("stimulus"))/sentinel.med_reserve_capacity
 	if not check(entry.mana >= 0 and is_equal_approx(entry.mana_tick,wanted),"The Sentinel's mana bar should be marked at %.3f: %s" % [wanted,entry.mana_tick]): return false
-	# A Keep's ceiling is its whole store: no mark.
-	if not check(overlay.ceiling_ratio(keep) < 0,"A Keep's storage bar needs no ceiling mark"): return false
-	# The line from a selected plan to the Keep it is pinned to; none from a finished building (docs/HUD_CONSOLE.md).
-	var network = game.get_node("DepotNetwork")
-	var plan: Node3D = null
-	for radius in range(14,60,4):
-		for offset in [Vector3(radius,0,0),Vector3(-radius,0,0),Vector3(0,0,radius),Vector3(0,0,-radius)]:
-			if plan == null: plan = network.queue_plan(keep.global_position+offset,&"house",keep,true,false)
-	if not check(plan != null,"A House plan should fit near the Keep"): return false
-	game.selected_building = plan
-	var line: Array = overlay.payer_line()
-	if not check(line.size() == 2 and line[1].is_equal_approx(keep.global_position),"The plan should show its line to the Keep: %s" % [line]): return false
-	plan.cancel()
-	academy.source_friendly()
-	game.selected_building = academy
-	if not check(is_instance_valid(academy.assigned_depot) and overlay.payer_line().is_empty(),"A finished building shows no line to what pays for it"): return false
-	game.selected_building = keep
-	if not check(overlay.payer_line().is_empty(),"A Keep pays for itself: no line"): return false
+	# No payer lines, from plans or finished buildings, since the play-test of 2026-12-01 (docs/HUD_CONSOLE.md).
+	if not check(not overlay.has_method("payer_line"),"The map should draw no payer lines"): return false
 	# Hub pills: the Keep, at the top left; the housing plaque is at the top right.
 	game.selected_building = null
 	hud._process(0.3)
@@ -143,25 +126,22 @@ func knights() -> bool:
 func cyborgs() -> bool:
 	await fixture("res://scenes/maps/resource_skirmish.tscn")
 	var depot = game.depot
-	# A Depot's Iron, Wood and Coal stop at 1,400 of its 2,000: the mark sits after its Energy.
-	var ratio: float = overlay.ceiling_ratio(depot)
-	if not check(ratio > 0 and is_equal_approx(ratio,float(depot.raw_ceiling())/depot.stockpile.capacity),"The Depot's ceiling should be %d / %d: %.3f" % [depot.raw_ceiling(),depot.stockpile.capacity,ratio]): return false
-	var mark: float = overlay.tick_at(depot.stockpile,ratio)
-	var expected: float = float(depot.energy)/depot.stockpile.capacity+ratio
-	if not check((expected >= 1.0 and mark < 0) or is_equal_approx(mark,expected),"The mark should come after the Energy: %.3f, wanted %.3f" % [mark,expected]): return false
+	# No raw-material ceiling and no mark for one since 2026-12-01 (docs/ROUND3_CYBORG_ECONOMY.md).
+	if not check(not hud.storage_panel.has_node("Storage/Track/Tick") and not hud.info.has_node("Storage/Track/Tick"),"The storage bars should have no ceiling mark"): return false
+	# The Depot's pill: 1,400 of Iron is no longer a warning; amber only once its store is nearly full.
 	depot.energy = 0
-	game.selected_building = depot
-	hud._process(0.3)
-	var tick = hud.storage_panel.get_node("Storage/Track/Tick")
-	if not check(is_equal_approx(tick.mark,ratio),"The storage panel should mark the ceiling at %.3f: %.3f" % [ratio,tick.mark]): return false
-	# The Depot's pill: amber once its raw materials reach the ceiling.
+	for kind in [&"wood",&"coal",&"food"]: depot.stockpile.set_amount(kind,0)
 	game.selected_building = null
-	depot.stockpile.set_amount(&"iron",depot.raw_ceiling())
+	depot.stockpile.set_amount(&"iron",1400)
 	hud._hubs_wait = 0.0
 	hud._process(0.3)
 	var ribbon: Control = hud.get_node("HubRibbon")
-	if not check(hud.hub_nodes.has(depot) and ribbon.pills[hud.hub_nodes.find(depot)].edge == overlay.AMBER,"A Depot at its ceiling should be amber: %s" % [ribbon.pills]): return false
-	if not check(ribbon.pills[hud.hub_nodes.find(depot)].tip.contains("ceiling"),"Its hint should say so: '%s'" % ribbon.pills[0].tip): return false
+	if not check(hud.hub_nodes.has(depot) and ribbon.pills[hud.hub_nodes.find(depot)].edge != overlay.AMBER,"1,400 Iron shouldn't make a Depot amber: %s" % [ribbon.pills]): return false
+	depot.stockpile.set_amount(&"iron",roundi(depot.stockpile.capacity*overlay.STORAGE_WARNING))
+	hud._hubs_wait = 0.0
+	hud._process(0.3)
+	if not check(ribbon.pills[hud.hub_nodes.find(depot)].edge == overlay.AMBER,"A nearly full Depot should be amber: %s" % [ribbon.pills]): return false
+	if not check(ribbon.pills[hud.hub_nodes.find(depot)].tip.contains("nearly full"),"Its hint should say so: '%s'" % ribbon.pills[hud.hub_nodes.find(depot)].tip): return false
 	# The truck's fuel under its portrait in a group, green when full.
 	var truck = game.get_node("Entities/Units/StarterTruck")
 	var infantry = game.get_node("Entities/Units/Infantry")

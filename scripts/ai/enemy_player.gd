@@ -451,9 +451,6 @@ func gather(depot: Node3D) -> void:
 	var iron := _nearest_mine(depot.global_position,&"iron")
 	var wanted := {&"coal":0,&"wood":0}
 	var short: bool = depot.iron < _iron_needed()
-	# At the raw-material ceiling a worker's Iron or Wood waits at the Depot (docs/ROUND3_CYBORG_ECONOMY.md): nobody new
-	# goes to either. Coal still drops off, so free workers go to it while it is wanted; the rest hold what they carry.
-	var capped: bool = depot.has_method("raw_ceiling_reached") and depot.raw_ceiling_reached()
 	if coal != null and depot.coal < coal_wanted and (free.size() > 1 or not short): wanted[&"coal"] = 1
 	if depot.wood < wood_wanted and (free.size() > wanted[&"coal"]+1 or not short): wanted[&"wood"] = 1
 	# With iron to spare the Generators are what hold production back: the rest cut wood.
@@ -462,10 +459,6 @@ func gather(depot: Node3D) -> void:
 	if (depot.iron >= iron_plenty and depot.wood < wood_wanted) or (depot.iron >= haul_iron_cap and depot.wood < wood_wanted*2): wanted[&"wood"] = maxi(0,free.size()-wanted[&"coal"]-keep)
 	if iron == null: wanted[&"wood"] = free.size()-wanted[&"coal"]
 	wanted[&"iron"] = free.size()-wanted[&"coal"]-wanted[&"wood"]
-	if capped:
-		wanted[&"coal"] = free.size() if coal != null and depot.coal < coal_wanted else 0
-		wanted[&"wood"] = 0
-		wanted[&"iron"] = 0
 	var on := {&"coal":0,&"wood":0,&"iron":0}
 	var spare: Array[Node3D] = []
 	for unit in free:
@@ -477,7 +470,7 @@ func gather(depot: Node3D) -> void:
 		var source: Node3D
 		if on[&"coal"] < wanted[&"coal"]: source = coal; on[&"coal"] += 1
 		elif on[&"wood"] < wanted[&"wood"]: source = forest_near(depot); on[&"wood"] += 1
-		if source == null and not capped: source = iron
+		if source == null: source = iron
 		if source != null and _working(unit) != source.resource_kind: unit.command_gather(source)
 ## Iron kept back from production: what the site being built still lacks, less what the truck carries to it, or
 ## the next building's.

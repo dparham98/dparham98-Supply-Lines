@@ -282,21 +282,21 @@ func _job_cost(kind: String) -> Vector2i:
 	return Vector2i.ZERO
 func spend_local(energy_cost: int, iron_cost: int) -> bool:
 	return stockpile.spend({&"energy":energy_cost,&"iron":iron_cost})
-## The raw materials that count toward the ceiling: Iron, Wood and Coal (a Keep counts only Iron and Wood).
-func raw_material_total() -> int:
-	return iron+wood+coal
-## The ceiling its raw materials stop at (DepotRules), 0 for none.
+## The ceiling its stockpile stops taking workers' drop-offs at, 0 for none. A Depot has none short of its storage: its
+## 1,400 ceiling on Iron, Wood and Coal was dropped after the play-test of 2026-12-01 (docs/ROUND3_CYBORG_ECONOMY.md).
+## A Keep's is its whole store (keep.gd).
 func raw_ceiling() -> int:
-	return rules.raw_material_ceiling if rules != null else 0
-## The raw materials it counts toward the ceiling, for the HUD.
+	return 0
+## What counts toward the ceiling, and its name in a worker's state.
+func raw_material_total() -> int:
+	return stockpile.total()
 func raw_ceiling_label() -> String:
-	return "Iron, Wood and Coal"
-## Whether workers' Iron and Wood drop-offs wait here: its raw materials are at the ceiling (DepotRules).
+	return "all resources"
 func raw_ceiling_reached() -> bool:
 	return raw_ceiling() > 0 and raw_material_total() >= raw_ceiling()
-## Whether a worker's drop-off of `kind` waits here: Iron and Wood, at the ceiling.
-func holds_dropoff(kind: StringName) -> bool:
-	return kind in [&"iron",&"wood"] and raw_ceiling_reached()
+## Whether a worker's drop-off waits here: only at a ceiling, so never at a Depot.
+func holds_dropoff(_kind: StringName) -> bool:
+	return raw_ceiling_reached()
 ## Its storage when the scene sets none (DepotRules).
 func default_storage_capacity() -> int:
 	return rules.storage_capacity

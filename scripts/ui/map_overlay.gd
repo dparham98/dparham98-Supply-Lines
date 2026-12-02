@@ -28,9 +28,7 @@ const BADGE_ICONS := {
 const BADGE_SIZE := 12.0
 const BADGE_STEP := 17.0
 const BADGE_RISE := 16.0
-## The faint line from your selected building or plan to the Depot, Keep or Hearth-Wain that pays for it.
-const PAYER_COLOR := Color(0.96,0.86,0.55,0.75)
-## The marks on the bars: the raw-material ceiling on a storage bar, the Stimulus cost on a Sentinel's mana bar.
+## The mark on a Sentinel's mana bar where a Stimulus can be cast.
 const TICK := Color(0.96,0.94,0.83)
 ## The dashed path through a selected unit's queued orders.
 const QUEUE_COLOR := Color(1,0.82,0.25,0.9)
@@ -177,7 +175,7 @@ func status_for(node: Node3D) -> Dictionary:
 		# A mark where a Stimulus can be cast (docs/HUD_READOUTS.md).
 		if node.has_method("spell_cost"): entry.mana_tick = float(node.spell_cost("stimulus"))/node.med_reserve_capacity
 	if stockpile is ResourceStockpile and (node.is_in_group("depots") or node.get("is_cargo_vehicle") == true) and (node == hovered or is_selected(node) or show_all()):
-		entry.storage = {stockpile = stockpile, ceiling = ceiling_ratio(node)}
+		entry.storage = {stockpile = stockpile}
 	# Your Depots always show what they hold above them (docs/DEPOT_STOCK_PLATE.md).
 	if stockpile is ResourceStockpile and node.is_in_group("depots") and node.get("team") == "player":
 		entry.readout = {stockpile = stockpile, keep = node.is_in_group("keeps")}
@@ -194,21 +192,6 @@ func add_badges(node: Node3D, entry: Dictionary) -> void:
 	for badge in STATUS_BADGES:
 		if badge[0] == &"camouflaged" and not own: continue
 		if node.has_method(badge[0]) and node.call(badge[0]): entry.badges.append([badge[1],badge[2]])
-## Where a stockpile's raw-material ceiling falls on its storage bar, 0 to 1, or -1 when it has none short of its
-## capacity (a Depot's Iron, Wood and Coal stop at 1,400 of 2,000; a Keep's ceiling is its whole store).
-static func ceiling_ratio(node: Node) -> float:
-	if not node.has_method("raw_ceiling") or node.get("stockpile") == null: return -1.0
-	var cap: int = node.stockpile.capacity
-	var ceiling: int = node.raw_ceiling()
-	return float(ceiling)/cap if ceiling > 0 and ceiling < cap else -1.0
-## The two ends of the line from your selected construction plan to what pays for it, or none. Finished buildings
-## have no line (dropped after the play-test of 2026-12-01, docs/HUD_CONSOLE.md).
-func payer_line() -> Array:
-	var node = game.selected_building
-	if not is_instance_valid(node) or node.get("team") != "player" or not node.is_in_group("construction_plans"): return []
-	var payer = node.get("payer")
-	if not is_instance_valid(payer) or payer == node or not payer.is_inside_tree(): return []
-	return [node.global_position,payer.global_position]
 const READOUT_KINDS: Array[StringName] = [&"energy",&"iron",&"wood",&"coal"]
 ## The readout's icon side and the gap from an icon to its amount.
 const READOUT_ICON := 14.0
@@ -389,12 +372,6 @@ func _draw() -> void:
 		draw_ring(foot,Vector2(7,3.5),RALLY_COLOR,2)
 		draw_line(foot,foot+Vector2(0,-24),RALLY_COLOR,2)
 		draw_colored_polygon(PackedVector2Array([foot+Vector2(0,-24),foot+Vector2(13,-19),foot+Vector2(0,-14)]),RALLY_COLOR)
-	var paid_by := payer_line()
-	if not paid_by.is_empty() and not camera.is_position_behind(paid_by[0]) and not camera.is_position_behind(paid_by[1]):
-		var from := camera.unproject_position(paid_by[0])
-		var to := camera.unproject_position(paid_by[1])
-		draw_dashed_line(from,to,PAYER_COLOR,1.5,6)
-		draw_ring(to,Vector2(10,4),PAYER_COLOR,1.5)
 	for line in route_lines():
 		if camera.is_position_behind(line[0]) or camera.is_position_behind(line[1]): continue
 		var a := camera.unproject_position(line[0])
@@ -425,7 +402,7 @@ func _draw() -> void:
 				draw_line(Vector2(tick_x,mana_y-1),Vector2(tick_x,mana_y+4),TICK,1)
 		if not entry.readout.is_empty(): draw_readout(entry.readout.stockpile,Vector2(top.x,y-(18 if entry.health >= 0 and show_all() else 8)),font,entry.readout.keep)
 		if not entry.storage.is_empty():
-			draw_storage(entry.storage.stockpile,Rect2(x,y+(10 if entry.progress >= 0 else 6),bar_width,4),entry.storage.ceiling)
+			draw_storage(entry.storage.stockpile,Rect2(x,y+(10 if entry.progress >= 0 else 6),bar_width,4))
 		if entry.progress >= 0:
 			draw_rect(Rect2(x,y+6,bar_width,3),TRACK)
 			draw_rect(Rect2(x,y+6,bar_width*clampf(entry.progress,0,1),3),Color(0.498,0.827,0.902))
@@ -469,24 +446,13 @@ func _draw() -> void:
 		color.a = 1.0-age
 		draw_string(font,at-Vector2(20,0),popup.text,HORIZONTAL_ALIGNMENT_LEFT,-1,13,color)
 # One bar split by resource against capacity, matching the HUD storage bar.
-func draw_storage(stockpile: ResourceStockpile, rect: Rect2, ceiling := -1.0) -> void:
+func draw_storage(stockpile: ResourceStockpile, rect: Rect2) -> void:
 	draw_rect(rect,TRACK)
 	var x := rect.position.x
 	for kind in RESOURCE_COLORS:
 		var width := rect.size.x*stockpile.amount(kind)/maxf(1,stockpile.capacity)
 		if width > 0: draw_rect(Rect2(x,rect.position.y,width,rect.size.y),RESOURCE_COLORS[kind])
 		x += width
-	# The raw-material ceiling: Iron, Wood and Coal, drawn after Energy, can fill the bar up to this mark.
-	var mark := tick_at(stockpile,ceiling)
-	if mark > 0:
-		var tick_x := roundf(rect.position.x+rect.size.x*mark)
-		draw_line(Vector2(tick_x,rect.position.y-2),Vector2(tick_x,rect.end.y+2),TICK,1)
-## Where the ceiling mark goes on a storage bar that starts with Energy, 0 to 1, or -1 for none: Iron, Wood and
-## Coal come after the Energy, so they can reach Energy's share plus the ceiling's.
-static func tick_at(stockpile: ResourceStockpile, ceiling: float) -> float:
-	if ceiling <= 0: return -1.0
-	var mark := float(stockpile.amount(&"energy"))/maxf(1,stockpile.capacity)+ceiling
-	return mark if mark < 1.0 else -1.0
 func armed_kind() -> String:
 	if not game.pending_unit_command.is_empty(): return game.pending_unit_command
 	if game.placing_depot or game.placing_generator or game.placing_rail or game.get("placing_road") == true or not game.placing_structure.is_empty() or not game.global_plan_kind.is_empty(): return "build"
