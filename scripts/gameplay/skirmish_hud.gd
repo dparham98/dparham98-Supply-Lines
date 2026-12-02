@@ -670,10 +670,10 @@ func update_net_energy(box: Control) -> String:
 	tint(label,"font_color",GLYPH_TINT if rate > 0 else TIER_NONE)
 	return "Energy your whole side banks now: %s from %d Generator%s and Hydro Dam%s. Each Depot's panel shows its own." % [text,sources,"" if sources == 1 else "s","" if sources == 1 else "s"]
 ## Where the next panel at the top left starts: under the lowest of `above` that shows, else at the top.
-## Your hubs at the top left (docs/HUD_READOUTS.md): a pill for each of your Keeps, Depots and pitched Hearth-Wains, in
-## that order, with its picture and how full its storage is (a Hearth-Wain: its Food). The pill's edge is gold while the
-## hub is selected, red while it is under attack, amber when its storage is nearly full or its Iron, Wood and Coal are
-## at their ceiling. Click selects the hub; a double click also takes the camera there. In the top left corner (the
+## Your hubs at the top left (docs/HUD_READOUTS.md): a pill for each of your Keeps, Depots, pitched Hearth-Wains and
+## deployed Cargo trucks (docs/HUD_EXTRAS.md), in that order, with its picture and how full its storage is (a
+## Hearth-Wain: its Food). The pill's edge is gold while the hub is selected, red while it is under attack, amber when
+## its storage is nearly full. A red coal lump at its end says something it pays for is short of Coal (`coal_shortage`). Click selects the hub; a double click also takes the camera there. In the top left corner (the
 ## housing plaque is at the top right); the play-test, Depot and production panels stack under it. Hidden while
 ## spectating.
 const HUB_EDGE := Color(0.55,0.47,0.33)
@@ -690,8 +690,12 @@ func player_hubs() -> Array[Node3D]:
 		else: depots.append(node)
 	for wain in get_tree().get_nodes_in_group("hearth_wains"):
 		if wain.get("team") == "player" and wain.health > 0 and not wain.is_queued_for_deletion() and wain.pitched(): wains.append(wain)
+	var trucks: Array[Node3D] = []
+	for truck in get_tree().get_nodes_in_group("mobile_supplies"):
+		if truck.get("team") != "player" or truck.is_in_group("hearth_wains") or truck.is_in_group("rail_trains"): continue
+		if truck.deployed and truck.health > 0 and not truck.is_queued_for_deletion(): trucks.append(truck)
 	var hubs: Array[Node3D] = []
-	for list in [keeps,depots,wains]:
+	for list in [keeps,depots,wains,trucks]:
 		list.sort_custom(func(a,b): return str(a.name).naturalnocasecmp_to(str(b.name)) < 0)
 		hubs.append_array(list)
 	return hubs
@@ -713,9 +717,32 @@ func hub_pill(hub: Node3D) -> Dictionary:
 			full = true
 			state += " · nearly full"
 	if attacked: state += " · under attack"
+	if hub.is_in_group("mobile_supplies") and not hub.is_in_group("hearth_wains"): state += " · deployed"
+	var coal := coal_shortage(hub)
+	if not coal.is_empty(): state += "\nShort of Coal: " + coal
 	var selected: bool = hub == game.selected_building or (hub.is_in_group("units") and hub.get("is_selected") == true)
 	var edge := HUB_SELECTED if selected else (MapOverlay.RED if attacked else (MapOverlay.AMBER if full else HUB_EDGE))
-	return {picture = unit_image(icon_name(hub)), text = text, edge = edge, tip = "%s · %s\nClick: select it · Double-click: go there" % [object_name(hub),state]}
+	return {picture = unit_image(icon_name(hub)), text = text, edge = edge, badge = MapOverlay.RESOURCE_ICONS[&"coal"] if not coal.is_empty() else null, badge_tint = MapOverlay.RED, tip = "%s · %s\nClick: select it · Double-click: go there" % [object_name(hub),state]}
+## What `hub` pays for that is short of Coal, in words, or "": its Generators waiting for coal fuel (or for the coal it
+## keeps for vehicles), braziers with no Coal to burn, and queues waiting for Coal, its own included.
+func coal_shortage(hub: Node3D) -> String:
+	var reasons: Array[String] = []
+	var generators := 0
+	for generator in get_tree().get_nodes_in_group("energy_generators"):
+		if generator.get("assigned_depot") != hub or generator.health <= 0: continue
+		var state: String = generator.describe_state()
+		if state.begins_with("Waiting") and (state.contains("coal") or state.contains("either")): generators += 1
+	if generators > 0: reasons.append("%d Generator%s waiting for coal" % [generators,"" if generators == 1 else "s"])
+	var braziers := 0
+	var queues := 0
+	for building in get_tree().get_nodes_in_group("production_buildings"):
+		if building.get("assigned_depot") != hub or building.health <= 0: continue
+		if building.brazier_starved: braziers += 1
+		if str(building.waiting_for).to_lower().contains("coal"): queues += 1
+	if str(hub.get("waiting_for")).to_lower().contains("coal"): queues += 1
+	if braziers > 0: reasons.append("%d brazier%s unlit" % [braziers,"" if braziers == 1 else "s"])
+	if queues > 0: reasons.append("%d queue%s waiting" % [queues,"" if queues == 1 else "s"])
+	return ", ".join(reasons)
 func update_hubs(delta: float) -> void:
 	if not hub_ribbon.position.is_equal_approx(Vector2(12,12)): hub_ribbon.position = Vector2(12,12)
 	_hubs_wait -= delta

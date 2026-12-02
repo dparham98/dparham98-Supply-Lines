@@ -2,6 +2,7 @@ extends SceneTree
 # Headless: the HUD extras (docs/HUD_EXTRAS.md), the parts of the round 3 HUD report built after the console, each
 # checked in its own function:
 # - the side plaque: net energy (Cyborgs) or housing (Knights), and the side's upgrade levels;
+# - hub pills: a coal lump on a hub whose Generators wait for coal, and a pill for a deployed Cargo truck;
 var game: Node3D
 var hud: CanvasLayer
 var network: Node
@@ -40,6 +41,7 @@ func run() -> void:
 	root.size = Vector2i(1600,900)
 	await load_map("res://scenes/maps/resource_skirmish.tscn")
 	if not await cyborg_plaque(): return
+	if not await hub_pills(): return
 	await load_map("res://scenes/maps/arthurian_skirmish.tscn")
 	if not await knights_plaque(): return
 	print("HUD_EXTRAS_TEST_PASSED")
@@ -77,6 +79,45 @@ func cyborg_plaque() -> bool:
 	hud.update_housing(1.0)
 	if not check(not plaque.visible,"A spectator sees no side plaque"): return false
 	game.spectating = false
+	return true
+## Hub pills: a red coal lump and a hint while a hub's Generator waits for coal; a deployed truck gets a pill.
+func hub_pills() -> bool:
+	var ribbon = hud.get_node("HubRibbon")
+	var depot = game.depot
+	var generator: Node3D
+	for node in get_nodes_in_group("energy_generators"):
+		if node.team == "player" and node.assigned_depot == depot: generator = node
+	if not check(generator != null,"The plaque test's Generator should still stand"): return false
+	hud.update_hubs(1.0)
+	var at: int = hud.hub_nodes.find(depot)
+	if not check(at >= 0 and ribbon.pills[at].get("badge") == null,"A Depot with coal to spare has no coal lump"): return false
+	generator.set_fuel_preference("coal")
+	generator.cycle_kind = &""
+	depot.coal = 0
+	depot.coal_reserve = 0
+	if not check(generator.describe_state().begins_with("Waiting"),"The Generator should wait for coal: '%s'" % generator.describe_state()): return false
+	hud.update_hubs(1.0)
+	var pill: Dictionary = ribbon.pills[hud.hub_nodes.find(depot)]
+	if not check(pill.get("badge") != null and pill.tip.contains("Short of Coal: 1 Generator waiting for coal"),"The Depot's pill should carry a coal lump and say why: '%s'" % pill.tip): return false
+	if not check(ribbon.pill_width(pill) > ribbon.pill_width({picture = pill.picture, text = pill.text}),"The lump makes the pill wider"): return false
+	depot.coal = 200
+	hud.update_hubs(1.0)
+	if not check(ribbon.pills[hud.hub_nodes.find(depot)].get("badge") == null,"With coal back the lump goes"): return false
+	# A deployed Cargo truck is a hub too, after the Depots; packed, it isn't.
+	var truck: Node3D
+	for unit in get_nodes_in_group("mobile_supplies"):
+		if unit.team == "player" and not unit.is_in_group("rail_trains") and not unit.is_in_group("hearth_wains"): truck = unit; break
+	if not check(truck != null,"The map should have a player Cargo truck"): return false
+	truck.deployed = false
+	hud.update_hubs(1.0)
+	if not check(not hud.hub_nodes.has(truck),"A packed truck is no hub"): return false
+	truck.deployed = true
+	hud.update_hubs(1.0)
+	if not check(hud.hub_nodes[-1] == truck and ribbon.pills[-1].tip.contains("deployed") and ribbon.pills[-1].text.ends_with("%"),"A deployed truck should be the last hub, with its storage: %s" % [ribbon.pills[-1]]): return false
+	hud.select_hub(hud.hub_nodes.size()-1,false)
+	await frames()
+	if not check(truck.is_selected,"Clicking the truck's pill selects it"): return false
+	truck.deployed = false
 	return true
 ## The side plaque for the Knights: housing, then Arms and Mail; no energy and no vehicle line.
 func knights_plaque() -> bool:

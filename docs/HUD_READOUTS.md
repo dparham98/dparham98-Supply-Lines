@@ -20,8 +20,9 @@ queue display, item 6, is in docs/PRODUCTION_QUEUE.md.
   play-test of 2026-12-01, and plans after the second (docs/HUD_CONSOLE.md).
 
 ## Hub pills (`HubRibbon`, top left)
-- **A pill for each hub.** Each of your Keeps, Depots and pitched Hearth-Wains gets a pill, in that order. It shows
-  the hub's picture and how full its storage is ("72%"); a Hearth-Wain's shows its Food.
+- **A pill for each hub.** Each of your Keeps, Depots, pitched Hearth-Wains and deployed Cargo trucks gets a pill, in
+  that order (trucks since docs/HUD_EXTRAS.md). It shows the hub's picture and how full its storage is ("72%"); a
+  Hearth-Wain's shows its Food. A red coal lump after the figure says the hub is short of Coal (docs/HUD_EXTRAS.md).
 - **The pill's edge:**
   - gold while the hub is selected;
   - red while it is under attack;
