@@ -53,7 +53,7 @@ These are measured from where each start's Depot stands. On West and East that i
 | File | What it is |
 | --- | --- |
 | `scripts/tools/draw_lakes_layout.gd` | Draws `assets/maps/lakes/layout.png` from scratch, measures it and writes `docs/images/two_lakes_layout.png`. Running it again overwrites hand edits to the layout. |
-| `assets/maps/lakes/` | The layout, the files built from it, the ground material, the mountain mesh and the sunken water's meshes. |
+| `assets/maps/lakes/` | The layout, the files built from it, the water's surface mesh, and in `terrain3d/` the Terrain3D ground: height, painted textures and colour ([TERRAIN3D.md](TERRAIN3D.md)). |
 | `scenes/maps/lakes_terrain.tscn`, `lakes_terrain_landmarks.tscn` | The terrain and its saved scenery. |
 | `scenes/maps/lakes_skirmish.tscn` | The playable scene. Every one of the 20 mine sites has its mine from the start (they are shared, so any side's Infantry can work them). The player holds the West start; the enemy player holds the East start with the same Depot, Infantry and Cargo truck (ENEMY_AI.md). The other four starts are markers under `Sites`. |
 | `tests/two_lakes_map_test.gd` | Headless: the mirror, the mine sites, the coal, the built home mines, and that the open way goes round a lake while the straight road is shut by forest. |
@@ -65,7 +65,7 @@ Rebuild after changing the layout tool or editing `layout.png` (skip the first l
 godot --path . --script res://scripts/tools/draw_lakes_layout.gd
 godot --headless --path . --script res://scripts/tools/build_map_data.gd -- --map=res://assets/maps/lakes
 godot --headless --path . --script res://scripts/tools/build_ground_blend_map.gd -- --cells=res://assets/maps/lakes/terrain_cells.bin --output=res://assets/maps/lakes/ground_blend.png
-godot --headless --path . --script res://scripts/tools/build_mountain_mesh.gd -- --cells=res://assets/maps/lakes/terrain_cells.bin --mesh=res://assets/maps/lakes/mountains.res --material=res://assets/maps/balanced/mountain_massif.tres
+godot --headless --path . --script res://scripts/tools/build_terrain3d_map.gd -- --map=res://assets/maps/lakes
 godot --headless --path . --script res://scripts/tools/build_water_basin.gd -- --cells=res://assets/maps/lakes/terrain_cells.bin --basin=res://assets/maps/lakes/water_basin.res --surface=res://assets/maps/lakes/water_surface.res
 godot --headless --path . --import
 godot --headless --path . --script res://scripts/tools/rebuild_terrain_scenery.gd -- --terrain=res://scenes/maps/lakes_terrain.tscn
@@ -76,6 +76,7 @@ The map's `terrain_data.png` and `ground_blend.png` must stay uncompressed (`det
 
 ## How it is drawn
 
+- **The ground is a Terrain3D node** since 2026-12-01 ([TERRAIN3D.md](TERRAIN3D.md)): one sculpted surface for the open ground, the rock and the lakes' beds, with mountains carrying on round the map. It is baked from the cells and is art only.
 - **Mines stand from the start**, so the rock round each cut is shaped to meet one: about 4.7 m high at the cut's back, where the mine's own rock collar ends, falling to 1.7 m at its mouth and rising again away from the cut (`SITE_BACK`, `SITE_MOUTH`, `SITE_SLOPE` in `scripts/tools/build_mountain_mesh.gd`).
 - **Coal lies in the ground.** No lumps stand on it: the terrain's `coal_scene` slot is empty, and the ground shader draws each Coal cell as black, broken rock with a dull shine. A cell that is dug out is drawn as bare earth, as before.
 

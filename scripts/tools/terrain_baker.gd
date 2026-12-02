@@ -66,7 +66,9 @@ const DEFAULT_CELLS := "res://assets/maps/terrain_cells.bin"
 ## the forest_tiles batches are split into squares that many metres across. shore holds the scenes that dress the
 ## water's edge, as arrays under "reeds", "rocks" and "lilies"; empty leaves the shore bare. With "basin" and
 ## "surface" meshes in it (scripts/tools/build_water_basin.gd) the water is sunk: both go into the scenery, the bed
-## drawn with "ground_material", and the shore pieces stand on the bed or float at the water level.
+## drawn with "ground_material", and the shore pieces stand on the bed or float at the water level. With
+## "ground_sculpted" the map's ground is a Terrain3D node (docs/TERRAIN3D.md) that carries the rock and the bed
+## itself: no mountains and no bed are baked, and only the water's surface goes into the scenery.
 func build(tree_scene: PackedScene, mountain_scene: PackedScene, ore_scene: PackedScene, seed_: int = 2817, forest_tiles: Array = [], mountain_mesh: Mesh = null, landscape: LandscapeSettings = null, cells_path: String = DEFAULT_CELLS, coal_scene: PackedScene = null, forest_chunk: int = 0, shore: Dictionary = {}) -> Node3D:
 	var cells := FileAccess.get_file_as_bytes(cells_path)
 	assert(cells.size() == 250000)
@@ -147,7 +149,10 @@ func build(tree_scene: PackedScene, mountain_scene: PackedScene, ore_scene: Pack
 				var square_trees: Array[Transform3D] = squares[square][0]
 				var square_colors: Array[Color] = squares[square][1]
 				_batches(root, forests, forest_tiles[i], square_trees, square_colors, "%02d_%d_%d" % [i+1,square.x,square.y])
-	if mountain_mesh == null:
+	var ground_sculpted: bool = shore.get("ground_sculpted", false)
+	if ground_sculpted:
+		pass
+	elif mountain_mesh == null:
 		_scatter(root, "Mountains", mountain_scene, rocks, rock_colors)
 	else:
 		var mountains := Node3D.new()
@@ -176,13 +181,14 @@ func build(tree_scene: PackedScene, mountain_scene: PackedScene, ore_scene: Pack
 				lump_colors.append(Color(shade, shade, shade))
 			at = cells.find(6, at+1)
 		_scatter(root, "CoalDeposits", coal_scene, lumps, lump_colors)
-	var sunk: bool = shore.get("basin") != null and shore.get("surface") != null
+	var sunk: bool = (shore.get("basin") != null or ground_sculpted) and shore.get("surface") != null
 	if sunk:
 		var water := Node3D.new()
 		water.name = "Water"
 		root.add_child(water)
 		water.owner = root
-		for part in [["Bed", shore["basin"], shore.get("ground_material")], ["Surface", shore["surface"], null]]:
+		for part in [["Bed", shore.get("basin"), shore.get("ground_material")], ["Surface", shore["surface"], null]]:
+			if part[1] == null or (ground_sculpted and part[0] == "Bed"): continue
 			var node := MeshInstance3D.new()
 			node.name = part[0]
 			node.mesh = part[1]
