@@ -168,7 +168,7 @@ func model_of(path: String) -> Node3D:
 ## Markers, labels and effects are not part of the picture.
 func _strip(node: Node, top: Node) -> void:
 	for child in node.get_children():
-		var hidden: bool = child.name in [&"TeamMarker",&"Label",&"SelectionRing"] or child is Label3D or child is GPUParticles3D or child is CPUParticles3D
+		var hidden: bool = child.name in [&"TeamMarker",&"GroundDisc",&"Label",&"SelectionRing"] or child is Label3D or child is GPUParticles3D or child is CPUParticles3D
 		if child is GeometryInstance3D:
 			var mesh = child.get("mesh")
 			if mesh != null:

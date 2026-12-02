@@ -2,6 +2,6 @@
 
 [resource]
 resource_name = "team_paint_player_shadow"
-albedo_color = Color(0.13, 0.30, 0.20, 1)
+albedo_color = Color(0.09, 0.25, 0.52, 1)
 metallic = 0.1
 roughness = 0.68
