@@ -2,13 +2,38 @@
 
 The visual audit of the balanced map found that units are small dark shapes at play zoom, and nothing on them says whose they are. A unit made by an enemy-held Depot looks exactly like yours.
 
-Every unit has a flat rounded marker on the ground, in its side's colour: a solid rim with a faint fill. Player units are green, enemy units red and neutral units grey.
+Every unit has a flat rounded marker on the ground, in its side's colour: a solid rim with a faint fill. Player units are blue, enemy units red and neutral units grey.
 
 ## Shown only on selection
 
 After the 9df29ee playtest, markers under every unit were too much. The marker now shows only while the unit is selected, and it is the selection indicator: the thin green torus `SelectionRing` the unit scenes in `scenes/gameplay` used to have is gone. Only the player's units can be selected, so enemy and neutral markers never show. Sides are told apart by the team paint on the models, the minimap, and the health bars.
 
-Buildings have a marker too, shown while the building is selected, in its side's colour: green for yours, red for an enemy Depot, grey for an unowned Iron Mine. The game opens with your Depot selected, so its marker shows from the start. These are the colours the map overlay and minimap already use, now kept in one place, `scripts/units/team_colors.gd`.
+Buildings have a marker too, shown while the building is selected, in its side's colour: blue for yours, red for an enemy Depot, grey for an unowned Iron Mine. The game opens with your Depot selected, so its marker shows from the start. These are the colours the map overlay and minimap already use, now kept in one place, `scripts/units/team_colors.gd`.
+
+## Blue, and a dark disc under every unit (2026-12-02)
+
+A readability trial on Two Lakes (`tests/investigation/ground_layers` on the balance branch) stood one of each unit
+on grass. The player's green paint and green marker vanished against it. Blue, gold and white all stood off grass;
+blue is also the furthest from the enemy's red, so the player is now blue: the marker colour in
+`scripts/units/team_colors.gd` and the paint in `team_paint_player.tres` and `team_paint_player_shadow.tres`. The map
+overlay and minimap take their colour from the same place. The HUD's own palette and the green that means "can be
+placed here" are not team colours and did not change.
+
+![Player units in blue on the left, enemy in red on the right, each on its dark disc; three are selected](images/team_blue_ground_disc.png)
+
+Every ground unit also has a `Visuals/GroundDisc`: a soft dark patch on the ground, always shown, for both sides.
+
+- `assets/shaders/unit_ground_disc.gdshader` draws it in the marker's rounded shape, darkest in the middle (`darkness`,
+  0.42) and fading out over the outer part of its radius (`fade`, 0.55). It has no colour, so it says nothing about
+  whose the unit is; it only lifts the unit off the ground.
+- `assets/materials/units/unit_ground_disc.tres` is the one material every disc shares. Tune the look there.
+- The node is saved in each unit scene, shares the marker's `PlaneMesh` and `half_size`, sits 2 cm under the marker so
+  the selection rim draws over it, and is tagged `not_selectable`. No script touches it.
+- Flyers (Drone, balloon, pavilion), trains and buildings have none.
+- `tests/unit_ground_disc_test.gd` checks all of this.
+
+A dark outline round each unit was tried in the same trial and dropped: at a width that showed, it turned foot
+soldiers into black blobs.
 
 ## How it is built
 
@@ -54,7 +79,7 @@ The legacy scenes in `scenes/units` (used only by `supply_lines_world.tscn`) are
 
 ## Team paint on the models
 
-Some surfaces of the models are painted in the unit's side colour too. The paint is darker than the marker colour, so it sits with the rest of the model: green `team_paint_player.tres`, red `team_paint_enemy.tres` and grey `team_paint_neutral.tres` in `assets/materials/units`.
+Some surfaces of the models are painted in the unit's side colour too. The paint is darker than the marker colour, so it sits with the rest of the model: blue `team_paint_player.tres`, red `team_paint_enemy.tres` and grey `team_paint_neutral.tres` in `assets/materials/units`.
 
 - `scripts/components/team_paint.gd` finds every surface whose imported material is named `team_color`. It also takes the names listed in the model root's `team_materials` metadata. It sets the side's saved paint as that surface's override; nothing else on the model changes.
 - `unit_agent.gd` calls it with the marker, so the paint follows the side in the same way. A corpse keeps the paint it died with.

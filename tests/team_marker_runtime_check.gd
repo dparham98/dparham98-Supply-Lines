@@ -13,13 +13,13 @@ func shot(name: String) -> Image:
 	var image := root.get_texture().get_image()
 	TestOutput.save_png(self,image,name+".png")
 	return image
-# Map pixels (above the HUD) that turned greener than in the unselected picture.
-func greener(image: Image, before: Image) -> int:
+# Map pixels (above the HUD) that turned bluer than in the unselected picture: the player's marker colour.
+func bluer(image: Image, before: Image) -> int:
 	var count := 0
 	for y in range(0,600,2):
 		for x in range(0,image.get_width(),2):
 			var c := image.get_pixel(x,y); var b := before.get_pixel(x,y)
-			if c.g-b.g > 0.03 and c.g-c.r > b.g-b.r: count += 1
+			if c.b-b.b > 0.03 and c.b-c.r > b.b-b.r: count += 1
 	return count
 func run() -> void:
 	root.size = Vector2i(1280,900)
@@ -37,13 +37,13 @@ func run() -> void:
 	if not check(units.all(func(u): return not u.get_node("Visuals/TeamMarker").visible),"Markers should be hidden at the start"): return
 	var none: Image = await shot("markers_none")
 	for unit in units: unit.set_selected(true)
-	var selected := greener(await shot("markers_units"),none)
+	var selected := bluer(await shot("markers_units"),none)
 	if not check(units.all(func(u): return u.get_node("Visuals/TeamMarker").visible),"Selected units should show their markers"): return
 	for unit in units: unit.set_selected(false)
 	game.selected_building = game.depot
-	var depot := greener(await shot("markers_depot"),none)
+	var depot := bluer(await shot("markers_depot"),none)
 	if not check(game.depot.get_node("Visuals/TeamMarker").visible,"The selected Depot should show its marker"): return
-	print("pixels turned green: units %d, depot %d" % [selected,depot])
+	print("pixels turned blue: units %d, depot %d" % [selected,depot])
 	if not check(selected > 40 and depot > 2000,"Markers should add their colour to the picture"): return
 	print("TEAM_MARKER_RUNTIME_CHECK_PASSED")
 	quit(0)

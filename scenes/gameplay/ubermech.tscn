@@ -9,6 +9,7 @@
 [ext_resource type="Resource" path="res://assets/economy/fuel_ubermech.tres" id="fuel"]
 
 [ext_resource type="Material" path="res://assets/materials/units/team_marker.tres" id="team_marker"]
+[ext_resource type="Material" path="res://assets/materials/units/unit_ground_disc.tres" id="ground_disc"]
 
 [sub_resource type="PlaneMesh" id="team_marker_mesh"]
 material = ExtResource("team_marker")
@@ -28,6 +29,14 @@ script = ExtResource("slot")
 model_scene = ExtResource("model")
 
 [node name="Model" parent="Visuals" instance=ExtResource("model")]
+
+[node name="GroundDisc" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0.04, 0)
+cast_shadow = 0
+mesh = SubResource("team_marker_mesh")
+instance_shader_parameters/half_size = Vector2(2.65, 1.35)
+metadata/not_selectable = true
+material_override = ExtResource("ground_disc")
 
 [node name="TeamMarker" type="MeshInstance3D" parent="Visuals"]
 position = Vector3(0, 0.06, 0)

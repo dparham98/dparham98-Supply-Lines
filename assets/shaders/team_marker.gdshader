@@ -3,7 +3,7 @@ shader_type spatial;
 // with a solid rim in its side's colour, so both sides read apart at any zoom.
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 // Set by unit_agent.gd from scripts/units/team_colors.gd.
-instance uniform vec4 team_color : source_color = vec4(0.37, 0.82, 0.54, 1.0);
+instance uniform vec4 team_color : source_color = vec4(0.35, 0.62, 1.0, 1.0);
 // Half the marker's width and length in metres. Each unit scene sets it to match its PlaneMesh.
 instance uniform vec2 half_size = vec2(0.85, 0.85);
 // Rim width in metres; it never thins below about one and a half pixels when zoomed out.
