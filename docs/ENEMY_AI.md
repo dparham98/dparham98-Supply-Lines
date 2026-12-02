@@ -35,7 +35,7 @@ On Two Lakes the East start mirrors the player's West start:
   - one on coal once it has a Coal Mine (`coal_wanted` 150);
   - one on wood while its Generators want fuel (`wood_wanted` 120);
   - every worker not on coal, once iron reaches `iron_plenty` (250) and wood is short. Without this its energy starved while iron piled up.
-  - **At the raw-material ceiling** (1,400 Iron, Wood and Coal; `docs/ROUND3_CYBORG_ECONOMY.md`), nobody new goes to iron or wood. Free workers go to coal while it is below `coal_wanted`; the rest hold what they carry until the ceiling clears.
+  - **No raw-material ceiling** since 2026-12-01 (`docs/ROUND3_CYBORG_ECONOMY.md`). Until then, at 1,400 Iron, Wood and Coal, nobody new went to iron or wood.
 - **Production.** The Barracks and Tank Factory each keep two units queued (`queue_depth`).
   - Each building works through its mix in turn. The Barracks makes one Scout, then Infantry and Grenadiers; the Tank Factory makes Tanks, Motorcycles, Drones and Ubermechs.
   - **Saving up.** Units other than workers leave the Depot what it is saving for (`held_back`): the iron and energy the site being built still needs, and, for the round, a Depot Truck, a train, found track or the research. Before this, the army spent all the energy and the Tank Factory stood half built.

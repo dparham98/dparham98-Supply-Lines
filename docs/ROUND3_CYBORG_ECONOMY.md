@@ -38,9 +38,20 @@ Extra power costs less. At power p a unit costs its base energy plus (p âˆ’ 1) Ã
 
 Before this, 2x cost 200%. The scale is on each building's stats (`ProductionBuildingStats`). See `docs/PRODUCTION_POWER.md`.
 
-## The raw-material ceiling
+## The raw-material ceiling (dropped)
 
-`DepotRules.raw_material_ceiling` is 1,400 (`assets/economy/depot_rules.tres`).
+**Dropped after the second play-test of 2026-12-01.** The owner: "There doesn't need to be a non-energy storage
+ceiling for depots, and thus the tracker for that doesn't need to be there either." So:
+- `DepotRules.raw_material_ceiling` is gone, and a Depot's `raw_ceiling()` is 0. Workers drop Iron, Wood and Coal off
+  until its 2,000 storage is full; a worker then keeps what doesn't fit.
+- The storage panel's Ceiling row and the mark on the storage bars are gone (docs/HUD_CONSOLE.md), and a Depot's hub
+  pill turns amber only when its storage is nearly full.
+- The enemy AI no longer pulls its workers off iron and wood at 1,400 (docs/ENEMY_AI.md).
+- Iron and Wood can now fill a Depot's whole store, leaving no room for Energy. The Depot's Energy ceiling slider is
+  unchanged.
+- A Keep's ceiling, its whole store (docs/ROUND3_PLAYTEST_FIXES.md), stays.
+
+What it was: `DepotRules.raw_material_ceiling` was 1,400 (`assets/economy/depot_rules.tres`).
 
 **What counts:**
 - a Depot: its Iron, Wood and Coal together (`depot.raw_material_total()`);
@@ -108,10 +119,10 @@ The numbers are on `assets/buildings/hydro_dam.tres` (`HydroDamStats`); the scri
 
 `tests/cyborg_iron_and_dam_test.gd` (headless, in the suite) checks:
 - **Prices:** all the prices above; power to 3x at +35% a step. On a Barracks, Infantry at 2x take 5 s for 122 E, and at 3x cost 153 E.
-- **Ceiling:**
-  - at 1,400, a Deforester's Iron and Wood wait;
-  - its Coal drops off;
-  - below the ceiling its Iron goes in again.
+- **No ceiling** (since 2026-12-01):
+  - a Depot's rules have no `raw_material_ceiling`, and 1,400 of Iron, Wood and Coal hold nothing back;
+  - a Deforester's Iron and Wood drop off past 1,400;
+  - a full Depot takes only what fits, and the worker keeps the rest.
 - **Reserves:** a mine of each tier on Two Lakes holds its tier's iron.
 - **Dam placement, on Two Lakes:**
   - the Build page offers the dam;

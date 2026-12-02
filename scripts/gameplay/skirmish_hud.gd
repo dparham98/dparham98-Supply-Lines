@@ -1,5 +1,6 @@
 extends CanvasLayer
-const KNIGHTS_HUD_FRAME := preload("res://assets/ui/knights_hud_frame.png")
+## The console frames, with a pilaster between each pair of bays (scripts/tools/make_console_frames.gd).
+const KNIGHTS_HUD_FRAME := preload("res://assets/ui/knights_hud_console_frame.png")
 const KNIGHTS_HEADER_COLOR := Color("#122138")
 const CostLine = preload("res://scripts/ui/cost_line.gd")
 const MapOverlay = preload("res://scripts/ui/map_overlay.gd")
@@ -49,11 +50,12 @@ const TIP_WIDTH := 260.0
 var tip_delay := TIP_DELAY
 var _tip_control: Control
 var _tip_since := 0.0
-## Fixed command slots, row-major in the 4 × 3 grid. Commands that never share a card may share a slot.
+## Fixed command slots, row-major in the 4 × 4 grid (docs/HUD_CONSOLE.md). Commands that never share a card may share
+## a slot. Cancel takes the bottom right, as Back does on the Build page.
 const SLOTS := {"Move": 0, "Stop": 1, "Attack": 2, "ToggleRefuel": 3, "Gather": 4, "Return": 5, "DropMaterials": 6, "Build": 7,
 	"BurnWood": 4, "BurnCoal": 5, "BurnEither": 6, "MakeCrates": 3, "Worksite": 7,
 	"Mist": 4, "Slow": 5, "Stimulus": 6,
-	"Repair": 8, "Heal": 8, "Derail": 8, "Capture": 9, "LayMine": 9, "BuyMine": 10, "DeployTruck": 10, "Fell": 10, "CancelPlan": 11,
+	"Repair": 8, "Heal": 8, "Derail": 8, "Capture": 9, "LayMine": 9, "BuyMine": 10, "DeployTruck": 10, "Fell": 10, "CancelPlan": 15,
 	"DeployCargo": 2, "Load": 4, "Unload": 5, "Trips": 6, "Disembark": 9,
 	"PrintTruck": 0, "PrintCargo": 1, "PrintTrain": 2,
 	"TrainForester": 0, "TrainWarhound": 1, "LaunchBalloon": 2, "FoundKeep": 3, "KeepTrain": 4,
@@ -72,6 +74,15 @@ const STAT_ICONS := {"Speed": "speed", "Range": "focus", "Damage": "damage", "Vi
 	"Energy": "generator", "Food": "crate", "Iron": "mine", "Queue": "queue", "Fuel left": "cargo", "Energy ceiling": "generator", "Coal kept": "refuel",
 	"Housing": "depot", "Food a beat": "crate", "Workers": "queue"}
 const TILE_GAP := 4
+## The Build page's tiles that keep their place on its 4 × 4 grid; the rest fill it from the top left in turn.
+const BUILD_FIXED := {"Pin": 14, "Back": 15}
+## The selection column's width (docs/HUD_CONSOLE.md): one selection's details beside its stats, or a group's
+## portraits across the whole selection bay, its stats then in the bay beside it.
+const INFO_WIDTH := 288.0
+const GROUP_INFO_WIDTH := 572.0
+## The Build page's payer line, in the selection column under "Construction plans", and its hint.
+var bank_line := ""
+var bank_hint := ""
 @onready var state_label: Label = $Bottom/Body/Row/Info/Head/Text/State
 const RESOURCE_KINDS := [&"energy",&"iron",&"wood",&"coal",&"food"]
 const UNIT_BUTTONS := {
@@ -347,7 +358,7 @@ func use_knights_cards() -> void:
 		if button.theme_type_variation != &"CommandCard" or button.icon == null: continue
 		var twin := cobalt_card(button.icon.resource_path)
 		if twin != button.icon.resource_path: button.icon = load(twin)
-	for slot in card.get_node("Slots").get_children(): slot.add_theme_stylebox_override("panel",KNIGHTS_SLOT)
+	for slot in card.get_node("Slots").get_children()+build_menu.get_node("Slots").get_children(): slot.add_theme_stylebox_override("panel",KNIGHTS_SLOT)
 ## The Knights' copy of a ruby card, or the card itself where there is no copy.
 func cobalt_card(path: String) -> String:
 	if not path.begins_with(CARD_FOLDER) or path.begins_with(KNIGHTS_CARD_FOLDER): return path
@@ -476,6 +487,7 @@ func _process(_delta: float) -> void:
 	# B opens the build page; there, B is Barracks.
 	$Bottom/Body/Header/GlobalBuild.disabled = global_build_open
 	place_tiles()
+	if build_menu.visible: place_build_tiles()
 	update_tip()
 	update_depot_panels()
 	if game.spectating:
@@ -505,13 +517,14 @@ func update_depot_panels() -> void:
 	update_production_panel(depot)
 	depot_panel.visible = depot != null and not is_keep
 	storage_panel.visible = depot != null
-	# The alert feed sits under the storage panel while it shows.
-	var feed_top: float = storage_panel.position.y+storage_panel.size.y+PANEL_GAP if storage_panel.visible else FEED_TOP
+	# Top right: the storage panel in the corner with the housing plaque beside it, then the alert feed under both.
+	var feed_top: float = maxf(FEED_TOP,stack_top([$HousingPanel,storage_panel]))
 	if not is_equal_approx(feed.offset_top,feed_top): feed.offset_top = feed_top
 	if depot == null:
 		panel_depot = null
 		return
-	var panel_top: float = stack_top([$HousingPanel,hub_ribbon,get_node_or_null("PlaytestPanel")])
+	# Top left: under the hub pills and the play-test panel.
+	var panel_top: float = stack_top([hub_ribbon,get_node_or_null("PlaytestPanel")])
 	if not is_equal_approx(depot_panel.offset_top,panel_top): depot_panel.offset_top = panel_top
 	var body = depot_panel.get_node("Body")
 	body.get_node("Title").text = "%s · ENERGY" % str(depot.name).to_upper()
@@ -540,37 +553,21 @@ func update_depot_panels() -> void:
 	var note_label: Label = body.get_node("Note")
 	note_label.visible = not note.is_empty()
 	note_label.text = note
-	show_storage("%s storage" % depot.name,depot.stockpile,storage_panel.get_node("Storage"),MapOverlay.ceiling_ratio(depot))
-	show_raw_ceiling(depot,storage_panel.get_node("Storage/Ceiling"))
-## The stockpile's raw-material ceiling under its storage bar (docs/ROUND3_CYBORG_ECONOMY.md): what counts, how full,
-## and that Iron and Wood drop-offs wait once it is reached.
-func show_raw_ceiling(depot: Node3D, section: Control) -> void:
-	var cap: int = depot.raw_ceiling() if depot.has_method("raw_ceiling") else 0
-	# A Keep's ceiling is its whole store, which the bar above already shows: only the warning, once full. Shown or
-	# hidden once: showing it and then hiding it laid the panel out again every frame.
-	var keep: bool = depot.is_in_group("keeps")
-	section.visible = cap > 0 and (not keep or depot.raw_ceiling_reached())
-	if cap <= 0: return
-	var total: int = depot.raw_material_total()
-	section.get_node("Head").visible = not keep
-	section.get_node("Bar").visible = not keep
-	section.get_node("Head/Label").text = "Ceiling · %s" % depot.raw_ceiling_label()
-	section.get_node("Head/Value").text = "%s / %s" % [grouped(total),grouped(cap)]
-	var bar: ProgressBar = section.get_node("Bar")
-	bar.max_value = cap
-	bar.value = mini(total,cap)
-	var note: Label = section.get_node("Note")
-	note.visible = depot.raw_ceiling_reached()
-	note.text = "Full: drop-offs wait here until some is spent." if keep else "Full: Iron and Wood drop-offs wait here until some is spent."
+	show_storage("%s storage" % depot.name,depot.stockpile,storage_panel.get_node("Storage"))
+	# A full Keep makes every drop-off wait (docs/ROUND3_PLAYTEST_FIXES.md); a Depot has no ceiling short of its
+	# storage. Shown or hidden once: showing it and then hiding it laid the panel out again every frame.
+	var full: Label = storage_panel.get_node("Storage/Full")
+	var is_full: bool = depot.raw_ceiling_reached()
+	if full.visible != is_full: full.visible = is_full
 ## Your production building's power slider, under the Depot panel (docs/PRODUCTION_POWER.md).
 func update_production_panel(depot: Node3D) -> void:
 	var building: Node3D = shown if is_instance_valid(shown) and shown.is_in_group("production_buildings") and shown.team == "player" and not shown.stats.unit_scenes.is_empty() and shown.stats.max_power > 1.0 else null
 	production_panel.visible = building != null
 	panel_building = building
 	if building == null: return
-	# Under the Depot panel when it shows, which sizes itself a frame after its contents change; else under the housing
-	# and play-test panels.
-	var top: float = stack_top([$HousingPanel,hub_ribbon,get_node_or_null("PlaytestPanel"),depot_panel if depot != null else null])
+	# Under the Depot panel when it shows, which sizes itself a frame after its contents change; else under the hub
+	# pills and the play-test panel.
+	var top: float = stack_top([hub_ribbon,get_node_or_null("PlaytestPanel"),depot_panel if depot != null else null])
 	if not is_equal_approx(production_panel.offset_top,top): production_panel.offset_top = top
 	var body = production_panel.get_node("Body")
 	body.get_node("Title").text = "%s · PRODUCTION SPEED" % building.stats.display_name.to_upper()
@@ -587,15 +584,16 @@ func update_production_panel(depot: Node3D) -> void:
 	body.get_node("Note").text = note
 static func _seconds(value: float) -> String:
 	return ("%.1f" % value).trim_suffix(".0")
-# A Knights side's housing is shared by every Keep and House, so a plaque at the top left shows it whatever is
-# selected (docs/PLAYTEST_FIXES_NOV29.md): housing's icon, as in the hints' costs, then "23 / 44" (docs/RESOURCE_ICONS.md).
-# Amber when full. Hidden for a side without Keeps, and while spectating.
-# The play-test, Depot and production panels stack under it.
+# A Knights side's housing is shared by every Keep and House, so a plaque at the top right shows it whatever is
+# selected (docs/PLAYTEST_FIXES_NOV29.md, docs/HUD_CONSOLE.md): housing's icon, as in the hints' costs, then "23 / 44"
+# (docs/RESOURCE_ICONS.md). Amber when full. Hidden for a side without Keeps, and while spectating.
+# It sits beside the storage panel's corner and keeps its place while that is hidden; the alert feed stacks under both.
+# The play-test panel stacks under the hub pills at the top left.
 func update_housing(delta: float) -> void:
 	var panel: Control = $HousingPanel
 	var playtest: Control = get_node_or_null("PlaytestPanel")
 	if playtest != null:
-		var top := stack_top([panel,hub_ribbon])
+		var top := stack_top([hub_ribbon])
 		if not is_equal_approx(playtest.offset_top,top): playtest.offset_top = top
 	_housing_wait -= delta
 	if _housing_wait > 0.0: return
@@ -622,8 +620,9 @@ func update_housing(delta: float) -> void:
 ## Your hubs at the top left (docs/HUD_READOUTS.md): a pill for each of your Keeps, Depots and pitched Hearth-Wains, in
 ## that order, with its picture and how full its storage is (a Hearth-Wain: its Food). The pill's edge is gold while the
 ## hub is selected, red while it is under attack, amber when its storage is nearly full or its Iron, Wood and Coal are
-## at their ceiling. Click selects the hub; a double click also takes the camera there. Beside the housing plaque; the
-## play-test, Depot and production panels stack under both. Hidden while spectating.
+## at their ceiling. Click selects the hub; a double click also takes the camera there. In the top left corner (the
+## housing plaque is at the top right); the play-test, Depot and production panels stack under it. Hidden while
+## spectating.
 const HUB_EDGE := Color(0.55,0.47,0.33)
 const HUB_SELECTED := Color(0.95,0.78,0.42)
 var hub_nodes: Array[Node3D] = []
@@ -657,10 +656,7 @@ func hub_pill(hub: Node3D) -> Dictionary:
 		var held := stock.total()+stock.reserved
 		text = "%d%%" % roundi(100.0*held/maxi(1,stock.capacity))
 		state = "storage %s / %s" % [grouped(held),grouped(stock.capacity)]
-		if hub.raw_ceiling_reached() and not hub.is_in_group("keeps"):
-			full = true
-			state += " · Iron, Wood and Coal at the ceiling"
-		elif held >= stock.capacity*MapOverlay.STORAGE_WARNING:
+		if held >= stock.capacity*MapOverlay.STORAGE_WARNING:
 			full = true
 			state += " · nearly full"
 	if attacked: state += " · under attack"
@@ -668,8 +664,7 @@ func hub_pill(hub: Node3D) -> Dictionary:
 	var edge := HUB_SELECTED if selected else (MapOverlay.RED if attacked else (MapOverlay.AMBER if full else HUB_EDGE))
 	return {picture = unit_image(icon_name(hub)), text = text, edge = edge, tip = "%s · %s\nClick: select it · Double-click: go there" % [object_name(hub),state]}
 func update_hubs(delta: float) -> void:
-	var x: float = $HousingPanel.position.x+$HousingPanel.size.x+PANEL_GAP if $HousingPanel.visible else 12.0
-	if not hub_ribbon.position.is_equal_approx(Vector2(x,12)): hub_ribbon.position = Vector2(x,12)
+	if not hub_ribbon.position.is_equal_approx(Vector2(12,12)): hub_ribbon.position = Vector2(12,12)
 	_hubs_wait -= delta
 	if _hubs_wait > 0.0: return
 	_hubs_wait = HOUSING_EVERY
@@ -810,11 +805,8 @@ func grouped(value: int) -> String:
 		out += digits[i]
 	return ("-" if value < 0 else "")+out
 # One storage bar split by resource against capacity, with a legend of exact amounts.
-## `ceiling`: where the holder's raw-material ceiling falls, as a share of its capacity (MapOverlay.ceiling_ratio), or
-## -1 for none; marked on the bar after the Energy (docs/HUD_READOUTS.md).
-func show_storage(title: String, stockpile: ResourceStockpile, section: Control = null, ceiling := -1.0) -> void:
+func show_storage(title: String, stockpile: ResourceStockpile, section: Control = null) -> void:
 	if section == null: section = info.get_node("Storage")
-	section.get_node("Track/Tick").mark = MapOverlay.tick_at(stockpile,ceiling)
 	_stage(section,true)
 	section.get_node("Head/Label").text = title
 	section.get_node("Legend").visible = true
@@ -982,6 +974,9 @@ func update_unit_sections(node: Node3D, inspect := false) -> void:
 func update_portraits(units: Array[Node3D]) -> void:
 	var many := units.size() > 1 and not global_build_open
 	portraits.visible = many
+	# A group's portraits take the whole selection bay, its stats the bay beside it (docs/HUD_CONSOLE.md).
+	var width := GROUP_INFO_WIDTH if many else INFO_WIDTH
+	if info.custom_minimum_size.x != width: info.custom_minimum_size.x = width
 	portrait_units.clear()
 	# The single selection's health number, bars and details come back once the portraits go: they used to stay
 	# hidden after any group selection, which hid every vehicle's fuel and the health number from then on.
@@ -1324,6 +1319,13 @@ func update_contents() -> void:
 	_staging += 1
 	_fill_contents()
 	_end_staging()
+	_tip_details()
+## Details too long for the column end in an ellipsis, so a long text like the Farm's no longer makes the console
+## taller than its frame (play-test of 2026-12-01, docs/HUD_CONSOLE.md). The whole text is then the hint.
+func _tip_details() -> void:
+	var details: Label = info.get_node("Details")
+	var tip := details.text if details.visible and details.get_visible_line_count() < details.get_line_count() else ""
+	if details.tooltip_text != tip: details.tooltip_text = tip
 func _fill_contents() -> void:
 	var node = selected_object()
 	if node != shown:
@@ -1353,19 +1355,21 @@ func _fill_contents() -> void:
 		refresh_global_menu()
 		_stage(info.get_node("Health"),false)
 		name_label.text = "Worksite"
+		_set_state(bank_line)
 		var trucks := worksite_trucks()
 		info.get_node("HealthText").text = "%d truck%s will fetch" % [trucks.size(),"" if trucks.size() == 1 else "s"]
 		info.get_node("Details").text = "Place a building. The selected trucks\nbring exactly its materials from the\nnearest Depot, then Deforesters build it.\nShift places more and queues them."
-		hint_text = "Each tile's key places that building. The trucks load exact amounts, deliver them to the footprint and go back until it is covered. Esc stops placing; Back returns to the truck."
+		hint_text = "Each tile's key places that building. The trucks load exact amounts, deliver them to the footprint and go back until it is covered. Esc stops placing; Back returns to the truck.\n"+bank_hint
 		return
 	if global_build_open:
 		commands.get_node("Title").text = "GLOBAL BUILD · UNPAID PLANS"
 		refresh_global_menu()
 		_stage(info.get_node("Health"),false)
 		name_label.text = "Construction plans"
+		_set_state(bank_line)
 		info.get_node("HealthText").text = "%d pending" % get_tree().get_nodes_in_group("construction_plans").filter(func(p): return p.team == "player").size()
 		info.get_node("Details").text = "Place on valid terrain, or on a pile.\nDeliver iron to the footprint, then\norder Deforesters to construct; a covering\nstockpile pays the energy as they build."
-		hint_text = "B opens this page; each tile's key places that plan. Pin (P) makes new plans pay only from one Depot or deployed Cargo truck you pick on the map or minimap."
+		hint_text = "B opens this page; each tile's key places that plan. Pin (P) makes new plans pay only from one Depot or deployed Cargo truck you pick on the map or minimap.\n"+bank_hint
 		return
 	if is_instance_valid(node) and (node.is_in_group("forest_cells") or node.is_in_group("coal_cells")):
 		show_cell(node)
@@ -1667,6 +1671,19 @@ func set_tile(button: Button, label: String, detail: String) -> void:
 	if button.tooltip_text != tip: button.tooltip_text = tip
 func label_of(button: Button) -> String:
 	return str(button.get_meta("label",button.text))
+## The Build page's tiles on the same 4 × 4 grid as the card (docs/HUD_CONSOLE.md): each tile shown, in turn from the
+## top left, then Pin and Back at the bottom right.
+func place_build_tiles() -> void:
+	var next := 0
+	for button in build_menu.get_node("Actions").get_children():
+		if not (button is Button and button.visible): continue
+		var slot: int = BUILD_FIXED.get(str(button.name),-1)
+		if slot < 0:
+			slot = next
+			next += 1
+		var spot := Vector2((slot%4)*(TILE+TILE_GAP),(slot/4)*(TILE+TILE_GAP))
+		if button.position != spot: button.position = spot
+		if button.size != Vector2(TILE,TILE): button.size = Vector2(TILE,TILE)
 func place_tiles() -> void:
 	for button in card.get_children():
 		if button is Button and button.visible and SLOTS.has(str(button.name)):
@@ -2091,8 +2108,8 @@ func refresh_global_menu() -> void:
 	# The Hydro Dam is offered only on a map with dam channels, and trucks cannot unload on water.
 	build_menu.get_node("Actions/HydroDam").visible = build_kind_offered(&"hydro_dam") and not worksite_open and dam_sites_exist()
 	if worksite_open:
-		build_menu.get_node("Bank").text = "DELIVERS: EXACT MATERIALS"
-		build_menu.get_node("Bank").tooltip_text = "The selected trucks load exactly what the building needs and unload it on the footprint. A covering stockpile pays the energy as Deforesters build."
+		bank_line = "Delivers: exact materials"
+		bank_hint = "The selected trucks load exactly what the building needs and unload it on the footprint. A covering stockpile pays the energy as Deforesters build."
 		for pair in [[&"depot","Depot"],[&"generator","Generator"],[&"barracks","Barracks"],[&"tank_factory","TankFactory"],[&"temple_of_science","Temple"],[&"foundry","Foundry"],[&"iron_mine","Mine"],[&"coal_mine","CoalMine"]]:
 			var spec: Dictionary = network.plan_spec(pair[0])
 			var button: Button = build_menu.get_node("Actions/"+pair[1])
@@ -2100,10 +2117,10 @@ func refresh_global_menu() -> void:
 			set_tile(button,spec.title+" worksite","%d E · %d I · the trucks bring the %d iron; energy is paid as Deforesters build" % [spec.energy,spec.iron,spec.iron])
 		return
 	var pin_name := str(global_payer.name) if global_pinned and SupplySource.available(global_payer,"player") else ""
-	if not global_pinned: build_menu.get_node("Bank").text = "PAYS: AUTO (NEAREST)"
-	elif pin_name.is_empty(): build_menu.get_node("Bank").text = "PAYS: PIN LOST · PLANS WAIT"
-	else: build_menu.get_node("Bank").text = "PAYS: %s ONLY" % pin_name.to_upper()
-	build_menu.get_node("Bank").tooltip_text = "One covering Depot or deployed Cargo truck pays each plan's energy as Deforesters build it. Iron must be delivered to the footprint first. Rails pay fully from Depots. No pooled resources."
+	if not global_pinned: bank_line = "Pays: Auto (nearest)"
+	elif pin_name.is_empty(): bank_line = "Pays: pin lost · plans wait"
+	else: bank_line = "Pays: %s only" % pin_name
+	bank_hint = "One covering Depot or deployed Cargo truck pays each plan's energy as Deforesters build it. Iron must be delivered to the footprint first. Rails pay fully from Depots. No pooled resources."
 	var road_rules := KnightHousing.rules()
 	set_tile(build_menu.get_node("Actions/Road"),"King's Road","1 W per %s m · from a Keep covering either end · your ground units go %d%% faster on it" % [RoadNetwork.metres_per_wood(road_rules),roundi((road_rules.road_speed_scale-1.0)*100.0)])
 	set_card(build_menu.get_node("Actions/Pin"),"unpin_payer" if global_pinned else "pin_payer")

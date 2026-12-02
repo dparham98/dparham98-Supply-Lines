@@ -51,3 +51,5 @@ Phase 4 of the approved HUD plan, on branch `feature/hud-layout` from main `5762
 The Arthurian Knights use a cobalt shield bearing the Keep's sword and star, set into ivory plates with gold edging. The 2000 × 667 master is `Blender/UI/knights_hud_frame_source.webp`. Resize the whole canvas, including its transparent bottom margin, to 440 × 147 for `assets/ui/knights_hud_frame.png`.
 
 Both frames stretch horizontally at x = 90–100 and 339–349, and vertically at y = 88–93 (inclusive). Keep heraldry outside these strips. The HUD chooses the frame from the player's faction when the map opens.
+
+Since 2026-12-01 `HudFrame` shows full-width console frames instead, `assets/ui/hud_console_frame.png` and `knights_hud_console_frame.png`, with a pilaster painted between each pair of bays. `scripts/tools/make_console_frames.gd` paints them from the two frames above, stretched the same way; rerun it after changing either (docs/HUD_CONSOLE.md).

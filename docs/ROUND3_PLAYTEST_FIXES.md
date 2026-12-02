@@ -7,14 +7,14 @@ Asked for on 2026-11-29, after playing the Round 3 Knights exercise. These chang
 - **What was wrong:** Foresters stood at the Keep, holding their iron, once its Iron and Wood reached 1,400. That was item 4's Depot ceiling, which also applied to Keeps. The exercise Keep started at 1,200, so iron stopped after about 200.
 - **Ceiling:** a Keep's ceiling is its whole store. It holds 2,000 of everything together: Food, Iron, Wood and Coal (`DepotRules.keep_storage_capacity`, `assets/economy/depot_rules.tres`).
   - At 2,000, every drop-off waits beside it until some is spent.
-  - A Depot keeps its 1,400 ceiling of Iron, Wood and Coal within its own storage.
-  - `depot.gd` has `raw_ceiling()`, `raw_ceiling_label()`, `holds_dropoff()` and `default_storage_capacity()`, which `keep.gd` overrides.
+  - A Depot kept its 1,400 ceiling of Iron, Wood and Coal within its own storage until 2026-12-01; it has none now (docs/ROUND3_CYBORG_ECONOMY.md).
+  - `depot.gd` has `raw_ceiling()` (0: none), `raw_ceiling_label()`, `holds_dropoff()` and `default_storage_capacity()`; `keep.gd` overrides `raw_ceiling()` and `default_storage_capacity()`.
   - The first fix (2,000 of Iron and Wood only, on a larger store) was changed on 2026-11-29, after the next play.
 - **Message:** the holding worker's state names what is full, for example "Keep full: all resources at its 2000 ceiling · holding iron".
 - **On screen:**
   - A Keep's storage panel reads its total against 2,000, for example "1,500 / 2,000", and adds "Full: drop-offs wait here until some is spent." once full.
-  - A Depot's panel has a **Ceiling** row under its bar ("Ceiling · Iron, Wood and Coal", "900 / 1,400", a thin bar, and the warning).
-  - The row is a saved node in `scenes/ui/skirmish_hud.tscn` (`StoragePanel/Storage/Ceiling`), filled by `show_raw_ceiling`.
+  - The warning is a saved label in `scenes/ui/skirmish_hud.tscn` (`StoragePanel/Storage/Full`).
+  - A Depot's panel had a **Ceiling** row under its bar ("Ceiling · Iron, Wood and Coal", "900 / 1,400", a thin bar) until its ceiling was dropped on 2026-12-01.
 - **No Energy on a Keep:** a Keep's storage panel no longer lists Energy, and its crate page has no Energy crate.
 
 ## Warhounds hunt only Forester Maidens
@@ -74,7 +74,7 @@ This replaces "the Forester Maiden fights back" from item 2 (`docs/ROUND3_UNIT_S
 ## Checks
 
 `tests/round3_playtest_fixes_test.gd` (headless) covers:
-- the Keep's 2,000 in all (Food and Coal counted), the Forester's message, the panel's / 2,000 and warning, the missing Energy, and the Depot's 1,400;
+- the Keep's 2,000 in all (Food and Coal counted), the Forester's message, the panel's / 2,000 and warning, the missing Energy, and a Depot with no ceiling and no warning;
 - the Warhound leaving a Deforester alone, being refused one and biting a Forester;
 - a Forester running to the Keep and going idle, and running from her mine and going back to it;
 - the Dragon's room, spread goals, two Dragons arriving 5 m apart;

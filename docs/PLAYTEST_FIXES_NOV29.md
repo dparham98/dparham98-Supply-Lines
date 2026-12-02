@@ -40,11 +40,11 @@ Asked for while playing the Round 3 Knights exercise. The causes are on main: th
   - A probe of every building and vehicle model found no other moving part rising above its model's top while it works.
 - **Now:** those puffs are tagged `not_selectable` in `forge_model.tscn`, `foundry_model.tscn` and `generator_model.tscn`. The bar, the hover outline and picking use the building itself.
 
-## Housing shows at the top left
+## Housing shows at the top left (now the top right)
 
 - **What was wrong:** a Knights side's housing is shared by all its Keeps and Houses, but it only showed on a Keep's or a House's panel, so you had to select one to see it.
 - **Now:**
-  - A plaque at the top left of the screen shows the housing icon and `used / room` for your side (`HOUSING used / room` until 2026-12-01, docs/RESOURCE_ICONS.md), whatever is selected or with nothing selected. That corner was empty unless a Depot or production building was selected; their panels, and an exercise's play-test panel, now stack under the plaque.
+  - A plaque at the top left of the screen shows the housing icon and `used / room` for your side (`HOUSING used / room` until 2026-12-01, docs/RESOURCE_ICONS.md), whatever is selected or with nothing selected. That corner was empty unless a Depot or production building was selected; their panels, and an exercise's play-test panel, now stack under the plaque. Since the play-test of 2026-12-01 the plaque sits at the top right instead, over the storage panel and the alert feed, and the hub pills have the top left (docs/HUD_CONSOLE.md).
   - It is amber when full, and its tooltip then says to build a House inside a Keep's range.
   - The tooltip gives the rules: each Keep gives 10, each House inside a Keep's range 8; Forester and Warhound take 1, Marines and Sentinel 2, Azure Dragon 4; units in training count too.
   - Hidden for a side with no Keep (Cyborgs) and while spectating. It refreshes four times a second.
@@ -61,6 +61,6 @@ Asked for while playing the Round 3 Knights exercise. The causes are on main: th
 - a Dragon's bar not moving as it turns or shows its breath;
 - shots at a Dragon ending on its body, and a click in front of its head missing it;
 - the Forge's, Foundry's and Generator's bars holding still while their smoke rises, the smoke left out of their bodies;
-- the housing plaque: at the top left with the play-test panel under it, shown with nothing selected, amber when full, following units in and out, refreshed every quarter second, hidden while spectating or with no Keep.
+- the housing plaque: at the top right (the top left until 2026-12-01), the play-test panel under the hub pills, shown with nothing selected, amber when full, following units in and out, refreshed every quarter second, hidden while spectating or with no Keep.
 
 `tests/mist_slow_test.gd` was updated: an Attack on the Sentinel now attack-moves it, and its card shows Attack.

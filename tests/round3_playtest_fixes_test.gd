@@ -1,6 +1,6 @@
 extends SceneTree
 # Headless (docs/ROUND3_PLAYTEST_FIXES.md), the fixes asked for after the Round 3 play-test on 2026-11-29:
-# - A Keep stores 2,000 of every resource together, its ceiling; a Depot keeps 1,400 of Iron, Wood and Coal. A
+# - A Keep stores 2,000 of every resource together, its ceiling; a Depot has no ceiling since 2026-12-01. A
 #   Forester holding iron at a full Keep says what is full. The Keep's storage panel reads / 2,000, warns when full and
 #   lists no Energy, and its crate page offers no Energy crate.
 # - A Warhound attacks only Forester Maidens: left idle beside an enemy Deforester it leaves it be, and ordered at one
@@ -83,26 +83,28 @@ func keep_ceiling() -> bool:
 	for unit in get_nodes_in_group("units"): unit.set_selected(false)
 	game.selected_building = keep
 	hud._process(0)
-	var ceiling: Control = hud.storage_panel.get_node("Storage/Ceiling")
+	var full: Control = hud.storage_panel.get_node("Storage/Full")
 	var value: String = hud.storage_panel.get_node("Storage/Head/Value").text
 	if not check(hud.storage_panel.visible and value == "2,000 / 2,000","The Keep's storage should read 2,000 / 2,000: '%s'" % value): return false
-	if not check(ceiling.visible and ceiling.get_node("Note").visible and not ceiling.get_node("Head").visible and not ceiling.get_node("Bar").visible,"A full Keep shows only the warning under its bar"): return false
+	if not check(full.visible and not hud.storage_panel.has_node("Storage/Ceiling"),"A full Keep shows the warning under its bar"): return false
 	if not check(not hud.storage_panel.get_node("Storage/Legend/Energy").visible,"A Keep's storage shouldn't list Energy"): return false
 	keep.stockpile.set_amount(&"iron",400)
 	hud._process(0)
 	value = hud.storage_panel.get_node("Storage/Head/Value").text
-	if not check(value == "1,500 / 2,000" and not ceiling.visible,"With room the Keep reads 1,500 / 2,000 with no warning: '%s', warning %s" % [value,ceiling.visible]): return false
+	if not check(value == "1,500 / 2,000" and not full.visible,"With room the Keep reads 1,500 / 2,000 with no warning: '%s', warning %s" % [value,full.visible]): return false
 	hud.update_crate_page()
 	if not check(not hud.load_tiles.get_node("Energy").visible and hud.load_tiles.get_node("Iron").visible,"A Keep's crate page shouldn't offer an Energy crate"): return false
 	maiden.queue_free()
 	await process_frame
-	# A Depot keeps 1,400 of Iron, Wood and Coal, and its panel shows Energy.
+	# A Depot has no ceiling since 2026-12-01 (docs/ROUND3_CYBORG_ECONOMY.md): its panel shows Energy and no warning,
+	# even with 1,400 of Iron, Wood and Coal.
 	await open("res://scenes/maps/resource_skirmish.tscn")
 	var depot = game.depot
-	if not check(depot.raw_ceiling() == 1400 and depot.raw_ceiling_label() == "Iron, Wood and Coal","A Depot's ceiling should stay 1,400 of Iron, Wood and Coal"): return false
+	depot.iron = 1000; depot.wood = 300; depot.coal = 100
+	if not check(depot.raw_ceiling() == 0 and not depot.raw_ceiling_reached(),"A Depot should have no ceiling"): return false
 	game.selected_building = depot
 	hud._process(0)
-	if not check(hud.storage_panel.get_node("Storage/Ceiling").visible and hud.storage_panel.get_node("Storage/Legend/Energy").visible,"A Depot's storage panel should show its ceiling and Energy"): return false
+	if not check(not hud.storage_panel.get_node("Storage/Full").visible and hud.storage_panel.get_node("Storage/Legend/Energy").visible,"A Depot's storage panel should show Energy and no warning"): return false
 	return true
 func foresters_run() -> bool:
 	await open("res://scenes/maps/arthurian_skirmish.tscn")

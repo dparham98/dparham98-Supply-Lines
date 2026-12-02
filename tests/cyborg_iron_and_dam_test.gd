@@ -2,7 +2,8 @@ extends SceneTree
 # Headless (item 4 of the Round 3 handoff; docs/ROUND3_CYBORG_ECONOMY.md):
 # - Cyborg prices: units and buildings shifted toward iron; the Generator is 0 E / 40 I.
 # - Production power goes to 3x; 2x prints in half the time for 135% of the base energy.
-# - Workers' Iron and Wood wait at a Depot whose Iron, Wood and Coal reach 1,400; Coal still drops off.
+# - A Depot has no raw-material ceiling since 2026-12-01: workers' Iron and Wood drop off past 1,400, until its
+#   storage is full.
 # - Two Lakes' mine sites hold their tier's reserve.
 # - The Hydro Dam is planned only across a dam channel (snapped onto it), is refused on land, is built by a Deforester
 #   from the bank with the iron on its water footprint, and banks 12 E every 3 s into its covering Depot while it has
@@ -96,28 +97,29 @@ func prices() -> bool:
 	barracks.set_power(3.0)
 	if not check(barracks.power == 3.0 and barracks.energy_at_power(infantry) == 153,"At 3x Infantry should cost 153 E (170%%)"): return false
 	return true
+## A Depot has no raw-material ceiling since the play-test of 2026-12-01 (docs/ROUND3_CYBORG_ECONOMY.md): Iron, Wood
+## and Coal drop off until its storage is full.
 func ceiling() -> bool:
 	await open("res://scenes/maps/resource_skirmish.tscn")
 	var depot = game.depot
-	if not check(depot.rules.raw_material_ceiling == 1400,"The raw-material ceiling should be 1,400"): return false
+	if not check(not "raw_material_ceiling" in depot.rules and depot.raw_ceiling() == 0,"A Depot should have no raw-material ceiling"): return false
 	depot.energy = 0; depot.iron = 1000; depot.wood = 300; depot.coal = 100
-	if not check(depot.raw_material_total() == 1400 and depot.raw_ceiling_reached(),"Iron, Wood and Coal at 1,400 reach the ceiling"): return false
+	if not check(not depot.raw_ceiling_reached() and not depot.holds_dropoff(&"iron") and not depot.holds_dropoff(&"wood"),"1,400 of Iron, Wood and Coal should hold nothing back"): return false
 	var worker := spawn("infantry",depot.global_position+Vector3(0,0,10))
 	worker.cargo = 10; worker.cargo_kind = &"iron"
 	worker.command_return(depot)
-	step([worker],20.0,func(): return worker.state.contains("1400 ceiling"))
-	if not check(worker.state.contains("1400 ceiling") and worker.cargo == 10 and depot.iron == 1000,"Iron should wait at the ceiling: %s, %d carried, %d iron" % [worker.state,worker.cargo,depot.iron]): return false
-	worker.cargo_kind = &"wood"
-	step([worker],1.0)
-	if not check(worker.cargo == 10 and depot.wood == 300,"Wood should wait at the ceiling too"): return false
-	worker.cargo_kind = &"coal"
-	step([worker],2.0,func(): return worker.cargo == 0)
-	if not check(worker.cargo == 0 and depot.coal == 110,"Coal should still drop off at the ceiling (%d coal)" % depot.coal): return false
-	depot.iron = 900
+	step([worker],20.0,func(): return worker.cargo == 0)
+	if not check(worker.cargo == 0 and depot.iron == 1010,"Iron should drop off past 1,400: %s, %d carried, %d iron" % [worker.state,worker.cargo,depot.iron]): return false
+	worker.cargo = 10; worker.cargo_kind = &"wood"
+	worker.command_return(depot)
+	step([worker],5.0,func(): return worker.cargo == 0)
+	if not check(worker.cargo == 0 and depot.wood == 310,"Wood should drop off too (%d wood)" % depot.wood): return false
+	# Only a full store stops it: the worker keeps what doesn't fit.
+	depot.iron = depot.stockpile.capacity-depot.wood-depot.coal-5
 	worker.cargo = 10; worker.cargo_kind = &"iron"
 	worker.command_return(depot)
-	step([worker],2.0,func(): return worker.cargo == 0)
-	if not check(worker.cargo == 0 and depot.iron == 910,"Below the ceiling Iron drops off again (%d iron)" % depot.iron): return false
+	step([worker],5.0,func(): return worker.cargo < 10)
+	if not check(worker.cargo == 5 and depot.stockpile.space() == 0,"A full Depot should take only what fits: %d carried, %d space" % [worker.cargo,depot.stockpile.space()]): return false
 	return true
 func reserves() -> bool:
 	await open("res://scenes/maps/lakes_skirmish.tscn")

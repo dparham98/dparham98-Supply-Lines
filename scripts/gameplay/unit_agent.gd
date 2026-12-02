@@ -1045,8 +1045,8 @@ func _return_cargo() -> void:
 			state = "Delivering to "+str(depot.name)
 			if not _route_to_interaction(depot,depot.dropoff_range): state = "Supply stockpile unreachable"
 		return
-	# Iron and Wood wait while a Depot is at its raw-material ceiling (docs/ROUND3_CYBORG_ECONOMY.md); every drop-off
-	# waits at a full Keep (docs/ROUND3_PLAYTEST_FIXES.md).
+	# Every drop-off waits at a full Keep (docs/ROUND3_PLAYTEST_FIXES.md). A Depot has no such ceiling since
+	# 2026-12-01: a drop-off there stops only when its storage is full.
 	if cargo > 0 and depot.has_method("holds_dropoff") and depot.holds_dropoff(cargo_kind):
 		state = "%s full: %s at its %d ceiling · holding %s" % [depot.name,depot.raw_ceiling_label(),depot.raw_ceiling(),cargo_kind]
 		return

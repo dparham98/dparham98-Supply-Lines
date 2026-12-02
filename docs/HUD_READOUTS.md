@@ -13,15 +13,11 @@ queue display, item 6, is in docs/PRODUCTION_QUEUE.md.
   - The icons are `assets/ui/icons/stimulus.svg`, `sunder.svg`, `slow.svg` and `camouflage.svg` (`STATUS_BADGES`). `unit_agent.gd` gained `slowed()` to match `stimulated()` and `sundered()`.
 - **The Stimulus mark.** A Grail Sentinel's mana bar has a light mark at a Stimulus's cost (35 of 200 mana), so you
   can see at a glance whether it can cast one.
-- **The raw-material ceiling mark.** A Depot's Iron, Wood and Coal stop at 1,400 of its 2,000 storage
-  (`DepotRules.raw_material_ceiling`). Its storage bars mark how far they can go:
-  - the bar over a hovered or selected Depot;
-  - the Depot storage panel at the top right;
-  - the storage in the selection column.
-  - The bar shows Energy first, so the mark sits at Energy's share plus 1,400 (`MapOverlay.tick_at`). A Keep's ceiling is its whole store, so its bars have no mark.
-- **The payer line.** With one of your buildings or construction plans selected, a faint dashed gold line runs from it
-  to the Depot, Keep or Hearth-Wain that pays for it, with a small ring at the payer. It covers production buildings,
-  research buildings, Farms, Houses, Generators and plans: whatever has an `assigned_depot`, or a plan's `payer`.
+- **No ceiling mark.** Storage bars marked where a Depot's Iron, Wood and Coal stopped, 1,400 of its 2,000, until that
+  ceiling was dropped after the second play-test of 2026-12-01 (docs/ROUND3_CYBORG_ECONOMY.md).
+- **No payer line.** A selected building or construction plan drew a faint dashed line to the Depot, Keep or
+  Hearth-Wain that pays for it. The owner didn't care for them: finished buildings lost theirs after the first
+  play-test of 2026-12-01, and plans after the second (docs/HUD_CONSOLE.md).
 
 ## Hub pills (`HubRibbon`, top left)
 - **A pill for each hub.** Each of your Keeps, Depots and pitched Hearth-Wains gets a pill, in that order. It shows
@@ -29,12 +25,13 @@ queue display, item 6, is in docs/PRODUCTION_QUEUE.md.
 - **The pill's edge:**
   - gold while the hub is selected;
   - red while it is under attack;
-  - amber when its storage is nearly full (90%), or a Depot's Iron, Wood and Coal are at their ceiling;
+  - amber when its storage is nearly full (90%);
   - bronze otherwise.
 - **The hint** names the hub and says what the edge means.
 - **Clicking:** a click selects the hub alone, and a double click also takes the camera to it.
-- **Placement:** the ribbon sits right of the housing plaque, if shown. The play-test, Depot and production panels
-  stack under both. It is hidden while spectating.
+- **Placement:** the ribbon takes the top left corner; the housing plaque is at the top right since the play-test of
+  2026-12-01 (docs/HUD_CONSOLE.md). The play-test, Depot and production panels stack under the ribbon. It is hidden
+  while spectating.
 - Hubs come and go, so the pills are drawn by one saved node, `scripts/ui/pill_row.gd`. It draws the pills and
   reports clicks. No nodes are made at runtime.
 
@@ -56,15 +53,14 @@ queue display, item 6, is in docs/PRODUCTION_QUEUE.md.
 ## Checks
 - **Test:** `tests/hud_readouts_test.gd`:
   - **Badges:** a stimulated Marine and a slowed enemy wear their badges; an unseen enemy wears none.
-  - **Marks:** the Sentinel's Stimulus mark is at 35 / 200. A Keep has no ceiling mark. A Depot's mark comes after its
-    Energy, on the map and in the storage panel.
-  - **Payer line:** the Academy's line ends at its Keep; a Keep has none.
+  - **Marks:** the Sentinel's Stimulus mark is at 35 / 200. No storage bar has a ceiling mark.
+  - **Payer line:** the map draws none.
   - **Hub pills:**
-    - the Keep's pill is right of the housing plaque, sized to its pills;
+    - the Keep's pill is at the top left, the housing plaque at the top right, the ribbon sized to its pills;
     - clicking it selects the Keep alone, and its edge goes gold;
     - its edge is red under attack;
     - the ribbon is hidden while spectating;
-    - a Depot at its ceiling is amber, and its hint says why.
+    - a Depot holding 1,400 Iron is not amber; a nearly full one is, and its hint says so.
   - **A group of Sentinel, Marine and Forester:**
     - three type pills in place of the name line;
     - the three units and their housing, with the Sentinel's casts;

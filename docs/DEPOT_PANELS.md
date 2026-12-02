@@ -29,6 +29,7 @@ They do not show for units, for other sides' buildings, or for a building outsid
 - The Depot's storage bar and legend, the same section the bottom panel used to show.
 - Your own Depot and Generators no longer show storage in the bottom panel. Other sides' Depots still do, and Cargo trucks and Trains still show what they carry there.
 - The alert feed moves down below the storage panel while it shows.
+- On a Knights side the housing plaque sits beside it, to its left at the top (docs/HUD_CONSOLE.md), and the feed starts under both.
 
 ## Removed
 
