@@ -36,6 +36,8 @@ It takes about 45 seconds. Hand edits made with Terrain3D's brushes are overwrit
 
 `scripts/tools/build_terrain3d_textures.gd` packs twelve 512 px sets into `assets/textures/terrain3d` in the form Terrain3D reads (colour with height in alpha, normal with roughness in alpha), and writes their import settings. Nine come from the project's own ground tiles (`Blender/Terrain/ground_tiles/textures`), recoloured where needed (scree, dirt and coal are the desert tiles in other colours). The forest floor and the cliff are ambientCG's Ground037 and Rock023 (the pale stone of the rock's tops is the cliff again, lighter and greyer), which are CC0 (`Blender/Terrain/ground_tiles/ambientcg/LICENSE.txt`). Snow is drawn by the tool. Run it, then an import, after changing a source or a tint:
 
+**One style.** The sources are of two kinds, the project's painted tiles and photographed scans, and side by side they look like two games. The tool therefore puts every texture through the same three steps. *Paint* smooths fine grain into flat strokes with their edges kept (a Kuwahara filter that wraps, so the texture still tiles): 4 px for the scans, 1 px for the painted tiles, and the scans' normal maps are smoothed to match. *Grade* moves each texture's spread of light and shade toward one value, within limits. *Tone* leans every texture's darks to the same cool colour and its lights to the same warm one. The settings are `PAINT`, `SPREAD`, `SPREAD_LIMITS`, `DARKS` and `LIGHTS` at the top of the tool. Changing them needs only the tool and an import, not a new bake of the map.
+
 ```bash
 godot --headless --path . --script res://scripts/tools/build_terrain3d_textures.gd
 godot --headless --path . --import

@@ -26,6 +26,20 @@ const SETS := [
 	# The cliff's stone again, paler and greyer, for the weathered tops and shelves of the rock.
 	["stone", DEMO+"rock023_alb_ht.png", DEMO+"rock023_nrm_rgh.png", Color(1.12,1.1,1.06), 0.55, -1.0],
 ]
+# One style for the whole set (docs/TERRAIN3D.md). The sources are of two kinds, the project's painted tiles and
+# photographed scans, and side by side they look like two games. Every texture is therefore put through the same
+# three steps: PAINT, GRADE and TONE.
+# PAINT: pixels across which fine grain is smoothed into flat strokes with their edges kept (a Kuwahara filter),
+# for each texture. The scans take the most; the painted tiles a little, so all carry the same brushwork.
+const PAINT := {"grass": 1, "grass_flowers": 1, "forest_floor": 4, "sand": 1, "sand_stones": 1, "cracked_earth": 1,
+	"cliff": 4, "scree": 1, "dirt": 1, "coal": 1, "stone": 4}
+# GRADE: every texture's light and shade is stretched or squeezed toward this spread of brightness (standard
+# deviation), within these limits, so none is flat beside the others and none is harsh.
+const SPREAD := 0.05
+const SPREAD_LIMITS := Vector2(0.8,1.25)
+# TONE: the darks of every texture lean to the same cool colour and the lights to the same warm one.
+const DARKS := Color(0.96,0.985,1.045)
+const LIGHTS := Color(1.03,1.005,0.96)
 const IMPORT := """[remap]
 
 importer="texture"
@@ -110,6 +124,79 @@ func _colour(entry: Array) -> Image:
 			var grey := c.get_luminance()
 			var height := c.a if packed else clampf(0.5+(grey-mean)*1.6,0.0,1.0)
 			out.set_pixel(x,y,Color(lerpf(grey,c.r,saturation)*tint.r,lerpf(grey,c.g,saturation)*tint.g,lerpf(grey,c.b,saturation)*tint.b,height))
+	return _styled(out,int(PAINT.get(entry[0],0)))
+
+## The set's one style: paint, grade and tone. Height (alpha) is left as it is.
+func _styled(image: Image, radius: int) -> Image:
+	var painted := _painted(image,radius) if radius > 0 else image
+	var mean := 0.0
+	var square := 0.0
+	for y in range(SIZE):
+		for x in range(SIZE):
+			var grey := painted.get_pixel(x,y).get_luminance()
+			mean += grey
+			square += grey*grey
+	mean /= SIZE*SIZE
+	var spread := sqrt(maxf(square/(SIZE*SIZE)-mean*mean,0.000001))
+	var stretch := clampf(SPREAD/spread,SPREAD_LIMITS.x,SPREAD_LIMITS.y)
+	for y in range(SIZE):
+		for x in range(SIZE):
+			var c := painted.get_pixel(x,y)
+			var grey := c.get_luminance()
+			# Brightness moves about the texture's mean; colour keeps its hue.
+			var graded := maxf(mean+(grey-mean)*stretch,0.0)
+			var scale := graded/maxf(grey,0.001)
+			var tone := DARKS.lerp(LIGHTS,clampf(0.5+(graded-mean)/(SPREAD*4.0),0.0,1.0))
+			painted.set_pixel(x,y,Color(c.r*scale*tone.r,c.g*scale*tone.g,c.b*scale*tone.b,c.a))
+	return painted
+
+## A Kuwahara filter that wraps at the edges, so the texture still tiles: each pixel takes the mean colour of
+## the four squares meeting at it, the most even counting for by far the most, so strokes are flat but have no
+## hard corners.
+func _painted(image: Image, radius: int) -> Image:
+	var wide := SIZE+radius*2
+	var row := wide+1
+	var sums: Array[PackedFloat64Array] = []
+	for channel in range(5):
+		var sum := PackedFloat64Array()
+		sum.resize(row*row)
+		sums.append(sum)
+	for y in range(wide):
+		var run := [0.0,0.0,0.0,0.0,0.0]
+		for x in range(wide):
+			var c := image.get_pixel(posmod(x-radius,SIZE),posmod(y-radius,SIZE))
+			var grey := c.get_luminance()
+			var values := [c.r,c.g,c.b,grey,grey*grey]
+			for channel in range(5):
+				run[channel] += values[channel]
+				sums[channel][(y+1)*row+x+1] = sums[channel][y*row+x+1]+run[channel]
+	var out := Image.create(SIZE,SIZE,false,Image.FORMAT_RGBA8)
+	var count := float((radius+1)*(radius+1))
+	var grey_sum := sums[3]
+	var square_sum := sums[4]
+	for y in range(SIZE):
+		for x in range(SIZE):
+			var red := 0.0
+			var green := 0.0
+			var blue := 0.0
+			var total := 0.0
+			for corner in range(4):
+				var x0 := x+(radius if corner%2 == 1 else 0)
+				var y0 := y+(radius if corner >= 2 else 0)
+				var x1 := x0+radius+1
+				var y1 := y0+radius+1
+				var grey := (grey_sum[y1*row+x1]-grey_sum[y0*row+x1]-grey_sum[y1*row+x0]+grey_sum[y0*row+x0])/count
+				var uneven := (square_sum[y1*row+x1]-square_sum[y0*row+x1]-square_sum[y1*row+x0]+square_sum[y0*row+x0])/count-grey*grey
+				var weight := 1.0/pow(maxf(uneven,0.0)+0.00002,3.0)
+				var a := y1*row+x1
+				var b := y0*row+x1
+				var c2 := y1*row+x0
+				var d := y0*row+x0
+				red += (sums[0][a]-sums[0][b]-sums[0][c2]+sums[0][d])*weight
+				green += (sums[1][a]-sums[1][b]-sums[1][c2]+sums[1][d])*weight
+				blue += (sums[2][a]-sums[2][b]-sums[2][c2]+sums[2][d])*weight
+				total += weight*count
+			out.set_pixel(x,y,Color(red/total,green/total,blue/total,image.get_pixel(x,y).a))
 	return out
 
 func _normal(entry: Array) -> Image:
@@ -119,6 +206,10 @@ func _normal(entry: Array) -> Image:
 		flat.fill(Color(0.5,0.5,1.0,roughness))
 		return flat
 	var source := _source(entry[2])
+	# A heavily painted texture has its fine relief smoothed to match, or the light would put the grain back.
+	if int(PAINT.get(entry[0],0)) >= 4:
+		source.resize(SIZE/4,SIZE/4,Image.INTERPOLATE_LANCZOS)
+		source.resize(SIZE,SIZE,Image.INTERPOLATE_CUBIC)
 	if roughness < 0.0: return source
 	for y in range(SIZE):
 		for x in range(SIZE):
