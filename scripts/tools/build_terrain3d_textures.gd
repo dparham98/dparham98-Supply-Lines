@@ -20,7 +20,7 @@ const SETS := [
 	["cracked_earth", TILES+"tile_desert_04_albedo.png", TILES+"tile_desert_04_normal.png", Color(0.97,0.91,0.84), 0.76, 0.95],
 	["cliff", DEMO+"rock023_alb_ht.png", DEMO+"rock023_nrm_rgh.png", Color(0.9,0.86,0.8), 1.0, -1.0],
 	["scree", TILES+"tile_desert_03_albedo.png", TILES+"tile_desert_03_normal.png", Color(0.74,0.7,0.66), 0.2, 0.9],
-	["dirt", TILES+"tile_desert_02_albedo.png", TILES+"tile_desert_02_normal.png", Color(0.6,0.52,0.42), 0.4, 0.96],
+	["dirt", TILES+"tile_desert_02_albedo.png", TILES+"tile_desert_02_normal.png", Color(0.6,0.55,0.45), 0.3, 0.96],
 	["snow", "", "", Color(0.9,0.93,0.98), 1.0, 0.55],
 	["coal", TILES+"tile_desert_04_albedo.png", TILES+"tile_desert_04_normal.png", Color(0.24,0.245,0.27), 0.0, 0.5],
 ]

@@ -2,7 +2,7 @@ shader_type spatial;
 // The Terrain3D ground of a Supply Lines map (docs/TERRAIN3D.md). This is Terrain3D 1.1.0's own shader, as it
 // writes it with the auto shader, dual scaling and macro variation off, plus the parts marked "Supply Lines":
 // cells cleared during a match (felled forest, dug coal) are drawn as churned earth from the match's own mask,
-// as assets/shaders/terrain_surface.gdshader draws them. After a Terrain3D update, let it write a fresh shader
+// as assets/shaders/terrain_surface.gdshader draws them, and ground in the fog of war loses most of its colour. After a Terrain3D update, let it write a fresh shader
 // and put the marked parts back.
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx, skip_vertex_transform;
 
@@ -81,6 +81,10 @@ group_uniforms;
 uniform sampler2D cleared_cells : hint_default_black, filter_linear, repeat_disable;
 uniform float map_metres = 500.0;
 uniform vec3 cleared_color : source_color = vec3(0.28, 0.22, 0.12);
+// Supply Lines: the viewer's fog of war (scripts/gameplay/fog_of_war.gd): alpha is 1 in fog. Fogged ground loses
+// this much of its colour; the fog's own pass over the screen then dims it.
+uniform sampler2D fog_shade : hint_default_transparent, filter_linear, repeat_disable;
+uniform float fog_desaturate : hint_range(0.0, 1.0) = 0.32;
 
 // Public uniforms
 group_uniforms general_uniforms;
@@ -654,6 +658,10 @@ void fragment() {
 	// Repack final normal map value
 	NORMAL_MAP = normal_map;
 	NORMAL_MAP_DEPTH = mat.normal_map_depth;
+	// Supply Lines: fogged ground loses colour. The mountains round the map take the fog of the map's edge.
+	float fogged = smoothstep(0.1, 0.9, texture(fog_shade, clamp(v_vertex.xz / map_metres + 0.5, vec2(0.001), vec2(0.999))).a);
+	vec3 base_albedo = mat.albedo_height.rgb * color_map.rgb;
+	ALBEDO = mix(base_albedo, vec3(dot(base_albedo, vec3(0.2126, 0.7152, 0.0722))) * vec3(0.94, 0.98, 1.08), fogged * fog_desaturate);
 	// Supply Lines: churned earth on cleared cells, keeping the light and shade of the texture under it.
 	vec2 map_uv = v_vertex.xz / map_metres + 0.5;
 	if (map_uv.x > 0.0 && map_uv.y > 0.0 && map_uv.x < 1.0 && map_uv.y < 1.0) {

@@ -27,7 +27,7 @@ Asked for on 2026-11-19, together with an enemy AI player, which is to follow th
   - Its alpha is 1 in fog and 0 in sight. Each update fills it and clears a disc round every unit and building, a row at a time (`Image.fill_rect`).
   - `visible_to(team, point)` and `explored_by(team, point)` answer for either side.
   - The node then shows or hides the other side's things for the viewer (`viewer`, "player").
-- `assets/shaders/fog_of_war.gdshader` is one pass over the whole screen, drawn last.
+- `assets/shaders/fog_of_war.gdshader` is one pass over the whole screen, drawn last. Since 2026-12-01 it mixes fogged ground towards a dark, cool haze (`fog_color`, `strength` 0.5) where it used to mix towards near black at 0.55, and fades the edge of sight over 3 m (`edge_metres`), which rounds off the steps of the 2 m cells. On a Terrain3D ground the ground also loses about a third of its colour in the fog ([TERRAIN3D.md](TERRAIN3D.md)).
   - It reads the scene's depth, finds the ground under each pixel, and darkens it by the fog image's alpha (`strength` 0.55, `fog_color`).
   - Ground on a mountainside is placed where it really is, so fog follows the slopes.
   - With no fog image (the editor), it draws nothing.

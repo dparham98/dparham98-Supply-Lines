@@ -4,7 +4,11 @@ extends SceneTree
 # Open ground stays level at height 0, where units and buildings stand; only rock, the beds of the lakes and the
 # mountains beyond the map's edge have height. It is art only: gameplay keeps reading terrain_cells.bin.
 # Run after the map's cells change (and after build_terrain3d_textures.gd and an import, the first time):
-#   godot --headless --path . --script res://scripts/tools/build_terrain3d_map.gd -- --map=res://assets/maps/lakes
+#   godot --headless --path . --script res://scripts/tools/build_terrain3d_map.gd -- --map=res://assets/maps/lakes --scene=res://scenes/maps/lakes_skirmish.tscn --crossing=70
+# With --scene, the map's playable scene is read for its starts (the markers under Sites): each gets a worn track
+# to its nearest mine. With --crossing=<metres>, the starts on the middle line also get a
+# track towards the middle that stops that far from it, with trampled ground where it ends, and the bare ground
+# round the middle is stained with iron.
 const ToolArgs := preload("res://scripts/tools/tool_args.gd")
 const ShoreField := preload("res://scripts/tools/shore_field.gd")
 const MountainShape := preload("res://scripts/tools/mountain_shape.gd")
@@ -37,6 +41,13 @@ const SNOW_LINE := 8.7
 const COLOUR_BASE := 0.84
 
 var map_dir := ToolArgs.value("map","res://assets/maps/lakes")
+var scene_path := ToolArgs.value("scene","")
+## Metres from the middle of the map at which the Crossing's mouths open; 0 for a map without one.
+var crossing := float(ToolArgs.value("crossing","0"))
+## Tracks worn by carts, and ground trampled at the Crossing's mouths.
+var track: PackedFloat32Array
+var trample: PackedFloat32Array
+var track_noise := _noise(1.0/18.0,2,131)
 var cells: PackedByteArray
 var shape
 var shore
@@ -146,6 +157,8 @@ func _fields() -> void:
 	var forest := PackedByteArray(); forest.resize(FIELD*FIELD)
 	var desert := PackedByteArray(); desert.resize(FIELD*FIELD)
 	coal_here.resize(FIELD*FIELD)
+	track.resize(FIELD*FIELD)
+	trample.resize(FIELD*FIELD)
 	site_here.resize(FIELD*FIELD)
 	wear.resize(FIELD*FIELD)
 	# Whether each cell lies on the desert's side: known for open ground, and spread from there over rock, coal and
@@ -191,6 +204,50 @@ func _fields() -> void:
 				if x < 0 or z < 0 or x >= MAP or z >= MAP: continue
 				var i := (z+MARGIN)*FIELD+x+MARGIN
 				wear[i] = maxf(wear[i],1.0-smoothstep(2.5,8.0,Vector2(x+0.5,z+0.5).distance_to(mouth)))
+	_worn_ground()
+
+# The starts saved in the playable scene, as cells: the position of every Marker3D under Sites.
+func _starts() -> Array[Vector2]:
+	var starts: Array[Vector2] = []
+	if scene_path.is_empty(): return starts
+	var text := FileAccess.get_file_as_string(scene_path)
+	var marker := RegEx.new()
+	marker.compile("\\[node name=\"[^\"]+\" type=\"Marker3D\" parent=\"Sites\"\\][^\\[]*?position = Vector3\\(([-0-9.]+), *([-0-9.]+), *([-0-9.]+)\\)")
+	for found in marker.search_all(text):
+		starts.append(Vector2(float(found.get_string(1))+HALF_MAP,float(found.get_string(3))+HALF_MAP))
+	return starts
+
+# Stamps a soft line into a field: full within `core` metres of it, gone by `edge`.
+func _stamp_line(field: PackedFloat32Array, from: Vector2, to: Vector2, core: float, edge: float, strength: float) -> void:
+	var low := from.min(to)-Vector2(edge,edge)
+	var high := from.max(to)+Vector2(edge,edge)
+	var along := to-from
+	for z in range(maxi(int(low.y),0),mini(int(high.y)+1,MAP)):
+		for x in range(maxi(int(low.x),0),mini(int(high.x)+1,MAP)):
+			var point := Vector2(x+0.5,z+0.5)
+			var t := clampf((point-from).dot(along)/maxf(along.length_squared(),0.001),0.0,1.0)
+			var i := (z+MARGIN)*FIELD+x+MARGIN
+			field[i] = maxf(field[i],(1.0-smoothstep(core,edge,point.distance_to(from+along*t)))*strength)
+
+# The ground that use has worn: a track from each start to its nearest mine, and for the starts on the middle line
+# a track towards the Crossing with trampled ground at its mouth. The layout already gives each start a pad of bare
+# ground to stand on.
+func _worn_ground() -> void:
+	var starts := _starts()
+	print("starts ",starts.size())
+	for start in starts:
+		var nearest := Vector2.INF
+		for cut in shape.cuts:
+			var rect: Rect2 = cut.rect
+			var out: Vector2 = cut.out
+			var mouth: Vector2 = rect.get_center()+out*((rect.size.y if out.x == 0.0 else rect.size.x)*0.5+1.5)
+			if mouth.distance_to(start) < nearest.distance_to(start): nearest = mouth
+		if nearest.distance_to(start) < 60.0: _stamp_line(track,start,nearest,1.2,4.0,1.0)
+		if crossing > 0.0 and absf(start.y-HALF_MAP) < 20.0:
+			var side := signf(start.x-HALF_MAP)
+			var mouth := Vector2(HALF_MAP+side*crossing,HALF_MAP)
+			_stamp_line(track,start,mouth+Vector2(side*10.0,0.0),1.2,4.0,0.85)
+			_stamp_line(trample,mouth+Vector2(side*9.0,-14.0),mouth+Vector2(side*9.0,14.0),3.0,16.0,1.0)
 
 # A field read between cell centres. x and z are metres from the map's north-west corner.
 func _at(field: PackedFloat32Array, x: float, z: float) -> float:
@@ -280,6 +337,9 @@ func _paint() -> Array:
 				tint = tint.lerp(rock_tint,rockness)
 				wet *= 1.0-rockness
 			# The mountains round the map stand back from the field: dimmer the further out they are.
+			if beyond > 0.0:
+				var grey := tint.dot(Vector3(0.3,0.5,0.2))
+				tint = tint.lerp(Vector3(grey*0.96,grey,grey*1.06),smoothstep(0.0,50.0,beyond)*0.55)
 			tint *= lerpf(1.0,0.42,smoothstep(0.0,70.0,beyond))
 			_write_control(control,i,w)
 			colour[i*4] = _srgb(tint.x*COLOUR_BASE)
@@ -316,6 +376,13 @@ func _paint_ground(w: PackedFloat32Array, x: float, z: float, i: int, desert: fl
 	var dry := maxf((1.0-smoothstep(0.0,9.0,-_at(desert_side,x,z)+small*3.0))*0.7,smoothstep(0.15,0.4,broad_noise.get_noise_2d(x+300.0,z+170.0))*0.4)
 	grass_tint = grass_tint.lerp(grass_tint*Vector3(1.12,0.96,0.62),dry)
 	var sand_tint := Vector3(0.82,0.77,0.72).lerp(Vector3(1.0,0.97,0.92),smoothstep(-0.3,0.3,broad))
+	# Iron country: round the middle of a map with a Crossing the bare ground is stained red and breaks into plates.
+	if crossing > 0.0:
+		var iron := (1.0-smoothstep(crossing*0.75,crossing*1.25,Vector2(x-HALF_MAP,z-HALF_MAP).length()+small*8.0))*desert
+		sand_tint = sand_tint.lerp(sand_tint*Vector3(0.96,0.74,0.54),iron*0.8)
+		var plates := w[Tex.SAND]*iron*0.7
+		w[Tex.SAND] -= plates
+		w[Tex.CRACKED] += plates
 	var tint := grass_tint.lerp(sand_tint,desert)
 	# Under the trees and a little way out: moss and litter, in shade.
 	var woods := smoothstep(-2.6,0.8,_at(forest_side,x,z)+edge_noise.get_noise_2d(x+50.0,z)*1.6+small)
@@ -325,12 +392,18 @@ func _paint_ground(w: PackedFloat32Array, x: float, z: float, i: int, desert: fl
 		w[Tex.FOREST_FLOOR] += woods*(1.0-litter)
 		w[Tex.DIRT] += woods*litter
 		tint = tint.lerp(Vector3(0.6,0.66,0.56),woods)
-	# Worn earth at a mine's mouth.
-	var worn := _at(wear,x,z)*smoothstep(-0.35,0.25,small+fine*0.3)*0.8
+	# Worn earth at a mine's mouth, and tracks that wander a little on their way.
+	var sway := track_noise.get_noise_2d(x,z)*2.2
+	var rut := _at(track,x+sway,z-sway)
+	# A track is thin grass over pale earth, barest along its middle; trampled ground is thinner still at its heart.
+	var path := maxf(smoothstep(0.15,0.95,rut+fine*0.12)*0.62,smoothstep(0.1,0.9,_at(trample,x,z)+small*0.25)*0.45)
+	var worn := maxf(_at(wear,x,z)*smoothstep(-0.35,0.25,small+fine*0.3)*0.8,path)
 	if worn > 0.0:
 		_scale(w,1.0-worn)
 		w[Tex.DIRT] += worn*(1.0-desert)
 		w[Tex.CRACKED] += worn*desert
+		# Worn ground is paler and drier than what grows round it.
+		tint = tint.lerp(Vector3(0.94,0.94,0.84).lerp(Vector3(0.92,0.88,0.84),desert),worn*0.85)
 	# Scree: broken stone in clumps along the foot of the rock, with shade where the rock stands over the ground.
 	var from_rock := _at(rock_out,x,z)-0.5
 	if from_rock < 7.0:

@@ -21,7 +21,7 @@ Two Lakes draws its ground with the Terrain3D plugin (`addons/terrain_3d`, versi
 Nothing is sculpted or painted by hand, and nothing is generated while the game runs. One tool writes everything from the cells:
 
 ```bash
-godot --headless --path . --script res://scripts/tools/build_terrain3d_map.gd -- --map=res://assets/maps/lakes
+godot --headless --path . --script res://scripts/tools/build_terrain3d_map.gd -- --map=res://assets/maps/lakes --scene=res://scenes/maps/lakes_skirmish.tscn --crossing=70
 ```
 
 It takes about 45 seconds. Hand edits made with Terrain3D's brushes are overwritten by the next run, so a change that should last belongs in the tool.
@@ -29,6 +29,7 @@ It takes about 45 seconds. Hand edits made with Terrain3D's brushes are overwrit
 - **Height.** Open ground (grass, desert, forest floor, coal, mine sites) is exactly 0. Mountain cells rise with the shape `scripts/tools/build_mountain_mesh.gd` gave the old mesh (ledges, an 11 m ceiling under Drone height, rock lowered round each mine's cut); the sums are shared through `scripts/tools/mountain_shape.gd`, so change the two together. A vertex on the edge of a mine site is the cut's floor, so the wall stands inside the rock and the mine fits as before. Water cells sink along the drawn shoreline of `scripts/tools/shore_field.gd`, which the reeds and lily pads already follow.
 - **Round the map.** The map's own border is Mountain cells. Past the edge that rock carries on and climbs to about 45 m, so the whole-map view shows a valley among mountains instead of a square on a void. It is dimmed in the colour map so the playing field stands forward.
 - **Textures.** Each point is painted with its two strongest textures and a blend between them (Terrain3D's control map): grass and flowering grass in drifts, sand, stony sand and cracked earth in the desert, moss and litter under and just outside the woods, grey scree in clumps at the foot of rock, cliff on steep rock and scree on its shelves, snow above 8.7 m, worn earth at each mine's mouth, wet sand or mud at the waterline, and coal with pale spoil beside it. The desert and grass border and the forest edge wander with noise.
+- **Worn ground.** With `--scene`, the tool reads the starts saved in the playable scene (the markers under `Sites`) and wears a track from each to its nearest mine. With `--crossing=70`, the two starts on the middle line also get a track towards the Crossing, with trampled ground where it meets the forest 70 m from the middle, and the bare ground round the middle is stained with iron and breaks into plates. The tracks are thin grass over pale earth. They are drawn only: they are not the Knights' roads and give no speed.
 - **Colour.** The colour map carries what the old ground shader worked out for every pixel: light and dark patches on the grass, straw beside the desert, shade under the trees and in the rock's crevices, strata, a rust stain on mine sites, and the wet bank. It can only darken, so plain ground sits at 0.84 and light patches have room above it (`COLOUR_BASE`).
 
 ## Textures
@@ -45,6 +46,8 @@ The order of the sets is the order of the `Tex` list in `build_terrain3d_map.gd`
 ## Cleared forest and dug coal
 
 `assets/shaders/terrain3d_ground.gdshader` is Terrain3D's own shader with one addition, marked "Supply Lines": cells cleared during a match are drawn as churned earth from the match's mask, as the old ground shader drew them. `scripts/terrain/terrain_grid.gd` gives the Terrain3D node its own copy of the material for the match and sets the mask on it. After a Terrain3D update, let the plugin write a fresh shader (turn the material's shader override off and on with the override slot empty) and put the marked parts back.
+
+The same shader takes about a third of the colour out of ground in the fog of war (`fog_desaturate`), reading the viewer's shade that `scripts/gameplay/fog_of_war.gd` sets on the material; the fog's own pass over the screen then dims it ([FOG_OF_WAR.md](FOG_OF_WAR.md)). The mountains round the map take the fog of the map's edge.
 
 `material.tres` is only written when it is missing, so settings tuned on it in the Inspector are kept.
 

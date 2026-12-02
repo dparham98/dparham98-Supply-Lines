@@ -65,7 +65,7 @@ Rebuild after changing the layout tool or editing `layout.png` (skip the first l
 godot --path . --script res://scripts/tools/draw_lakes_layout.gd
 godot --headless --path . --script res://scripts/tools/build_map_data.gd -- --map=res://assets/maps/lakes
 godot --headless --path . --script res://scripts/tools/build_ground_blend_map.gd -- --cells=res://assets/maps/lakes/terrain_cells.bin --output=res://assets/maps/lakes/ground_blend.png
-godot --headless --path . --script res://scripts/tools/build_terrain3d_map.gd -- --map=res://assets/maps/lakes
+godot --headless --path . --script res://scripts/tools/build_terrain3d_map.gd -- --map=res://assets/maps/lakes --scene=res://scenes/maps/lakes_skirmish.tscn --crossing=70
 godot --headless --path . --script res://scripts/tools/build_water_basin.gd -- --cells=res://assets/maps/lakes/terrain_cells.bin --basin=res://assets/maps/lakes/water_basin.res --surface=res://assets/maps/lakes/water_surface.res
 godot --headless --path . --import
 godot --headless --path . --script res://scripts/tools/rebuild_terrain_scenery.gd -- --terrain=res://scenes/maps/lakes_terrain.tscn
@@ -77,6 +77,8 @@ The map's `terrain_data.png` and `ground_blend.png` must stay uncompressed (`det
 ## How it is drawn
 
 - **The ground is a Terrain3D node** since 2026-12-01 ([TERRAIN3D.md](TERRAIN3D.md)): one sculpted surface for the open ground, the rock and the lakes' beds, with mountains carrying on round the map. It is baked from the cells and is art only.
+- **Its own light.** `scenes/maps/lakes_lighting.tscn` is this map's copy of the shared `lighting.tscn`: a warmer, stronger sun (1.75 against 1.45), a brighter and cooler sky fill, and a little more exposure, contrast and colour. The other maps keep the shared scene. The nodes keep their names, so the Shadows setting finds the Sun as before.
+- **Worn ground.** A track runs from each start to its mine, and from the West and East starts towards the Crossing; the ground is trampled at the Crossing's mouths and stained with iron round the Crag ([TERRAIN3D.md](TERRAIN3D.md)).
 - **Mines stand from the start**, so the rock round each cut is shaped to meet one: about 4.7 m high at the cut's back, where the mine's own rock collar ends, falling to 1.7 m at its mouth and rising again away from the cut (`SITE_BACK`, `SITE_MOUTH`, `SITE_SLOPE` in `scripts/tools/build_mountain_mesh.gd`).
 - **Coal lies in the ground.** No lumps stand on it: the terrain's `coal_scene` slot is empty, and the ground shader draws each Coal cell as black, broken rock with a dull shine. A cell that is dug out is drawn as bare earth, as before.
 
