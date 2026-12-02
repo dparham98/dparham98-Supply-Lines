@@ -1548,7 +1548,15 @@ func _fill_contents() -> void:
 			hint_text = "Rail completes when the tile is clear and one covering Depot can pay. Cancel is free."
 		else:
 			info.get_node("HealthText").text = ("Materials on site" if node.materials_covered() else "Needs materials on site") if not node.state.begins_with("Constructing") else node.state
-			info.get_node("Details").text = "%s\n%s\nEnergy %d/%d from %s\n%s" % [node.site_text().replace(" · ","\n"),node.state,node.energy_paid,node.spec.energy,payer_text,"Does not block movement"]
+			# A line a material, and the energy only when it costs any, so a two-material plan fits (docs/HUD_EXTRAS.md).
+			var lines: PackedStringArray = []
+			for material in node.materials():
+				lines.append("%s on site %d/%d · built %d/%d" % [str(material).capitalize(),node.on_site(material),node.needed(material),node.added.get(material,0),node.materials()[material]])
+			if lines.is_empty(): lines.append("No materials needed")
+			lines.append(node.state)
+			if node.spec.energy > 0: lines.append("Energy %d/%d from %s" % [node.energy_paid,node.spec.energy,payer_text])
+			lines.append("Does not block movement")
+			info.get_node("Details").text = "\n".join(lines)
 			hint_text = "Unload a Cargo truck here, or right-click with a worker carrying iron, to pile materials on the footprint. Right-click with Deforesters to construct: 5 iron per saw blow, energy charged as they build. Cancel is free; piles stay."
 		commands.get_node("Title").text = "PENDING CONSTRUCTION"
 		show_button("CancelPlan","Cancel plan")
@@ -1689,7 +1697,7 @@ the one shown while it can, else another that can."
 		elif node._since_provision < 1.5: status += " · Provisioning Grail"
 		_set_state("%s · %s" % [team_label(node),status])
 		set_stats([["Food a pick","%d%s" % [node.food_per_beat()," · lakeside" if node.lakeside else ""]],["Farmer","%d / 1" % (1 if tiller != null else 0)]])
-		info.get_node("Details").text = "A field any unit can walk over. Its Farmer picks grapes along the rows and carries the basket to a Keep or pitched Hearth-Wain. While an enemy ground unit stands on it, it yields nothing. With no Keep or pitched Hearth-Wain covering it, it lies dormant. A Grail Sentinel on or beside it while it works refills its mana, a Food off each payout."
+		info.get_node("Details").text = "A field units can cross. Its Farmer carries grapes to a Keep or pitched Hearth-Wain in range; with neither, it lies dormant, and an enemy ground unit on it stops it. A Grail Sentinel beside it refills mana, a Food off each payout."
 		hint_text = "Right-click the Farm with one Forester Maiden: she becomes its Farmer for good and no longer builds, fells or fights. A Farm takes one Farmer; she may leave a dormant one for another Farm. The Food goes to the nearest Keep or pitched Hearth-Wain."
 	elif node.is_in_group("railheads"):
 		commands.get_node("Title").text = "RAILHEAD · TRAIN STOP"

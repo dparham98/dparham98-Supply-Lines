@@ -116,6 +116,28 @@ A dark strip across the foot of the big portrait (`Ornament/Caption`, docs/UNIT_
 naming the upgrade; two of its type show "×2"; the console stays 272 tall; a Depot shows no caption. Before any
 research, one Knights unit shows none, and two show the count without levels.
 
+## 6. Ultrawide end-plates: not built
+
+The idea was painted plates in the black bars either side of the 16:9 picture on a wider screen. Godot 4.7 has no
+way to draw there: Godot 3's `RenderingServer.black_bars_set_images` is gone, and with the stretch aspect `keep` the
+engine clears the bars itself. Plates would need the `expand` aspect and the whole HUD rebuilt to stay in a centred
+16:9 frame (every top-level panel, edge panning, the selection box and the minimap's sums), a much larger change
+than the rest. Left for a separate decision.
+
+## 7. Text that fits
+
+The selection column's Details end in an ellipsis when too long (docs/HUD_CONSOLE.md), with the whole text as the
+hint. Every building plan and finished building on both sides' maps, and their units, were checked; these were cut:
+- **The Keep, Chapterhouse and Forge plans** (Wood and Iron): each material took two lines. Now one line a material
+  ("Wood on site 0/50 · built 0/50"), and the "Energy 0/0" line is left out when a building costs no energy.
+- **The Farm:** shortened to "A field units can cross. Its Farmer carries grapes to a Keep or pitched Hearth-Wain
+  in range; with neither, it lies dormant, and an enemy ground unit on it stops it. A Grail Sentinel beside it
+  refills mana, a Food off each payout."
+
+**Checks:** `details_fit` in `hud_extras_test`: the three plans and a Farm show their Details whole, with no hint, and
+the plans have a line a material and no energy line. `hud_console_test` now checks the Farm fits and, with a text
+three times as long, the ellipsis and hint inside the 272 console.
+
 ## Play-test
 
 1. **The side plaque:** play once as each side. The Cyborgs see their energy rise as Generators start; both sides see
@@ -128,3 +150,4 @@ research, one Knights unit shows none, and two show the count without levels.
    Barracks with different queues: a line each; click one to select it alone.
 5. **The caption:** select a group of one type: its count across the portrait's foot. Research a weapons or armour
    level: the crest appears, even for one unit.
+7. **Text that fits:** as the Knights, plan a Forge and select the plan, and select a Farm: no "…" at the end.

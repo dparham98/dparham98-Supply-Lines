@@ -6,6 +6,7 @@ extends SceneTree
 # - badges: the Detected eye over a camouflaged unit seen through, and a building's Stoked and Overclocked marks;
 # - the queue: status pills after a production queue, and a line per building when several are selected;
 # - the portrait's caption: the outlined unit's name, how many of its type are selected, and its levels;
+# - text that fits: the Knights' two-material plans and the Farm show their Details whole.
 var game: Node3D
 var hud: CanvasLayer
 var network: Node
@@ -50,6 +51,7 @@ func run() -> void:
 	if not await portrait_caption(): return
 	await load_map("res://scenes/maps/arthurian_skirmish.tscn")
 	if not await plain_caption(): return
+	if not await details_fit(): return
 	if not await knights_plaque(): return
 	print("HUD_EXTRAS_TEST_PASSED")
 	quit(0)
@@ -274,6 +276,27 @@ func plain_caption() -> bool:
 	await select([unit,twin])
 	if not check(caption.visible and row.get_node("Name").text.ends_with(" ×2") and not row.get_node("Weapons").visible and not row.get_node("WeaponsText").visible,"Two with no upgrades: the count and no levels: '%s'" % row.get_node("Name").text): return false
 	twin.queue_free()
+	await select([])
+	return true
+## The Knights' plans that take Wood and Iron, and a finished Farm, show their Details whole: no ellipsis, no hint.
+func details_fit() -> bool:
+	var keep: Node3D = get_first_node_in_group("keeps")
+	var details: Label = hud.info.get_node("Details")
+	for kind in [&"keep",&"chapterhouse",&"forge",&"farm"]:
+		var plan: Node3D = null
+		for radius in range(14,120,4):
+			for offset in [Vector3(radius,0,0),Vector3(-radius,0,0),Vector3(0,0,radius),Vector3(0,0,-radius)]:
+				if plan == null: plan = network.queue_plan(keep.global_position+offset,kind)
+		if not check(plan != null,"A %s plan should fit near the Keep" % kind): return false
+		var shown: Node3D = plan
+		if kind == &"farm":
+			keep.wood = 500; keep.iron = 500
+			shown = plan.complete_from_stock()
+		await select([],shown)
+		if not check(details.visible and details.get_visible_line_count() == details.get_line_count() and details.tooltip_text.is_empty(),"The %s's Details should fit whole: %d of %d lines: %s" % [kind,details.get_visible_line_count(),details.get_line_count(),details.text]): return false
+		if kind != &"farm":
+			if not check(not details.text.contains("Energy 0/0") and details.text.contains("Wood on site") and details.text.contains(" · built "),"A %s plan: a line a material, no energy line: %s" % [kind,details.text]): return false
+			plan.cancel()
 	await select([])
 	return true
 ## The side plaque for the Knights: housing, then Arms and Mail; no energy and no vehicle line.

@@ -8,7 +8,8 @@ extends SceneTree
 #   on Two Lakes (where the Hydro Dam makes the Cyborgs' longest page) and for the Knights; its payer line is in the
 #   selection column;
 # - the console frames: both images, the pilasters painted where the tool says, and the Knights' frame in their match;
-# - a Farm's long text ends in an ellipsis inside the console, whole in its hint, so the console keeps its height.
+# - text too long for the selection column ends in an ellipsis inside the console, whole in its hint, so the console
+#   keeps its height; the Farm's, which once did, now fits whole (docs/HUD_EXTRAS.md).
 const FrameTool = preload("res://scripts/tools/make_console_frames.gd")
 ## Each bay's x range: the minimap, the selection (details and stats), the free bay, the portrait, the command grid.
 const BAYS := [Vector2(30,238),Vector2(260,832),Vector2(854,1140),Vector2(1162,1340),Vector2(1362,1570)]
@@ -215,8 +216,8 @@ func knights_console() -> bool:
 	var army: Array = get_nodes_in_group("units").filter(func(u): return u.team == "player")
 	await select(army)
 	if not bays_ok("The Knights army"): return false
-	# A Farm: its long text used to make the console taller than its frame (play-test of 2026-12-01). It ends in an
-	# ellipsis instead, with the whole text as its hint.
+	# A Farm: its long text used to make the console taller than its frame (play-test of 2026-12-01). It was cut
+	# with an ellipsis, then shortened to fit (docs/HUD_EXTRAS.md); text too long still ends in one, whole in its hint.
 	var farm: Node3D = null
 	for radius in range(14,90,4):
 		for offset in [Vector3(radius,0,0),Vector3(-radius,0,0),Vector3(0,0,radius),Vector3(0,0,-radius)]:
@@ -228,8 +229,12 @@ func knights_console() -> bool:
 	await frames()
 	if not bays_ok("A Farm"): return false
 	var details: Label = row("Info/Details")
-	if not check(details.visible and details.get_visible_line_count() < details.get_line_count() and details.tooltip_text == details.text,"The Farm's text should end in an ellipsis, whole in its hint: %d of %d lines, hint '%s'" % [details.get_visible_line_count(),details.get_line_count(),details.tooltip_text]): return false
-	if not check(details.get_global_rect().end.y <= hud.get_node("Bottom").get_global_rect().end.y,"The Farm's text should end inside the console: %s" % details.get_global_rect()): return false
+	if not check(details.visible and details.get_visible_line_count() == details.get_line_count() and details.tooltip_text.is_empty(),"The Farm's text should fit whole, with no hint: %d of %d lines" % [details.get_visible_line_count(),details.get_line_count()]): return false
+	# Text too long for the column, as the Farm's once was: an ellipsis inside the console, the whole text its hint.
+	details.text = details.text+" "+details.text+" "+details.text
+	hud._tip_details()
+	if not check(details.get_visible_line_count() < details.get_line_count() and details.tooltip_text == details.text,"Too long a text should end in an ellipsis, whole in its hint: %d of %d lines, hint '%s'" % [details.get_visible_line_count(),details.get_line_count(),details.tooltip_text]): return false
+	if not check(details.get_global_rect().end.y <= hud.get_node("Bottom").get_global_rect().end.y and is_equal_approx(hud.get_node("Bottom").size.y,272.0),"Too long a text should end inside the console: %s" % details.get_global_rect()): return false
 	await select([],keep)
 	if not check(row("Info/Details").tooltip_text.is_empty(),"Text that fits needs no hint: '%s'" % row("Info/Details").tooltip_text): return false
 	await select([])
