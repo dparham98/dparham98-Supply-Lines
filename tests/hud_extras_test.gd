@@ -169,6 +169,25 @@ func queue_status() -> bool:
 	if not check(rows[0].text.ends_with(" s") and rows[0].picture != null and rows[0].progress > 0.3 and rows[1].text == "Idle" and rows[1].picture == null,"The first line counts down, the second is idle: %s / %s" % [rows[0].text,rows[1].text]): return false
 	if not check(rows[0].marks.map(func(mark): return mark[0]) == ["No Coal","2× power"] and rows[0].tip.contains("Click: select it alone"),"The first line carries its marks: %s" % [rows[0].marks]): return false
 	if not check(is_equal_approx(hud.get_node("Bottom").size.y,272.0),"The console should stay 272 tall: %.0f" % hud.get_node("Bottom").size.y): return false
+	# Six selected: four lines, the fourth ending in "+2", its hint counting the other two.
+	while barracks.size() < 6:
+		depot.wood = 600; depot.iron = 600
+		var made := make(&"barracks",depot,depot)
+		if not check(made != null,"Six Barracks should fit"): return false
+		made.set_process(false)
+		barracks.append(made)
+	barracks[5].pending.append(barracks[5].stats.unit_scenes[0])
+	barracks[5].head_paid = true
+	var six: Array[Node3D] = barracks.slice(0,6)
+	manager.selection_changed(first,six)
+	await frames()
+	rows = hud.queue_rows.rows
+	if not check(rows.size() == 6 and is_equal_approx(hud.queue_rows.get_combined_minimum_size().y,4*hud.queue_rows.ROW+3*hud.queue_rows.GAP),"Six selected: four lines show, %.0f tall" % hud.queue_rows.get_combined_minimum_size().y): return false
+	if not check(rows[3].get("more",0) == 2 and rows[3].tip.contains("+2 more selected, not listed: 1 working, 1 idle") and rows[2].get("more",0) == 0,"The fourth line should end in +2 and count the rest: %s" % rows[3].tip): return false
+	if not check(is_equal_approx(hud.get_node("Bottom").size.y,272.0),"The console should stay 272 tall with six: %.0f" % hud.get_node("Bottom").size.y): return false
+	barracks[5].pending.clear(); barracks[5].head_paid = false
+	manager.selection_changed(first,both)
+	await frames()
 	hud.select_row(1,false)
 	await frames()
 	if not check(game.selected_building == second and game.building_selection() == [second],"Clicking the second line selects that Barracks alone"): return false
