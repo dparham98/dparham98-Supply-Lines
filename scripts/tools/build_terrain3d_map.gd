@@ -46,6 +46,12 @@ var scene_path := ToolArgs.value("scene","")
 var crossing := float(ToolArgs.value("crossing","0"))
 ## Tracks worn by carts, and ground trampled at the Crossing's mouths.
 var track: PackedFloat32Array
+## Metres into the Water cells from their edge. The shore field only knows the first 8 m.
+var water_in: PackedFloat32Array
+## Past the bank's own fall the bed goes on down by this much, reached this far from the shore, so a lake is
+## shallow round its edge and deep in its middle.
+const LAKE_DEPTH := 3.0
+const LAKE_DEEP_AT := 30.0
 var trample: PackedFloat32Array
 var track_noise := _noise(1.0/18.0,2,131)
 var cells: PackedByteArray
@@ -189,6 +195,9 @@ func _fields() -> void:
 			queue.append(next)
 	for i in range(FIELD*FIELD): desert[i] = 1 if side[i] == 1 else 0
 	rock_in = _distance(open)
+	var dry := PackedByteArray(); dry.resize(FIELD*FIELD)
+	for i in range(FIELD*FIELD): dry[i] = 0 if _kind(i%FIELD,i/FIELD) == Kind.WATER else 1
+	water_in = _smoothed(_distance(dry),2)
 	rock_out = _distance(rock)
 	site_far = _distance(site)
 	desert_side = _signed(desert,3)
@@ -295,6 +304,7 @@ func _heights() -> void:
 				var into: float = shore.shore(x,z)
 				shores[i] = into
 				h = ShoreField.bed(into)
+				if into > 3.0: h -= LAKE_DEPTH*smoothstep(4.0,LAKE_DEEP_AT,_at(water_in,x,z))
 			heights[i] = h
 
 func _touches_site(x: float, z: float) -> bool:
