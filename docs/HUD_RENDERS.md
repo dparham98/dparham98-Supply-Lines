@@ -21,10 +21,10 @@ Add ids after `--` to render only those, for example `-- tank depot`.
   - `assets/ui/renders/<id>.png`: the whole model, 256 × 256, on a clear background.
   - `assets/ui/portraits/<id>.png`: a closer view, cut to what is drawn, on a clear background. A figure shows its upper half or so; a vehicle or building shows whole.
     The Deforester's and the Derailer's portraits are the exception: they are composed in Blender for the frame (`UNIT_PORTRAITS.md`; the Derailer's rider since PR #159), and the tool leaves them alone (`COMPOSED_PORTRAITS` in `skirmish_hud.gd`).
-    The Warhound's and Azure Dragon's portraits were made in Blender with their current models; the tool writes their renders and cards and keeps those portraits (`BLENDER_PORTRAITS`).
+    The Warhound's, Azure Dragon's, Grail Sentinel's, Round Table Marine's, and Questing Marine's portraits were made in Blender with their current models; the tool writes their renders and cards and keeps those portraits (`BLENDER_PORTRAITS`).
   - `assets/ui/command_cards/sl_produce_<id>.png` and `sl_build_<id>.png`: the render inside the card's own frame and ground.
 - An entry may give a sixth value, the portrait's fill (the Keep 1.02, the Farm 0.98); otherwise a figure fills 1.7 and anything else 1.2.
-- Parts shown only in action are hidden for the picture (`HIDDEN_PARTS`): the Azure Dragon's breath cones, which would otherwise stretch its framing 9 m ahead of it.
+- Parts shown only in action are hidden for the picture (`HIDDEN_PARTS`): the Azure Dragon's breath cones, the Grail Sentinel's cast effects, and the Questing Marine's `Lance_Muzzle_Flash`.
 - Run it again whenever a model changes.
 
 | Id | Scene | Card |
