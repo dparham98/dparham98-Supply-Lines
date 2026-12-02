@@ -23,6 +23,8 @@ extends Node
 ## Cells out from a building's middle that are searched for its footprint.
 @export_range(2, 16, 1) var footprint_reach: int = 9
 enum { SCORCH, WEAR, APRON }
+## Off (the Ground marks setting, docs/SETTINGS.md): nothing is marked, and nothing is looked for.
+var enabled := true
 var _side := 0
 var _metres := 0.0
 var _origin := Vector2.ZERO
@@ -59,6 +61,9 @@ func _process(delta: float) -> void:
 	_left = interval
 	_mark_movers()
 	if _dirty: show_now()
+func set_enabled(on: bool) -> void:
+	enabled = on
+	set_process(on)
 ## Puts the marks made so far on screen.
 func show_now() -> void:
 	_dirty = false
@@ -66,7 +71,7 @@ func show_now() -> void:
 	_texture.update(_image)
 ## A burst on the ground at `point`, `radius` metres across its black middle.
 func scorch(point: Vector3, radius: float) -> void:
-	if radius <= 0.0 or point.y > 3.0 or not _seen(point): return
+	if not enabled or radius <= 0.0 or point.y > 3.0 or not _seen(point): return
 	_disc(SCORCH,_pixel(point),radius*1.5*pixels_per_metre,1.0)
 ## Wear along the straight line from `from` to `to`, `amount` for each pass.
 func wear(from: Vector3, to: Vector3, amount: float) -> void:

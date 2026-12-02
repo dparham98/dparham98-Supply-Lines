@@ -1,7 +1,7 @@
 extends Node
 ## The player's settings, kept between runs in `user://settings.cfg` (docs/SETTINGS.md), as the `GameSettings`
-## autoload. The main menu sets them, and MatchSetup applies them to each map it loads from the menu. A map run straight
-## from the editor or a test keeps the lighting it was saved with.
+## autoload. The main menu's Graphics settings panel sets them, and MatchSetup applies them to each map it loads from
+## the menu. A map run straight from the editor or a test keeps the picture it was saved with.
 const PATH := "user://settings.cfg"
 ## Shadow quality, best first. Only the Sun casts shadows (scenes/maps/lighting.tscn). Each level sets:
 ## - **High:** the Sun as saved: four cascades, a 4096 px shadow map, soft edges.
@@ -13,30 +13,129 @@ const PATH := "user://settings.cfg"
 const SHADOW_LEVELS: Array[String] = ["high","medium","low","off"]
 const SHADOW_NAMES := {"high": "High", "medium": "Medium", "low": "Low", "off": "Off"}
 const LOW_SHADOW_MAP := 2048
-var shadow_quality := "high"
+## Every graphics choice: its levels in the order the menu lists them, the first being the default, which is the
+## picture the maps were saved with. The menu's lists are saved in the scene in the same order.
+## - antialiasing: smoothing of the edges of models. MSAA is the cleanest and costs the most; FXAA is nearly free
+##   and softens the whole picture a little.
+## - render_scale: per cent of the window's pixels the 3D scene is drawn at, then stretched. The HUD stays sharp.
+## - ambient_occlusion: the soft shade where units and buildings meet the ground.
+## - glow: the bloom on muzzle flashes, lamps and other bright lights.
+## - scenery_motion: the wind in the trees and the drifting cloud shadows (Two Lakes).
+## - ground_marks: scorch, tread lines and packed earth left by play (docs/GROUND_MARKS.md).
+## - vsync: frames kept in step with the monitor.
+const CHOICES := {
+	"shadow_quality": ["high","medium","low","off"],
+	"antialiasing": ["off","fxaa","msaa2","msaa4"],
+	"render_scale": ["100","85","70","50"],
+	"ambient_occlusion": ["on","off"],
+	"glow": ["on","off"],
+	"scenery_motion": ["on","off"],
+	"ground_marks": ["on","off"],
+	"vsync": ["on","off"],
+}
+## Presets, best first. High is every default. A set of choices that matches none of them is shown as Custom.
+const PRESETS: Array[String] = ["best","high","medium","low"]
+const PRESET_CHOICES := {
+	"best": {"antialiasing": "msaa4"},
+	"high": {},
+	"medium": {"shadow_quality": "medium", "render_scale": "85"},
+	"low": {"shadow_quality": "low", "render_scale": "70", "ambient_occlusion": "off", "glow": "off", "scenery_motion": "off"},
+}
+var values := {}
+## The shadow level, kept as its own variable for the code that reads it by name.
+var shadow_quality: String:
+	get: return choice("shadow_quality")
+	set(level): if level in SHADOW_LEVELS: values["shadow_quality"] = level
 ## Where the settings are kept. The tests point it at a file of their own, so they never change the player's.
 var path := PATH
 
 func _ready() -> void:
 	load_settings()
 
+func choice(key: String) -> String:
+	return values.get(key,CHOICES[key][0])
+
 func load_settings() -> void:
-	shadow_quality = "high"
+	values = {}
 	var file := ConfigFile.new()
 	if file.load(path) != OK: return
-	var level := str(file.get_value("graphics","shadow_quality","high"))
-	if level in SHADOW_LEVELS: shadow_quality = level
+	for key in CHOICES:
+		var value := str(file.get_value("graphics",key,CHOICES[key][0]))
+		if value in CHOICES[key]: values[key] = value
 
 func save_settings() -> void:
 	var file := ConfigFile.new()
 	file.load(path)
-	file.set_value("graphics","shadow_quality",shadow_quality)
+	for key in CHOICES: file.set_value("graphics",key,choice(key))
 	file.save(path)
 
-func set_shadow_quality(level: String) -> void:
-	if not level in SHADOW_LEVELS or level == shadow_quality: return
-	shadow_quality = level
+## Sets one choice and saves it. False when it isn't a level of that choice, or is the level already set.
+func set_choice(key: String, value: String) -> bool:
+	if not CHOICES.has(key) or not value in CHOICES[key] or value == choice(key): return false
+	values[key] = value
 	save_settings()
+	return true
+
+func set_shadow_quality(level: String) -> void:
+	set_choice("shadow_quality",level)
+
+## The preset the present choices match, or "custom".
+func preset() -> String:
+	for name in PRESETS:
+		var matches := true
+		for key in CHOICES:
+			# Vertical sync and the marks are the player's taste, not quality: no preset changes them.
+			if key == "vsync" or key == "ground_marks": continue
+			if choice(key) != PRESET_CHOICES[name].get(key,CHOICES[key][0]): matches = false
+		if matches: return name
+	return "custom"
+
+## Sets every choice a preset covers, and saves. Vertical sync and ground marks are left as the player has them.
+func set_preset(name: String) -> void:
+	if not PRESET_CHOICES.has(name): return
+	for key in CHOICES:
+		if key == "vsync" or key == "ground_marks": continue
+		values[key] = PRESET_CHOICES[name].get(key,CHOICES[key][0])
+	save_settings()
+
+## Sets every graphics choice on a map that has just been loaded.
+func apply(scene: Node) -> void:
+	apply_shadows(scene)
+	apply_view(scene.get_viewport())
+	apply_environment(scene)
+	apply_scenery(scene)
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if choice("vsync") == "on" else DisplayServer.VSYNC_DISABLED)
+
+## Edge smoothing and render scale, on the viewport the map is drawn in.
+func apply_view(view: Viewport) -> void:
+	if view == null: return
+	var smoothing := choice("antialiasing")
+	view.msaa_3d = Viewport.MSAA_4X if smoothing == "msaa4" else Viewport.MSAA_2X if smoothing == "msaa2" else Viewport.MSAA_DISABLED
+	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if smoothing == "fxaa" else Viewport.SCREEN_SPACE_AA_DISABLED
+	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	view.scaling_3d_scale = float(choice("render_scale"))/100.0
+
+## Ambient occlusion and glow, on the map's sky. On puts back what the map saved, kept on the environment as
+## `saved_effects` meta, so a map lit without one never gains it.
+func apply_environment(scene: Node) -> void:
+	for node in scene.find_children("*","WorldEnvironment",true,false):
+		var sky := (node as WorldEnvironment).environment
+		if sky == null: continue
+		if not sky.has_meta("saved_effects"): sky.set_meta("saved_effects",{"ssao": sky.ssao_enabled, "glow": sky.glow_enabled})
+		var saved: Dictionary = sky.get_meta("saved_effects")
+		sky.ssao_enabled = saved.ssao and choice("ambient_occlusion") == "on"
+		sky.glow_enabled = saved.glow and choice("glow") == "on"
+
+## The scenery's motion and the marks play leaves, on the maps that have them.
+func apply_scenery(scene: Node) -> void:
+	var moving := choice("scenery_motion") == "on"
+	var clouds := scene.find_child("CloudShadows",true,false) as Node3D
+	if clouds != null: clouds.visible = moving
+	var terrain := scene.get_node_or_null("Terrain")
+	if terrain != null and terrain.has_method("set_wind"): terrain.set_wind(moving)
+	var marks := get_tree().get_first_node_in_group("ground_marks")
+	if marks != null and marks.has_method("set_enabled"): marks.set_enabled(choice("ground_marks") == "on")
 
 ## Sets the shadow quality on a map's Sun and on the renderer's sun shadow map. High restores the Sun as the map
 ## saved it.

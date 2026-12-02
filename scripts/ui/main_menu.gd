@@ -16,6 +16,10 @@ const SHADOW_NOTES := {
 	"low": "Two cascades on a smaller map, with hard edges: cheaper still.",
 	"off": "No sun shadows: the cheapest, and flatter to look at.",
 }
+## The Graphics settings panel's lists (docs/SETTINGS.md): each one's node and the GameSettings choice it sets. The
+## lists are saved in the scene in the order of GameSettings.CHOICES.
+const GRAPHICS := {"Antialiasing": "antialiasing", "RenderScale": "render_scale", "AmbientOcclusion": "ambient_occlusion",
+	"Glow": "glow", "SceneryMotion": "scenery_motion", "GroundMarks": "ground_marks", "Vsync": "vsync"}
 var mode := "ai"
 @onready var setup = get_node_or_null("/root/MatchSetup")
 @onready var settings = get_node_or_null("/root/GameSettings")
@@ -26,10 +30,13 @@ func _ready() -> void:
 	%ModeSpectate.toggled.connect(_on_mode.bind("spectate"))
 	%Start.pressed.connect(start)
 	%Quit.pressed.connect(func(): get_tree().quit())
-	# Shadows: saved as soon as they're chosen, and set on the map when it loads.
-	%ShadowRow.visible = settings != null
-	if settings != null: %ShadowQuality.select(maxi(0,settings.SHADOW_LEVELS.find(settings.shadow_quality)))
+	# Graphics: saved as soon as they're chosen, and set on the map when it loads.
+	%GraphicsOpen.visible = settings != null
+	%GraphicsOpen.pressed.connect(open_graphics)
+	%GraphicsClose.pressed.connect(close_graphics)
 	%ShadowQuality.item_selected.connect(_on_shadow_quality)
+	%Preset.item_selected.connect(_on_preset)
+	for list in GRAPHICS: get_node("%"+list).item_selected.connect(_on_graphics.bind(GRAPHICS[list]))
 	# The menu opens on the last match chosen.
 	if setup != null and setup.configured:
 		{"ai": %ModeAI, "sandbox": %ModeSandbox, "spectate": %ModeSpectate}[setup.mode].button_pressed = true
@@ -40,6 +47,25 @@ func _ready() -> void:
 func _on_shadow_quality(index: int) -> void:
 	if settings != null: settings.set_shadow_quality(settings.SHADOW_LEVELS[clampi(index,0,settings.SHADOW_LEVELS.size()-1)])
 	refresh()
+func _on_graphics(index: int, key: String) -> void:
+	if settings != null: settings.set_choice(key,settings.CHOICES[key][clampi(index,0,settings.CHOICES[key].size()-1)])
+	refresh()
+func _on_preset(index: int) -> void:
+	# Custom, the last item, only reports that the choices match no preset.
+	if settings != null and index < settings.PRESETS.size(): settings.set_preset(settings.PRESETS[index])
+	refresh()
+func open_graphics() -> void:
+	$Center.visible = false
+	%GraphicsPanel.visible = true
+	%GraphicsClose.grab_focus()
+func close_graphics() -> void:
+	%GraphicsPanel.visible = false
+	$Center.visible = true
+	%GraphicsOpen.grab_focus()
+func _unhandled_input(event: InputEvent) -> void:
+	if %GraphicsPanel.visible and event.is_action_pressed("ui_cancel"):
+		close_graphics()
+		get_viewport().set_input_as_handled()
 func _on_mode(on: bool, new_mode: String) -> void:
 	if on: set_mode(new_mode)
 func set_mode(new_mode: String) -> void:
@@ -48,7 +74,14 @@ func set_mode(new_mode: String) -> void:
 func refresh() -> void:
 	%ModeNote.text = NOTES[mode]
 	%ShadowNote.visible = settings != null
-	if settings != null: %ShadowNote.text = SHADOW_NOTES[settings.shadow_quality]
+	if settings != null:
+		%ShadowNote.text = SHADOW_NOTES[settings.shadow_quality]
+		%ShadowQuality.select(maxi(0,settings.SHADOW_LEVELS.find(settings.shadow_quality)))
+		for list in GRAPHICS: get_node("%"+list).select(maxi(0,settings.CHOICES[GRAPHICS[list]].find(settings.choice(GRAPHICS[list]))))
+		var preset: String = settings.preset()
+		%Preset.select(settings.PRESETS.find(preset) if preset != "custom" else settings.PRESETS.size())
+		%Preset.set_item_disabled(settings.PRESETS.size(),true)
+		%GraphicsSummary.text = "Preset: "+%Preset.get_item_text(%Preset.selected)
 	%EnemyRow.visible = mode != "sandbox"
 	%PlayerSide.text = "West AI" if mode == "spectate" else "You"
 	%EnemySide.text = "East AI" if mode == "spectate" else "AI opponent"
