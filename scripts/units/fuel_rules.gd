@@ -15,9 +15,11 @@ extends Resource
 @export_range(0,10,0.01) var depot_energy_per_metre := 0.2
 @export_range(0,1,0.01) var low_fuel_fraction := 0.25
 ## Fallback for a vehicle made with no skirmish root (a scene run on its own): start with a full tank.
-static var testing_full_tanks := true
+## A constant, not a static var: nothing sets it, and a static var kept this script alive at exit in a test that
+## makes many units outside a map (unit_ground_disc_test), which CI counts as an engine error.
+const TESTING_FULL_TANKS := true
 ## Whether a vehicle made now starts with a full tank. The map's skirmish decides (`testing_full_tanks`, on
-## except on the balanced map, economy report step 5 in PR #66); the fallback applies only without one.
+## except on the balanced map, economy report step 5 in PR #66); the fallback (TESTING_FULL_TANKS) applies only without one.
 static func full_tanks_for(game: Node) -> bool:
 	if is_instance_valid(game) and game.get("testing_full_tanks") is bool: return game.testing_full_tanks
-	return testing_full_tanks
+	return TESTING_FULL_TANKS
