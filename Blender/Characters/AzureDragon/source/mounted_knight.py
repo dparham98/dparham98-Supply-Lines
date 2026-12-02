@@ -9,8 +9,8 @@ from mathutils import Euler, Matrix, Quaternion, Vector
 
 SEAT = "Rider_Mount"
 UPPER = "Rider_Upper"
-SADDLE_SHIFT = Vector((0, .370, .182))
-PLACEMENT = Vector((0, .413, 1.092))
+SADDLE_SHIFT = Vector((0, 0, 0))
+PLACEMENT = Vector((0.0, -0.82, 1.33))
 
 
 def refresh():
@@ -29,43 +29,42 @@ def aim(bone, direction):
 
 
 def fit_marine(avatar):
-    """Use the marine's native armor rig to form a seated pose before rebinding."""
+    """Pose the marine in a natural forward cavalry seat hugging the dragon's neck base."""
     avatar.animation_data_clear()
     bones = avatar.pose.bones
     for bone in bones:
         bone.matrix_basis = Matrix.Identity(4)
     refresh()
     axis = Vector((1, 0, 0))
-    for name, angle in (("spine.01", 5), ("spine.02", 7), ("spine.03", 7), ("head", 2)):
+    for name, angle in (("spine.01", 3), ("spine.02", 6), ("spine.03", 8), ("head", 0)):
         world_rotation(bones[name], Quaternion(axis, math.radians(angle)))
     grips = {}
     for side, s in (("L", 1), ("R", -1)):
-        # Both knees go forward and out around the barrel. Feet return under the hip.
+        # Thighs angle forward and down hugging the tapered neck-base saddle skirt;
+        # shins drop cleanly ahead of the shoulder pauldrons and well clear of folded wings.
         thigh = bones["thigh." + side]
-        aim(thigh, (s * .386, -.16, -.088))
-        aim(bones["shin." + side], (s * .169, .315, -.18))
-        aim(bones["poleyn." + side], (s * .099, .178, -.323))
-        aim(bones["tasset." + side], (s * .21, .008, -.31))
-        world_rotation(bones["foot." + side], Quaternion(Vector((0, 0, 1)), math.radians(s * 6)))
-        world_rotation(bones["toe." + side], Quaternion(Vector((0, 0, 1)), math.radians(s * 6)))
-        elbow = Vector((s * .322, -.135, 1.22))
+        aim(thigh, (s * .61, -.57, -.55))
+        aim(bones["shin." + side], (s * .16, .34, -.925))
+        aim(bones["poleyn." + side], (s * .32, .10, -.94))
+        aim(bones["tasset." + side], (s * .42, -.24, -.87))
+        world_rotation(bones["foot." + side], Quaternion(Vector((0, 0, 1)), math.radians(s * 12)))
+        world_rotation(bones["toe." + side], Quaternion(Vector((0, 0, 1)), math.radians(s * 12)))
+        elbow = Vector((s * .325, -.145, 1.24))
         upper = bones["upper_arm." + side]
         aim(upper, elbow - upper.head)
-        aim(bones["pauldron." + side], (s * .012, -.072, -.25))
+        aim(bones["pauldron." + side], (s * .02, -.06, -.25))
         fore = bones["forearm." + side]
-        aim(fore, (s * -.089, -.205, .02))
+        aim(fore, (s * -.085, -.220, .03))
         hand = bones["hand." + side]
-        aim(hand, (s * -.055, -.040, -.024))
-        # The source wrist-to-palm distance is stable on both sides even though
-        # glTF's leaf-bone lengths differ between the rifle and support hands.
-        grips[side] = hand.head.copy() + Vector((s * -.05, -.04, -.025)).normalized() * .072 + PLACEMENT
-    for name, angle in (("cape.01", 30), ("cape.02", 44), ("cape.03", 52),
-                        ("tabard.01", -59), ("tabard.02", -70)):
+        aim(hand, (s * -.055, -.050, -.024))
+        grips[side] = hand.head.copy() + Vector((s * -.05, -.05, -.025)).normalized() * .072 + PLACEMENT
+    for name, angle in (("cape.01", 34), ("cape.02", 50), ("cape.03", 58),
+                        ("tabard.01", -48), ("tabard.02", -60)):
         world_rotation(bones[name], Quaternion(axis, math.radians(angle)))
     sword = bones["sword"]
-    world_rotation(sword, Quaternion(axis, math.radians(52)))
+    world_rotation(sword, Quaternion(axis, math.radians(50)))
     m = sword.matrix.copy()
-    m.translation += Vector((-.199, .128, -.012))
+    m.translation += Vector((-.10, .06, -.01))
     sword.matrix = m
     refresh()
     return grips
@@ -76,11 +75,8 @@ def add_upper_bone(rig):
     rig.select_set(True)
     bpy.ops.object.mode_set(mode="EDIT")
     bone = rig.data.edit_bones.new(UPPER)
-    socket = rig.data.edit_bones[SEAT]
-    socket.head += SADDLE_SHIFT
-    socket.tail += SADDLE_SHIFT
-    bone.head = Vector((0,.06,1.87)) + SADDLE_SHIFT
-    bone.tail = bone.head + Vector((0,-.025,.58))
+    bone.head = Vector((0.0, -0.806, 2.405))
+    bone.tail = bone.head + Vector((0.0, -0.045, 0.58))
     bone.align_roll(Vector((0, -1, 0)))
     bone.parent = rig.data.edit_bones[SEAT]
     bpy.ops.object.mode_set(mode="OBJECT")
@@ -207,9 +203,9 @@ def tack(col, rig, grips, soles, originals):
                 (left+.012,foot.y,foot.z), (right-.012,foot.y,foot.z),
                 (right,foot.y,foot.z+.025), (right-.016,foot.y,foot.z+.125), crown]
         strap(iron,.040,.016,(0,1,0),1,[0]*len(iron))
-        seat = Vector((s*.235,.075,1.752)) + SADDLE_SHIFT
-        shoulder = Vector((s*.38,.065,1.685)) + SADDLE_SHIFT
-        strap([seat,shoulder,shoulder.lerp(crown,.48),crown],.030,.011,(0,1,0),0,[0]*4)
+        seat = Vector((s * .25, -.88, 2.20))
+        shoulder = Vector((s * .37, -.88, 2.04))
+        strap([seat, shoulder, shoulder.lerp(crown, .48), crown], .030, .011, (0, 1, 0), 0, [0]*4)
     mesh = bpy.data.meshes.new("Mounted_Knight_Tack")
     mesh.from_pydata(verts, [], faces)
     mesh.materials.append(originals["Harness_Leather"])
@@ -228,13 +224,20 @@ def fit_reins(col, rig, grips):
     old = obj.data
     mesh = bpy.data.meshes.new("Dragon_Reins_Fitted")
     mesh.materials.append(old.materials[0])
+    head_pos = rig.data.bones["head"].head_local
     verts, faces, influences = [], [], []
     for side, sign in (("L",1),("R",-1)):
         grip = grips[side]
-        path = [Vector((sign*.16,-.96,2.02)), Vector((sign*.245,-.88,1.982)),
-                Vector((sign*.285,-.71,1.947)), Vector((sign*.295,-.55,1.970)),
-                grip+Vector((sign*.024,-.084,-.054)), grip, grip+Vector((0,.024,-.008))]
-        bones = ["head","head","neck.02","neck.01",UPPER,UPPER,UPPER]
+        path = [
+            head_pos + Vector((sign * .23, +.02, -.22)),
+            head_pos + Vector((sign * .30, +.16, -.32)),
+            Vector((sign * .33, -1.34, 2.66)),
+            Vector((sign * .28, -1.14, 2.58)),
+            grip + Vector((sign * .012, -.024, +.022)),
+            grip,
+            grip + Vector((0, +.028, -.024)),
+        ]
+        bones = ["head", "head", "neck.02", "neck.01", UPPER, UPPER, UPPER]
         start = len(verts)
         for index in range(25):
             u = index/4
@@ -290,13 +293,14 @@ def add_response(rig):
         for i in range(17):
             t = i/16
             if track.name == "Walk":
-                pitch = -3.5 + 2.3*math.sin(math.tau*t-.42)
-                roll = 1.15*math.sin(math.tau*t+.28)
+                pitch = -2.2 + 3.4 * math.sin(math.tau * t - .42)
+                roll = 1.15 * math.sin(math.tau * t + .28)
             elif track.name == "FireBreath":
-                brace = math.sin(math.pi*t)**2
-                pitch, roll = -8*brace, 0
+                inhale = math.sin(math.pi * min(1.0, max(0.0, t / 0.30))) ** 2 if t < 0.30 else 0.0
+                brace = math.sin(math.pi * t) ** 2
+                pitch, roll = -9.5 * inhale - 7.5 * brace, 0
             else:
-                pitch, roll = .62*math.sin(math.tau*t), 0
+                pitch, roll = .62 * math.sin(math.tau * t), 0
             # Desired axes are defined in armature space, independent of bone roll.
             q = Euler(tuple(math.radians(v) for v in (pitch,roll,0)),"XYZ").to_quaternion()
             rest = upper.bone.matrix_local.to_quaternion()
@@ -310,10 +314,7 @@ def add_response(rig):
 
 
 def saddle_and_crest(col,rig,head,originals):
-    # Two padded wooden bars carry the raised saddle clear of the wing roots.
-    col.objects["Dragon_War_Saddle_Seat"].data.transform(Matrix.Translation(SADDLE_SHIFT))
-    col.objects["Dragon_Saddle_Skirt"].data.transform(Matrix.Translation((0,.37,-.048)))
-    col.objects["Dragon_Girth_Straps"].data.transform(Matrix.Translation((0,.30,-.038)))
+    # Sleek brass-trimmed side bolster rails hugging the neck-base war-saddle.
     vertices,faces,indices=[],[],[]
     def rings(series, bands):
         start=len(vertices)
@@ -339,18 +340,22 @@ def saddle_and_crest(col,rig,head,originals):
         col.objects.link(obj)
         set_deform(obj,rig,[upper]*len(vertices))
         vertices.clear(); faces.clear(); indices.clear()
-    for s in (-1,1):
-        sections=[]
-        for y,half,base,top in [(-.20,.10,1.59,1.728),(-.13,.19,1.56,1.705),
-              (-.02,.217,1.54,1.681),(.12,.223,1.51,1.69),(.24,.20,1.49,1.714),(.29,.13,1.48,1.72)]:
-            x=.032
-            base-=SADDLE_SHIFT.z
-            # Outer edge is padded below a dark leather band and brass seam.
-            sections.append([Vector((s*xx,y,z))+SADDLE_SHIFT for xx,z in [
-                (x,base+.07),(half+.008,base), (half+.018,base+.052),
-                (half+.014,base+.062),(half+.011,top-.02),(half-.012,top),(x,top+.005)]])
-        rings(sections,lambda i,j: (0 if j in (0,1) else 1 if j==2 else 2))
-    make("Mounted_Knight_Saddle_Tree",0,["Saddle_Leather_Dark","Heraldic_Brass","Harness_Leather"])
+    for s in (-1, 1):
+        sections = []
+        for y, half, base, top in [
+            (-1.10, .19, 2.24, 2.34),
+            (-1.00, .23, 2.18, 2.29),
+            (-.84,  .26, 2.13, 2.23),
+            (-.68,  .28, 2.15, 2.26),
+            (-.55,  .27, 2.22, 2.35),
+            (-.47,  .22, 2.25, 2.38),
+        ]:
+            x = .08
+            sections.append([Vector((s * xx, y, z)) for xx, z in [
+                (x, base + .03), (half + .005, base), (half + .018, base + .042),
+                (half + .014, base + .055), (half + .010, top - .015), (half - .012, top), (x, top + .004)]])
+        rings(sections, lambda i, j: (0 if j in (0, 1) else 1 if j == 2 else 2))
+    make("Mounted_Knight_Saddle_Tree", 0, ["Saddle_Leather_Dark", "Heraldic_Brass", "Harness_Leather"])
     high=max(v.co.z for v in head.data.vertices)
     summit=[v.co for v in head.data.vertices if v.co.z>high-.009 and abs(v.co.x)<.07]
     crown=sum(summit,Vector())/len(summit)

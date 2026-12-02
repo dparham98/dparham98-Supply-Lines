@@ -17,15 +17,16 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 from rig_dragon import clamp, iter_action_fcurves, smoothstep, stash_action
+from build_azure_dragon import DRAGON_SCALE
 
 
 FPS = 24
 REST_PERIOD = 48
-WALK_PERIOD = 14
+WALK_PERIOD = 15
 WALK_SAMPLES = 4
 BREATH_PERIOD = 72
 
-WALK_DUTY = 5.5 / WALK_PERIOD
+WALK_DUTY = 5.8 / WALK_PERIOD
 WALK_SPEED_MPS = 5.5
 WALK_STRIDE = WALK_PERIOD / FPS * WALK_SPEED_MPS
 
@@ -232,6 +233,7 @@ def _folded_wings(pose, lift, open_deg, settle):
 # ---------------------------------------------------------------------------
 
 def build_rest(rig):
+    S = DRAGON_SCALE
     action = bpy.data.actions.new("Rest")
     rig.animation_data_create().action = action
     pose = DragonPose(rig)
@@ -243,7 +245,7 @@ def build_rest(rig):
         pose.clear()
         pose.set("root", pose.rest["root"])
 
-        pose.swing("pelvis", rx(0.6 * breath), shift=(0.0, 0.0, -0.015 + 0.014 * breath))
+        pose.swing("pelvis", rx(0.6 * breath), shift=(0.0, 0.0, (-0.015 + 0.014 * breath) * S))
         pose.swing("spine.01", rx(-0.8 * breath))
         pose.swing("chest", rx(-1.2 * breath))
         pose.swing("neck.01", rx(1.4 * breath))
@@ -301,17 +303,20 @@ def _sole_points(rig, front, tag):
 
 
 def build_walk(rig):
+    S = DRAGON_SCALE
     action = bpy.data.actions.new("Walk")
     rig.animation_data_create().action = action
     pose = DragonPose(rig)
+    fore_center_y = 0.5 * (pose.rest["fore_foot.L"].translation.y + pose.rest["fore_foot.R"].translation.y)
+    hind_center_y = 0.5 * (pose.rest["hind_foot.L"].translation.y + pose.rest["hind_foot.R"].translation.y)
     # Transverse footfalls. The outside hind initiates, the next hind drives,
     # then the two forelimbs receive the load. Adjacent stances overlap.
-    landings = {(False, "R"): 0.0, (False, "L"): 2.0, (True, "R"): 6.5, (True, "L"): 8.5}
+    landings = {(False, "R"): 0.0, (False, "L"): 2.3, (True, "R"): 7.4, (True, "L"): 9.7}
     soles = {key: _sole_points(rig, *key) for key in landings}
     half = WALK_STRIDE * WALK_DUTY / 2
     swing_v = WALK_STRIDE * (1 - WALK_DUTY)
-    swing = [(0, half, swing_v), (.12, half+.075, 0), (.55, -.05, -2.6),
-             (.86, -half-.065, 0), (1, -half, swing_v)]
+    swing = [(0, half, swing_v), (.12, half + .075 * S, 0), (.55, -.05 * S, -2.6 * S),
+             (.86, -half - .065 * S, 0), (1, -half, swing_v)]
     for step in range(WALK_PERIOD * WALK_SAMPLES + 1):
         frame = 1 + step / WALK_SAMPLES
         t = (step % (WALK_PERIOD * WALK_SAMPLES)) / (WALK_PERIOD * WALK_SAMPLES)
@@ -319,12 +324,12 @@ def build_walk(rig):
         drive = cos(phase - 2.55)
         # Load at the hind/fore contacts and rise through push-off. The rider
         # follows the saddle's bone exactly; the neck and tail absorb the roll.
-        body_z = -.245 + .037*cos(2*phase-4.9)
-        sway_x = .026 * sin(phase - .45)
+        body_z = (-.235 + .035 * cos(2 * phase - 4.9)) * S
+        sway_x = .026 * S * sin(phase - .45)
         pose.clear()
         pose.set("root", pose.rest["root"])
         pose.swing("pelvis", rz(2.8*sin(phase)) @ ry(1.9*cos(phase)) @ rx(6.0*drive),
-                   shift=(sway_x, .012*sin(2*phase), body_z))
+                   shift=(sway_x, .012 * S * sin(2 * phase), body_z))
         pose.swing("spine.01", rz(-3.0*sin(phase-.12)) @ ry(-1.8*cos(phase)) @ rx(-5.3*drive))
         pose.swing("chest", rz(-2.8*sin(phase-.23)) @ rx(-5.9*drive))
         pose.swing("Rider_Mount", Matrix.Identity(4))
@@ -357,13 +362,13 @@ def build_walk(rig):
             else:
                 s = (u-WALK_DUTY)/(1-WALK_DUTY)
                 y = _swing_curve(swing, s)
-                lift = _swing_curve([(0, 0, 0), (.19, .115, .9), (.46, .32 if front else .38, 0),
-                                     (.77, .165, -.78), (1, 0, 0)], s)
+                lift = _swing_curve([(0, 0, 0), (.19, .115 * S, .9 * S),
+                                     (.46, (.30 if front else .36) * S, 0),
+                                     (.77, .165 * S, -.78 * S), (1, 0, 0)], s)
                 pitch = _swing_curve([(0, 15 if front else 20, 0), (.29, 33 if front else 37, 0),
                                       (.67, -3, -11), (1, 0, 0)], s)
-                widen = (-.07 if front else .19) * sin(pi*s)**2
+                widen = ((-.07 if front else .19) * S) * sin(pi*s)**2
             name = ("fore_foot." if front else "hind_foot.") + tag
-            origin = pose.rest[name].translation
             sole = soles[(front, tag)]
             c, sn = cos(radians(pitch)), sin(radians(pitch))
             # Roll over a toe at take-off. The ankle rises and rotates around
@@ -371,10 +376,10 @@ def build_walk(rig):
             toe = min(sole, key=lambda pt: pt.y)
             roll_offset = toe.y - (c*toe.y - sn*toe.z)
             z = lift - min(sn*pt.y + c*pt.z for pt in sole)
-            center_y = -.66 if front else .70
+            center_y = fore_center_y if front else hind_center_y
             # The bunched hind talons pass outside of the folded foreleg.
             # The broad mounted stance also clears the dragon's long claws.
-            lane = .33 if front else .69
+            lane = (.35 if front else .69) * S
             target = Vector((side*(lane+widen), center_y + y + roll_offset, z))
             if front:
                 pose.solve_foreleg(side, target, foot_pitch=pitch, elbow_splay=-.28)
@@ -426,6 +431,7 @@ def _animate_breath_light(light_data):
 
 
 def build_fire_breath(rig):
+    S = DRAGON_SCALE
     action = bpy.data.actions.new("FireBreath")
     rig.animation_data_create().action = action
     pose = DragonPose(rig)
@@ -464,17 +470,17 @@ def build_fire_breath(rig):
 
         yaw_main = head_sweep_yaw(f)
         # Neck/pelvis crouch & lunge
-        shift_y = 0.14 * inhale - 0.10 * blast
-        shift_z = -0.10 * inhale - 0.04 * blast
+        shift_y = (0.14 * inhale - 0.10 * blast) * S
+        shift_z = (-0.10 * inhale - 0.10 * blast) * S
         pose.swing("pelvis", rx(5.0 * inhale - 3.0 * blast) @ rz(0.15 * yaw_main), shift=(0.0, shift_y, shift_z))
         pose.swing("spine.01", rx(-8.0 * inhale + 4.5 * blast) @ rz(0.18 * yaw_main))
         pose.swing("chest", rx(-10.0 * inhale + 6.5 * blast) @ rz(0.25 * yaw_main))
-        pose.swing("Rider_Mount", rx(4.0 * inhale - 3.0 * blast))
+        pose.swing("Rider_Mount", Matrix.Identity(4))
 
-        # Neck & Head aiming: arch up to inhale, then thrust forward & skim ground (~+6 deg world pitch)
-        neck1_pitch = -18.0 * inhale + 6.0 * blast
-        neck2_pitch = -8.0 * inhale + 3.0 * blast
-        head_pitch = -12.0 * inhale - 9.0 * blast
+        # Neck & Head aiming: arch up to inhale clear of neck-base rider, then skim ground (~+6.5 deg world pitch)
+        neck1_pitch = -6.0 * inhale + 5.0 * blast
+        neck2_pitch = -3.0 * inhale + 3.0 * blast
+        head_pitch = -7.0 * inhale - 9.5 * blast
         pose.swing("neck.01", rx(neck1_pitch) @ rz(0.32 * yaw_main))
         pose.swing("neck.02", rx(neck2_pitch) @ rz(0.32 * yaw_main))
         pose.swing("head", rx(head_pitch) @ rz(0.36 * yaw_main))
@@ -608,7 +614,7 @@ def build_all_animations(rig):
         from mounted_knight import add_response
         add_response(rig)
     stage_preview(rig)
-    print("Baked Rest (1-49), Walk (1-15), and FireBreath (1-73) NLA tracks at 24 fps.")
+    print(f"Baked Rest (1-{REST_PERIOD + 1}), Walk (1-{WALK_PERIOD + 1}), and FireBreath (1-{BREATH_PERIOD + 1}) NLA tracks at 24 fps.")
 
 
 if __name__ == "__main__":
