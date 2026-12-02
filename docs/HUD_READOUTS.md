@@ -10,7 +10,6 @@ queue display, item 6, is in docs/PRODUCTION_QUEUE.md.
   - a blue chain for a Slow;
   - a teal leaf for Forest Camouflage while it hides the unit.
   - Another side's units show theirs only while you can see them, and never their camouflage.
-  - Since docs/HUD_EXTRAS.md, a Detected eye follows them while a camouflaged unit is seen through.
   - The icons are `assets/ui/icons/stimulus.svg`, `sunder.svg`, `slow.svg` and `camouflage.svg` (`STATUS_BADGES`). `unit_agent.gd` gained `slowed()` to match `stimulated()` and `sundered()`.
 - **The Stimulus mark.** A Grail Sentinel's mana bar has a light mark at a Stimulus's cost (35 of 200 mana), so you
   can see at a glance whether it can cast one.

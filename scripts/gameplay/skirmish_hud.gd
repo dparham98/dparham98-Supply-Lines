@@ -984,15 +984,17 @@ func show_queue(node: Node3D, jobs: Array, limit: int, ratio: float, status: Arr
 	queue_strip.show_queue(slots,limit,ratio,not node.waiting_for.is_empty(),status)
 ## How a production building's work goes (docs/HUD_EXTRAS.md), for the status pills after its queue and the marks on
 ## its line when several are selected: exit blocked, a Stoke Brazier with no Coal or burning, and power above 1x or
-## starved of the energy for it. Each is {text, color, tip}.
+## starved of the energy for it. Each is {text, color, tip}: amber, red, orange (Stoked) or cyan (2x power).
+const STOKED := Color(1,0.6,0.25)
+const OVERCLOCKED := Color(0.45,0.85,1)
 func work_status(node: Node3D) -> Array:
 	var out: Array = []
 	if node.exit_blocked: out.append({text = "Exit blocked", color = MapOverlay.AMBER, tip = "Exit blocked: a finished unit waits for a free cell beside the building."})
 	if node.brazier_starved: out.append({text = "No Coal", color = MapOverlay.RED, tip = "The Stoke Brazier is on with no Coal to burn: work goes at 1×."})
-	elif node.brazier_lit: out.append({text = "Stoked %s×" % _seconds(node.stats.stoked_speed), color = MapOverlay.STOKED, tip = "The Stoke Brazier burns: work goes %s× as fast, for 1 Coal every %s s." % [_seconds(node.stats.stoked_speed),_seconds(node.stats.brazier_coal_interval)]})
+	elif node.brazier_lit: out.append({text = "Stoked %s×" % _seconds(node.stats.stoked_speed), color = STOKED, tip = "The Stoke Brazier burns: work goes %s× as fast, for 1 Coal every %s s." % [_seconds(node.stats.stoked_speed),_seconds(node.stats.brazier_coal_interval)]})
 	if node.power > 1.0 and node.queue > 0:
 		if node.power_starved: out.append({text = "No energy", color = MapOverlay.RED, tip = "Set to %s× power, but its Depot can't pay the energy for it: work goes at 1×." % _seconds(node.power)})
-		else: out.append({text = "%s× power" % _seconds(node.power), color = MapOverlay.OVERCLOCKED, tip = "Working at %s× power: %s× as fast, for more energy a unit." % [_seconds(node.power),_seconds(node.power)]})
+		else: out.append({text = "%s× power" % _seconds(node.power), color = OVERCLOCKED, tip = "Working at %s× power: %s× as fast, for more energy a unit." % [_seconds(node.power),_seconds(node.power)]})
 	return out
 var row_nodes: Array[Node3D] = []
 ## Several of your selected buildings of the shown one's type (docs/HUD_EXTRAS.md): a line each in place of the queue,

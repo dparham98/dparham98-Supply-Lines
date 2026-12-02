@@ -3,7 +3,6 @@ extends SceneTree
 # checked in its own function:
 # - the side plaque: net energy (Cyborgs) or housing (Knights), and the side's upgrade levels;
 # - hub pills: a coal lump on a hub whose Generators wait for coal, and a pill for a deployed Cargo truck;
-# - badges: the Detected eye over a camouflaged unit seen through, and a building's Stoked and Overclocked marks;
 # - the queue: status pills after a production queue, and a line per building when several are selected;
 # - the portrait's caption: the outlined unit's name, how many of its type are selected, and its levels;
 # - text that fits: the Knights' two-material plans and the Farm show their Details whole.
@@ -46,7 +45,6 @@ func run() -> void:
 	await load_map("res://scenes/maps/resource_skirmish.tscn")
 	if not await cyborg_plaque(): return
 	if not await hub_pills(): return
-	if not await badges(): return
 	if not await queue_status(): return
 	if not await portrait_caption(): return
 	await load_map("res://scenes/maps/arthurian_skirmish.tscn")
@@ -128,60 +126,6 @@ func hub_pills() -> bool:
 	if not check(truck.is_selected,"Clicking the truck's pill selects it"): return false
 	truck.deployed = false
 	return true
-## The Detected eye: red over your camouflaged unit within another side's detector, teal over theirs within yours.
-## A production building's flame while stoked (red with no Coal) and chevrons while above 1x power (red if starved).
-func badges() -> bool:
-	var own: Node3D
-	var theirs: Node3D
-	for unit in get_nodes_in_group("units"):
-		if unit.is_cargo_vehicle or unit.get("is_depot_truck") == true or unit.health <= 0: continue
-		if own == null and unit.team == "player": own = unit
-		if theirs == null and unit.team == "enemy": theirs = unit
-	if not check(own != null and theirs != null,"The map should have a unit of each side"): return false
-	var eye := func(node: Node3D) -> Array:
-		for badge in overlay.status_for(node).badges:
-			if badge[0] == "eye": return badge
-		return []
-	own.set("_camo_left",100.0)
-	if not check(Detection.is_camouflaged(own) and eye.call(own).is_empty(),"Camouflaged out of the enemy's reach: no eye"): return false
-	# An enemy Drone, a detector (20 m), beside it.
-	var drone = load("res://scenes/gameplay/drone.tscn").instantiate()
-	drone.team = "enemy"
-	game.get_node("Entities/Units").add_child(drone)
-	drone.set_process(false)
-	drone.global_position = own.global_position+Vector3(4,0,0)
-	await frames()
-	var mark: Array = eye.call(own)
-	if not check(not mark.is_empty() and mark[1] == overlay.DETECTED_OWN,"Within an enemy Drone's range your camouflaged unit gets a red eye: %s" % [mark]): return false
-	drone.queue_free()
-	await frames()
-	if not check(eye.call(own).is_empty(),"With the Drone gone, no eye"): return false
-	own.set("_camo_left",0.0)
-	if not check(eye.call(own).is_empty(),"Not camouflaged: no eye"): return false
-	theirs.set("_camo_left",100.0)
-	theirs.global_position = game.depot.global_position+Vector3(6,0,6)
-	await frames(8)
-	mark = eye.call(theirs)
-	if not check(not mark.is_empty() and mark[1] == overlay.DETECTED_THEIRS,"Their camouflaged unit within your Depot's range gets a teal eye: %s" % [mark]): return false
-	theirs.set("_camo_left",0.0)
-	# Work marks.
-	var depot = game.depot
-	depot.wood = 600; depot.iron = 600
-	var barracks := make(&"barracks",depot,depot)
-	if not check(barracks != null,"A Barracks should fit near the Depot"): return false
-	var icons := func() -> Array: return overlay.status_for(barracks).icons.map(func(icon): return [icon[0],icon[1]])
-	if not check(not icons.call().any(func(icon): return icon[0] in ["flame","speed"]),"An idle Barracks has no work marks"): return false
-	barracks.brazier_lit = true
-	barracks.power = 2.0
-	barracks.pending.append(barracks.stats.unit_scenes[0])
-	var shown: Array = icons.call()
-	if not check(shown.has(["flame",overlay.STOKED]) and shown.has(["speed",overlay.OVERCLOCKED]),"Stoked and at 2x it shows a flame and chevrons: %s" % [shown]): return false
-	barracks.brazier_lit = false; barracks.brazier_starved = true; barracks.power_starved = true
-	shown = icons.call()
-	if not check(shown.has(["flame",overlay.RED]) and shown.has(["speed",overlay.RED]),"With no Coal and no energy both marks turn red: %s" % [shown]): return false
-	if not check(overlay.icons.has("flame") and overlay.icons.has("speed") and overlay.icons.has("eye"),"The overlay should have the flame, chevron and eye icons"): return false
-	barracks.pending.clear(); barracks.brazier_starved = false; barracks.power_starved = false; barracks.power = 1.0
-	return true
 ## Status pills after the queue (No Coal before 2x power); with two Barracks selected, a line each in place of the
 ## queue, the shown one edged gold; a click on a line selects that Barracks alone.
 func queue_status() -> bool:
@@ -208,7 +152,7 @@ func queue_status() -> bool:
 	await frames()
 	var strip = hud.queue_strip
 	var texts: Array = strip.status.map(func(pill): return pill.text)
-	if not check(texts == ["2× power"] and strip.status[0].color == overlay.OVERCLOCKED,"At 2x power the queue should show one cyan pill: %s" % [texts]): return false
+	if not check(texts == ["2× power"] and strip.status[0].color == hud.OVERCLOCKED,"At 2x power the queue should show one cyan pill: %s" % [texts]): return false
 	if not check(strip.get_combined_minimum_size().x <= 262.0,"The queue and its pills should fit the Context bay: %.0f" % strip.get_combined_minimum_size().x): return false
 	first.brazier_starved = true
 	await frames()
