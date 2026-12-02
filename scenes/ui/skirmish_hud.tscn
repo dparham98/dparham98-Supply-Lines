@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/playtest_panel.tscn" id="playtest"]
 [ext_resource type="Theme" path="res://assets/ui/supply_lines_theme.tres" id="ui_theme"]
 [ext_resource type="Script" path="res://scripts/ui/hud_ornament.gd" id="ornament_script"]
+[ext_resource type="Script" path="res://scripts/ui/portrait_clip_player.gd" id="portrait_clip_script"]
 [ext_resource type="Script" path="res://scripts/ui/cost_line.gd" id="cost_line_script"]
 [ext_resource type="Script" path="res://scripts/ui/pill_row.gd" id="pill_row_script"]
 [ext_resource type="Script" path="res://scripts/ui/queue_strip.gd" id="queue_strip_script"]
@@ -3943,6 +3944,18 @@ grow_vertical = 2
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
+[node name="Clip" type="Control" parent="Bottom/Body/Row/Ornament/Portrait"]
+visible = false
+texture_filter = 4
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("portrait_clip_script")
+
 [node name="Caption" type="PanelContainer" parent="Bottom/Body/Row/Ornament"]
 editor_description = "Across the foot of the portrait (docs/HUD_EXTRAS.md): the outlined unit's name, with how many of its type are selected, and its weapons and armour levels while it has any."
 visible = false
