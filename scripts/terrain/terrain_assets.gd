@@ -29,6 +29,7 @@ func _ready() -> void:
 			if not copies.has(batch.material_override):
 				copies[batch.material_override] = batch.material_override.duplicate()
 				copies[batch.material_override].set_shader_parameter("cleared_cells",$Ground.material_override.get_shader_parameter("cleared_cells"))
+				copies[batch.material_override].set_shader_parameter("wind_sway",wind_sway)
 			batch.material_override = copies[batch.material_override]
 	# Ore rocks, old and sculpted, are hidden under mines and mine sites.
 	ore_state = OreStateVisuals.new()
@@ -79,6 +80,8 @@ func _process(delta: float) -> void:
 ## When above zero, forest batches are split into squares this many metres across, so the renderer can skip the
 ## ones off screen. Maps with a lot of forest need it; 0 keeps one batch per patch scene.
 @export_range(0, 250, 1) var forest_chunk_metres: int = 0
+## Metres the tops of the forest tiles sway in the wind. 0 holds them still, as on the maps that do not set it.
+@export_range(0.0, 0.5, 0.01) var wind_sway: float = 0.0
 ## The scenery scene Rebuild writes and the Landmarks child shows. Each map's terrain scene has its own.
 @export_file("*.tscn") var landmarks_path := "res://scenes/maps/terrain_landmarks.tscn"
 @export var scatter_seed: int = 2817

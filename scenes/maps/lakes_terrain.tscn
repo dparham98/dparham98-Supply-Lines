@@ -42,6 +42,7 @@ shore_rock_scenes = Array[PackedScene]([ExtResource("shore_rock_01"), ExtResourc
 lily_scenes = Array[PackedScene]([ExtResource("lily_pads_01"), ExtResource("lily_pads_02")])
 water_surface_mesh = ExtResource("water_surface")
 forest_chunk_metres = 50
+wind_sway = 0.12
 landmarks_path = "res://scenes/maps/lakes_terrain_landmarks.tscn"
 
 [node name="Ground" type="MeshInstance3D" parent="." groups=["terrain_grid"]]
