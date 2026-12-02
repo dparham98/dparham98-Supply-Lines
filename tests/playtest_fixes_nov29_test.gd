@@ -52,8 +52,9 @@ func run() -> void:
 	print("PLAYTEST_FIXES_NOV29_PASSED")
 	quit(0)
 
-## The top-left plaque shows the side's housing with nothing selected, turns amber when full, follows units in and
-## out, hides while spectating or for a side with no Keep, and the play-test panel stacks under it.
+## The plaque shows the side's housing with nothing selected, turns amber when full, follows units in and out, and
+## hides while spectating or for a side with no Keep. It sits at the top right since the play-test of 2026-12-01
+## (docs/HUD_CONSOLE.md); the play-test panel stacks under the hub pills at the top left.
 func housing_header(spot: Vector3) -> bool:
 	var panel: Control = hud.get_node_or_null("HousingPanel")
 	if not check(panel != null and panel.get_node_or_null("Row/Text") is Label and panel.get_node_or_null("Row/Icon") is TextureRect,"The HUD should have a saved HousingPanel with its icon and Text"): return false
@@ -61,17 +62,18 @@ func housing_header(spot: Vector3) -> bool:
 	select([])
 	hud.update_housing(1.0)
 	await process_frame
-	if not check(panel.visible and panel.position.x <= 16 and panel.position.y <= 16,"Housing should sit at the top left: %s" % panel.position): return false
+	var width: float = hud.get_viewport().get_visible_rect().size.x
+	if not check(panel.visible and panel.position.x+panel.size.x >= width-16 and panel.position.y <= 16,"Housing should sit at the top right: %s" % panel.get_rect()): return false
 	var used: int = KnightHousing.used(self,"player")
 	var cap: int = KnightHousing.cap(self,"player")
 	if not check(label.text == "%d / %d" % [used,cap],"The plaque should show housing with nothing selected: '%s'" % label.text): return false
-	# The play-test panel, Depot panel and production panel start under it.
+	# The play-test panel starts under the hub pills; the storage panel and the feed under the housing.
 	var playtest: Control = hud.get_node_or_null("PlaytestPanel")
 	if playtest != null:
 		var was: bool = playtest.visible
 		playtest.visible = true
 		hud.update_housing(0.0)
-		if not check(is_equal_approx(playtest.offset_top,panel.position.y+panel.size.y+hud.PANEL_GAP),"The play-test panel should sit under the housing: %.0f" % playtest.offset_top): return false
+		if not check(is_equal_approx(playtest.offset_top,hud.stack_top([hud.hub_ribbon])),"The play-test panel should sit under the hub pills: %.0f" % playtest.offset_top): return false
 		playtest.visible = was
 	if not check(hud.stack_top([panel]) >= panel.position.y+panel.size.y,"Panels should start under the housing"): return false
 	if not check(label.get_theme_color("font_color") == (hud.HOUSING_FULL if used >= cap else hud.GLYPH_TINT),"Housing should be amber only when full"): return false

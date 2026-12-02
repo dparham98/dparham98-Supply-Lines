@@ -2,7 +2,7 @@ extends SceneTree
 ## Resource icons (docs/RESOURCE_ICONS.md) and the refused-purchase alert (docs/SHORTFALL_WARNINGS.md):
 ## - a priced tile's hint shows its price as icons with amounts, in the order the price is worded, housing last; a part
 ##   the payer is short of is red; the price's words are taken out of the hint's text, the rest stays;
-## - the housing plaque at the top left is the housing icon and "used / cap", amber when full;
+## - the housing plaque at the top right is the housing icon and "used / cap", amber when full;
 ## - the command tiles themselves carry no icons;
 ## - a purchase refused for want of resources or housing also goes in the alert feed, once while it repeats.
 var game: Node3D

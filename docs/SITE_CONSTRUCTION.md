@@ -14,7 +14,7 @@ Buildings are no longer bought out of a Depot's stock. A queued plan needs its m
 - **Infantry build.** Right-click a plan with Infantry to construct. The worker walks to the site and, every work cycle (1.2 s, one saw blow), builds in 5 iron from the site and charges that step's energy. Several workers build faster. The worker waits, saying why, when the site lacks materials or the payer lacks energy. Carried cargo the site needs is delivered first.
 - **Indicator.** The plan's grid and label are amber while materials are short, green once the site holds everything still needed, and blue while construction ticks. A fenced site model stands round the footprint and its lamps show the same colours, blinking while Infantry build (docs/CONSTRUCTION_SITE_MODEL.md). The label and the plan's HUD panel read, for example, "Iron on site 25/45 · built 10/45". The map outline turns green when covered, and the placement preview turns green over a pile that already covers the build.
 - **Finishing.** When all materials are built in and the energy settled, the building appears as before (Depots grant their Infantry, generators and production buildings are assigned to the energy payer when it is a Depot). Leftover piles or crates on the footprint are moved to the nearest free cells beside the building.
-- **Cancel** is still free and leaves the site's piles where they are.
+- **Cancel** is still free and leaves the site's materials there. Its piles and crates stay where they are, and what was already built in goes back onto the site as piles: onto a pile of that kind on the footprint, or a new one (`pile_up`). Asked for after the play-test of 2026-12-01; until then the built-in part was lost. The energy paid for the work stays spent.
 - **Rails** are unchanged: a covering Depot pays energy and iron and the tile appears once it is clear.
 
 ## Code
@@ -29,7 +29,7 @@ Buildings are no longer bought out of a Depot's stock. A queued plan needs its m
 
 ## Validation
 
-- `tests/site_construction_test.gd` (headless): the starting truck; a funded Depot leaving a plan pending; truck unload forming one pile and keeping surplus; a worker's carried iron topping the pile; crates inside the footprint counting; the green grid; 5-iron ticks with in-step energy and no Depot iron; waiting without energy; completion, operator assignment and clearing the footprint; a plan placed on a pile starting covered; cancel leaving the pile; rails still Depot-paid.
+- `tests/site_construction_test.gd` (headless): the starting truck; a funded Depot leaving a plan pending; truck unload forming one pile and keeping surplus; a worker's carried iron topping the pile; crates inside the footprint counting; the green grid; 5-iron ticks with in-step energy and no Depot iron; waiting without energy; completion, operator assignment and clearing the footprint; a plan placed on a pile starting covered; cancel leaving the pile, with built-in iron put back on it, or on a new pile once the old one was used up; rails still Depot-paid.
 - `tests/site_construction_runtime_check.gd` (rendered): a plan beside the Depot before and after a truck delivery, screenshots `site_waiting` and `site_ready`.
 - `pending_construction_gui_test` now finishes its plan through site materials and a worker. Other suites that stood buildings up through plans call `complete_from_stock()`.
 - Not playtested by a human: the pace of building, the colours at play zoom and how the loop feels (pack, load, drive, unload, construct) need your eye.

@@ -1,7 +1,8 @@
 extends SceneTree
 ## Item 5 of the round-3 HUD plan (docs/HUD_READOUTS.md):
 ## - map extras: status badges over units, the Stimulus mark on a Sentinel's mana bar, the raw-material ceiling mark on
-##   storage bars, and the line from a selected building to what pays for it;
+##   storage bars, and the line from a selected construction plan to what pays for it (none from a finished
+##   building, since the play-test of 2026-12-01);
 ## - hub pills at the top left for your Keeps, Depots and pitched Hearth-Wains;
 ## - a group's mode: a pill per unit type in place of the name line, mana and fuel under the portraits' health, and the
 ##   group's summary at the top of the Context column.
@@ -65,21 +66,30 @@ func knights() -> bool:
 	if not check(entry.mana >= 0 and is_equal_approx(entry.mana_tick,wanted),"The Sentinel's mana bar should be marked at %.3f: %s" % [wanted,entry.mana_tick]): return false
 	# A Keep's ceiling is its whole store: no mark.
 	if not check(overlay.ceiling_ratio(keep) < 0,"A Keep's storage bar needs no ceiling mark"): return false
-	# The line from the selected Academy to the Keep that pays for it; none from the Keep itself.
+	# The line from a selected plan to the Keep it is pinned to; none from a finished building (docs/HUD_CONSOLE.md).
+	var network = game.get_node("DepotNetwork")
+	var plan: Node3D = null
+	for radius in range(14,60,4):
+		for offset in [Vector3(radius,0,0),Vector3(-radius,0,0),Vector3(0,0,radius),Vector3(0,0,-radius)]:
+			if plan == null: plan = network.queue_plan(keep.global_position+offset,&"house",keep,true,false)
+	if not check(plan != null,"A House plan should fit near the Keep"): return false
+	game.selected_building = plan
+	var line: Array = overlay.payer_line()
+	if not check(line.size() == 2 and line[1].is_equal_approx(keep.global_position),"The plan should show its line to the Keep: %s" % [line]): return false
+	plan.cancel()
 	academy.source_friendly()
 	game.selected_building = academy
-	var line: Array = overlay.payer_line()
-	if not check(line.size() == 2 and line[1].is_equal_approx(academy.assigned_depot.global_position),"The Academy should show its line to %s: %s" % [academy.assigned_depot.name,line]): return false
+	if not check(is_instance_valid(academy.assigned_depot) and overlay.payer_line().is_empty(),"A finished building shows no line to what pays for it"): return false
 	game.selected_building = keep
 	if not check(overlay.payer_line().is_empty(),"A Keep pays for itself: no line"): return false
-	# Hub pills: the Keep, beside the housing plaque.
+	# Hub pills: the Keep, at the top left; the housing plaque is at the top right.
 	game.selected_building = null
 	hud._process(0.3)
 	var ribbon: Control = hud.get_node("HubRibbon")
 	var plaque: Control = hud.get_node("HousingPanel")
 	if not check(ribbon.visible and hud.hub_nodes.size() >= 1 and hud.hub_nodes[0] == keep,"The ribbon should start with the Keep: %s" % [hud.hub_nodes]): return false
 	if not check(ribbon.pills[0].text.ends_with("%") and ribbon.pills[0].picture != null,"The Keep's pill should be its picture and how full it is: %s" % [ribbon.pills[0]]): return false
-	if not check(not plaque.visible or ribbon.position.x >= plaque.position.x+plaque.size.x,"The ribbon should sit right of the housing plaque: %s vs %s" % [ribbon.position,plaque.get_rect()]): return false
+	if not check(ribbon.position == Vector2(12,12) and (not plaque.visible or plaque.position.x > ribbon.position.x+ribbon.size.x),"The ribbon should take the top left, the housing plaque the top right: %s vs %s" % [ribbon.position,plaque.get_rect()]): return false
 	if not check(ribbon.size.y > 0 and ribbon.size.x >= ribbon.pill_width(ribbon.pills[0]),"The ribbon should be as big as its pills: %s" % ribbon.size): return false
 	# Clicking the pill selects the Keep; it then shows gold.
 	select([marine])

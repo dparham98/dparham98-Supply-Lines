@@ -245,7 +245,6 @@ border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.7,0.58,0.38,1)
-[sub_resource type="StyleBoxEmpty" id="bay_section"]
 [sub_resource type="StyleBoxFlat" id="hover_card"]
 content_margin_left = 8.0
 content_margin_top = 5.0
@@ -3905,352 +3904,6 @@ horizontal_alignment = 1
 theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
 theme_override_font_sizes/font_size = 12
 text = ""
-[node name="Logistics" type="VBoxContainer" parent="Bottom/Body/Row"]
-visible = false
-custom_minimum_size = Vector2(286,0)
-layout_mode = 2
-size_flags_horizontal = 0
-mouse_filter = 2
-theme_override_constants/separation = 6
-[node name="StoragePanel" type="PanelContainer" parent="Bottom/Body/Row/Logistics"]
-visible = false
-layout_mode = 2
-mouse_filter = 2
-theme = ExtResource("ui_theme")
-theme_override_styles/panel = SubResource("bay_section")
-[node name="Storage" type="VBoxContainer" parent="Bottom/Body/Row/Logistics/StoragePanel"]
-layout_mode = 2
-theme_override_constants/separation = 2
-[node name="Head" type="HBoxContainer" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage"]
-layout_mode = 2
-[node name="Label" type="Label" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Head"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = ""
-theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
-theme_override_font_sizes/font_size = 12
-[node name="Value" type="Label" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Head"]
-layout_mode = 2
-text = ""
-theme_override_font_sizes/font_size = 12
-[node name="Track" type="PanelContainer" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage"]
-custom_minimum_size = Vector2(0,12)
-layout_mode = 2
-theme_override_styles/panel = SubResource("bar_background")
-[node name="Segments" type="HBoxContainer" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Track"]
-layout_mode = 2
-theme_override_constants/separation = 0
-[node name="Energy" type="ColorRect" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Track/Segments"]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-color = Color(0.818,0.771,0.652,1)
-[node name="Iron" type="ColorRect" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Track/Segments"]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-color = Color(0.604,0.655,0.678,1)
-[node name="Wood" type="ColorRect" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Track/Segments"]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-color = Color(0.435,0.682,0.353,1)
-[node name="Coal" type="ColorRect" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Track/Segments"]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-color = Color(0.788,0.541,0.29,1)
-[node name="Food" type="ColorRect" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Track/Segments"]
-visible = false
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-color = Color(0.9,0.72,0.24,1)
-[node name="Crates" type="ColorRect" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Track/Segments"]
-visible = false
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-color = Color(0.56,0.4,0.22,1)
-[node name="Free" type="Control" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Track/Segments"]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-[node name="Tick" type="Control" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Track"]
-layout_mode = 2
-mouse_filter = 2
-script = ExtResource("ceiling_tick_script")
-[node name="Legend" type="HFlowContainer" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage"]
-layout_mode = 2
-theme_override_constants/h_separation = 10
-[node name="Energy" type="HBoxContainer" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Legend"]
-layout_mode = 2
-tooltip_text = "Energy"
-theme_override_constants/separation = 4
-[node name="Icon" type="TextureRect" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Legend/Energy"]
-custom_minimum_size = Vector2(14,14)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-texture_filter = 4
-texture = ExtResource("res_energy")
-expand_mode = 1
-stretch_mode = 5
-self_modulate = Color(0.818,0.771,0.652,1)
-[node name="Amount" type="Label" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Legend/Energy"]
-layout_mode = 2
-text = "0"
-theme_override_font_sizes/font_size = 12
-[node name="Iron" type="HBoxContainer" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Legend"]
-layout_mode = 2
-tooltip_text = "Iron"
-theme_override_constants/separation = 4
-[node name="Icon" type="TextureRect" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Legend/Iron"]
-custom_minimum_size = Vector2(14,14)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-texture_filter = 4
-texture = ExtResource("res_iron")
-expand_mode = 1
-stretch_mode = 5
-self_modulate = Color(0.604,0.655,0.678,1)
-[node name="Amount" type="Label" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Legend/Iron"]
-layout_mode = 2
-text = "0"
-theme_override_font_sizes/font_size = 12
-[node name="Wood" type="HBoxContainer" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Legend"]
-layout_mode = 2
-tooltip_text = "Wood"
-theme_override_constants/separation = 4
-[node name="Icon" type="TextureRect" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Legend/Wood"]
-custom_minimum_size = Vector2(14,14)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-texture_filter = 4
-texture = ExtResource("res_wood")
-expand_mode = 1
-stretch_mode = 5
-self_modulate = Color(0.435,0.682,0.353,1)
-[node name="Amount" type="Label" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Legend/Wood"]
-layout_mode = 2
-text = "0"
-theme_override_font_sizes/font_size = 12
-[node name="Coal" type="HBoxContainer" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Legend"]
-layout_mode = 2
-tooltip_text = "Coal"
-theme_override_constants/separation = 4
-[node name="Icon" type="TextureRect" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Legend/Coal"]
-custom_minimum_size = Vector2(14,14)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-texture_filter = 4
-texture = ExtResource("res_coal")
-expand_mode = 1
-stretch_mode = 5
-self_modulate = Color(0.788,0.541,0.29,1)
-[node name="Amount" type="Label" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Legend/Coal"]
-layout_mode = 2
-text = "0"
-theme_override_font_sizes/font_size = 12
-[node name="Food" type="HBoxContainer" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Legend"]
-visible = false
-layout_mode = 2
-tooltip_text = "Food"
-theme_override_constants/separation = 4
-[node name="Icon" type="TextureRect" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Legend/Food"]
-custom_minimum_size = Vector2(14,14)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-texture_filter = 4
-texture = ExtResource("res_food")
-expand_mode = 1
-stretch_mode = 5
-self_modulate = Color(0.9,0.72,0.24,1)
-[node name="Amount" type="Label" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Legend/Food"]
-layout_mode = 2
-text = "0"
-theme_override_font_sizes/font_size = 12
-[node name="Ceiling" type="VBoxContainer" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage"]
-visible = false
-layout_mode = 2
-theme_override_constants/separation = 2
-[node name="Head" type="HBoxContainer" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Ceiling"]
-layout_mode = 2
-[node name="Label" type="Label" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Ceiling/Head"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Ceiling · Iron + Wood"
-theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
-theme_override_font_sizes/font_size = 12
-[node name="Value" type="Label" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Ceiling/Head"]
-layout_mode = 2
-text = "0 / 0"
-theme_override_font_sizes/font_size = 12
-[node name="Bar" type="ProgressBar" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Ceiling"]
-custom_minimum_size = Vector2(0,6)
-layout_mode = 2
-mouse_filter = 2
-show_percentage = false
-theme_override_styles/background = SubResource("bar_background")
-theme_override_styles/fill = SubResource("banking_fill")
-[node name="Note" type="Label" parent="Bottom/Body/Row/Logistics/StoragePanel/Storage/Ceiling"]
-visible = false
-layout_mode = 2
-autowrap_mode = 0
-text_overrun_behavior = 3
-mouse_filter = 0
-theme_override_colors/font_color = Color(0.9,0.62,0.4,1)
-theme_override_font_sizes/font_size = 11
-text = ""
-[node name="DepotPanel" type="PanelContainer" parent="Bottom/Body/Row/Logistics"]
-visible = false
-layout_mode = 2
-theme = ExtResource("ui_theme")
-theme_override_styles/panel = SubResource("bay_section")
-[node name="Body" type="VBoxContainer" parent="Bottom/Body/Row/Logistics/DepotPanel"]
-layout_mode = 2
-theme_override_constants/separation = 2
-[node name="Title" type="Label" parent="Bottom/Body/Row/Logistics/DepotPanel/Body"]
-visible = false
-layout_mode = 2
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_font_sizes/font_size = 12
-text = ""
-[node name="Stock" type="HBoxContainer" parent="Bottom/Body/Row/Logistics/DepotPanel/Body"]
-layout_mode = 2
-tooltip_text = "The energy this Depot holds now, against its storage."
-[node name="Label" type="Label" parent="Bottom/Body/Row/Logistics/DepotPanel/Body/Stock"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
-theme_override_font_sizes/font_size = 12
-size_flags_horizontal = 3
-text = "Energy stock"
-[node name="Value" type="Label" parent="Bottom/Body/Row/Logistics/DepotPanel/Body/Stock"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
-theme_override_font_sizes/font_size = 12
-text = ""
-[node name="Banking" type="HBoxContainer" parent="Bottom/Body/Row/Logistics/DepotPanel/Body"]
-layout_mode = 2
-tooltip_text = "How fast this Depot's Generators are banking energy now, against the most they could with every one running on its faster fuel."
-[node name="Label" type="Label" parent="Bottom/Body/Row/Logistics/DepotPanel/Body/Banking"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
-theme_override_font_sizes/font_size = 12
-size_flags_horizontal = 3
-text = "Energy banking"
-[node name="Value" type="Label" parent="Bottom/Body/Row/Logistics/DepotPanel/Body/Banking"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
-theme_override_font_sizes/font_size = 12
-text = ""
-[node name="Rate" type="ProgressBar" parent="Bottom/Body/Row/Logistics/DepotPanel/Body"]
-custom_minimum_size = Vector2(0,6)
-layout_mode = 2
-mouse_filter = 2
-show_percentage = false
-theme_override_styles/background = SubResource("bar_background")
-theme_override_styles/fill = SubResource("banking_fill")
-[node name="Note" type="Label" parent="Bottom/Body/Row/Logistics/DepotPanel/Body"]
-visible = false
-layout_mode = 2
-autowrap_mode = 0
-text_overrun_behavior = 3
-mouse_filter = 0
-theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
-theme_override_font_sizes/font_size = 11
-text = ""
-[node name="Ceiling" type="HBoxContainer" parent="Bottom/Body/Row/Logistics/DepotPanel/Body"]
-layout_mode = 2
-[node name="Label" type="Label" parent="Bottom/Body/Row/Logistics/DepotPanel/Body/Ceiling"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
-theme_override_font_sizes/font_size = 12
-size_flags_horizontal = 3
-text = "Energy ceiling"
-[node name="CeilingSlider" type="HSlider" parent="Bottom/Body/Row/Logistics/DepotPanel/Body/Ceiling"]
-layout_mode = 2
-custom_minimum_size = Vector2(110,0)
-size_flags_vertical = 4
-focus_mode = 0
-max_value = 2000.0
-step = 50.0
-tooltip_text = "Generators banking here stop once the Depot holds this much energy. All the way right is no ceiling (full storage)."
-[node name="Value" type="Label" parent="Bottom/Body/Row/Logistics/DepotPanel/Body/Ceiling"]
-custom_minimum_size = Vector2(62,0)
-horizontal_alignment = 2
-layout_mode = 2
-theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
-theme_override_font_sizes/font_size = 12
-text = ""
-[node name="Coal" type="HBoxContainer" parent="Bottom/Body/Row/Logistics/DepotPanel/Body"]
-layout_mode = 2
-[node name="Label" type="Label" parent="Bottom/Body/Row/Logistics/DepotPanel/Body/Coal"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
-theme_override_font_sizes/font_size = 12
-size_flags_horizontal = 3
-text = "Coal kept"
-[node name="CoalSlider" type="HSlider" parent="Bottom/Body/Row/Logistics/DepotPanel/Body/Coal"]
-layout_mode = 2
-custom_minimum_size = Vector2(110,0)
-size_flags_vertical = 4
-focus_mode = 0
-max_value = 300.0
-step = 10.0
-tooltip_text = "Generators never burn this Depot's coal below this, so vehicles can refuel."
-[node name="Value" type="Label" parent="Bottom/Body/Row/Logistics/DepotPanel/Body/Coal"]
-custom_minimum_size = Vector2(62,0)
-horizontal_alignment = 2
-layout_mode = 2
-theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
-theme_override_font_sizes/font_size = 12
-text = ""
-[node name="ProductionPanel" type="PanelContainer" parent="Bottom/Body/Row/Logistics"]
-visible = false
-layout_mode = 2
-theme = ExtResource("ui_theme")
-theme_override_styles/panel = SubResource("bay_section")
-[node name="Body" type="VBoxContainer" parent="Bottom/Body/Row/Logistics/ProductionPanel"]
-layout_mode = 2
-theme_override_constants/separation = 2
-[node name="Title" type="Label" parent="Bottom/Body/Row/Logistics/ProductionPanel/Body"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_font_sizes/font_size = 12
-text = ""
-[node name="Power" type="HBoxContainer" parent="Bottom/Body/Row/Logistics/ProductionPanel/Body"]
-layout_mode = 2
-tooltip_text = "How much energy this building puts into each unit. More prints faster: at 2x a unit costs twice its energy and takes half the time."
-[node name="Label" type="Label" parent="Bottom/Body/Row/Logistics/ProductionPanel/Body/Power"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
-theme_override_font_sizes/font_size = 12
-size_flags_horizontal = 3
-text = "Production power"
-[node name="Value" type="Label" parent="Bottom/Body/Row/Logistics/ProductionPanel/Body/Power"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
-theme_override_font_sizes/font_size = 12
-text = ""
-[node name="PowerSlider" type="HSlider" parent="Bottom/Body/Row/Logistics/ProductionPanel/Body"]
-layout_mode = 2
-focus_mode = 0
-min_value = 1.0
-max_value = 4.0
-step = 0.5
-value = 1.0
-tooltip_text = "1x is each unit's base energy cost and slowest print. The extra energy is drawn from the assigned Depot while a unit prints; without it the unit prints at 1x."
-[node name="Note" type="Label" parent="Bottom/Body/Row/Logistics/ProductionPanel/Body"]
-layout_mode = 2
-autowrap_mode = 3
-theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
-theme_override_font_sizes/font_size = 11
-text = ""
 [node name="Ornament" type="Control" parent="Bottom/Body/Row"]
 custom_minimum_size = Vector2(178,0)
 layout_mode = 2
@@ -6773,10 +6426,14 @@ theme_override_styles/panel = SubResource("selection_box")
 
 [node name="HousingPanel" type="PanelContainer" parent="."]
 visible = false
-offset_left = 12.0
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -12.0
 offset_top = 12.0
-offset_right = 12.0
+offset_right = -12.0
 offset_bottom = 12.0
+grow_horizontal = 0
 tooltip_text = "Housing for your whole side."
 theme = ExtResource("ui_theme")
 theme_override_styles/panel = SubResource("hover_card")
@@ -6810,13 +6467,352 @@ offset_bottom = 36.0
 theme = ExtResource("ui_theme")
 script = ExtResource("pill_row_script")
 max_width = 760.0
+[node name="DepotPanel" type="PanelContainer" parent="."]
+visible = false
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 300.0
+offset_bottom = 12.0
+theme = ExtResource("ui_theme")
+theme_override_styles/panel = SubResource("hover_card")
+[node name="Body" type="VBoxContainer" parent="DepotPanel"]
+layout_mode = 2
+theme_override_constants/separation = 3
+[node name="Title" type="Label" parent="DepotPanel/Body"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 12
+text = ""
+[node name="Stock" type="HBoxContainer" parent="DepotPanel/Body"]
+layout_mode = 2
+tooltip_text = "The energy this Depot holds now, against its storage."
+[node name="Label" type="Label" parent="DepotPanel/Body/Stock"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
+theme_override_font_sizes/font_size = 12
+size_flags_horizontal = 3
+text = "Energy stock"
+[node name="Value" type="Label" parent="DepotPanel/Body/Stock"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 12
+text = ""
+[node name="Banking" type="HBoxContainer" parent="DepotPanel/Body"]
+layout_mode = 2
+tooltip_text = "How fast this Depot's Generators are banking energy now, against the most they could with every one running on its faster fuel."
+[node name="Label" type="Label" parent="DepotPanel/Body/Banking"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
+theme_override_font_sizes/font_size = 12
+size_flags_horizontal = 3
+text = "Energy banking"
+[node name="Value" type="Label" parent="DepotPanel/Body/Banking"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 12
+text = ""
+[node name="Rate" type="ProgressBar" parent="DepotPanel/Body"]
+custom_minimum_size = Vector2(0,10)
+layout_mode = 2
+mouse_filter = 2
+show_percentage = false
+theme_override_styles/background = SubResource("bar_background")
+theme_override_styles/fill = SubResource("banking_fill")
+[node name="Note" type="Label" parent="DepotPanel/Body"]
+visible = false
+layout_mode = 2
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
+theme_override_font_sizes/font_size = 11
+text = ""
+[node name="Ceiling" type="HBoxContainer" parent="DepotPanel/Body"]
+layout_mode = 2
+[node name="Label" type="Label" parent="DepotPanel/Body/Ceiling"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
+theme_override_font_sizes/font_size = 12
+size_flags_horizontal = 3
+text = "Energy ceiling"
+[node name="Value" type="Label" parent="DepotPanel/Body/Ceiling"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 12
+text = ""
+[node name="CeilingSlider" type="HSlider" parent="DepotPanel/Body"]
+layout_mode = 2
+focus_mode = 0
+max_value = 2000.0
+step = 50.0
+tooltip_text = "Generators banking here stop once the Depot holds this much energy. All the way right is no ceiling (full storage)."
+[node name="Coal" type="HBoxContainer" parent="DepotPanel/Body"]
+layout_mode = 2
+[node name="Label" type="Label" parent="DepotPanel/Body/Coal"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
+theme_override_font_sizes/font_size = 12
+size_flags_horizontal = 3
+text = "Coal kept for vehicles"
+[node name="Value" type="Label" parent="DepotPanel/Body/Coal"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 12
+text = ""
+[node name="CoalSlider" type="HSlider" parent="DepotPanel/Body"]
+layout_mode = 2
+focus_mode = 0
+max_value = 300.0
+step = 10.0
+tooltip_text = "Generators never burn this Depot's coal below this, so vehicles can refuel."
+[node name="ProductionPanel" type="PanelContainer" parent="."]
+visible = false
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 300.0
+offset_bottom = 12.0
+theme = ExtResource("ui_theme")
+theme_override_styles/panel = SubResource("hover_card")
+[node name="Body" type="VBoxContainer" parent="ProductionPanel"]
+layout_mode = 2
+theme_override_constants/separation = 3
+[node name="Title" type="Label" parent="ProductionPanel/Body"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 12
+text = ""
+[node name="Power" type="HBoxContainer" parent="ProductionPanel/Body"]
+layout_mode = 2
+tooltip_text = "How much energy this building puts into each unit. More prints faster: at 2x a unit costs twice its energy and takes half the time."
+[node name="Label" type="Label" parent="ProductionPanel/Body/Power"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
+theme_override_font_sizes/font_size = 12
+size_flags_horizontal = 3
+text = "Production power"
+[node name="Value" type="Label" parent="ProductionPanel/Body/Power"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 12
+text = ""
+[node name="PowerSlider" type="HSlider" parent="ProductionPanel/Body"]
+layout_mode = 2
+focus_mode = 0
+min_value = 1.0
+max_value = 4.0
+step = 0.5
+value = 1.0
+tooltip_text = "1x is each unit's base energy cost and slowest print. The extra energy is drawn from the assigned Depot while a unit prints; without it the unit prints at 1x."
+[node name="Note" type="Label" parent="ProductionPanel/Body"]
+layout_mode = 2
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
+theme_override_font_sizes/font_size = 11
+text = ""
+[node name="StoragePanel" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -312.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = 12.0
+grow_horizontal = 0
+mouse_filter = 2
+theme = ExtResource("ui_theme")
+theme_override_styles/panel = SubResource("hover_card")
+[node name="Storage" type="VBoxContainer" parent="StoragePanel"]
+layout_mode = 2
+theme_override_constants/separation = 3
+[node name="Head" type="HBoxContainer" parent="StoragePanel/Storage"]
+layout_mode = 2
+[node name="Label" type="Label" parent="StoragePanel/Storage/Head"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = ""
+theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
+theme_override_font_sizes/font_size = 12
+[node name="Value" type="Label" parent="StoragePanel/Storage/Head"]
+layout_mode = 2
+text = ""
+theme_override_font_sizes/font_size = 12
+[node name="Track" type="PanelContainer" parent="StoragePanel/Storage"]
+custom_minimum_size = Vector2(0,12)
+layout_mode = 2
+theme_override_styles/panel = SubResource("bar_background")
+[node name="Segments" type="HBoxContainer" parent="StoragePanel/Storage/Track"]
+layout_mode = 2
+theme_override_constants/separation = 0
+[node name="Energy" type="ColorRect" parent="StoragePanel/Storage/Track/Segments"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+color = Color(0.818,0.771,0.652,1)
+[node name="Iron" type="ColorRect" parent="StoragePanel/Storage/Track/Segments"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+color = Color(0.604,0.655,0.678,1)
+[node name="Wood" type="ColorRect" parent="StoragePanel/Storage/Track/Segments"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+color = Color(0.435,0.682,0.353,1)
+[node name="Coal" type="ColorRect" parent="StoragePanel/Storage/Track/Segments"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+color = Color(0.788,0.541,0.29,1)
+[node name="Food" type="ColorRect" parent="StoragePanel/Storage/Track/Segments"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+color = Color(0.9,0.72,0.24,1)
+[node name="Crates" type="ColorRect" parent="StoragePanel/Storage/Track/Segments"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+color = Color(0.56,0.4,0.22,1)
+[node name="Free" type="Control" parent="StoragePanel/Storage/Track/Segments"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+[node name="Tick" type="Control" parent="StoragePanel/Storage/Track"]
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("ceiling_tick_script")
+[node name="Legend" type="HFlowContainer" parent="StoragePanel/Storage"]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+[node name="Energy" type="HBoxContainer" parent="StoragePanel/Storage/Legend"]
+layout_mode = 2
+tooltip_text = "Energy"
+theme_override_constants/separation = 4
+[node name="Icon" type="TextureRect" parent="StoragePanel/Storage/Legend/Energy"]
+custom_minimum_size = Vector2(14,14)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture_filter = 4
+texture = ExtResource("res_energy")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.818,0.771,0.652,1)
+[node name="Amount" type="Label" parent="StoragePanel/Storage/Legend/Energy"]
+layout_mode = 2
+text = "0"
+theme_override_font_sizes/font_size = 12
+[node name="Iron" type="HBoxContainer" parent="StoragePanel/Storage/Legend"]
+layout_mode = 2
+tooltip_text = "Iron"
+theme_override_constants/separation = 4
+[node name="Icon" type="TextureRect" parent="StoragePanel/Storage/Legend/Iron"]
+custom_minimum_size = Vector2(14,14)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture_filter = 4
+texture = ExtResource("res_iron")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.604,0.655,0.678,1)
+[node name="Amount" type="Label" parent="StoragePanel/Storage/Legend/Iron"]
+layout_mode = 2
+text = "0"
+theme_override_font_sizes/font_size = 12
+[node name="Wood" type="HBoxContainer" parent="StoragePanel/Storage/Legend"]
+layout_mode = 2
+tooltip_text = "Wood"
+theme_override_constants/separation = 4
+[node name="Icon" type="TextureRect" parent="StoragePanel/Storage/Legend/Wood"]
+custom_minimum_size = Vector2(14,14)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture_filter = 4
+texture = ExtResource("res_wood")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.435,0.682,0.353,1)
+[node name="Amount" type="Label" parent="StoragePanel/Storage/Legend/Wood"]
+layout_mode = 2
+text = "0"
+theme_override_font_sizes/font_size = 12
+[node name="Coal" type="HBoxContainer" parent="StoragePanel/Storage/Legend"]
+layout_mode = 2
+tooltip_text = "Coal"
+theme_override_constants/separation = 4
+[node name="Icon" type="TextureRect" parent="StoragePanel/Storage/Legend/Coal"]
+custom_minimum_size = Vector2(14,14)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture_filter = 4
+texture = ExtResource("res_coal")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.788,0.541,0.29,1)
+[node name="Amount" type="Label" parent="StoragePanel/Storage/Legend/Coal"]
+layout_mode = 2
+text = "0"
+theme_override_font_sizes/font_size = 12
+[node name="Food" type="HBoxContainer" parent="StoragePanel/Storage/Legend"]
+visible = false
+layout_mode = 2
+tooltip_text = "Food"
+theme_override_constants/separation = 4
+[node name="Icon" type="TextureRect" parent="StoragePanel/Storage/Legend/Food"]
+custom_minimum_size = Vector2(14,14)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture_filter = 4
+texture = ExtResource("res_food")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.9,0.72,0.24,1)
+[node name="Amount" type="Label" parent="StoragePanel/Storage/Legend/Food"]
+layout_mode = 2
+text = "0"
+theme_override_font_sizes/font_size = 12
+[node name="Ceiling" type="VBoxContainer" parent="StoragePanel/Storage"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 2
+[node name="Head" type="HBoxContainer" parent="StoragePanel/Storage/Ceiling"]
+layout_mode = 2
+[node name="Label" type="Label" parent="StoragePanel/Storage/Ceiling/Head"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Ceiling · Iron + Wood"
+theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
+theme_override_font_sizes/font_size = 12
+[node name="Value" type="Label" parent="StoragePanel/Storage/Ceiling/Head"]
+layout_mode = 2
+text = "0 / 0"
+theme_override_font_sizes/font_size = 12
+[node name="Bar" type="ProgressBar" parent="StoragePanel/Storage/Ceiling"]
+custom_minimum_size = Vector2(0,6)
+layout_mode = 2
+mouse_filter = 2
+show_percentage = false
+theme_override_styles/background = SubResource("bar_background")
+theme_override_styles/fill = SubResource("banking_fill")
+[node name="Note" type="Label" parent="StoragePanel/Storage/Ceiling"]
+visible = false
+layout_mode = 2
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.9,0.62,0.4,1)
+theme_override_font_sizes/font_size = 11
+text = ""
 [node name="Feed" type="VBoxContainer" parent="."]
 theme = ExtResource("ui_theme")
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -432.0
-offset_top = 12.0
+offset_top = 44.0
 offset_right = -12.0
 grow_horizontal = 0
 mouse_filter = 2

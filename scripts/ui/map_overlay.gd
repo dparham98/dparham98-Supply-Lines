@@ -201,11 +201,12 @@ static func ceiling_ratio(node: Node) -> float:
 	var cap: int = node.stockpile.capacity
 	var ceiling: int = node.raw_ceiling()
 	return float(ceiling)/cap if ceiling > 0 and ceiling < cap else -1.0
-## The two ends of the line from your selected building or construction plan to what pays for it, or none.
+## The two ends of the line from your selected construction plan to what pays for it, or none. Finished buildings
+## have no line (dropped after the play-test of 2026-12-01, docs/HUD_CONSOLE.md).
 func payer_line() -> Array:
 	var node = game.selected_building
-	if not is_instance_valid(node) or node.get("team") != "player" or node.is_in_group("depots"): return []
-	var payer = node.get("payer") if node.is_in_group("construction_plans") else node.get("assigned_depot")
+	if not is_instance_valid(node) or node.get("team") != "player" or not node.is_in_group("construction_plans"): return []
+	var payer = node.get("payer")
 	if not is_instance_valid(payer) or payer == node or not payer.is_inside_tree(): return []
 	return [node.global_position,payer.global_position]
 const READOUT_KINDS: Array[StringName] = [&"energy",&"iron",&"wood",&"coal"]

@@ -60,7 +60,6 @@ The columns keep the widths of the reference picture (`scenes/ui/skirmish_hud.ts
 | Minimap (`MapColumn`) | 208, after 30 of padding |
 | Selection (`Info`) | 288; 572 for a group's portraits, filling the selection bay |
 | Stats (`Context`) | 262 |
-| Logistics (`Logistics`) | 286: storage, energy, production power |
 | Portrait frame (`Ornament`) | at least 178 |
 | Command card (`Commands`) | 208, a 4 × 4 grid |
 
@@ -69,8 +68,8 @@ The columns are 22 apart, with a pilaster painted in each gap between bays (docs
 - **The portrait** is 172 × 204 at the right of `Ornament`, beside the command card
   (`Ornament/Portrait`, `custom_maximum_size`).
 - **The frame** is drawn 178 wide behind it (`hud_ornament.gd` `frame_width`).
-- **The spare width** (about 320 units left of the frame) is now the logistics bay (docs/HUD_CONSOLE.md). A group's
-  stats move into it.
+- **Spare width:** about 286 units of plain panel left of the frame with one unit selected: the console's third bay,
+  kept free for later (docs/HUD_CONSOLE.md). A group's stats move into it.
 - **Long stat values** end in an ellipsis rather than widening the stats column (`V1`–`V6`). The longest today, the
   Azure Dragon's "160 F · 60 I · 25 C · 4 housing", fits.
 - **Most portraits are renders** shown whole (`HUD_RENDERS.md`), so a wide one such as the Dragon's or the Depot's

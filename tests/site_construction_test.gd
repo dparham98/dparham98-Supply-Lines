@@ -124,9 +124,22 @@ func run() -> void:
 	var plan2 = network.queue_plan(point2,&"barracks")
 	if not check(plan2 != null and plan2.materials_covered() and plan2.on_site(&"iron") == spec2.iron,"Plan on a pile should start covered"): return
 	plan2.set_process(false)
-	# Cancelling leaves the pile.
+	# Cancelling leaves the materials on the site: the pile stays, and iron already built in goes back onto it.
+	plan2.added[&"iron"] = plan2.take(&"iron",10)
+	if not check(plan2.added[&"iron"] == 10 and pile.remaining == spec2.iron-10,"The plan should have built in 10 iron"): return
 	plan2.cancel()
-	if not check(is_instance_valid(pile) and pile.remaining == spec2.iron,"Cancel should leave the pile"): return
+	if not check(is_instance_valid(pile) and pile.remaining == spec2.iron,"Cancel should leave the pile with the built-in iron back on it: %d" % pile.remaining): return
+	# All of it built in, the pile gone: cancelling puts it back on the site as a new pile.
+	var rect2 := Rect2i(network.footprint_start(point2,spec2.size),spec2.size)
+	await process_frame
+	var plan3 = network.queue_plan(point2,&"barracks")
+	if not check(plan3 != null,"A second plan should fit on the same site"): return
+	plan3.set_process(false)
+	plan3.added[&"iron"] = plan3.take(&"iron",spec2.iron)
+	await process_frame
+	if not check(network.materials_inside(rect2).get(&"iron",0) == 0,"Building it all in should use the pile up"): return
+	plan3.cancel()
+	if not check(network.materials_inside(rect2).get(&"iron",0) == spec2.iron,"Cancel should put all the built-in iron back on the site: %s" % [network.materials_inside(rect2)]): return
 	# Rails keep the Depot-paid instant rule, now as maglev pieces laid from the Build page.
 	var rails = game.get_node("RailNetwork")
 	var rail_iron: int = depot.iron

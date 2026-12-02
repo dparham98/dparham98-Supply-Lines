@@ -1,21 +1,23 @@
 extends SceneTree
 # Headless: the bottom console (docs/HUD_CONSOLE.md), item 7 of the HUD suggestions, in the 1600 x 900 canvas:
-# - five fixed bays, minimap, selection, logistics, portrait and command grid, the same for a unit, the Depot, a
+# - five fixed bays, minimap, selection, a free third bay, portrait and command grid, the same for a unit, the Depot, a
 #   Barracks, two Barracks and a group, with the frame's pilasters in the gaps between them and clear of every column;
-# - the logistics bay: the storage, then the Depot's energy or the Barracks' power; a unit group's summary and stats
-#   take it instead, while a group of Barracks keeps it in the stats' place; nothing is left in the corners of the map
-#   but the hub pills and the alert feed;
+# - the third bay stays empty but for a group's stats; the Depot, storage and production panels stay in the top
+#   corners as before, and the housing plaque sits at the top right, over the storage panel and the alert feed;
 # - the command grid is 4 x 4, and the Build page lays its tiles on the same grid, Pin and Back at the bottom right,
 #   on Two Lakes (where the Hydro Dam makes the Cyborgs' longest page) and for the Knights; its payer line is in the
 #   selection column;
 # - the console frames: both images, the pilasters painted where the tool says, and the Knights' frame in their match.
 const FrameTool = preload("res://scripts/tools/make_console_frames.gd")
-## Each bay's x range: the minimap, the selection (details and stats), logistics, the portrait, the command grid.
+## Each bay's x range: the minimap, the selection (details and stats), the free bay, the portrait, the command grid.
 const BAYS := [Vector2(30,238),Vector2(260,832),Vector2(854,1140),Vector2(1162,1340),Vector2(1362,1570)]
 ## Half a pilaster's width, and a little more, that no column may come into.
 const PILLAR_HALF := 6.0
 ## Clear enough to count as no paint: the old frame art has a few all but invisible specks inside it.
 const CLEAR := 0.05
+## The canvas's width, and how near its edges a corner panel sits.
+const WIDTH := 1600.0
+const EDGE := 40.0
 var game: Node3D
 var hud: CanvasLayer
 var network: Node
@@ -70,6 +72,19 @@ func bays_ok(label: String) -> bool:
 	var portrait := span(row("Ornament"))
 	if not check(is_equal_approx(portrait.y,BAYS[3].y) and portrait.y-row("Ornament").frame_width >= BAYS[3].x-0.5,"%s: the portrait frame should fill its bay, ends at %.0f" % [label,portrait.y]): return false
 	return true
+## Nothing but a group's stats comes into the third bay, which is kept free for later (docs/HUD_CONSOLE.md).
+func third_bay_free(label: String) -> bool:
+	for column in hud.get_node("Bottom/Body/Row").get_children():
+		if not (column is Control and column.visible) or column.name == "Ornament": continue
+		var x := span(column)
+		if not check(x.y <= BAYS[2].x or x.x >= BAYS[2].y,"%s: %s (%s) should leave the third bay free" % [label,column.name,x]): return false
+	return true
+## A corner panel shows above the bottom panel, at the left or right edge.
+func in_corner(panel: Control, right: bool) -> bool:
+	var rect := panel.get_global_rect()
+	var bottom: Rect2 = hud.get_node("Bottom").get_global_rect()
+	var at_edge := rect.end.x >= WIDTH-EDGE if right else rect.position.x <= EDGE
+	return panel.visible and at_edge and rect.end.y <= bottom.position.y
 func run() -> void:
 	root.size = Vector2i(1600,900)
 	# The pilasters stand in the gaps between bays, as painted.
@@ -101,10 +116,10 @@ func frames_painted() -> bool:
 func cyborg_console() -> bool:
 	var frame: NinePatchRect = hud.get_node("HudFrame/Left")
 	if not check(frame.texture.resource_path == "res://assets/ui/hud_console_frame.png" and frame.region_rect == Rect2(0,0,802,309) and hud.get_node("HudFrame/Right").region_rect == Rect2(802,0,802,309),"The Cyborg HUD should use its console frame, half each side"): return false
-	# The corner panels are in the bottom panel now; the alert feed takes the top right.
+	# The corner panels stay at the top of the screen (the owner's word after the play-test); the third bay is free.
 	for panel in [hud.depot_panel,hud.storage_panel,hud.production_panel]:
-		if not check(hud.logistics.is_ancestor_of(panel),"%s should be in the logistics bay" % panel.name): return false
-	if not check(is_equal_approx(hud.feed.offset_top,hud.FEED_TOP) and hud.FEED_TOP == 12.0,"The alert feed should start at the top right corner"): return false
+		if not check(panel.get_parent() == hud,"%s should be at the top of the screen, not in the console" % panel.name): return false
+	if not check(not hud.has_node("Bottom/Body/Row/Logistics") and hud.FEED_TOP == 44.0,"No logistics bay; the feed rests where it did"): return false
 	# The 4 x 4 grid.
 	var slots: Array = hud.card.get_node("Slots").get_children()
 	if not check(slots.size() == 16 and hud.card.custom_minimum_size == Vector2(196,196),"The command grid should be 4 x 4"): return false
@@ -113,41 +128,39 @@ func cyborg_console() -> bool:
 	for name in hud.SLOTS:
 		if not check(hud.SLOTS[name] >= 0 and hud.SLOTS[name] < 16,"%s is off the grid" % name): return false
 	if not check(hud.SLOTS["CancelPlan"] == 15,"Cancel should take the bottom right"): return false
-	# A unit: its details and stats, the logistics bay empty.
+	# A unit: its details and stats in the selection bay.
 	var units: Array = get_nodes_in_group("units").filter(func(u): return u.team == "player")
 	if not check(units.size() >= 2,"The map should start with two of your units"): return false
 	await select([units[0]])
-	if not bays_ok("A unit"): return false
-	if not check(not hud.logistics.visible and span(hud.info).is_equal_approx(Vector2(260,548)) and span(hud.context).is_equal_approx(Vector2(570,832)),"A unit: details and stats in the selection bay, no logistics (%s, %s)" % [span(hud.info),span(hud.context)]): return false
-	# The Depot: its storage and energy in the logistics bay.
+	if not bays_ok("A unit") or not third_bay_free("A unit"): return false
+	if not check(span(hud.info).is_equal_approx(Vector2(260,548)) and span(hud.context).is_equal_approx(Vector2(570,832)),"A unit: details and stats in the selection bay (%s, %s)" % [span(hud.info),span(hud.context)]): return false
+	# The Depot: energy at the top left, storage at the top right, the feed under the storage.
 	var depot: Node3D = game.depot
 	await select([],depot)
-	if not bays_ok("The Depot"): return false
-	if not check(hud.logistics.visible and span(hud.logistics).is_equal_approx(BAYS[2]) and hud.storage_panel.visible and hud.depot_panel.visible and not hud.production_panel.visible,"The Depot should show storage and energy in the logistics bay"): return false
-	if not check(hud.storage_panel.get_global_rect().end.y <= hud.depot_panel.get_global_rect().position.y and hud.depot_panel.get_global_rect().end.y <= hud.get_node("Bottom").get_global_rect().end.y,"The Depot's storage then energy, inside the panel"): return false
-	# A Barracks: the storage and its power.
+	if not bays_ok("The Depot") or not third_bay_free("The Depot"): return false
+	if not check(in_corner(hud.depot_panel,false) and in_corner(hud.storage_panel,true) and not hud.production_panel.visible,"The Depot: energy top left, storage top right (%s, %s)" % [hud.depot_panel.get_global_rect(),hud.storage_panel.get_global_rect()]): return false
+	if not check(hud.feed.offset_top >= hud.storage_panel.get_global_rect().end.y,"The alert feed should sit under the storage panel"): return false
+	# A Barracks: power under the Depot panel.
 	depot.storage_capacity = 100000
 	depot.energy = 2000; depot.iron = 2000
 	var barracks: Node3D = network.queue_plan(site(&"barracks",depot.global_position),&"barracks").complete_from_stock()
 	await select([],barracks)
-	if not bays_ok("A Barracks"): return false
-	if not check(hud.logistics.visible and hud.storage_panel.visible and hud.production_panel.visible and not hud.depot_panel.visible,"A Barracks should show storage and its power"): return false
-	# Two Barracks: their portraits across the selection bay, the logistics bay in the stats' place, since power
-	# applies to both.
+	if not bays_ok("A Barracks") or not third_bay_free("A Barracks"): return false
+	if not check(in_corner(hud.production_panel,false) and hud.production_panel.get_global_rect().position.y >= hud.depot_panel.get_global_rect().end.y and in_corner(hud.storage_panel,true),"A Barracks: its power under the Depot panel, storage top right"): return false
+	# Two Barracks: portraits across the selection bay, their stats beside it, power still at the top left.
 	var second: Node3D = network.queue_plan(site(&"barracks",depot.global_position),&"barracks").complete_from_stock()
 	game.selected_building = barracks
 	game.selected_buildings.append(second)
 	await frames()
 	if not bays_ok("Two Barracks"): return false
-	if not check(hud.portraits.visible and not hud.unit_group and not hud.context.visible and is_equal_approx(hud.info.size.x,hud.GROUP_INFO_WIDTH) and hud.production_panel.visible and span(hud.logistics).is_equal_approx(BAYS[2]),"Two Barracks: portraits across the selection bay, power in the logistics bay (%s, %s)" % [span(hud.info),span(hud.logistics)]): return false
+	if not check(hud.portraits.visible and is_equal_approx(hud.info.size.x,hud.GROUP_INFO_WIDTH) and is_equal_approx(span(hud.context).x,BAYS[2].x) and in_corner(hud.production_panel,false),"Two Barracks: portraits across the selection bay, stats beside it, power top left (%s, %s)" % [span(hud.info),span(hud.context)]): return false
 	game.selected_buildings.clear()
-	await select([],barracks)
-	if not check(hud.context.visible and not hud.portraits.visible,"One Barracks again: its stats back"): return false
-	# A group: portraits across the selection bay, the summary and stats in the logistics bay.
+	# A group of units: portraits across the selection bay, the summary and stats in the third bay.
 	await select(units)
 	if not bays_ok("A group"): return false
-	if not check(hud.portraits.visible and hud.unit_group and hud.context.visible and not hud.logistics.visible and is_equal_approx(hud.info.size.x,hud.GROUP_INFO_WIDTH) and is_equal_approx(span(hud.context).x,BAYS[2].x),"A group: portraits across the selection bay, its stats in the logistics bay (%s, %s)" % [span(hud.info),span(hud.context)]): return false
+	if not check(hud.portraits.visible and is_equal_approx(hud.info.size.x,hud.GROUP_INFO_WIDTH) and is_equal_approx(span(hud.context).x,BAYS[2].x),"A group: portraits across the selection bay, its stats in the third bay (%s, %s)" % [span(hud.info),span(hud.context)]): return false
 	await select([])
+	if not third_bay_free("Nothing selected"): return false
 	if not await build_page("The Cyborg Build page",12,[&"Depot",&"Generator",&"Barracks"]): return false
 	return true
 ## The Build page over `label`'s map: `tiles` tiles counting Pin and Back, each on its own slot of the 4 x 4 grid,
@@ -155,7 +168,7 @@ func cyborg_console() -> bool:
 func build_page(label: String, tiles: int, first: Array) -> bool:
 	hud.open_global_build()
 	await frames()
-	if not bays_ok(label): return false
+	if not bays_ok(label) or not third_bay_free(label): return false
 	var actions: Control = hud.build_menu.get_node("Actions")
 	if not check(hud.build_menu.visible and not hud.card.visible and hud.build_menu.size == Vector2(196,196) and hud.build_menu.get_node("Slots").get_child_count() == 16 and hud.build_menu.get_global_rect().position == hud.card.get_global_rect().position,"%s should use the command grid's place and slots" % label): return false
 	var used := {}
@@ -178,11 +191,20 @@ func knights_console() -> bool:
 	var frame: NinePatchRect = hud.get_node("HudFrame/Right")
 	if not check(frame.texture.resource_path == "res://assets/ui/knights_hud_console_frame.png","The Knights should have their console frame"): return false
 	if not check(hud.build_menu.get_node("Slots").get_child(15).get_theme_stylebox("panel") == hud.card.get_node("Slots").get_child(15).get_theme_stylebox("panel"),"The Build page's slots should be the Knights' too"): return false
-	# The Keep: its storage only (a Keep has no Generators).
+	# The Keep: housing at the top right, its storage under it, then the feed; the hub pills at the top left.
 	var keep: Node3D = game.get_node("Entities/Buildings/Keep")
 	await select([],keep)
-	if not bays_ok("The Keep"): return false
-	if not check(hud.logistics.visible and hud.storage_panel.visible and not hud.depot_panel.visible,"The Keep should show its storage in the logistics bay"): return false
+	hud.update_housing(1.0)
+	hud.update_hubs(1.0)
+	await frames()
+	if not bays_ok("The Keep") or not third_bay_free("The Keep"): return false
+	var plaque: Control = hud.get_node("HousingPanel")
+	if not check(in_corner(plaque,true) and plaque.get_global_rect().position.y <= 16,"Housing should sit at the top right: %s" % plaque.get_global_rect()): return false
+	if not check(in_corner(hud.storage_panel,true) and hud.storage_panel.get_global_rect().position.y >= plaque.get_global_rect().end.y and not hud.depot_panel.visible,"The Keep's storage should sit under the housing: %s" % hud.storage_panel.get_global_rect()): return false
+	if not check(hud.feed.offset_top >= hud.storage_panel.get_global_rect().end.y,"The alert feed should sit under the Keep's storage"): return false
+	if not check(hud.hub_ribbon.visible and hud.hub_ribbon.position == Vector2(12,12),"The hub pills should take the top left corner: %s" % hud.hub_ribbon.position): return false
+	await select([])
+	if not check(hud.feed.offset_top >= plaque.get_global_rect().end.y,"With nothing selected the feed should sit under the housing"): return false
 	var army: Array = get_nodes_in_group("units").filter(func(u): return u.team == "player")
 	await select(army)
 	if not bays_ok("The Knights army"): return false

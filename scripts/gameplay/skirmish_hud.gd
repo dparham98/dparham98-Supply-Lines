@@ -24,19 +24,15 @@ var tile_costs := {}
 @onready var queue_strip = $Bottom/Body/Row/Context/Production/Queue
 var queue_building: Node3D
 var portrait_units: Array[Node3D] = []
-## The logistics bay, between the selection's stats and the portrait (docs/HUD_CONSOLE.md): the storage of the Depot
-## or Keep in context, then its energy banking and Generator settings, or the selected production building's power.
-## They show while your Depot or Keep, or a building in its range, is selected (docs/DEPOT_PANELS.md). A group's
-## summary takes the bay instead.
-@onready var logistics = $Bottom/Body/Row/Logistics
-@onready var depot_panel = $Bottom/Body/Row/Logistics/DepotPanel
-@onready var storage_panel = $Bottom/Body/Row/Logistics/StoragePanel
+## Top left: the energy banking rate and the Generator settings of the Depot in context. Top right: its
+## storage. Both show while your Depot, or a building in its range, is selected (docs/DEPOT_PANELS.md).
+@onready var depot_panel = $DepotPanel
+@onready var storage_panel = $StoragePanel
 var panel_depot: Node3D
-## Under the storage: the selected production building's power (docs/PRODUCTION_POWER.md).
-@onready var production_panel = $Bottom/Body/Row/Logistics/ProductionPanel
+## Under the Depot panel: the selected production building's power (docs/PRODUCTION_POWER.md).
+@onready var production_panel = $ProductionPanel
 var panel_building: Node3D
-## The alert feed's top, in the top right corner: the storage panel that sat above it is in the logistics bay now.
-const FEED_TOP := 12.0
+const FEED_TOP := 44.0
 const PANEL_GAP := 8.0
 @onready var name_label: Label = $Bottom/Body/Row/Info/Head/Text/Name
 @onready var context = $Bottom/Body/Row/Context
@@ -81,15 +77,12 @@ const TILE_GAP := 4
 ## The Build page's tiles that keep their place on its 4 × 4 grid; the rest fill it from the top left in turn.
 const BUILD_FIXED := {"Pin": 14, "Back": 15}
 ## The selection column's width (docs/HUD_CONSOLE.md): one selection's details beside its stats, or a group's
-## portraits across the whole selection bay, its stats then in the logistics bay.
+## portraits across the whole selection bay, its stats then in the bay beside it.
 const INFO_WIDTH := 288.0
 const GROUP_INFO_WIDTH := 572.0
 ## The Build page's payer line, in the selection column under "Construction plans", and its hint.
 var bank_line := ""
 var bank_hint := ""
-## A group of units is selected: its summary and stats take the logistics bay. A group of your buildings keeps the
-## bay, since power and the Depot's settings apply to all of them (docs/HUD_CONSOLE.md).
-var unit_group := false
 @onready var state_label: Label = $Bottom/Body/Row/Info/Head/Text/State
 const RESOURCE_KINDS := [&"energy",&"iron",&"wood",&"coal",&"food"]
 const UNIT_BUTTONS := {
@@ -245,9 +238,9 @@ func _ready() -> void:
 			load_tiles.get_node(pair[0]).accept_event())
 	load_tiles.get_node("Clear").pressed.connect(clear_manifest)
 	card.get_node("MakeCrates").pressed.connect(open_crate_page)
-	depot_panel.get_node("Body/Ceiling/CeilingSlider").value_changed.connect(func(value: float):
+	depot_panel.get_node("Body/CeilingSlider").value_changed.connect(func(value: float):
 		if is_instance_valid(panel_depot): panel_depot.set_energy_ceiling(value))
-	depot_panel.get_node("Body/Coal/CoalSlider").value_changed.connect(func(value: float):
+	depot_panel.get_node("Body/CoalSlider").value_changed.connect(func(value: float):
 		if is_instance_valid(panel_depot): panel_depot.set_coal_reserve(value))
 	production_panel.get_node("Body/PowerSlider").value_changed.connect(func(value: float):
 		if is_instance_valid(panel_building):
@@ -500,8 +493,6 @@ func _process(_delta: float) -> void:
 	if game.spectating:
 		depot_panel.visible = false
 		production_panel.visible = false
-	var bay: bool = storage_panel.visible or depot_panel.visible or production_panel.visible
-	if logistics.visible != bay: logistics.visible = bay
 	update_feed()
 	update_guide()
 ## The player's Depot whose panels show for the selected object: the Depot itself, the Depot a Generator or
@@ -522,21 +513,26 @@ func context_depot(node: Node3D) -> Node3D:
 func update_depot_panels() -> void:
 	# The shown object may have been destroyed since update_contents last ran.
 	var depot := context_depot(shown if is_instance_valid(shown) else null)
-	# A unit group's summary and stats take the logistics bay (docs/HUD_CONSOLE.md).
-	if unit_group: depot = null
 	var is_keep := depot != null and depot.is_in_group("keeps")
 	update_production_panel(depot)
-	# Storage, then the Depot's energy or the production building's power: the bay holds two.
-	depot_panel.visible = depot != null and not is_keep and not production_panel.visible
+	depot_panel.visible = depot != null and not is_keep
 	storage_panel.visible = depot != null
+	# Top right: the housing plaque, the storage panel under it, then the alert feed.
+	var storage_top: float = stack_top([$HousingPanel])
+	if not is_equal_approx(storage_panel.offset_top,storage_top): storage_panel.offset_top = storage_top
+	var feed_top: float = maxf(FEED_TOP,stack_top([$HousingPanel,storage_panel]))
+	if not is_equal_approx(feed.offset_top,feed_top): feed.offset_top = feed_top
 	if depot == null:
 		panel_depot = null
 		return
+	# Top left: under the hub pills and the play-test panel.
+	var panel_top: float = stack_top([hub_ribbon,get_node_or_null("PlaytestPanel")])
+	if not is_equal_approx(depot_panel.offset_top,panel_top): depot_panel.offset_top = panel_top
 	var body = depot_panel.get_node("Body")
 	body.get_node("Title").text = "%s · ENERGY" % str(depot.name).to_upper()
 	body.get_node("Stock/Value").text = "%s / %s E" % [grouped(depot.energy),grouped(depot.storage_capacity)]
-	var ceiling: HSlider = body.get_node("Ceiling/CeilingSlider")
-	var coal: HSlider = body.get_node("Coal/CoalSlider")
+	var ceiling: HSlider = body.get_node("CeilingSlider")
+	var coal: HSlider = body.get_node("CoalSlider")
 	ceiling.max_value = depot.storage_capacity
 	coal.max_value = depot.COAL_RESERVE_MAX
 	# The sliders write straight to the Depot with the same steps, so following the Depot each frame never
@@ -554,13 +550,11 @@ func update_depot_panels() -> void:
 	body.get_node("Banking/Value").text = "+%.1f E/s" % rate if rate > 0 else ("0 E/s" if not generators.is_empty() else "No Generators")
 	# Stopped: say why, from the first Generator that is not running.
 	var note := ""
-	if generators.is_empty(): note = "Build a Generator in range to bank energy here."
+	if generators.is_empty(): note = "Build a Generator in this Depot's range to bank energy here."
 	elif rate <= 0: note = generators[0].describe_state()
 	var note_label: Label = body.get_node("Note")
 	note_label.visible = not note.is_empty()
 	note_label.text = note
-	# One line in the bay; the whole note in its hint.
-	note_label.tooltip_text = note
 	show_storage("%s storage" % depot.name,depot.stockpile,storage_panel.get_node("Storage"),MapOverlay.ceiling_ratio(depot))
 	show_raw_ceiling(depot,storage_panel.get_node("Storage/Ceiling"))
 ## The stockpile's raw-material ceiling under its storage bar (docs/ROUND3_CYBORG_ECONOMY.md): what counts, how full,
@@ -583,13 +577,16 @@ func show_raw_ceiling(depot: Node3D, section: Control) -> void:
 	var note: Label = section.get_node("Note")
 	note.visible = depot.raw_ceiling_reached()
 	note.text = "Full: drop-offs wait here until some is spent." if keep else "Full: Iron and Wood drop-offs wait here until some is spent."
-	note.tooltip_text = note.text
 ## Your production building's power slider, under the Depot panel (docs/PRODUCTION_POWER.md).
 func update_production_panel(depot: Node3D) -> void:
-	var building: Node3D = shown if not unit_group and is_instance_valid(shown) and shown.is_in_group("production_buildings") and shown.team == "player" and not shown.stats.unit_scenes.is_empty() and shown.stats.max_power > 1.0 else null
+	var building: Node3D = shown if is_instance_valid(shown) and shown.is_in_group("production_buildings") and shown.team == "player" and not shown.stats.unit_scenes.is_empty() and shown.stats.max_power > 1.0 else null
 	production_panel.visible = building != null
 	panel_building = building
 	if building == null: return
+	# Under the Depot panel when it shows, which sizes itself a frame after its contents change; else under the hub
+	# pills and the play-test panel.
+	var top: float = stack_top([hub_ribbon,get_node_or_null("PlaytestPanel"),depot_panel if depot != null else null])
+	if not is_equal_approx(production_panel.offset_top,top): production_panel.offset_top = top
 	var body = production_panel.get_node("Body")
 	body.get_node("Title").text = "%s · PRODUCTION SPEED" % building.stats.display_name.to_upper()
 	var slider: HSlider = body.get_node("PowerSlider")
@@ -605,15 +602,15 @@ func update_production_panel(depot: Node3D) -> void:
 	body.get_node("Note").text = note
 static func _seconds(value: float) -> String:
 	return ("%.1f" % value).trim_suffix(".0")
-# A Knights side's housing is shared by every Keep and House, so a plaque at the top left shows it whatever is
-# selected (docs/PLAYTEST_FIXES_NOV29.md): housing's icon, as in the hints' costs, then "23 / 44" (docs/RESOURCE_ICONS.md).
-# Amber when full. Hidden for a side without Keeps, and while spectating.
-# The play-test, Depot and production panels stack under it.
+# A Knights side's housing is shared by every Keep and House, so a plaque at the top right shows it whatever is
+# selected (docs/PLAYTEST_FIXES_NOV29.md, docs/HUD_CONSOLE.md): housing's icon, as in the hints' costs, then "23 / 44"
+# (docs/RESOURCE_ICONS.md). Amber when full. Hidden for a side without Keeps, and while spectating.
+# The storage panel and the alert feed stack under it; the play-test panel stacks under the hub pills at the top left.
 func update_housing(delta: float) -> void:
 	var panel: Control = $HousingPanel
 	var playtest: Control = get_node_or_null("PlaytestPanel")
 	if playtest != null:
-		var top := stack_top([panel,hub_ribbon])
+		var top := stack_top([hub_ribbon])
 		if not is_equal_approx(playtest.offset_top,top): playtest.offset_top = top
 	_housing_wait -= delta
 	if _housing_wait > 0.0: return
@@ -640,8 +637,9 @@ func update_housing(delta: float) -> void:
 ## Your hubs at the top left (docs/HUD_READOUTS.md): a pill for each of your Keeps, Depots and pitched Hearth-Wains, in
 ## that order, with its picture and how full its storage is (a Hearth-Wain: its Food). The pill's edge is gold while the
 ## hub is selected, red while it is under attack, amber when its storage is nearly full or its Iron, Wood and Coal are
-## at their ceiling. Click selects the hub; a double click also takes the camera there. Beside the housing plaque; the
-## play-test, Depot and production panels stack under both. Hidden while spectating.
+## at their ceiling. Click selects the hub; a double click also takes the camera there. In the top left corner (the
+## housing plaque is at the top right); the play-test, Depot and production panels stack under it. Hidden while
+## spectating.
 const HUB_EDGE := Color(0.55,0.47,0.33)
 const HUB_SELECTED := Color(0.95,0.78,0.42)
 var hub_nodes: Array[Node3D] = []
@@ -686,8 +684,7 @@ func hub_pill(hub: Node3D) -> Dictionary:
 	var edge := HUB_SELECTED if selected else (MapOverlay.RED if attacked else (MapOverlay.AMBER if full else HUB_EDGE))
 	return {picture = unit_image(icon_name(hub)), text = text, edge = edge, tip = "%s · %s\nClick: select it · Double-click: go there" % [object_name(hub),state]}
 func update_hubs(delta: float) -> void:
-	var x: float = $HousingPanel.position.x+$HousingPanel.size.x+PANEL_GAP if $HousingPanel.visible else 12.0
-	if not hub_ribbon.position.is_equal_approx(Vector2(x,12)): hub_ribbon.position = Vector2(x,12)
+	if not hub_ribbon.position.is_equal_approx(Vector2(12,12)): hub_ribbon.position = Vector2(12,12)
 	_hubs_wait -= delta
 	if _hubs_wait > 0.0: return
 	_hubs_wait = HOUSING_EVERY
@@ -1000,8 +997,7 @@ func update_unit_sections(node: Node3D, inspect := false) -> void:
 func update_portraits(units: Array[Node3D]) -> void:
 	var many := units.size() > 1 and not global_build_open
 	portraits.visible = many
-	unit_group = many and units[0].is_in_group("units")
-	# A group's portraits take the whole selection bay, its stats the logistics bay (docs/HUD_CONSOLE.md).
+	# A group's portraits take the whole selection bay, its stats the bay beside it (docs/HUD_CONSOLE.md).
 	var width := GROUP_INFO_WIDTH if many else INFO_WIDTH
 	if info.custom_minimum_size.x != width: info.custom_minimum_size.x = width
 	portrait_units.clear()
@@ -1172,9 +1168,7 @@ func update_guide() -> void:
 	# In the bottom panel, in place of the info and context columns, so it never covers the map.
 	if guide.visible != not mode.is_empty(): guide.visible = not mode.is_empty()
 	if info.visible != mode.is_empty(): info.visible = mode.is_empty()
-	# A group of your buildings shows its logistics in the stats' place (docs/HUD_CONSOLE.md).
-	var stats_shown: bool = mode.is_empty() and not (portraits.visible and logistics.visible)
-	if context.visible != stats_shown: context.visible = stats_shown
+	if context.visible != mode.is_empty(): context.visible = mode.is_empty()
 	if mode.is_empty(): return
 	var body := guide.get_node("Body")
 	var current := 0

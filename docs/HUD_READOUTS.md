@@ -16,12 +16,12 @@ queue display, item 6, is in docs/PRODUCTION_QUEUE.md.
 - **The raw-material ceiling mark.** A Depot's Iron, Wood and Coal stop at 1,400 of its 2,000 storage
   (`DepotRules.raw_material_ceiling`). Its storage bars mark how far they can go:
   - the bar over a hovered or selected Depot;
-  - the Depot storage panel in the logistics bay (docs/HUD_CONSOLE.md);
+  - the Depot storage panel at the top right;
   - the storage in the selection column.
   - The bar shows Energy first, so the mark sits at Energy's share plus 1,400 (`MapOverlay.tick_at`). A Keep's ceiling is its whole store, so its bars have no mark.
-- **The payer line.** With one of your buildings or construction plans selected, a faint dashed gold line runs from it
-  to the Depot, Keep or Hearth-Wain that pays for it, with a small ring at the payer. It covers production buildings,
-  research buildings, Farms, Houses, Generators and plans: whatever has an `assigned_depot`, or a plan's `payer`.
+- **The payer line.** With one of your construction plans selected, a faint dashed gold line runs from it to the
+  Depot, Keep or Hearth-Wain that pays for it (its `payer`), with a small ring at the payer. Finished buildings had one
+  too, to their `assigned_depot`, until the play-test of 2026-12-01: the owner didn't care for it, so it was dropped.
 
 ## Hub pills (`HubRibbon`, top left)
 - **A pill for each hub.** Each of your Keeps, Depots and pitched Hearth-Wains gets a pill, in that order. It shows
@@ -33,8 +33,9 @@ queue display, item 6, is in docs/PRODUCTION_QUEUE.md.
   - bronze otherwise.
 - **The hint** names the hub and says what the edge means.
 - **Clicking:** a click selects the hub alone, and a double click also takes the camera to it.
-- **Placement:** the ribbon sits right of the housing plaque, if shown. The play-test, Depot and production panels
-  stack under both. It is hidden while spectating.
+- **Placement:** the ribbon takes the top left corner; the housing plaque is at the top right since the play-test of
+  2026-12-01 (docs/HUD_CONSOLE.md). The play-test, Depot and production panels stack under the ribbon. It is hidden
+  while spectating.
 - Hubs come and go, so the pills are drawn by one saved node, `scripts/ui/pill_row.gd`. It draws the pills and
   reports clicks. No nodes are made at runtime.
 
@@ -58,9 +59,9 @@ queue display, item 6, is in docs/PRODUCTION_QUEUE.md.
   - **Badges:** a stimulated Marine and a slowed enemy wear their badges; an unseen enemy wears none.
   - **Marks:** the Sentinel's Stimulus mark is at 35 / 200. A Keep has no ceiling mark. A Depot's mark comes after its
     Energy, on the map and in the storage panel.
-  - **Payer line:** the Academy's line ends at its Keep; a Keep has none.
+  - **Payer line:** a House plan's line ends at the Keep it is pinned to; the Academy and the Keep have none.
   - **Hub pills:**
-    - the Keep's pill is right of the housing plaque, sized to its pills;
+    - the Keep's pill is at the top left, the housing plaque at the top right, the ribbon sized to its pills;
     - clicking it selects the Keep alone, and its edge goes gold;
     - its edge is red under attack;
     - the ribbon is hidden while spectating;

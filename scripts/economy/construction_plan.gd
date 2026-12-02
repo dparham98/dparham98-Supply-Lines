@@ -115,17 +115,20 @@ func shortfall(material: StringName) -> int:
 func receive(material: StringName, amount: int) -> int:
 	var accepted := mini(amount,shortfall(material))
 	if accepted <= 0: return 0
-	for node in site_stores():
-		if node.is_in_group("material_piles") and node.resource_kind == material:
-			node.add(accepted)
-			refresh_label()
-			return accepted
-	var pile = network.game.pile_scene.instantiate()
-	pile.material_kind = str(material); pile.amount = accepted
-	pile.position = pile_point()
-	network.game.get_node("Entities/Resources").add_child(pile,true)
+	pile_up(material,accepted)
 	refresh_label()
 	return accepted
+## Puts `amount` of `material` on the site: onto a pile of that kind inside the footprint, or a new pile on a free
+## footprint cell.
+func pile_up(material: StringName, amount: int) -> void:
+	for node in site_stores():
+		if node.is_in_group("material_piles") and node.resource_kind == material:
+			node.add(amount)
+			return
+	var pile = network.game.pile_scene.instantiate()
+	pile.material_kind = str(material); pile.amount = amount
+	pile.position = pile_point()
+	network.game.get_node("Entities/Resources").add_child(pile,true)
 ## The footprint cell nearest the centre without a pile on it, else the centre.
 func pile_point() -> Vector3:
 	var ground = network.game.ground
@@ -361,10 +364,16 @@ func refresh_label() -> void:
 	if site != null: grid_tint.a *= grid_opacity_with_site
 	$Visuals/Grid.material_override.set_shader_parameter("tint",grid_tint)
 	$Label.modulate = Color(tint.r,tint.g,tint.b,1)
+## Cancelling leaves the site's materials where they are (docs/SITE_CONSTRUCTION.md): the piles and crates on it stay,
+## and what was already built in goes back onto the site as piles. The Energy or Food paid for the work is spent.
 func cancel() -> void:
 	if finished: return
 	finished = true
 	remove_from_group("construction_plans")
 	if network.game.selected_building == self: network.game.selected_building = null
-	network.game.notify("Construction plan cancelled. Materials on the site stay as piles.",team)
+	if is_inside_tree():
+		for material in added:
+			if added[material] > 0: pile_up(material,added[material])
+	added.clear()
+	network.game.notify("Construction plan cancelled. Its materials stay on the site as piles.",team)
 	queue_free()

@@ -1,11 +1,27 @@
 # HUD console: five bays and a 4 × 4 grid
 
 Asked for on 2026-12-01 ("Let's do 7"), item 7 of the HUD suggestions in the round 3 audit. The bottom panel becomes
-a console of five bays, the Depot, storage and production panels move down into it from the top corners, and the
-command card grows to 4 × 4 so the Build page fits on the same grid. The owner chose:
+a console of five bays, and the command card grows to 4 × 4 so the Build page fits on the same grid. The owner chose:
 - **Letter keys stay.** Every tile keeps its letter key, and B still opens the Build page (`docs/HUD_HOTKEYS.md`).
 - **A new painted frame.** Each faction gets a new full-width frame with the bay dividers painted in, made from its
   current frame art by a tool.
+
+## After the play-test (2026-12-01)
+
+The first version moved the Depot, storage and production panels into the third bay. The owner: "The logistics bay
+information should still be at the top left and right like it was before. The housing indicator can go on the top
+right. I may want to use the logistics bay space for something else later. I like the frames." So:
+- **The corner panels are back as they were** (`docs/DEPOT_PANELS.md`, `docs/PRODUCTION_POWER.md`): the Depot's energy
+  at the top left, the production power under it, the storage at the top right with the alert feed under it.
+- **The third bay is kept free** for later, but for a group's stats (below).
+- **The housing plaque** moved from the top left to the top right, over the storage panel and the feed. The hub pills
+  (`docs/HUD_READOUTS.md`) now have the top left to themselves, with the play-test, Depot and production panels under
+  them.
+- **No payer line from finished buildings.** "I don't really care for barracks and other buildings having lines
+  connecting them to their depot/keep." A construction plan still shows the line to its payer, which may be pinned
+  (`MapOverlay.payer_line`).
+- **Cancelling a plan leaves its materials on the site.** What was already built in goes back onto the site as piles,
+  as the piles and crates lying there already stayed (`docs/SITE_CONSTRUCTION.md`).
 
 ## The bays
 
@@ -16,47 +32,17 @@ Left to right in `Bottom/Body/Row` (`scenes/ui/skirmish_hud.tscn`), with x measu
 |---|---|---|---|
 | 1 | `MapColumn` | 30–238 | the minimap |
 | 2 | `Info`, `Context` | 260–832 | the selection: name, health, bars and notes (`Info`, 288), then its stats (`Context`, 262) |
-| 3 | `Logistics` | 854–1140 | storage, energy and production power (286) |
+| 3 | none | 854–1140 | free for later; a group's stats |
 | 4 | `Ornament` | 1162–1340 | the portrait frame |
 | 5 | `Commands` | 1362–1570 | the command grid, or the Build page (208) |
 
 - **The gaps** between bays are 22 units (the row's separation, 18 before). A painted pilaster stands in the middle of
   each gap between bays, at x 249, 843, 1151 and 1351. `Info` and `Context` share bay 2, so no pilaster stands between
   them.
-- **A group** (portraits showing) widens `Info` to 572, so its portraits fill bay 2 (`INFO_WIDTH`,
-  `GROUP_INFO_WIDTH` in `skirmish_hud.gd`).
-  - **A group of units:** its summary and stats (`Context`) sit in bay 3, and the logistics bay hides (`unit_group`).
-  - **A group of your buildings** (double-click your Barracks): the logistics bay keeps bay 3 and the stats hide,
-    since power and the Depot's settings apply to all of them. The building's own stats show again once one is
-    selected.
+- **The third bay** is plain panel: `Ornament` stretches across it and draws the portrait frame at its right.
+- **A group** (portraits showing), of units or of your buildings, widens `Info` to 572, so its portraits fill bay 2.
+  Its stats (`Context`) then sit in bay 3 (`INFO_WIDTH`, `GROUP_INFO_WIDTH` in `skirmish_hud.gd`).
 - **The placement guide** (`Guide`) is 572 wide, filling bay 2 while you lay rail or place a building.
-
-## The logistics bay
-
-`Logistics` holds three sections, which were floating panels at the top of the screen until now:
-
-| You select | The bay shows |
-|---|---|
-| your Depot, a Generator using it, or an Iron Mine or plan in its range | its storage, then its energy banking and Generator sliders |
-| your production building with a power slider (`max_power` above 1) | its Depot's or Keep's storage, then Production speed |
-| your Keep | its storage |
-| a unit, or another side's building | nothing; the frame shows an empty bay |
-| a group of units | the group's summary and stats instead |
-| a group of your buildings | as for the first of them, in place of the stats |
-
-- **Which Depot:** the one in context, as before (`context_depot`, `docs/DEPOT_PANELS.md`).
-- **Energy or power, not both.** With a production building selected, the power section takes the place of the energy
-  section; select the Depot to see its energy.
-- **No cards.** The sections have no background of their own (`bay_section`, an empty style); the frame draws the bay.
-- **Made to fit 210 units of height:**
-  - the energy section has no title, since the storage head above it names the Depot;
-  - each slider sits on its label's row;
-  - the banking bar is 6 units tall;
-  - notes are one line, ending in "…" if longer, with the whole note in the hint;
-  - "Coal kept for vehicles" is now "Coal kept".
-- **Spectating** hides the energy and power sections, as before.
-- **The alert feed** keeps the top right, 12 units from the top (`FEED_TOP`). It no longer moves down under a storage
-  panel.
 
 ## The command grid
 
@@ -110,20 +96,20 @@ Godot --headless --path . --import
 - **The frames:** both images exist at 1604 × 309, with each pilaster painted and the panel clear between them.
 - **Cyborgs, on First Contact:**
   - the console frame;
-  - the three sections under `Logistics`;
-  - the feed at the top;
+  - the Depot, storage and production panels at the top of the screen, and no logistics bay;
   - the sixteen slots and `SLOTS` within them, with Cancel plan at 15.
-- **The bays:** each state stays inside its bays:
+- **The bays:** each state stays inside its bays, and only a group's stats come into bay 3:
   - a unit;
-  - a Depot (storage and energy);
-  - a Barracks (storage and power);
-  - two Barracks (portraits across bay 2, power in bay 3, no stats);
-  - a group of units (`Info` 572, `Context` in bay 3, no logistics).
+  - a Depot (energy top left, storage top right, the feed under it);
+  - a Barracks (power under the Depot panel);
+  - two Barracks (portraits across bay 2, stats in bay 3, power still top left);
+  - a group of units (`Info` 572, `Context` in bay 3).
 - **The Build page:** 12 tiles on First Contact, and 13 on Two Lakes in the order Depot, Generator, Hydro Dam,
   Barracks.
 - **Knights, on their map:**
   - their frame and slot style;
-  - a Keep showing storage only;
+  - a Keep: the housing plaque at the top right, its storage under it, the feed under that, the hub pills at the top
+    left;
   - an army selection;
   - a 12-tile Build page.
 - **Every Build page:** Pin and Back at the bottom right, and the payer line in the state line.
@@ -133,30 +119,25 @@ Godot --headless --path . --import
 | Test | What changed |
 |---|---|
 | `compact_grid_test` | the Build page on the grid |
-| `bottom_hud_test`, `truck_worksites_test` | the payer line |
-| `generator_limits_test` | slider paths, the bay, the feed |
-| `production_power_test` | the panel's path |
+| `bottom_hud_test`, `truck_worksites_test` | the payer line in the state line |
 | `main_menu_test` | the frame paths |
-
-**Rendered checks,** at 1600 × 900:
-- `depot_panels_runtime_check`: the sections fit the bay, between the selection and the portrait;
-- `production_power_runtime_check`: the power section sits inside the bottom HUD, clear of the storage.
+| `hud_readouts_test` | the map's payer line for plans only; the hub pills at the top left |
+| `playtest_fixes_nov29_test` | the housing plaque at the top right |
+| `site_construction_test` | cancel puts built-in iron back on the site |
 
 ## Play-test
 
-1. **A Depot:** select it. Its storage and energy fill bay 3, the sliders work, and hovering a cut-off note shows all
-   of it.
-2. **A Barracks:** select it and raise its power. Storage and Production speed show in bay 3.
-3. **A Keep (Knights):** select it. Bay 3 shows its storage only.
-4. **Groups:**
-   - Box-select some units. The portraits run across bay 2 and the group's stats sit in bay 3.
-   - Double-click a Barracks with others on screen. The portraits run across bay 2, and power in bay 3 applies to all
-     of them.
-5. **The Build page:** press B.
-   - The tiles fill the grid, with Pin and Back at the bottom right.
-   - The selection column reads "Pays: Auto (nearest)".
-   - Pin a Depot, and it reads "Pays: Depot … only".
-6. **A Cargo truck's Worksite page** reads "Delivers: exact materials".
-7. **A construction plan:** its Cancel tile is at the bottom right, and X still cancels it.
-8. **Alerts:** they show at the top right, and nothing covers them.
-9. **Both frames:** play once as each faction.
+1. **A Depot:** its energy panel at the top left and storage at the top right, as before the console.
+2. **A Barracks:** Production speed under the Depot panel. Double-click two Barracks: their portraits fill bay 2, and
+   power applies to both.
+3. **A Keep (Knights):** the housing plaque at the top right, the Keep's storage under it, the hub pills at the top
+   left.
+4. **A group of units:** portraits across bay 2, with the stats in bay 3.
+5. **The Build page (B):**
+   - the tiles sit on the grid, with Pin and Back at the bottom right;
+   - the selection column reads "Pays: Auto (nearest)";
+   - pin a Depot to see "Pays: … only".
+6. **A construction plan:** its Cancel tile is at the bottom right, and X still cancels it. Cancel a part-built plan:
+   all its iron is left on the site as a pile.
+7. **Payer lines:** a selected plan shows the dashed line to its payer; a selected Barracks shows none.
+8. **Both frames:** play once as each faction.
