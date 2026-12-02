@@ -22,11 +22,15 @@ func _ready() -> void:
 	# Setup Display Scale
 	# 0 auto, 1 75%, 2 100%, 3 125%, 4 150%, 5 175%, 6 200%, 7 custom
 	var es: EditorSettings = EditorInterface.get_editor_settings()
-	var ds: int = es.get_setting("interface/editor/display_scale")
+	# Supply Lines patch: the setting reads as null in a headless --import (Godot 4.7), which stopped CI. Treat a
+	# missing setting as auto.
+	var setting: Variant = es.get_setting("interface/editor/display_scale")
+	var ds: int = setting if setting is int else 0
 	if ds == 0:
 		ds = 2
 	elif ds == 7:
-		display_scale = es.get_setting("interface/editor/custom_display_scale")
+		var custom: Variant = es.get_setting("interface/editor/custom_display_scale")
+		display_scale = custom if custom is float else 1.0
 	else:
 		display_scale = float(ds + 2) * .25
 
