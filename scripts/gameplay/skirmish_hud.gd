@@ -586,7 +586,8 @@ static func _seconds(value: float) -> String:
 	return ("%.1f" % value).trim_suffix(".0")
 # A Knights side's housing is shared by every Keep and House, so a plaque at the top right shows it whatever is
 # selected (docs/PLAYTEST_FIXES_NOV29.md, docs/HUD_CONSOLE.md): housing's icon, as in the hints' costs, then "23 / 44"
-# (docs/RESOURCE_ICONS.md). Amber when full. Hidden for a side without Keeps, and while spectating.
+# (docs/RESOURCE_ICONS.md). Amber when full. A side without Keeps (the Cyborgs) shows its net energy there instead, and
+# both sides their upgrade levels: the side plaque (docs/HUD_EXTRAS.md). Hidden while spectating.
 # It sits beside the storage panel's corner and keeps its place while that is hidden; the alert feed stacks under both.
 # The play-test panel stacks under the hub pills at the top left.
 func update_housing(delta: float) -> void:
@@ -600,9 +601,22 @@ func update_housing(delta: float) -> void:
 	_housing_wait = HOUSING_EVERY
 	var label: Label = panel.get_node("Row/Text")
 	var icon: TextureRect = panel.get_node("Row/Icon")
-	var show: bool = not game.spectating and KnightHousing.applies(get_tree(),"player")
+	# The side plaque (docs/HUD_EXTRAS.md): housing for a Knights side, net energy for the Cyborgs, and the side's
+	# attack and armour upgrade levels for both.
+	var show: bool = not game.spectating
 	if panel.visible != show: panel.visible = show
 	if not show: return
+	var knights: bool = KnightHousing.applies(get_tree(),"player")
+	var tips: PackedStringArray = []
+	update_side_tiers(panel,knights,tips)
+	_stage_plain(panel.get_node("Row/Energy"),not knights)
+	if not knights: tips.insert(0,update_net_energy(panel.get_node("Row/Energy")))
+	_stage_plain(label,knights)
+	_stage_plain(icon,knights)
+	if not knights:
+		var side_tip := "\n".join(tips)
+		if panel.tooltip_text != side_tip: panel.tooltip_text = side_tip
+		return
 	var used: int = KnightHousing.used(get_tree(),"player")
 	var cap: int = KnightHousing.cap(get_tree(),"player")
 	var text := "%d / %d" % [used,cap]
@@ -615,7 +629,46 @@ func update_housing(delta: float) -> void:
 	var r := KnightHousing.rules()
 	var tip := "Housing for your whole side: each Keep gives %d, each House inside a Keep's range %d. Forester and Warhound take 1, Marines and Sentinel 2, Azure Dragon 4; units in training count too." % [r.keep_room,r.house_room]
 	if full: tip += "\nFull: build a House inside a Keep's range to train more."
+	tips.insert(0,tip)
+	tip = "\n".join(tips)
 	if panel.tooltip_text != tip: panel.tooltip_text = tip
+## Shows or hides a plaque part only when that changes.
+static func _stage_plain(control: Control, show: bool) -> void:
+	if control.visible != show: control.visible = show
+const ROMAN := ["–","I","II","III"]
+const TIER_NONE := Color(0.55,0.52,0.45)
+## The side's upgrade levels on the plaque: Arms and Mail for the Knights; Infantry and Vehicle Weapons and Armour for
+## the Cyborgs, each pair after its kind's picture (docs/UPGRADES.md). Adds each line's words to `tips`.
+func update_side_tiers(panel: Control, knights: bool, tips: PackedStringArray) -> void:
+	var pairs := [["Infantry",Upgrades.ARMS,Upgrades.MAIL]] if knights else [["Infantry",Upgrades.INFANTRY_WEAPONS,Upgrades.INFANTRY_ARMOUR],["Vehicles",Upgrades.VEHICLE_WEAPONS,Upgrades.VEHICLE_ARMOUR]]
+	_stage_plain(panel.get_node("Row/Vehicles"),not knights)
+	_stage_plain(panel.get_node("Row/Infantry/Kind"),not knights)
+	_stage_plain(panel.get_node("Row/Vehicles/Kind"),not knights)
+	var words: PackedStringArray = []
+	for pair in pairs:
+		var box: Control = panel.get_node("Row/"+pair[0])
+		for part in [["Weapons",pair[1]],["Armour",pair[2]]]:
+			var level: int = Upgrades.level(game,"player",part[1])
+			var text: Label = box.get_node(part[0]+"Text")
+			if text.text != ROMAN[level]: text.text = ROMAN[level]
+			tint(text,"font_color",GLYPH_TINT if level > 0 else TIER_NONE)
+			words.append("%s %d/%d" % [str(part[1]).capitalize(),level,Upgrades.LEVELS])
+	tips.append("Upgrades for your whole side, researched at the %s: %s." % ["Forge" if knights else "Foundry"," · ".join(words)])
+## The Cyborgs' net energy on the plaque: what every Generator and Hydro Dam of your side banks now, a second. Returns
+## its hint.
+func update_net_energy(box: Control) -> String:
+	var rate := 0.0
+	var sources := 0
+	for group in ["energy_generators","hydro_dams"]:
+		for node in get_tree().get_nodes_in_group(group):
+			if node.get("team") != "player" or node.health <= 0 or not node.has_method("output_rate"): continue
+			sources += 1
+			rate += node.output_rate()
+	var text := "+%.1f E/s" % rate if rate > 0 else "0 E/s"
+	var label: Label = box.get_node("Text")
+	if label.text != text: label.text = text
+	tint(label,"font_color",GLYPH_TINT if rate > 0 else TIER_NONE)
+	return "Energy your whole side banks now: %s from %d Generator%s and Hydro Dam%s. Each Depot's panel shows its own." % [text,sources,"" if sources == 1 else "s","" if sources == 1 else "s"]
 ## Where the next panel at the top left starts: under the lowest of `above` that shows, else at the top.
 ## Your hubs at the top left (docs/HUD_READOUTS.md): a pill for each of your Keeps, Depots and pitched Hearth-Wains, in
 ## that order, with its picture and how full its storage is (a Hearth-Wain: its Food). The pill's edge is gold while the

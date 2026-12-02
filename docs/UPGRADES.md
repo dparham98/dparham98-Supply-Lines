@@ -45,7 +45,7 @@ Buildings get no upgrades.
 
 ## HUD
 
-The Foundry's and Forge's card shows one tile per line (Q, W, E, R), each offering the line's next level with its cost and time. When the line is done the tile is greyed out. The details line shows each line's level, such as "Infantry Weapons 1/3". Each line has its own card (`sl_upgrade_<line>.png`, from `Blender/UI/UpgradeCards/render_upgrade_cards.py`). A weapons card shows the weapon with a rising gold chevron, an armour card shows a plate or a shield, and the Forge's cards are drawn in the Knights' silver and blue.
+The side plaque at the top right shows the side's level in each line whatever is selected (docs/HUD_EXTRAS.md). The Foundry's and Forge's card shows one tile per line (Q, W, E, R), each offering the line's next level with its cost and time. When the line is done the tile is greyed out. The details line shows each line's level, such as "Infantry Weapons 1/3". Each line has its own card (`sl_upgrade_<line>.png`, from `Blender/UI/UpgradeCards/render_upgrade_cards.py`). A weapons card shows the weapon with a rising gold chevron, an armour card shows a plate or a shield, and the Forge's cards are drawn in the Knights' silver and blue.
 
 **A selected unit's card** (Gemini's Round 3 audit, 2026-11-30) shows its damage as it hits now:
 - **Damage**, **Vs armour**, a second weapon and the Bastion's roof gun include the side's attack upgrades, as `CombatResolver` deals them. A Bastion with Vehicle Weapons I shows 38 / 3.0s and 55 / 3.0s.
