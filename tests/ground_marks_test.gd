@@ -90,5 +90,5 @@ func run() -> void:
 		drive(tank,4)
 	var worn: float = marks.mark_at(WEAR,start+Vector3(2,0,marks.tread_offset))
 	if not check(worn > under_tread and worn <= marks.wear_limit+0.01,"Wear should build with use up to its limit (%.2f)" % worn): return
-	print("Ground marks test passed")
+	print("GROUND_MARKS_TEST_PASSED")
 	quit()
