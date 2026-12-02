@@ -4,10 +4,11 @@ extends Control
 ## - the job at the head, with its progress along its foot (dimmed while it waits to be paid);
 ## - the time left, what it waits for, or "Idle";
 ## - a small picture for each job queued behind it, then dashed slots up to the queue's limit;
-## - its marks (Stoked, 2x power and so on), as coloured words.
+## - its marks (Stoked, 2x power and so on), as coloured words;
+## - on the last line shown, "+2" at its end when more are selected than lines fit (`more`).
 ## The building shown on the rest of the card is edged gold. The HUD fills it with `show_rows` (each row a Dictionary:
-## picture, progress, text, waiting, queued, limit, marks, shown, tip); a click sends `row_pressed` with the row's
-## index and whether it was a double click, and the hint over a row is its `tip`.
+## picture, progress, text, waiting, queued, limit, marks, shown, tip, and optionally more); a click sends
+## `row_pressed` with the row's index and whether it was a double click, and the hint over a row is its `tip`.
 signal row_pressed(index: int, double: bool)
 const ROW := 24.0
 const GAP := 3.0
@@ -25,14 +26,14 @@ const EMPTY := Color(0.55,0.47,0.33,0.5)
 const UNPAID := Color(1,1,1,0.5)
 const TEXT := Color(0.96,0.94,0.83)
 const DIM := Color(0.72,0.69,0.59)
-## The most lines shown; the rest are named in the last line's hint.
+## The most lines shown; the last ends in "+N" for the rest, and its hint says what they are doing.
 @export var max_rows := 4
 var rows: Array = []
 var _key := ""
 func show_rows(new_rows: Array) -> void:
 	var key := ""
 	for row in new_rows:
-		key += "%s|%.3f|%s|%s|%d|%s|%s|%s;" % [row.picture.resource_path if row.picture != null else "",row.progress,row.text,row.waiting,row.limit,row.shown,row.tip,row.marks]
+		key += "%s|%.3f|%s|%s|%d|%s|%s|%s|%d;" % [row.picture.resource_path if row.picture != null else "",row.progress,row.text,row.waiting,row.limit,row.shown,row.tip,row.marks,row.get("more",0)]
 		for picture in row.queued: key += picture.resource_path if picture != null else "-"
 	if key == _key: return
 	var resized: bool = mini(new_rows.size(),max_rows) != mini(rows.size(),max_rows)
@@ -71,9 +72,15 @@ func _draw() -> void:
 				for c in 4: draw_dashed_line(corners[c],corners[(c+1)%4],EMPTY,1,3)
 			x += MINI+MINI_GAP
 		x += 2
+		var right := rect.end.x-3
+		if row.get("more",0) > 0:
+			var label := "+%d" % row.more
+			var label_width := font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,FONT_SIZE).x
+			draw_string(font,Vector2(right-label_width,baseline),label,HORIZONTAL_ALIGNMENT_LEFT,-1,FONT_SIZE,SHOWN_EDGE)
+			right -= label_width+5
 		for mark in row.marks:
 			var width := font.get_string_size(mark[0],HORIZONTAL_ALIGNMENT_LEFT,-1,FONT_SIZE-1).x
-			if x+width > rect.end.x-3: break
+			if x+width > right: break
 			draw_string(font,Vector2(x,baseline),mark[0],HORIZONTAL_ALIGNMENT_LEFT,-1,FONT_SIZE-1,mark[1])
 			x += width+5
 ## The line under `point`, in this control's own coordinates, or -1.

@@ -68,7 +68,9 @@ job ("40% · 3 s left"). Two additions:
   The hint over a pill says it in full. The brazier's words left the progress line ("· Brazier lit"), as the pill
   says it; a research building's line keeps them.
 - **A line per building:** with several of your buildings of one type selected, the queue gives way to a line for
-  each (`Context/Rows`, up to four), the one the card shows first and edged gold. Each line has the head job's
+  each (`Context/Rows`, up to four), the one the card shows first and edged gold. With more selected, the fourth line
+  ends in a gold "+2" and its hint says what the rest are doing ("+2 more selected, not listed: 1 working, 1 idle").
+  Until the follow-up of 2026-12-01 the rest were left out with no sign. Each line has the head job's
   picture and progress, its time left ("3 s"), "Waiting" or "Idle", a small picture for each job behind it, dashed
   free places, and its marks as coloured words. The hint gives its state in full; a click selects that building alone,
   a double click also goes there. Orders from the card still go to the least busy one.
@@ -80,7 +82,8 @@ job ("40% · 3 s left"). Two additions:
 **Checks:** a Barracks at 2x shows one cyan "2× power" pill, and the queue with its pills fits the 262 px bay; with
 its brazier starved, "No Coal" comes first. One Barracks shows no lines. Two selected: lines in place of the queue,
 the shown one first, counting down with its marks; the other "Idle". The console stays 272 tall. Clicking the second
-line selects that Barracks alone, and the lines go.
+line selects that Barracks alone, and the lines go. With six selected, four lines show, the fourth with "+2" and a
+hint counting the other two (one working, one idle), and the console stays 272 tall.
 
 ## 5. The portrait's caption: count and crest
 

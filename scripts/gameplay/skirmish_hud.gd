@@ -1021,6 +1021,19 @@ func show_rows(nodes: Array[Node3D]) -> void:
 		for pill in status: tip += "\n" + pill.tip
 		tip += "\nClick: select it alone · Double-click: go there"
 		rows.append({picture = picture, progress = node.fraction() if working else 0.0, text = text, waiting = waiting, queued = queued, limit = node.stats.queue_limit, marks = status.map(func(pill): return [pill.text,pill.color]), shown = node == shown, tip = tip})
+	# More than fit: the last line ends in "+N", and its hint says what the rest are doing.
+	var hidden: int = rows.size()-queue_rows.max_rows
+	if hidden > 0:
+		var counts := {"working": 0, "waiting": 0, "idle": 0}
+		for i in range(queue_rows.max_rows,rows.size()):
+			var row: Dictionary = rows[i]
+			counts["idle" if row.picture == null else ("waiting" if row.waiting else "working")] += 1
+		var words: PackedStringArray = []
+		for state in counts:
+			if counts[state] > 0: words.append("%d %s" % [counts[state],state])
+		var last: Dictionary = rows[queue_rows.max_rows-1]
+		last.more = hidden
+		last.tip += "\n+%d more selected, not listed: %s. Select fewer to see them." % [hidden,", ".join(words)]
 	queue_rows.show_rows(rows)
 func show_progress(label: String, value: String, ratio: float) -> void:
 	var section = context.get_node("Production")
