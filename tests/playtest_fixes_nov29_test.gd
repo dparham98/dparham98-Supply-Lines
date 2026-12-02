@@ -110,11 +110,12 @@ func housing_header(spot: Vector3) -> bool:
 	var keeps: Array = get_nodes_in_group("keeps").filter(func(k): return k.team == "player")
 	for k in keeps: k.remove_from_group("keeps")
 	hud.update_housing(1.0)
-	if not check(not panel.visible,"A side with no Keep has no housing to show"): return false
+	# Since the side plaque (docs/HUD_EXTRAS.md) the plaque stays, with net energy in place of the housing.
+	if not check(panel.visible and not label.visible and panel.get_node("Row/Energy").visible,"A side with no Keep has no housing to show"): return false
 	for k in keeps: k.add_to_group("keeps")
 	for unit in aside: unit.add_to_group("units")
 	hud.update_housing(1.0)
-	return check(panel.visible,"Housing should show again with the Keep back")
+	return check(panel.visible and label.visible and not panel.get_node("Row/Energy").visible,"Housing should show again with the Keep back")
 ## The smoke over a Forge, Foundry and Generator is left out of the building's body, so its bar, which sits on the
 ## top of its on-screen box, holds still while the smoke rises and resets.
 func smoke_free_bars(spot: Vector3) -> bool:

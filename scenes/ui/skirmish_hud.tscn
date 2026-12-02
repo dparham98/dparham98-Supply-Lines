@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://scripts/ui/cost_line.gd" id="cost_line_script"]
 [ext_resource type="Script" path="res://scripts/ui/pill_row.gd" id="pill_row_script"]
 [ext_resource type="Script" path="res://scripts/ui/queue_strip.gd" id="queue_strip_script"]
+[ext_resource type="Script" path="res://scripts/ui/queue_rows.gd" id="queue_rows_script"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/res_housing.svg" id="res_housing"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/res_energy.svg" id="res_energy"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/res_iron.svg" id="res_iron"]
@@ -29,6 +30,10 @@
 [ext_resource type="Texture2D" path="res://assets/ui/icons/cancel.svg" id="icon_cancel"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/pause.svg" id="icon_pause"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/refuel.svg" id="icon_refuel"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/weapons.svg" id="icon_weapons"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/armour.svg" id="icon_armour"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/infantry.svg" id="icon_infantry"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/tank.svg" id="icon_tank"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_move.png" id="card_move"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_stop.png" id="card_stop"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_attack.png" id="card_attack"]
@@ -243,6 +248,14 @@ border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
+border_color = Color(0.7,0.58,0.38,1)
+[sub_resource type="StyleBoxFlat" id="portrait_caption"]
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 6.0
+content_margin_bottom = 3.0
+bg_color = Color(0.05,0.055,0.047,0.86)
+border_width_top = 1
 border_color = Color(0.7,0.58,0.38,1)
 [sub_resource type="StyleBoxFlat" id="hover_card"]
 content_margin_left = 8.0
@@ -3600,6 +3613,10 @@ theme_override_styles/fill = SubResource("progress_fill")
 [node name="Queue" type="Control" parent="Bottom/Body/Row/Context/Production"]
 layout_mode = 2
 script = ExtResource("queue_strip_script")
+[node name="Rows" type="Control" parent="Bottom/Body/Row/Context"]
+layout_mode = 2
+visible = false
+script = ExtResource("queue_rows_script")
 [node name="Manifest" type="VBoxContainer" parent="Bottom/Body/Row/Context"]
 layout_mode = 2
 visible = false
@@ -3926,6 +3943,65 @@ grow_vertical = 2
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
+[node name="Caption" type="PanelContainer" parent="Bottom/Body/Row/Ornament"]
+editor_description = "Across the foot of the portrait (docs/HUD_EXTRAS.md): the outlined unit's name, with how many of its type are selected, and its weapons and armour levels while it has any."
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -175.0
+offset_top = -27.0
+offset_right = -3.0
+offset_bottom = -3.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_styles/panel = SubResource("portrait_caption")
+[node name="Row" type="HBoxContainer" parent="Bottom/Body/Row/Ornament/Caption"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+[node name="Name" type="Label" parent="Bottom/Body/Row/Ornament/Caption/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+text = ""
+clip_text = true
+text_overrun_behavior = 3
+[node name="Weapons" type="TextureRect" parent="Bottom/Body/Row/Ornament/Caption/Row"]
+custom_minimum_size = Vector2(14,14)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture_filter = 4
+texture = ExtResource("icon_weapons")
+expand_mode = 1
+stretch_mode = 5
+[node name="WeaponsText" type="Label" parent="Bottom/Body/Row/Ornament/Caption/Row"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.855,0.69,0.4,1)
+theme_override_font_sizes/font_size = 13
+text = "–"
+[node name="Armour" type="TextureRect" parent="Bottom/Body/Row/Ornament/Caption/Row"]
+custom_minimum_size = Vector2(14,14)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture_filter = 4
+texture = ExtResource("icon_armour")
+expand_mode = 1
+stretch_mode = 5
+[node name="ArmourText" type="Label" parent="Bottom/Body/Row/Ornament/Caption/Row"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.855,0.69,0.4,1)
+theme_override_font_sizes/font_size = 13
+text = "–"
 [node name="Commands" type="VBoxContainer" parent="Bottom/Body/Row"]
 layout_mode = 2
 custom_minimum_size = Vector2(208,0)
@@ -6458,6 +6534,135 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.855, 0.69, 0.4, 1)
 theme_override_font_sizes/font_size = 14
 text = "0 / 0"
+[node name="Energy" type="HBoxContainer" parent="HousingPanel/Row"]
+editor_description = "The Cyborgs' net energy: what every Generator and Hydro Dam of your side banks now, a second (docs/HUD_EXTRAS.md)."
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+[node name="Gap" type="Control" parent="HousingPanel/Row/Energy"]
+custom_minimum_size = Vector2(6,0)
+layout_mode = 2
+mouse_filter = 2
+[node name="Icon" type="TextureRect" parent="HousingPanel/Row/Energy"]
+custom_minimum_size = Vector2(18,18)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture_filter = 4
+texture = ExtResource("res_energy")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.91, 0.773, 0.278, 1)
+[node name="Text" type="Label" parent="HousingPanel/Row/Energy"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.855, 0.69, 0.4, 1)
+theme_override_font_sizes/font_size = 14
+text = "+0 E/s"
+[node name="Infantry" type="HBoxContainer" parent="HousingPanel/Row"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+[node name="Gap" type="Control" parent="HousingPanel/Row/Infantry"]
+custom_minimum_size = Vector2(6,0)
+layout_mode = 2
+mouse_filter = 2
+[node name="Kind" type="TextureRect" parent="HousingPanel/Row/Infantry"]
+editor_description = "Shown for the Cyborgs, whose infantry and vehicles have their own lines."
+visible = false
+custom_minimum_size = Vector2(16,16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture_filter = 4
+texture = ExtResource("icon_infantry")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.72, 0.69, 0.59, 1)
+[node name="Weapons" type="TextureRect" parent="HousingPanel/Row/Infantry"]
+custom_minimum_size = Vector2(16,16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture_filter = 4
+texture = ExtResource("icon_weapons")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.95, 0.78, 0.42, 1)
+[node name="WeaponsText" type="Label" parent="HousingPanel/Row/Infantry"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.855, 0.69, 0.4, 1)
+theme_override_font_sizes/font_size = 14
+text = "–"
+[node name="Armour" type="TextureRect" parent="HousingPanel/Row/Infantry"]
+custom_minimum_size = Vector2(16,16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture_filter = 4
+texture = ExtResource("icon_armour")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.75, 0.8, 0.86, 1)
+[node name="ArmourText" type="Label" parent="HousingPanel/Row/Infantry"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.855, 0.69, 0.4, 1)
+theme_override_font_sizes/font_size = 14
+text = "–"
+[node name="Vehicles" type="HBoxContainer" parent="HousingPanel/Row"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+[node name="Gap" type="Control" parent="HousingPanel/Row/Vehicles"]
+custom_minimum_size = Vector2(6,0)
+layout_mode = 2
+mouse_filter = 2
+[node name="Kind" type="TextureRect" parent="HousingPanel/Row/Vehicles"]
+visible = false
+custom_minimum_size = Vector2(16,16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture_filter = 4
+texture = ExtResource("icon_tank")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.72, 0.69, 0.59, 1)
+[node name="Weapons" type="TextureRect" parent="HousingPanel/Row/Vehicles"]
+custom_minimum_size = Vector2(16,16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture_filter = 4
+texture = ExtResource("icon_weapons")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.95, 0.78, 0.42, 1)
+[node name="WeaponsText" type="Label" parent="HousingPanel/Row/Vehicles"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.855, 0.69, 0.4, 1)
+theme_override_font_sizes/font_size = 14
+text = "–"
+[node name="Armour" type="TextureRect" parent="HousingPanel/Row/Vehicles"]
+custom_minimum_size = Vector2(16,16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture_filter = 4
+texture = ExtResource("icon_armour")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.75, 0.8, 0.86, 1)
+[node name="ArmourText" type="Label" parent="HousingPanel/Row/Vehicles"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.855, 0.69, 0.4, 1)
+theme_override_font_sizes/font_size = 14
+text = "–"
 [node name="HubRibbon" type="Control" parent="."]
 visible = false
 offset_left = 12.0
