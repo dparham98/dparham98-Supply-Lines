@@ -5,6 +5,7 @@ extends SceneTree
 # - hub pills: a coal lump on a hub whose Generators wait for coal, and a pill for a deployed Cargo truck;
 # - badges: the Detected eye over a camouflaged unit seen through, and a building's Stoked and Overclocked marks;
 # - the queue: status pills after a production queue, and a line per building when several are selected;
+# - the portrait's caption: the outlined unit's name, how many of its type are selected, and its levels;
 var game: Node3D
 var hud: CanvasLayer
 var network: Node
@@ -46,7 +47,9 @@ func run() -> void:
 	if not await hub_pills(): return
 	if not await badges(): return
 	if not await queue_status(): return
+	if not await portrait_caption(): return
 	await load_map("res://scenes/maps/arthurian_skirmish.tscn")
+	if not await plain_caption(): return
 	if not await knights_plaque(): return
 	print("HUD_EXTRAS_TEST_PASSED")
 	quit(0)
@@ -226,6 +229,52 @@ func queue_status() -> bool:
 	if not check(not hud.queue_rows.visible,"Alone again: no lines"): return false
 	first.pending.clear(); first.head_paid = false; first.progress = 0.0; first.power = 1.0; first.brazier_starved = false
 	for node in barracks: node.set_process(true)
+	return true
+## The caption across the portrait's foot, with the Cyborgs' Infantry Weapons II and Vehicle Armour I researched (by
+## cyborg_plaque): one upgraded unit shows its name and II, –; two of its type show "×2"; a building shows none.
+func portrait_caption() -> bool:
+	var caption: Control = hud.get_node("Bottom/Body/Row/Ornament/Caption")
+	var row: Control = caption.get_node("Row")
+	var unit: Node3D
+	for node in get_nodes_in_group("units"):
+		if node.team == "player" and not node.is_cargo_vehicle and node.get("is_depot_truck") != true and node.get("unit_stats") != null and not EngineeringWork.is_vehicle(node): unit = node; break
+	if not check(unit != null,"The map should have a player infantry unit"): return false
+	await select([unit])
+	if not check(hud.get_node("Bottom/Body/Row/Ornament/Portrait").visible,"The unit should have a portrait"): return false
+	var name: String = hud.object_name(unit)
+	if not check(caption.visible and row.get_node("Name").text == name,"One upgraded unit shows its name: '%s'" % row.get_node("Name").text): return false
+	if not check(row.get_node("Weapons").visible and row.get_node("WeaponsText").text == "II" and row.get_node("ArmourText").text == "–","Its levels read II and –: %s, %s" % [row.get_node("WeaponsText").text,row.get_node("ArmourText").text]): return false
+	if not check(caption.tooltip_text.contains("Upgrades:") and caption.tooltip_text.contains("Infantry Weapons"),"The hint names the upgrades: '%s'" % caption.tooltip_text): return false
+	var twin: Node3D = load(unit.scene_file_path).instantiate()
+	twin.team = "player"
+	game.get_node("Entities/Units").add_child(twin)
+	twin.global_position = unit.global_position+Vector3(2,0,0)
+	await select([unit,twin])
+	if not check(caption.visible and row.get_node("Name").text == "%s ×2" % name and caption.tooltip_text.contains("2 of this type"),"Two of its type: '%s'" % row.get_node("Name").text): return false
+	if not check(is_equal_approx(hud.get_node("Bottom").size.y,272.0),"The console should stay 272 tall: %.0f" % hud.get_node("Bottom").size.y): return false
+	await select([],game.depot)
+	if not check(not caption.visible,"A building shows no caption"): return false
+	twin.queue_free()
+	await select([])
+	return true
+## Before any research, one Knights unit shows no caption; two of its type show the count and no levels.
+func plain_caption() -> bool:
+	var caption: Control = hud.get_node("Bottom/Body/Row/Ornament/Caption")
+	var row: Control = caption.get_node("Row")
+	var unit: Node3D
+	for node in get_nodes_in_group("units"):
+		if node.team == "player" and node.get("unit_stats") != null and not node.is_cargo_vehicle and ResourceLoader.exists(hud.PORTRAIT_PATH % node.unit_stats.unit_id): unit = node; break
+	if not check(unit != null,"The Knights should have a unit with a portrait"): return false
+	await select([unit])
+	if not check(hud.get_node("Bottom/Body/Row/Ornament/Portrait").visible and not caption.visible,"One unit with no upgrades shows no caption"): return false
+	var twin: Node3D = load(unit.scene_file_path).instantiate()
+	twin.team = "player"
+	game.get_node("Entities/Units").add_child(twin)
+	twin.global_position = unit.global_position+Vector3(2,0,0)
+	await select([unit,twin])
+	if not check(caption.visible and row.get_node("Name").text.ends_with(" ×2") and not row.get_node("Weapons").visible and not row.get_node("WeaponsText").visible,"Two with no upgrades: the count and no levels: '%s'" % row.get_node("Name").text): return false
+	twin.queue_free()
+	await select([])
 	return true
 ## The side plaque for the Knights: housing, then Arms and Mail; no energy and no vehicle line.
 func knights_plaque() -> bool:

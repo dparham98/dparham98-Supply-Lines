@@ -98,6 +98,24 @@ its brazier starved, "No Coal" comes first. One Barracks shows no lines. Two sel
 the shown one first, counting down with its marks; the other "Idle". The console stays 272 tall. Clicking the second
 line selects that Barracks alone, and the lines go.
 
+## 5. The portrait's caption: count and crest
+
+A dark strip across the foot of the big portrait (`Ornament/Caption`, docs/UNIT_PORTRAITS.md) names the outlined unit.
+- **Count:** "Deforester ×4" when four of its type are selected. The type pills over the group's portraits still
+  show every type's count; the caption is the one the card's commands are for.
+- **Crest:** a sword and a shield with the unit's weapons and armour levels (I to III, a dim "–" for none), as on
+  the side plaque, while it has any upgrade (`Upgrades.attack_level`, `armour_level`).
+- **When:** for a unit with a portrait, when more of its type are selected or it has an upgrade; a single unit
+  with none shows the portrait alone. Never for a building. Another side's unit shows its own side's levels.
+- **The hint** says how many of the type are selected and names the upgrades (`Upgrades.summary`).
+
+**Code:** `update_caption` in `scripts/gameplay/skirmish_hud.gd`, called after `update_portrait`; the saved
+`Caption` node and its `portrait_caption` style in `scenes/ui/skirmish_hud.tscn`.
+
+**Checks:** with Infantry Weapons II researched, one Cyborg infantry unit shows its name, II and –, and a hint
+naming the upgrade; two of its type show "×2"; the console stays 272 tall; a Depot shows no caption. Before any
+research, one Knights unit shows none, and two show the count without levels.
+
 ## Play-test
 
 1. **The side plaque:** play once as each side. The Cyborgs see their energy rise as Generators start; both sides see
@@ -108,3 +126,5 @@ line selects that Barracks alone, and the lines go.
    a Brazier (flame) and, as the Cyborgs, raise a Barracks' power (chevrons).
 4. **The queue:** raise a Barracks' power and queue units: a "2× power" pill after the queue. Box-select three
    Barracks with different queues: a line each; click one to select it alone.
+5. **The caption:** select a group of one type: its count across the portrait's foot. Research a weapons or armour
+   level: the crest appears, even for one unit.

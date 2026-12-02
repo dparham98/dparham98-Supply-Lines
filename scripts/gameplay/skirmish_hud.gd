@@ -858,6 +858,38 @@ func update_portrait(node) -> void:
 	if not _icons.has(path): _icons[path] = load(path)
 	frame.texture = _icons[path]
 	frame.visible = true
+## Across the foot of the portrait (docs/HUD_EXTRAS.md): the outlined unit's name, with "×6" when six of its type are
+## selected, then its weapons and armour levels (I to III, a dim "–" for none) while it has any upgrade. Shown for a
+## unit with a portrait when more of its type are selected or it has an upgrade; never for a building.
+func update_caption(node) -> void:
+	var caption: Control = $Bottom/Body/Row/Ornament/Caption
+	var portrait: Control = $Bottom/Body/Row/Ornament/Portrait
+	if not is_instance_valid(node) or not node.is_in_group("units") or not portrait.visible:
+		_stage(caption,false)
+		return
+	var count := 0
+	if node.get("team") == "player":
+		for unit in selected_units():
+			if unit.scene_file_path == node.scene_file_path: count += 1
+	count = maxi(count,1)
+	var attack := Upgrades.attack_level(node)
+	var armour := Upgrades.armour_level(node)
+	var upgraded := attack > 0 or armour > 0
+	_stage(caption,count > 1 or upgraded)
+	if count <= 1 and not upgraded: return
+	var row: Control = caption.get_node("Row")
+	_set_text(row.get_node("Name"),object_name(node)+(" ×%d" % count if count > 1 else ""))
+	for part in [["Weapons",attack],["Armour",armour]]:
+		_stage_plain(row.get_node(part[0]),upgraded)
+		var text: Label = row.get_node(part[0]+"Text")
+		_stage_plain(text,upgraded)
+		_set_text(text,ROMAN[mini(part[1],3)])
+		tint(text,"font_color",GLYPH_TINT if part[1] > 0 else TIER_NONE)
+	var tips: PackedStringArray = []
+	if count > 1: tips.append("%d of this type selected; the card shows its commands." % count)
+	if upgraded: tips.append("Upgrades: %s" % Upgrades.summary(node))
+	var tip := "\n".join(tips)
+	if caption.tooltip_text != tip: caption.tooltip_text = tip
 func icon_name(node: Node) -> String:
 	# A Keep is in the depots group too, but has its own model.
 	if node.is_in_group("keeps"): return "keep"
@@ -1467,6 +1499,7 @@ func _fill_contents() -> void:
 	_set_state("")
 	set_icon("")
 	update_portrait(node)
+	update_caption(node)
 	hint_text = ""
 	var show_build := global_build_open
 	build_menu.visible = show_build
