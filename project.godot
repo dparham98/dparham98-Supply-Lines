@@ -37,6 +37,10 @@ window/stretch/aspect="keep"
 
 project/assembly_name="Supply Lines Full"
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/terrain_3d/plugin.cfg")
+
 [gui]
 
 timers/tooltip_delay_sec=100000.0

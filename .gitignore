@@ -29,3 +29,6 @@ desktop.ini
 
 # Python bytecode from the Blender build scripts
 __pycache__/
+
+# Copies of the Terrain3D library the editor makes while it runs
+/addons/terrain_3d/bin/~*

@@ -68,6 +68,12 @@ func _ready() -> void:
 			for cell in field.cells: _mark_seam_near(cell)
 		_clearing_texture = ImageTexture.create_from_image(_clearing_mask)
 		material_override.set_shader_parameter("cleared_cells",_clearing_texture)
+		# A Terrain3D ground (docs/TERRAIN3D.md) draws cleared cells from the same mask, on its own copy of its
+		# material.
+		var sculpted := get_node_or_null("../Terrain3D")
+		if sculpted != null and sculpted.material != null:
+			sculpted.material = sculpted.material.duplicate()
+			sculpted.material.set_shader_param("cleared_cells",_clearing_texture)
 	print("Terrain grid ready: ", tiles.size(), " cells")
 
 func is_tile_in_bounds(pos: Vector2i) -> bool:

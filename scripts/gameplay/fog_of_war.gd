@@ -49,6 +49,9 @@ func _ready() -> void:
 	var material := overlay.material_override as ShaderMaterial
 	material.set_shader_parameter("shade",_texture)
 	material.set_shader_parameter("map_rect",Vector4(_origin.x,_origin.y,_size.x*cell_metres,_size.y*cell_metres))
+	# A Terrain3D ground (docs/TERRAIN3D.md) reads the same shade, to take the colour out of fogged ground.
+	var sculpted := ground.get_node_or_null("../Terrain3D") as Node
+	if sculpted != null and sculpted.get("material") != null: sculpted.material.set_shader_param("fog_shade",_texture)
 	update_now()
 func _process(delta: float) -> void:
 	_clock += delta

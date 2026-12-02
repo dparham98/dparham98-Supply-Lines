@@ -73,7 +73,23 @@ func run() -> void:
 	if not check(nearest.center.distance_to(depot.global_position) > 40.0,"Coal lies too near the start: %.1f m" % nearest.center.distance_to(depot.global_position)): return
 	if not check(largest.cells.size() >= 110 and largest.center.distance_to(Vector3(0,0,19)) < 12.0,"The mother seam should be the largest field, at the middle: %d cells at %s" % [largest.cells.size(),largest.center]): return
 	# Sunk water is in the saved scenery.
-	if not check(game.find_child("Bed",true,false) != null and game.find_child("Surface",true,false) != null,"The lakes are not sunk"): return
+	# The drawn ground is a Terrain3D node (docs/TERRAIN3D.md) that carries the rock and the lakes' beds: level
+	# wherever anything walks or builds, sunk under the water's surface, and high over the mountains.
+	var sculpted = game.get_node_or_null("Terrain/Terrain3D")
+	if not check(sculpted != null and sculpted.data.get_region_count() == 16,"The Terrain3D ground or its regions are missing"): return
+	if not check(game.find_child("Surface",true,false) != null and game.find_child("Bed",true,false) == null and game.find_child("Massif",true,false) == null,"The scenery should hold the water's surface, and no bed or mountain mesh"): return
+	var uneven := 0
+	var deepest := 0.0
+	var highest := 0.0
+	for z in range(0,SIZE,2):
+		for x in range(0,SIZE,2):
+			var height: float = sculpted.data.get_height(Vector3(x+0.5-SIZE*0.5,0,z+0.5-SIZE*0.5))
+			var kind := cells[z*SIZE+x]
+			if (kind == 0 or kind == 2 or kind == 3 or kind == 6 or kind == 7) and absf(height) > 0.001: uneven += 1
+			if kind == 1: deepest = minf(deepest,height)
+			if kind == 4: highest = maxf(highest,height)
+	if not check(uneven == 0,"%d cells of open ground are not level on the Terrain3D ground" % uneven): return
+	if not check(deepest < -1.2 and highest > 8.0 and highest < 12.0,"The lakes should be sunk and the rock stand under Drone height: %.2f, %.2f" % [deepest,highest]): return
 	# The ways: open ground joins the two starts round a lake; the straight road is shut by forest.
 	var west: Vector2i = ground.get_tile_at_position(game.get_node("Sites/PlayerStart").global_position)+Vector2i(8,0)
 	var east: Vector2i = ground.get_tile_at_position(game.get_node("Sites/EnemyStart").global_position)-Vector2i(8,0)

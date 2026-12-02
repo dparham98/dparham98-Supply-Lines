@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/map_water.gdshader" id="1"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/water_shallow = Color(0.2, 0.52, 0.5, 1)
+shader_parameter/water_deep = Color(0.07, 0.27, 0.4, 1)
+shader_parameter/water_abyss = Color(0.025, 0.1, 0.22, 1)
+shader_parameter/clear_metres = 1.1
+shader_parameter/deep_metres = 1.6
+shader_parameter/abyss_metres = 4.2
+shader_parameter/foam_strength = 0.6
+shader_parameter/glint_strength = 0.7
+shader_parameter/caustic_strength = 0.55
+shader_parameter/shoreline_strength = 0.55
