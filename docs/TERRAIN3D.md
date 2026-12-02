@@ -45,7 +45,7 @@ The order of the sets is the order of the `Tex` list in `build_terrain3d_map.gd`
 
 ## Cleared forest and dug coal
 
-`assets/shaders/terrain3d_ground.gdshader` is Terrain3D's own shader with one addition, marked "Supply Lines": cells cleared during a match are drawn as churned earth from the match's mask, as the old ground shader drew them. `scripts/terrain/terrain_grid.gd` gives the Terrain3D node its own copy of the material for the match and sets the mask on it. After a Terrain3D update, let the plugin write a fresh shader (turn the material's shader override off and on with the override slot empty) and put the marked parts back.
+`assets/shaders/terrain3d_ground.gdshader` is Terrain3D's own shader with additions marked "Supply Lines": cells cleared during a match are drawn as churned earth from the match's mask, as the old ground shader drew them; fogged ground loses colour; and the marks play leaves are drawn from their texture ([GROUND_MARKS.md](GROUND_MARKS.md)). `scripts/terrain/terrain_grid.gd` gives the Terrain3D node its own copy of the material for the match and sets the mask on it. After a Terrain3D update, let the plugin write a fresh shader (turn the material's shader override off and on with the override slot empty) and put the marked parts back.
 
 The same shader takes about a third of the colour out of ground in the fog of war (`fog_desaturate`), reading the viewer's shade that `scripts/gameplay/fog_of_war.gd` sets on the material; the fog's own pass over the screen then dims it ([FOG_OF_WAR.md](FOG_OF_WAR.md)). The mountains round the map take the fog of the map's edge.
 

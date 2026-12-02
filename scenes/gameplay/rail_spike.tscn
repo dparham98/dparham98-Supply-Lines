@@ -10,6 +10,7 @@ speed = 38.0
 half_length = 0.39
 keep_body_material = true
 impact_scene = ExtResource("impact")
+scorch_radius = 0.5
 
 [node name="Model" parent="." instance=ExtResource("model")]
 transform = Transform3D(-1.5,0,0,0,1.5,0,0,0,-1.5,0,0,0)

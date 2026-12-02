@@ -25,6 +25,8 @@ var target: WeakRef
 var _followed := false
 ## Spawned where the shot lands, leaning back toward the shooter (the scene's -Z).
 @export var impact_scene: PackedScene
+## Metres across the black middle of the mark its burst leaves on the ground (docs/GROUND_MARKS.md); 0 leaves none.
+@export_range(0,10,0.1) var scorch_radius := 0.0
 ## A lobbed shot rises above the straight line by this share of its length; 0 flies straight.
 @export_range(0,1,0.01) var arc_ratio := 0.0
 ## A part that tumbles in flight, and how fast (degrees a second).
@@ -106,6 +108,7 @@ func _follow_arc() -> void:
 	var ahead := _line_dir+Vector3.UP*slope
 	look_at(global_position+ahead,Vector3.FORWARD if absf(ahead.normalized().y) > 0.99 else Vector3.UP)
 func _land() -> void:
+	if scorch_radius > 0.0: get_tree().call_group("ground_marks","scorch",_end,scorch_radius)
 	if impact_scene == null: return
 	# A burst nobody can see is skipped (skirmish.in_view).
 	if get_parent().has_method("in_view") and not get_parent().in_view(_end): return
