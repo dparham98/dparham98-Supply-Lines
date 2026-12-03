@@ -2,7 +2,8 @@ extends SceneTree
 ## Headless regression suite for the painterly texturing pilot (docs/TEXTURING_PILOT.md).
 ## Verifies imported PBR textures (albedo/ORM/normal), material consolidation,
 ## Barracks wolf emblem preservation, team_color intactness, shared team_paint
-## non-modification, animations/gameplay sockets, and GLB image budgets.
+## non-modification, animations/gameplay sockets, and GLB image budgets. The pilot's two
+## infantry were returned to flat on 2026-12-03 (infantry are not baked): it checks they stay so.
 
 const TeamPaint = preload("res://scripts/components/team_paint.gd")
 
@@ -23,22 +24,12 @@ const PILOT_SPECS := [
 		"team_painted": true,
 		"clips": [&"Idle", &"Research", &"Build", &"Die"],
 	},
-	{
-		"scene": "res://scenes/models/infantry_model.tscn",
-		"glb": "res://assets/models/units/infantry.glb",
-		"baked_mat": "infantry_painted_pbr",
-		"max_mats": 7,
-		"team_painted": true,
-		"clips": [&"Rest", &"Run", &"Shoot", &"Hack", &"Die"],
-	},
-	{
-		"scene": "res://scenes/models/round_table_marine_model.tscn",
-		"glb": "res://assets/models/units/round_table_marine.glb",
-		"baked_mat": "round_table_marine_painted_pbr",
-		"max_mats": 4,
-		"team_painted": true,
-		"clips": [&"Run", &"Shoot"],
-	},
+]
+
+## Infantry stay flat: no baked images in the file, no baked material on the model.
+const FLAT_UNITS := [
+	{"scene": "res://scenes/models/infantry_model.tscn", "glb": "res://assets/models/units/infantry.glb"},
+	{"scene": "res://scenes/models/round_table_marine_model.tscn", "glb": "res://assets/models/units/round_table_marine.glb"},
 ]
 
 const TEAM_PAINT_TRES := [
@@ -186,17 +177,30 @@ func run() -> void:
 			if not _check((fang_mats["sensor_red"] as StandardMaterial3D).emission_enabled, "Barracks roof_fang sensor_red emission disabled"):
 				model.free()
 				return
-		elif spec.baked_mat == "infantry_painted_pbr":
-			for prop_name in ["chainsaw_rig", "chainsaw_teeth_rig", "pistol_rig", "eye_lens_rig"]:
-				if not _check(model.find_child(prop_name, true, false) != null, "Deforester missing node " + prop_name):
+
+		model.free()
+
+	for unit in FLAT_UNITS:
+		var raw := FileAccess.get_file_as_bytes(unit.glb)
+		if not _check(raw.size() >= 28 and raw.decode_u32(0) == 0x46546C67, "%s is not a valid GLB" % unit.glb):
+			return
+		var gltf: Variant = JSON.parse_string(raw.slice(20, 20 + raw.decode_u32(12)).get_string_from_utf8())
+		if not _check(gltf is Dictionary, "%s JSON chunk invalid" % unit.glb):
+			return
+		for image in (gltf as Dictionary).get("images", []):
+			if not _check(not str(image.get("name", "")).begins_with("painted_"), "%s should stay flat but holds baked image %s" % [unit.glb, image.get("name", "")]):
+				return
+		var model: Node3D = (load(unit.scene) as PackedScene).instantiate()
+		root.add_child(model)
+		for node in model.find_children("*", "MeshInstance3D", true, false):
+			var mi := node as MeshInstance3D
+			if mi.mesh == null:
+				continue
+			for s in mi.mesh.get_surface_count():
+				var m := mi.mesh.surface_get_material(s)
+				if not _check(m == null or not m.resource_name.ends_with("_painted_pbr"), "%s should stay flat but has %s" % [unit.scene, m.resource_name if m else ""]):
 					model.free()
 					return
-		elif spec.baked_mat == "round_table_marine_painted_pbr":
-			var sock := model.get_node_or_null("Rig/Marine_Rig/Skeleton3D/MuzzleSocket") as BoneAttachment3D
-			if not _check(sock != null and sock.bone_name == "muzzle", "Round Table Marine missing MuzzleSocket bound to muzzle"):
-				model.free()
-				return
-
 		model.free()
 
 	print("TEXTURING_PILOT_TEST_PASSED")
