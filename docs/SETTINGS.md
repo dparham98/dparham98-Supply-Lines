@@ -63,7 +63,7 @@ under its buttons, show the same three sliders (`scenes/ui/volume_settings.tscn`
 | Slider | Bus | What it covers |
 | --- | --- | --- |
 | Master | `Master` | everything the game plays |
-| Music | `Music` | the faction themes |
+| Music | `Music` | the faction music (the Cyborgs' playlist) |
 | Voice | `Voice` | the narrator's warnings (docs/NARRATOR.md) |
 
 - Each is 0–100% in steps of 5, 100% to begin with. A change is heard at once and kept in `settings.cfg`'s `[audio]`

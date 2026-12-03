@@ -2,10 +2,15 @@ extends SceneTree
 # Headless: music and volume (docs/MUSIC.md, docs/SETTINGS.md Audio). The audio buses with the Voice boost and the
 # output guard limiters, the volumes saved and read back
 # and set on the buses, the sliders in the main menu and the pause menu, the narrator on the Voice bus, and the
-# Cyborgs' theme looping through a Cyborg match (a Knights match has none yet). It uses a settings file of its own, so
-# the player's is never touched.
+# Cyborgs' three tracks in turn through a Cyborg match (a Knights match has none yet). It uses a settings file of its
+# own, so the player's is never touched.
 const TEST_SETTINGS := "user://audio_settings_test.cfg"
-const THEME := "res://assets/audio/music/cyborgs_theme.ogg"
+## The Cyborgs' tracks in playing order: file, where its loop starts, its length (s).
+const TRACKS := [
+	["res://assets/audio/music/cyborgs_theme.ogg",72.0,136.0],
+	["res://assets/audio/music/cyborgs_theme_2.ogg",120.0,226.667],
+	["res://assets/audio/music/cyborgs_main_to_assault.ogg",8.0,168.0],
+]
 var settings: Node
 func _initialize() -> void: call_deferred("run")
 func finish(code: int) -> void:
@@ -65,27 +70,52 @@ func run() -> void:
 	menu.queue_free()
 	await process_frame
 
-	# A Cyborg match: the theme loops from its second pass (the intro plays once), at full level on the Music bus (the Music
-	# slider sets it), the narrator on the Voice bus; the pause menu has the sliders too.
+	# A Cyborg match: each track plays once (its intro, then its loop) and the next starts at the end of its file, at full
+	# level on the Music bus (the Music slider sets it); the narrator on the Voice bus; the pause menu has the sliders too.
 	var game = load("res://scenes/maps/resource_skirmish.tscn").instantiate()
 	root.add_child(game)
 	for frame in range(3): await process_frame
 	var music = game.get_node_or_null("Interface/Music")
 	if not check(music != null and music.bus == &"Music","The HUD should hold the Music player on the Music bus"): return
-	if not check(music.stream != null and music.stream.resource_path == THEME and music.playing,"A Cyborg match should play the Cyborgs' theme: %s" % [music.stream]): return
-	var theme: AudioStreamOggVorbis = music.stream
-	if not check(theme.loop and is_equal_approx(theme.loop_offset,72.0) and absf(theme.get_length()-136.0) < 0.01,"The theme should loop back to 72 s, its second pass, from its 136 s end"): return
+	if not check(music.stream is AudioStreamPolyphonic and music.stream.polyphony >= 2 and music.playing,"A Cyborg match should play the music on two voices of a polyphonic stream: %s" % [music.stream]): return
+	if not check(music.tracks.size() == TRACKS.size() and music.track == 0 and music.voice != -1,"A Cyborg match should start on its first track: %s" % [music.tracks]): return
+	for i in TRACKS.size():
+		var track: AudioStreamOggVorbis = music.tracks[i]
+		if not check(track != null and track.resource_path == TRACKS[i][0],"Track %d should be %s" % [i,TRACKS[i][0]]): return
+		# Each loops from its loop start, so it keeps playing as it fades out under the next track.
+		if not check(track.loop and is_equal_approx(track.loop_offset,TRACKS[i][1]) and absf(track.get_length()-TRACKS[i][2]) < 0.01,"%s should loop back to %s s from its %s s end" % TRACKS[i]): return
 	if not check(is_zero_approx(music.volume_db),"The theme plays at its own full level; the Music slider turns it down: %s" % music.volume_db): return
+	# At the end of a file the next track starts on a voice of its own and the old one fades out under it, then stops;
+	# after the last track the first comes round again.
+	for i in TRACKS.size():
+		var old_voice: int = music.voice
+		music.elapsed = TRACKS[i][2]-0.001
+		await process_frame
+		await process_frame
+		var next := (i+1) % TRACKS.size()
+		if not check(music.track == next and music.voice != -1 and music.voice != old_voice,"After track %d ends, track %d should start: %d" % [i,next,music.track]): return
+		if not check(music.fading.has(old_voice) and music.fading[old_voice] > 0.0 and music.fading[old_voice] <= music.fade_seconds,"Track %d should fade out under the next" % i): return
+		music.fade(music.fade_seconds)
+		if not check(music.fading.is_empty(),"Track %d should stop once faded out" % i): return
+	if not check(music.track == 0,"The tracks should go round again from the first"): return
+	# The pause menu stops the game, not the music, and the tracks keep their real time through it.
+	game.get_tree().paused = true
+	var before: float = music.elapsed
+	await process_frame
+	await process_frame
+	var kept_time: bool = music.can_process() and music.elapsed > before
+	game.get_tree().paused = false
+	if not check(kept_time,"The music should keep time through the pause menu"): return
 	if not check(game.get_node("Interface/Narrator").bus == &"Voice","The narrator should be on the Voice bus"): return
 	var paused_volume = game.get_node_or_null("Interface/PauseMenu/Center/Panel/Body/Volume")
 	if not check(paused_volume != null and paused_volume.slider("Master").value == 80,"The pause menu should show the volume sliders"): return
 	# The Knights have no theme yet: their match is quiet.
 	game.factions.player = &"arthurian_knights"
 	music.start()
-	if not check(not music.playing and music.stream == null,"A Knights match should play no theme"): return
+	if not check(not music.playing and music.tracks.is_empty(),"A Knights match should play no music"): return
 	game.factions.player = &"cyborgs"
 	music.start()
-	if not check(music.playing and music.stream == theme,"Back to the Cyborgs, the theme plays again"): return
+	if not check(music.playing and music.track == 0 and music.tracks.size() == TRACKS.size(),"Back to the Cyborgs, the first track plays again"): return
 	game.queue_free()
 	await process_frame
 	print("AUDIO_SETTINGS_TEST_PASSED")
