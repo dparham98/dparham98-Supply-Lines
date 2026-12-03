@@ -1,8 +1,8 @@
 extends SceneTree
-# Headless: the Deforester's animated portrait (docs/UNIT_PORTRAITS.md). Selected, its clips play over the still
+# Headless: the animated portraits (docs/UNIT_PORTRAITS.md). Selected, the Deforester's clips play over the still
 # portrait, covering the frame; over ten minutes the idle clip takes most of the time, both other clips play, never
-# the same one twice running, each switch fades, and an idle clip always comes between them. A Derailer or a Depot
-# shows no clip.
+# the same one twice running, each switch fades, and an idle clip always comes between them. The Round Table Marine
+# and the Azure Dragon play theirs too. A Derailer or a Depot shows no clip.
 func _initialize() -> void: call_deferred("run")
 func check(value: bool, message: String) -> bool:
 	if value: return true
@@ -69,6 +69,22 @@ func run() -> void:
 		if not check(sheet.get_size() == marine_clips.idle.get_size(),"Every Marine sheet the same size"): return
 	marine.set_selected(false)
 	marine.queue_free()
+	# Azure Dragon: three seamless sheets of 30 frames, 360 x 427 each.
+	var dragon: Node3D = load("res://scenes/gameplay/azure_dragon.tscn").instantiate()
+	dragon.position = game.depot.global_position + Vector3(12,0,10)
+	dragon.team = "player"
+	game.get_node("Entities/Units").add_child(dragon)
+	dragon.set_process(false)
+	dragon.set_selected(true)
+	for frame in range(3): await process_frame
+	var dragon_clips: PortraitClips = player.clips
+	if not check(portrait.visible and player.is_visible_in_tree() and dragon_clips != null and dragon_clips.resource_path == "res://assets/ui/portraits/azure_dragon_clips.tres","A selected Azure Dragon should play its clips"): return
+	if not check(player.get_global_rect().is_equal_approx(portrait.get_global_rect()),"The Dragon's clip should cover the portrait frame"): return
+	if not check(dragon_clips.specials.size() == 2 and dragon_clips.idle.get_size() == Vector2(2160,2135) and dragon_clips.frame_size(dragon_clips.idle) == Vector2(360,427),"Three Dragon sheets of 30 frames, 360 x 427 each"): return
+	for sheet in [dragon_clips.idle] + dragon_clips.specials:
+		if not check(sheet.get_size() == dragon_clips.idle.get_size(),"Every Dragon sheet the same size"): return
+	dragon.set_selected(false)
+	dragon.queue_free()
 	# Others show no clip.
 	var derailer: Node3D = load("res://scenes/gameplay/motorcycle.tscn").instantiate()
 	derailer.position = game.depot.global_position + Vector3(10,0,12)

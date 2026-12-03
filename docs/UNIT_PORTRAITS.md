@@ -32,16 +32,17 @@ blender -b Blender/Characters/QuestingMarine/QuestingMarine.blend -P Blender/Cha
 
 Asked for on 2026-12-01: the Deforester's portrait cycles through three clips, spending most of its time on idle.
 
-- **Clips:** idle, revving (the chainsaw comes up into the bottom of the frame) and talking, each 30 frames at 10 fps (3 s). They come from the GIFs kept in `assets/ui/portraits/source/clips`, cropped to 360 × 427 (rows 20–446 of 640, the helmet to the chest, which is the frame's shape) and laid out six across in one sheet per clip in `assets/ui/portraits/clips`. The sheets import VRAM-compressed with mipmaps (about 6 MB each).
-- **Resource:** `assets/ui/portraits/infantry_clips.tres` (`PortraitClips`, `scripts/ui/portrait_clips.gd`) names the sheets and the timing. Idle runs 3 to 5 times, then revving or talking plays once, never the same one twice running, then idle again. Idle takes about 80% of the time. Each switch fades over 0.2 s, because revving ends with the saw raised, not in the idle pose.
+- **Clips:** idle, revving (the chainsaw comes up into the bottom of the frame and goes back down) and talking, each 30 frames at 10 fps (3 s), laid out six across in one 2160 × 2135 sheet per clip in `assets/ui/portraits/clips`. The sheets import VRAM-compressed with mipmaps (about 6 MB each).
+- **Remade on 2026-12-03** from 720 × 1280 videos in `assets/ui/portraits/source/clips/infantry` (made from `source/clips/infantry_anchor.png`), packed with `scripts/tools/pack_portrait_clips.py` as below. Every clip now starts and ends on the idle pose. The first clips, from the GIFs still kept in `source/clips`, ended revving with the saw raised.
+- **Resource:** `assets/ui/portraits/infantry_clips.tres` (`PortraitClips`, `scripts/ui/portrait_clips.gd`) names the sheets and the timing. Idle runs 3 to 5 times, then revving or talking plays once, never the same one twice running, then idle again. Idle takes about 80% of the time. Each switch fades over 0.1 s, as the clips meet on the same pose (0.2 s for the first clips).
 - **Player:** `Ornament/Portrait/Clip` (`scripts/ui/portrait_clip_player.gd`) draws the clip over the still portrait, covering the frame. `update_portrait` gives it `<id>_clips.tres` where one exists, so another unit gets one by adding that file. It keeps playing when another Deforester is shown, and stops while hidden.
-- **Rebuild a sheet** from a GIF with FFmpeg:
+- **Rebuild the sheets and resource** (this reproduces the files byte for byte; `--crop-y-frac 0.031` starts the crop 40 px down the video):
 
 ```text
-ffmpeg -i "assets/ui/portraits/source/clips/Deforester Idle.gif" -vf "crop=360:427:0:20,tile=6x5" -frames:v 1 -c:v libwebp -quality 90 assets/ui/portraits/clips/infantry_idle.webp
+python scripts/tools/pack_portrait_clips.py --id infantry --idle assets/ui/portraits/source/clips/infantry/infantry_idle.mp4 --special revving=assets/ui/portraits/source/clips/infantry/infantry_revving.mp4 --special talking=assets/ui/portraits/source/clips/infantry/infantry_talking.mp4 --crop-y-frac 0.031
 ```
 
-`tests/portrait_clips_test.gd` checks that a selected Deforester or Round Table Marine plays its clips over the frame. Over ten simulated minutes it checks that idle takes 70–90% of the time, that both other clips play with a fade at every switch and idle between them, and that a Derailer or a Depot shows none.
+`tests/portrait_clips_test.gd` checks that a selected Deforester, Round Table Marine or Azure Dragon plays its clips over the frame. Over ten simulated minutes it checks that idle takes 70–90% of the time, that both other clips play with a fade at every switch and idle between them, and that a Derailer or a Depot shows none.
 
 ## The Round Table Marine's animated portrait
 
@@ -51,6 +52,18 @@ ffmpeg -i "assets/ui/portraits/source/clips/Deforester Idle.gif" -vf "crop=360:4
 
 ```text
 python scripts/tools/pack_portrait_clips.py --id round_table_marine --idle assets/ui/portraits/source/clips/round_table_marine/round_table_marine_idle.mp4 --special talking=assets/ui/portraits/source/clips/round_table_marine/round_table_marine_talking.mp4 --special rifle=assets/ui/portraits/source/clips/round_table_marine/round_table_marine_rifle.mp4 --crop-y-frac 0.16 --blend 0.1
+```
+
+## The Azure Dragon's animated portrait
+
+Added on 2026-12-03, made the same way as the Marine's.
+
+- **Clips:** `idle`, `roar` (the jaws open on a fire glow) and `wings` (the wings spread), each 30 frames at 10 fps (3 s), the rider on the Dragon against a mountain and pine backdrop (`assets/ui/portraits/source/clips/azure_dragon/anchor.png`). Each starts and ends on the same frame (`blend_seconds = 0.1`).
+- **Resource:** `assets/ui/portraits/azure_dragon_clips.tres` names `azure_dragon_idle.webp`, `azure_dragon_roar.webp` and `azure_dragon_wings.webp` in `assets/ui/portraits/clips` (2160 × 2135 VRAM-compressed sheets of 360 × 427 frames). The Dragon's portrait id is `azure_dragon`, so the HUD finds it by name.
+- **Rebuild** (byte for byte):
+
+```text
+python scripts/tools/pack_portrait_clips.py --id azure_dragon --idle assets/ui/portraits/source/clips/azure_dragon/azure_dragon_idle.mp4 --special roar=assets/ui/portraits/source/clips/azure_dragon/azure_dragon_roar.mp4 --special wings=assets/ui/portraits/source/clips/azure_dragon/azure_dragon_wings.mp4 --crop-y-frac 0.16
 ```
 
 `tests/unit_portraits_test.gd` checks that a selected Deforester's portrait covers the frame with its whole helmet at narrow and wide windows, that a Depot's render shows whole and centred, and that nothing selected shows none.
