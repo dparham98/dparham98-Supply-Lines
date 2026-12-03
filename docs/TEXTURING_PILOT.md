@@ -106,14 +106,16 @@ The Barracks and Forge exporters use the same call now. Three things changed in 
 
 | Model | `main` | Baked | Materials |
 | :--- | :---: | :---: | :---: |
-| `barracks.glb` | 1,050 KB | 1,733 KB | 18 -> 8 |
-| `forge.glb` | 1,068 KB | 1,746 KB | 27 -> 9 |
-| `chapterhouse.glb` | 793 KB | 1,381 KB | 13 -> 7 |
-| `dragon_yard.glb` | 580 KB | 1,098 KB | 24 -> 9 |
-| `foundry.glb` | 965 KB | 1,573 KB | 19 -> 9 |
-| `generator.glb` | 712 KB | 1,263 KB | 21 -> 10 |
-| `tank_factory.glb` | 1,329 KB | 2,086 KB | 19 -> 12 |
-| `temple_of_science.glb` | 713 KB | 1,306 KB | 16 -> 7 |
+| `barracks.glb` | 1,050 KB | 1,854 KB | 18 -> 9 |
+| `forge.glb` | 1,068 KB | 1,831 KB | 27 -> 9 |
+| `chapterhouse.glb` | 793 KB | 1,442 KB | 13 -> 7 |
+| `dragon_yard.glb` | 580 KB | 1,152 KB | 24 -> 9 |
+| `foundry.glb` | 965 KB | 1,645 KB | 19 -> 10 |
+| `generator.glb` | 712 KB | 1,307 KB | 21 -> 11 |
+| `tank_factory.glb` | 1,329 KB | 2,201 KB | 19 -> 13 |
+| `temple_of_science.glb` | 713 KB | 1,386 KB | 16 -> 8 |
+
+(Sizes and counts as re-exported in batch 2, with the wider atlas gaps and separate hazard paint described below.)
 
 `main` above, baked below (Academy, Dragon Yard, Foundry; then Generator, Tank Factory, Temple of Science):
 
@@ -123,9 +125,55 @@ The Barracks and Forge exporters use the same call now. Three things changed in 
 Render a line-up of any models with `godot --path . --script res://scripts/tools/render_model_lineup.gd -- <tag>
 <name> [<name> ...]` (it needs a window). `tests/painted_buildings_test.gd` checks the six models.
 
-Still to do: Iron Mine, Portal Mine, Depot and the five construction sites; then the vehicles (trucks, trains,
-Drone, Air Balloon). The Depot and Portal Mine have no export script yet. The Barracks and Forge numbers in the
-telemetry table below are from the third pass, before the changes above.
+The Barracks and Forge numbers in the telemetry table below are from the third pass, before the changes above.
+
+## Batch 2: the mines, the Air Balloon and the Knights train car
+
+Baked: Iron Mine, Portal Mine, Air Balloon and the Knights train's car. Each of the four exporters was first checked
+to reproduce the committed GLB unbaked. The Portal Mine had no exporter that could run without rebuilding the model;
+`Blender/Buildings/PortalMine/build/export_portal_mine.py` opens the working file and exports it with the build
+script's settings. The two vehicles bake at 512 px with shorter shade and wear distances
+(`ao_distance=0.7, bevel_radius=0.04, tile_meters=0.9`).
+
+| Model | `main` | Baked | Materials |
+| :--- | :---: | :---: | :---: |
+| `iron_mine.glb` | 597 KB | 1,102 KB | 17 -> 5 |
+| `portal_mine.glb` | 846 KB | 1,585 KB | 24 -> 8 |
+| `air_balloon.glb` | 347 KB | 563 KB | 10 -> 4 |
+| `knights_train_cargo.glb` | 363 KB | 594 KB | 15 -> 8 |
+
+Two faults showed on the mines at play zoom and were fixed in the shared recipe, so the eight earlier buildings
+were re-exported too:
+
+- **Colour bleed between atlas patches.** The atlas packed its patches a pixel or two apart. From the game's camera
+  a building is drawn from the atlas several mip levels down, where that gap is gone: the Portal Mine's rocks gained
+  yellow edges from a neighbouring railing patch. `ISLAND_GAP` now keeps 0.25 % of the atlas width (2.5 px at 1024)
+  between patches, filled with each patch's own colour. A wider gap is worse, not better: at 0.8 % a model with
+  thousands of small patches used 3 % of its atlas and thin railings fell between pixels and went black.
+- **Hazard stripes smeared to one dull line.** Each stripe is a face too small to survive in the atlas at that
+  distance. Materials named `*hazard*` now keep their own flat material, as glass does. They took no grime anyway.
+  This costs one material on the models that have hazard paint.
+
+`main` left, baked right (Portal Mine, enlarged from the play-zoom render):
+
+![Portal Mine stripes](images/texturing_pilot/batch2_portal_stripes.png)
+
+`main` above, baked below (Iron Mine, Portal Mine, Air Balloon), then the train car, `main` left:
+
+![Batch 2](images/texturing_pilot/batch2_row1_before_after.jpg)
+![Knights train car](images/texturing_pilot/batch2_train_before_after.png)
+
+The vehicles change little at this distance, as infantry do: the gain is mostly fewer materials.
+`tests/painted_buildings_test.gd` covers the four models as well.
+
+### Not baked, and why
+
+- **Depot and Depot truck**: assembled from three working files with no single exporter; needs one written first.
+- **Cargo truck and Drone**: no exporter in the repository.
+- **Maglev train**: its exporter merges the static parts and writes no UVs, so the bake has nothing to map onto
+  without reworking that export.
+- **Construction sites**: instanced scaffolding meshes, seen for seconds; left flat on purpose.
+- Keep, Farm, House, Tank, Motorcycle and the other models that already carry textures are untouched.
 
 ---
 

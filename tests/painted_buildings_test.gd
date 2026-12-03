@@ -10,6 +10,11 @@ const MODELS := {
 	"generator": {"team": false, "clips": ["Idle", "Build", "Die", "Run"]},
 	"tank_factory": {"team": false, "clips": ["Idle", "Build", "Die", "Produce"]},
 	"temple_of_science": {"team": true, "clips": []},
+	# Batch 2. The train scene holds the cargo car's model, whose baked material carries the car's name.
+	"iron_mine": {"clips": []},
+	"portal_mine": {"clips": []},
+	"air_balloon": {"clips": []},
+	"knights_train": {"clips": [], "material": "knights_train"},
 }
 func _initialize() -> void: call_deferred("run")
 func check(value: bool, message: String) -> bool:
@@ -29,14 +34,14 @@ func run() -> void:
 			for surface in range(part.mesh.get_surface_count()):
 				var material := part.mesh.surface_get_material(surface) as StandardMaterial3D
 				if material == null: continue
-				if material.resource_name == model_name+"_painted_pbr": painted = material
+				if material.resource_name == str(spec.get("material",model_name))+"_painted_pbr": painted = material
 				elif material.albedo_texture == null and not material.emission_enabled and material.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and not material.resource_name.begins_with("team_color"): flat += 1
 		if not check(painted != null,"%s should carry its baked material" % model_name): return
 		if not check(painted.albedo_texture != null and painted.normal_enabled and painted.normal_texture != null and painted.ao_enabled and painted.ao_texture != null and painted.roughness_texture != null,"%s's baked material should have its colour, relief and shading maps" % model_name): return
-		# A few flat surfaces remain by design: emblems, and parts that only appear during a clip.
-		if not check(flat <= 12,"%s should have few flat surfaces left, found %d" % [model_name,flat]): return
+		# A few flat surfaces remain by design: emblems, hazard paint, and parts that only appear during a clip.
+		if not check(flat <= 18,"%s should have few flat surfaces left, found %d" % [model_name,flat]): return
 		var count: int = TeamPaint.apply(model,"enemy")
-		if not check((count > 0) == spec.team,"%s team paint: %d surfaces painted" % [model_name,count]): return
+		if spec.has("team") and not check((count > 0) == spec.team,"%s team paint: %d surfaces painted" % [model_name,count]): return
 		var player := model.find_child("AnimationPlayer",true,false) as AnimationPlayer
 		for clip in spec.clips:
 			if not check(player != null and player.has_animation(clip),"%s should keep its %s clip" % [model_name,clip]): return

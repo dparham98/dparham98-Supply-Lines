@@ -152,6 +152,12 @@ func run() -> void:
 		index += 1
 	for _i in range(6):
 		await process_frame
+	# Every model is held on the first frame of the clip it was playing, so two runs show the same pose.
+	for node in stage.find_children("*", "AnimationPlayer", true, false):
+		var clips := node as AnimationPlayer
+		if clips.current_animation != "":
+			clips.seek(0.0, true)
+		clips.pause()
 	await _capture(rig, center, 34.0, "lineup_%s_playzoom.png" % _tag)
 	await _capture(rig, center + Vector3(0.0, 0.0, -6.0), 19.0, "lineup_%s_row1.png" % _tag)
 	if _models.size() > 3:
