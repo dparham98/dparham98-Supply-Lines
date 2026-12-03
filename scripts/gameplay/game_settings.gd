@@ -1,7 +1,8 @@
 extends Node
 ## The player's settings, kept between runs in `user://settings.cfg` (docs/SETTINGS.md), as the `GameSettings`
-## autoload. The main menu's Graphics settings panel sets them, and MatchSetup applies them to each map it loads from
-## the menu. A map run straight from the editor or a test keeps the picture it was saved with.
+## autoload. The main menu's Graphics settings panel sets the graphics ones, and MatchSetup applies them to each map it
+## loads from the menu. A map run straight from the editor or a test keeps the picture it was saved with. The volumes
+## are set from the main menu and the pause menu, and take effect at once, everywhere.
 const PATH := "user://settings.cfg"
 ## Shadow quality, best first. Only the Sun casts shadows (scenes/maps/lighting.tscn). Each level sets:
 ## - **High:** the Sun as saved: four cascades, a 4096 px shadow map, soft edges.
@@ -41,7 +42,13 @@ const PRESET_CHOICES := {
 	"medium": {"shadow_quality": "medium", "render_scale": "85"},
 	"low": {"shadow_quality": "low", "render_scale": "70", "ambient_occlusion": "off", "glow": "off", "scenery_motion": "off"},
 }
+## Volumes (docs/SETTINGS.md, Audio): per cent of full volume for each audio bus (default_bus_layout.tres), 0 to 100 in
+## steps of VOLUME_STEP, all 100 by default. Music is the faction themes, Voice the narrator. A bus takes the square of
+## its share, so the slider's middle sounds about half as loud rather than barely quieter (50% is -12 dB); 0 mutes it.
+const VOLUME_BUSES: Array[String] = ["Master","Music","Voice"]
+const VOLUME_STEP := 5
 var values := {}
+var volumes := {}
 ## The shadow level, kept as its own variable for the code that reads it by name.
 var shadow_quality: String:
 	get: return choice("shadow_quality")
@@ -51,23 +58,57 @@ var path := PATH
 
 func _ready() -> void:
 	load_settings()
+	apply_volumes()
 
 func choice(key: String) -> String:
 	return values.get(key,CHOICES[key][0])
 
 func load_settings() -> void:
 	values = {}
+	volumes = {}
 	var file := ConfigFile.new()
 	if file.load(path) != OK: return
 	for key in CHOICES:
 		var value := str(file.get_value("graphics",key,CHOICES[key][0]))
 		if value in CHOICES[key]: values[key] = value
+	for bus in VOLUME_BUSES:
+		var level = file.get_value("audio",bus.to_lower(),100)
+		if level is int or level is float: volumes[bus] = snap_volume(level)
 
 func save_settings() -> void:
 	var file := ConfigFile.new()
 	file.load(path)
 	for key in CHOICES: file.set_value("graphics",key,choice(key))
+	for bus in VOLUME_BUSES: file.set_value("audio",bus.to_lower(),volume(bus))
 	file.save(path)
+
+## The volume of `bus`, per cent.
+func volume(bus: String) -> int:
+	return volumes.get(bus,100)
+
+static func snap_volume(level: float) -> int:
+	return clampi(snappedi(roundi(level),VOLUME_STEP),0,100)
+
+## Sets the volume of `bus` (per cent, snapped to the step), hears it at once and saves it. False for a bus it doesn't
+## have or the volume it has already.
+func set_volume(bus: String, level: float) -> bool:
+	if not bus in VOLUME_BUSES or snap_volume(level) == volume(bus): return false
+	volumes[bus] = snap_volume(level)
+	apply_volumes()
+	save_settings()
+	return true
+
+## The decibels a bus is set to for `level` per cent.
+static func volume_db(level: int) -> float:
+	return linear_to_db(pow(level/100.0,2.0)) if level > 0 else -80.0
+
+## Sets every volume on its audio bus.
+func apply_volumes() -> void:
+	for bus in VOLUME_BUSES:
+		var index := AudioServer.get_bus_index(bus)
+		if index < 0: continue
+		AudioServer.set_bus_volume_db(index,volume_db(volume(bus)))
+		AudioServer.set_bus_mute(index,volume(bus) <= 0)
 
 ## Sets one choice and saves it. False when it isn't a level of that choice, or is the level already set.
 func set_choice(key: String, value: String) -> bool:

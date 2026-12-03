@@ -55,6 +55,24 @@ Measured with the GPU time for each frame. This is a busy Two Lakes match after 
   - **One cascade:** its coarse map lost most of the mountains' shadows to the Sun's normal bias, and it cost no less than Medium.
   - **A 200 m shadow distance:** it saved nothing.
 
+## Audio
+
+Asked for on 2026-12-02 with the Cyborgs' theme (docs/MUSIC.md). The main menu, under GRAPHICS, and the pause menu,
+under its buttons, show the same three sliders (`scenes/ui/volume_settings.tscn`):
+
+| Slider | Bus | What it covers |
+| --- | --- | --- |
+| Master | `Master` | everything the game plays |
+| Music | `Music` | the faction themes |
+| Voice | `Voice` | the narrator's warnings (docs/NARRATOR.md) |
+
+- Each is 0–100% in steps of 5, 100% to begin with. A change is heard at once and kept in `settings.cfg`'s `[audio]`
+  section for next time.
+- A bus takes the square of its share, so the slider's middle sounds about half as loud rather than barely quieter:
+  50% is −12 dB, 25% is −24 dB. 0% mutes the bus, and the slider reads Off.
+- The buses are saved in `default_bus_layout.tres`: Music and Voice both send to Master.
+- The music player sits 9 dB under full volume, so at equal sliders the narrator is heard over the theme.
+
 ## Code
 
 - `scripts/gameplay/game_settings.gd` is the `GameSettings` autoload:
@@ -62,6 +80,10 @@ Measured with the GPU time for each frame. This is a busy Two Lakes match after 
   - `apply_shadows(scene, level)`. It sets the Sun's cascades and shadow, plus the renderer's sun shadow map size (`RenderingServer.directional_shadow_atlas_set_size`) and edge filter (`directional_soft_shadow_filter_set_quality`). High puts back what the map saved, kept on the Sun as `saved_shadow` meta.
 - `MatchSetup.apply` calls `apply` (which calls `apply_shadows`) for a menu match, before the loading screen warms up. So the right shaders are compiled before play (`LOADING_SCREEN.md`).
 - `scripts/ui/main_menu.gd` and `scenes/ui/main_menu.tscn`: `%ShadowQuality` and `%ShadowNote`.
+- Volumes: `GameSettings.volume(bus)`, `set_volume(bus, level)` (snaps, applies, saves), `apply_volumes()` (at
+  start-up and on every change), `volume_db(level)`. The sliders are `scripts/ui/volume_settings.gd`; the main menu's
+  instance is `%Volume`, the pause menu's `PauseMenu/Center/Panel/Body/Volume`. `tests/audio_settings_test.gd`
+  checks them with a settings file of its own.
 
 ## Checks
 
