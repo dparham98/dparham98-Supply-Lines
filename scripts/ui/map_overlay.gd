@@ -88,7 +88,7 @@ func _process(_delta: float) -> void:
 	Cursor.use(Cursor.kind_for(hovered,game))
 	update_hover_card(mouse)
 	var now := Time.get_ticks_msec()/1000.0
-	popups = popups.filter(func(p): return now-p.time < POPUP_SECONDS and is_instance_valid(p.node))
+	popups = popups.filter(func(p): return now-p.time < POPUP_SECONDS and is_instance_valid(p.node) and shown(p.node))
 	pings = pings.filter(func(p): return now-p.time < HIGHLIGHT_SECONDS)
 	queue_redraw()
 # Runtime only: saved scenes keep their labels visible in the editor.
@@ -188,7 +188,7 @@ func status_for(node: Node3D) -> Dictionary:
 ## camouflage.
 func add_badges(node: Node3D, entry: Dictionary) -> void:
 	var own: bool = node.get("team") == "player"
-	if not own and not node.is_visible_in_tree(): return
+	if not shown(node): return
 	for badge in STATUS_BADGES:
 		if badge[0] == &"camouflaged" and not own: continue
 		if node.has_method(badge[0]) and node.call(badge[0]): entry.badges.append([badge[1],badge[2]])
@@ -220,12 +220,18 @@ func draw_readout(stockpile: ResourceStockpile, centre: Vector2, font: Font, kee
 		x += READOUT_ICON+READOUT_ICON_GAP
 		draw_string(font,Vector2(x,plate.position.y+15),part[1],HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color(0.96,0.94,0.83))
 		x += part[2]+8
+## Whether the overlay may mark `node`: your own things always; anything else only while its model shows, so the
+## other side's bars, icons and "+N" pop-ups stay hidden with it in fog of war, mist or camouflage
+## (docs/FOG_OF_WAR.md), Alt's show-all included.
+func shown(node: Node3D) -> bool:
+	return node.get("team") == "player" or node.is_visible_in_tree()
 ## With a camera, only actors on or near the screen (SCREEN_MARGIN) are looked at.
 func entries(camera: Camera3D = null) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var view := get_viewport_rect().grow(SCREEN_MARGIN)
 	for group in ["units","selectable_buildings","supply_crates"]:
 		for node in get_tree().get_nodes_in_group(group):
+			if not shown(node): continue
 			if camera != null and (camera.is_position_behind(node.global_position) or not view.has_point(camera.unproject_position(node.global_position))): continue
 			var entry := status_for(node)
 			if entry.health >= 0 or entry.mana >= 0 or entry.progress >= 0 or not entry.icons.is_empty() or not entry.badges.is_empty() or entry.capture >= 0 or not entry.carry.is_empty() or not entry.storage.is_empty() or not entry.crate.is_empty() or not entry.pips.is_empty() or not entry.readout.is_empty(): out.append(entry)
@@ -257,6 +263,7 @@ func rally_path() -> Array:
 	if not is_instance_valid(building) or building.get("team") != "player" or not "rally_points" in building or building.rally_points.is_empty(): return []
 	return Rally.path(building)
 func _on_delivered(target: Node3D, kind: StringName, amount: int) -> void:
+	if not shown(target): return
 	popups.append({node = target, text = "+%d %s" % [amount,str(kind)], color = RESOURCE_COLORS.get(kind,Color.WHITE), time = Time.get_ticks_msec()/1000.0})
 # One ping per order: a group order emits once per unit, so repeats at the same spot are merged.
 func _on_order(kind: String, point: Vector3, target: Node3D, queued: bool) -> void:
