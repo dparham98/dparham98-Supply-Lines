@@ -71,7 +71,9 @@ under its buttons, show the same three sliders (`scenes/ui/volume_settings.tscn`
 - A bus takes the square of its share, so the slider's middle sounds about half as loud rather than barely quieter:
   50% is −12 dB, 25% is −24 dB. 0% mutes the bus, and the slider reads Off.
 - The buses are saved in `default_bus_layout.tres`: Music and Voice both send to Master.
-- The music player sits 9 dB under full volume, so at equal sliders the narrator is heard over the theme.
+- The music plays at its file's full level, about 4 dB louder than the Cyborg narrator and level with the Knights'.
+  It began 9 dB down; the owner found it much quieter than the voices at full volume (2026-12-02), so the Music
+  slider at 100% is now the song as exported. Turn Music down (about 80%) to put the theme under the Cyborg voice.
 
 ## Code
 

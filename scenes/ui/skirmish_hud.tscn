@@ -7266,7 +7266,6 @@ voices = {
 }
 [node name="Music" type="AudioStreamPlayer" parent="."]
 editor_description = "The faction themes (docs/MUSIC.md), looped for the faction the player plays."
-volume_db = -9.0
 bus = &"Music"
 script = ExtResource("music_script")
 themes = {

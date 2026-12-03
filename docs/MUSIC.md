@@ -32,7 +32,8 @@ To change the theme:
 ## Where it plays
 
 - The `Music` node, an `AudioStreamPlayer` (`scripts/ui/faction_music.gd`), is saved in `scenes/ui/skirmish_hud.tscn`
-  on the Music bus, 9 dB down. Its `themes` are keyed by the menu's faction ids; add a faction's theme there.
+  on the Music bus. It plays at the file's own level, since the file already peaks at 0 dB and cannot go louder; the
+  Music slider turns it down. Its `themes` are keyed by the menu's faction ids; add a faction's theme there.
 - It starts once the match has set each side's faction, and plays on through the pause menu.
 - Restart starts it from the intro again. The main menu plays no music.
 

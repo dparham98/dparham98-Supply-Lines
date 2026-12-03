@@ -59,8 +59,8 @@ func run() -> void:
 	menu.queue_free()
 	await process_frame
 
-	# A Cyborg match: the theme loops from its second pass (the intro plays once), on the Music bus, under the narrator
-	# on the Voice bus; the pause menu has the sliders too.
+	# A Cyborg match: the theme loops from its second pass (the intro plays once), at full level on the Music bus (the Music
+	# slider sets it), the narrator on the Voice bus; the pause menu has the sliders too.
 	var game = load("res://scenes/maps/resource_skirmish.tscn").instantiate()
 	root.add_child(game)
 	for frame in range(3): await process_frame
@@ -69,7 +69,7 @@ func run() -> void:
 	if not check(music.stream != null and music.stream.resource_path == THEME and music.playing,"A Cyborg match should play the Cyborgs' theme: %s" % [music.stream]): return
 	var theme: AudioStreamOggVorbis = music.stream
 	if not check(theme.loop and is_equal_approx(theme.loop_offset,72.0) and absf(theme.get_length()-136.0) < 0.01,"The theme should loop back to 72 s, its second pass, from its 136 s end"): return
-	if not check(music.volume_db < -6.0,"The music should sit under the narrator"): return
+	if not check(is_zero_approx(music.volume_db),"The theme plays at its own full level; the Music slider turns it down: %s" % music.volume_db): return
 	if not check(game.get_node("Interface/Narrator").bus == &"Voice","The narrator should be on the Voice bus"): return
 	var paused_volume = game.get_node_or_null("Interface/PauseMenu/Center/Panel/Body/Volume")
 	if not check(paused_volume != null and paused_volume.slider("Master").value == 80,"The pause menu should show the volume sliders"): return
