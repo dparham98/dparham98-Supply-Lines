@@ -14,7 +14,8 @@ void vertex() {
 }
 void fragment() {
  vec3 n = normalize(world_normal);
- vec3 tint = pow(COLOR.rgb, vec3(2.2));
+ // Kept from below 0 as in landscape_foliage.gdshader: MSAA can carry an edge pixel's colour past its triangle.
+ vec3 tint = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
  float baked = clamp(max(tint.r, max(tint.g, tint.b)), 0.0, 1.0);
  vec3 rock; vec3 rock_n; float rock_shade;
  rock_surface(world_position, n, smoothstep(0.1, 0.9, baked), rock, rock_n, rock_shade);
