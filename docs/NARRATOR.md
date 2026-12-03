@@ -21,8 +21,11 @@ Energy, so they have no Generator line, and the Cyborgs have no housing to run s
 - **Attacks** follow other RTS narrators: a fight the camera shows needs no announcing, so a hit inside the camera's
   view is not told and does not start the cooldown. Every damage path reports its hits
   (`CombatResolver.strike`/`strike_at`, rounds in `aux_bullet.gd`, mines in `land_mine.gd`) through `Narrator.hit`.
-- **A full store** is told once when it fills, then again only after it has dropped below 90% of its capacity and
-  filled up again. Full means no room left, counting crate slots a vehicle has spoken for.
+- **A full store** is told when it fills, and not again while it stays full. Once anything is taken out of it and it
+  fills back up, it is told again, at most once a minute (the line's cooldown). Filled again inside the minute, it
+  is told when the minute is up, if it is still full. Full means no room left, counting crate slots a vehicle has
+  spoken for. Until 2026-12-03 a store had to drop below 90% before it could be told again; a 2,000 Depot that is
+  spent from while deliveries top it up rarely does, so on play-test the line was heard only the first time.
 - **A Generator** is told when it was burning at the last look and now has stopped, either because it has nothing to
   burn (the coal kept for vehicles counts as none) or because its Depot has reached its Energy cap (the Depot panel's
   ceiling, 600 E unless you move it; at No ceiling, the Depot's storage). At the cap it is told again only after the
@@ -68,8 +71,8 @@ pulse (docs/HUD_POLISH.md) still shows for its entries.
 ## Checks
 
 `tests/narrator_test.gd` (headless): both voices' lines; on First Contact, an attack on screen is quiet and one off
-it is told once per cooldown, hits on the other side or by your own side are not, a Depot filling, nearly emptying
-and filling again, a Generator burning its last wood, one switched off, and one reaching its Depot's Energy cap (once
+it is told once per cooldown, hits on the other side or by your own side are not, a Depot filling (not told again while
+full), spent from and filling again (told once the minute is up), a Generator burning its last wood, one switched off, and one reaching its Depot's Energy cap (once
 until the Energy drops back), research at a Temple, and a spectated match staying silent; on the Arthurian start, a
 Forester refused for housing, a full Keep and attacks in the Knights' voice. Each warning said is pinged on the
 minimap at its place.

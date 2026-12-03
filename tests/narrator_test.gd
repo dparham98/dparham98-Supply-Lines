@@ -109,7 +109,8 @@ func cyborgs() -> bool:
 	Narrator.hit(infantry,"enemy")
 	if not check(said(narrator,count,Narrator.UNITS_ATTACKED,"cyborgs_units_taking_fire.mp3"),"A reported hit should warn"): return false
 
-	# A Depot that fills up: told once, again only after it has emptied below 90% and filled up again.
+	# A Depot that fills up: told once while it stays full. Spent from and filled up again, it is told again, at most
+	# once a minute (the line's cooldown); filled again inside the minute, it is told when the minute is up.
 	narrator.forget()
 	narrator.look()
 	count = narrator.said.size()
@@ -117,18 +118,22 @@ func cyborgs() -> bool:
 	stock.set_amount(&"iron",stock.amount(&"iron")+stock.space())
 	narrator.look()
 	if not check(said(narrator,count,Narrator.STORAGE_FULL,"cyborgs_depot_full.mp3"),"A full Depot should be told: %s" % [narrator.said]): return false
-	narrator.look()
 	narrator.forget()
-	stock.withdraw(&"iron",stock.capacity/20)
+	narrator.look()
+	if not check(narrator.said.size() == count+1,"A store that stays full should not be told again"): return false
+	narrator.say(Narrator.STORAGE_FULL,depot.global_position)
+	count = narrator.said.size()
+	stock.withdraw(&"iron",ResourceStockpile.CRATE)
 	narrator.look()
 	stock.set_amount(&"iron",stock.amount(&"iron")+stock.space())
 	narrator.look()
-	if not check(narrator.said.size() == count+1,"A store that stays nearly full should not be told again"): return false
-	stock.withdraw(&"iron",stock.capacity/5)
+	if not check(narrator.said.size() == count,"A store filled again inside the minute should wait for it"): return false
+	narrator.forget()
 	narrator.look()
-	stock.set_amount(&"iron",stock.amount(&"iron")+stock.space())
+	if not check(said(narrator,count,Narrator.STORAGE_FULL,"cyborgs_depot_full.mp3"),"A store spent from and filled again should be told again once the minute is up: %s" % [narrator.said]): return false
+	narrator.forget()
 	narrator.look()
-	if not check(said(narrator,count+1,Narrator.STORAGE_FULL,"cyborgs_depot_full.mp3"),"A store emptied and filled again should be told again"): return false
+	if not check(narrator.said.size() == count+1,"Told again, it should wait for room to be made again"): return false
 	stock.withdraw(&"iron",stock.capacity/2)
 
 	# A Generator that burns its last wood; paused by the player it is not told.

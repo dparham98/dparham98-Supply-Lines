@@ -29,8 +29,8 @@ const COOLDOWN := {
 	&"housing_needed": 8.0,
 	&"research_complete": 0.0,
 }
-## A full store is told again only after it has dropped below this share of its capacity and filled up again; a
-## Generator stopped at its Depot's Energy cap, only after the Depot's Energy has dropped below this share of the cap.
+## A Generator stopped at its Depot's Energy cap is told again only after the Depot's Energy has dropped below this
+## share of the cap.
 const REFILL_SHARE := 0.9
 ## How often stores and Generators are looked at.
 const POLL_SECONDS := 0.5
@@ -50,7 +50,7 @@ signal warned(line: StringName, at: Vector3)
 var said: Array[StringName] = []
 var _last_said := {}
 var _queue: Array[AudioStream] = []
-## Stores told full, and Generators seen burning, by instance id; null until the first look.
+## Stores told full, until they have room again, and Generators seen burning, by instance id; null until the first look.
 var _full = null
 var _burning = null
 ## Generators told stopped at their Depot's Energy cap, by instance id, until the Depot's Energy drops back.
@@ -123,11 +123,11 @@ func on_screen(point: Vector3) -> bool:
 	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
 	return camera != null and camera.is_position_in_frustum(point)
 
-## Whether `store` takes no more: its storage (with crate slots spoken for) at `share` of its capacity.
-static func store_full(store: Node, share := 1.0) -> bool:
+## Whether `store` takes no more: its storage, with crate slots spoken for, at its capacity.
+static func store_full(store: Node) -> bool:
 	var stock = store.get("stockpile")
 	if not stock is ResourceStockpile: return false
-	return stock.total()+stock.reserved >= stock.capacity*share
+	return stock.total()+stock.reserved >= stock.capacity
 
 func _process(delta: float) -> void:
 	if not playing and not _queue.is_empty(): _play(_queue.pop_front())
@@ -136,8 +136,8 @@ func _process(delta: float) -> void:
 	_poll_left = POLL_SECONDS
 	look()
 
-## Looks at the player's stores and Generators for a store that has filled up or a Generator that has run out of
-## fuel since the last look. The first look only notes how they stand.
+## Looks at the player's stores and Generators for a store that has filled up or a Generator that has stopped since
+## the last look. The first look only notes how they stand.
 func look() -> void:
 	var match_game := game()
 	if match_game == null: return
@@ -145,11 +145,11 @@ func look() -> void:
 	var first: bool = _full == null
 	var full := {}
 	for store in get_tree().get_nodes_in_group("depots"):
-		if store.get("team") != "player" or store.is_in_group("keeps") != knights: continue
+		if store.get("team") != "player" or store.is_in_group("keeps") != knights or not store_full(store): continue
 		var id: int = store.get_instance_id()
-		var was_full: bool = not first and _full.has(id)
-		if store_full(store) and not was_full and not first: say(STORAGE_FULL,store.global_position)
-		if store_full(store) or (was_full and store_full(store,REFILL_SHARE)): full[id] = true
+		# Told once while it stays full; anything taken out re-arms it. A fill the line's cooldown holds back is told
+		# when the cooldown ends, if the store is still full.
+		if first or _full.has(id) or say(STORAGE_FULL,store.global_position): full[id] = true
 	_full = full
 	var burning := {}
 	for generator in get_tree().get_nodes_in_group("energy_generators"):
