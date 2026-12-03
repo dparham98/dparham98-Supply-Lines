@@ -15,6 +15,12 @@ const MODELS := {
 	"portal_mine": {"clips": []},
 	"air_balloon": {"clips": []},
 	"knights_train": {"clips": [], "material": "knights_train"},
+	# Batch 3. The Depot scene also holds its truck; the Drone's team colour is its "Oxide red" material.
+	"depot": {"team": true, "clips": ["deploy", "tractor_exit"]},
+	"depot_truck": {"team": true, "clips": ["assemble"]},
+	"cargo_truck": {"team": true, "clips": []},
+	"drone": {"team": true, "clips": ["Rest", "Run", "Die"]},
+	"train": {"team": true, "clips": [], "material": "maglev_train"},
 }
 func _initialize() -> void: call_deferred("run")
 func check(value: bool, message: String) -> bool:

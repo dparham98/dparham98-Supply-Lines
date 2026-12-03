@@ -1200,6 +1200,7 @@ def bake_model(
     exclude_ao_objects=None,
     samples: int = 32,
     margin: int | None = None,
+    albedo_gain: float = 1.0,
 ):
     """Non-destructively bake opaque materials across `objects` into packed albedo JPEG,
     half-res ORM PNG, and tangent-space normal JPEG on `BakeAtlas` UVs.
@@ -1419,6 +1420,14 @@ def bake_model(
         with tempfile.TemporaryDirectory() as tmpdir:
             tmp = Path(tmpdir)
             alb_jpg = tmp / "painted_albedo.jpg"
+            if albedo_gain != 1.0:
+                # Holds the whole model's value. Wear lightens every edge, so a model made of many small panels
+                # (a truck, the Depot's frame) comes out lighter overall than it was authored; this takes it back.
+                gained = np.empty(len(pass_imgs["albedo"].pixels), dtype=np.float32)
+                pass_imgs["albedo"].pixels.foreach_get(gained)
+                gained = gained.reshape(-1, 4)
+                gained[:, :3] *= albedo_gain
+                pass_imgs["albedo"].pixels.foreach_set(gained.ravel())
             pass_imgs["albedo"].filepath_raw = str(alb_jpg)
             pass_imgs["albedo"].file_format = "JPEG"
             scene.render.image_settings.file_format = "JPEG"

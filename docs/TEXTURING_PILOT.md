@@ -166,12 +166,59 @@ were re-exported too:
 The vehicles change little at this distance, as infantry do: the gain is mostly fewer materials.
 `tests/painted_buildings_test.gd` covers the four models as well.
 
-### Not baked, and why
+## Batch 3: the Depot, its truck, the Cargo truck, the Drone and the Maglev train
 
-- **Depot and Depot truck**: assembled from three working files with no single exporter; needs one written first.
-- **Cargo truck and Drone**: no exporter in the repository.
-- **Maglev train**: its exporter merges the static parts and writes no UVs, so the bake has nothing to map onto
-  without reworking that export.
+These five had no exporter the bake could be added to. Each now has one, and each was first checked to reproduce
+the committed file unbaked.
+
+| Model | How it is exported | Unbaked check |
+| :--- | :--- | :--- |
+| Cargo truck | new `Blender/Vehicles/CargoTruck/build/export_cargo_truck.py` | byte-identical |
+| Drone | new `Blender/Vehicles/Drone/build/export_drone.py` | same nodes and meshes, clips equal to 2e-7 |
+| Maglev train | `Astra_Streamliner/source/export_streamliner.py`, which now bakes and writes UVs when run as a script (`-- --no-bake` for the flat file, `-- --to-assets` to copy it into the game) | byte-identical |
+| Depot, Depot truck | new `Blender/lib/rebake_glb.py`, run on the flat `.glb` from `main` | node transforms and clips identical |
+
+The Depot's two files hold clips assembled from three working files, so there is nothing to export them from.
+`rebake_glb.py` reads the `.glb`, bakes it in Blender and writes it back, taking **only the meshes and materials**
+from Blender. Every node's resting transform and every clip is copied from the file that was read, value for
+value: a clip read into Blender and written out again comes back resampled, with extra channels and a different
+resting pose. Run it on the flat file, never on one that is already baked (in Git Bash, so `>` keeps the bytes):
+
+```bash
+git show main:assets/models/buildings/depot.glb > depot_flat.glb
+blender --background --factory-startup --python Blender/lib/rebake_glb.py -- depot_flat.glb depot cyborg --out assets/models/buildings/depot.glb albedo_gain=0.8
+git show main:assets/models/units/depot_truck.glb > depot_truck_flat.glb
+blender --background --factory-startup --python Blender/lib/rebake_glb.py -- depot_truck_flat.glb depot_truck cyborg --out assets/models/units/depot_truck.glb resolution=512 ao_distance=0.7 bevel_radius=0.04 tile_meters=0.9 albedo_gain=0.73
+```
+
+**Holding the value (`albedo_gain`).** These models are near-black steel made of many small panels. Wear lightens
+every edge, so they came out 10 to 14 % lighter on screen than on `main`. `bake_model` takes an `albedo_gain`
+that scales the baked colour; it is set per model so the render matches `main` (measured on the line-up: Depot
+0.363 -> 0.362, trailer 0.292 -> 0.285, Cargo truck 0.279 -> 0.279, train 0.295 -> 0.300, and the Drone
+0.240 -> 0.238 with no gain). The default is 1.0, so earlier models are unchanged.
+
+The Drone's "Oxide red" stays its own material: the game repaints it in the team colour.
+
+| Model | `main` | Baked | Materials |
+| :--- | :---: | :---: | :---: |
+| `depot.glb` | 850 KB | 1,429 KB | 10 -> 8 |
+| `depot_truck.glb` | 645 KB | 873 KB | 10 -> 6 |
+| `cargo_truck.glb` | 276 KB | 450 KB | 8 -> 5 |
+| `drone.glb` | 1,162 KB | 1,683 KB | 13 -> 9 |
+| `maglev_train_cargo.glb` | 327 KB | 593 KB | 12 -> 7 |
+
+`main` above, baked below (Depot, Depot truck, Cargo truck), then Drone and train, `main` left:
+
+![Batch 3](images/texturing_pilot/batch3_row1_before_after.jpg)
+![Drone and train](images/texturing_pilot/batch3_drone_train_before_after.png)
+
+Known limits: the Depot's tarp reads greyer than the brown on `main`. The death effects
+(`depot_death_fx`, `depot_truck_death_fx`, `drone_death_fx`) are separate files with flat stand-ins and were not
+baked, so a dying Depot, truck or Drone switches from painted to flat parts. Shade is baked with the parts at rest,
+so it does not follow parts that move in a clip.
+
+### Not baked
+
 - **Construction sites**: instanced scaffolding meshes, seen for seconds; left flat on purpose.
 - Keep, Farm, House, Tank, Motorcycle and the other models that already carry textures are untouched.
 
