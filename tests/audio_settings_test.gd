@@ -2,10 +2,16 @@ extends SceneTree
 # Headless: music and volume (docs/MUSIC.md, docs/SETTINGS.md Audio). The audio buses with the Voice boost and the
 # output guard limiters, the volumes saved and read back
 # and set on the buses, the sliders in the main menu and the pause menu, the narrator on the Voice bus, and the
-# Cyborgs' theme looping through a Cyborg match (a Knights match has none yet). It uses a settings file of its own, so
+# Cyborgs' playlist of three tracks through a Cyborg match (a Knights match has none yet). It uses a settings file of its own, so
 # the player's is never touched.
 const TEST_SETTINGS := "user://audio_settings_test.cfg"
-const THEME := "res://assets/audio/music/cyborgs_theme.ogg"
+const PLAYLIST := "res://assets/audio/music/cyborgs_playlist.tres"
+## The Cyborgs' tracks in playing order: file, where its loop starts, its length (s).
+const TRACKS := [
+	["res://assets/audio/music/cyborgs_theme.ogg",72.0,136.0],
+	["res://assets/audio/music/cyborgs_theme_2.ogg",120.0,226.667],
+	["res://assets/audio/music/cyborgs_main_to_assault.ogg",8.0,168.0],
+]
 var settings: Node
 func _initialize() -> void: call_deferred("run")
 func finish(code: int) -> void:
@@ -65,16 +71,21 @@ func run() -> void:
 	menu.queue_free()
 	await process_frame
 
-	# A Cyborg match: the theme loops from its second pass (the intro plays once), at full level on the Music bus (the Music
-	# slider sets it), the narrator on the Voice bus; the pause menu has the sliders too.
+	# A Cyborg match: the playlist plays each track once (its intro, then its loop) and moves on to the next, at full
+	# level on the Music bus (the Music slider sets it); the narrator on the Voice bus; the pause menu has the sliders too.
 	var game = load("res://scenes/maps/resource_skirmish.tscn").instantiate()
 	root.add_child(game)
 	for frame in range(3): await process_frame
 	var music = game.get_node_or_null("Interface/Music")
 	if not check(music != null and music.bus == &"Music","The HUD should hold the Music player on the Music bus"): return
-	if not check(music.stream != null and music.stream.resource_path == THEME and music.playing,"A Cyborg match should play the Cyborgs' theme: %s" % [music.stream]): return
-	var theme: AudioStreamOggVorbis = music.stream
-	if not check(theme.loop and is_equal_approx(theme.loop_offset,72.0) and absf(theme.get_length()-136.0) < 0.01,"The theme should loop back to 72 s, its second pass, from its 136 s end"): return
+	if not check(music.stream != null and music.stream.resource_path == PLAYLIST and music.playing,"A Cyborg match should play the Cyborgs' playlist: %s" % [music.stream]): return
+	var playlist: AudioStreamPlaylist = music.stream
+	if not check(playlist.loop and not playlist.shuffle and playlist.fade_time > 0.0 and playlist.stream_count == TRACKS.size(),"The playlist should go round its tracks in order, fading between them"): return
+	for i in TRACKS.size():
+		var track: AudioStreamOggVorbis = playlist.get_list_stream(i)
+		if not check(track != null and track.resource_path == TRACKS[i][0],"Track %d should be %s" % [i,TRACKS[i][0]]): return
+		# Each loops from its loop start, so it keeps playing as it fades out under the next track.
+		if not check(track.loop and is_equal_approx(track.loop_offset,TRACKS[i][1]) and absf(track.get_length()-TRACKS[i][2]) < 0.01,"%s should loop back to %s s from its %s s end" % TRACKS[i]): return
 	if not check(is_zero_approx(music.volume_db),"The theme plays at its own full level; the Music slider turns it down: %s" % music.volume_db): return
 	if not check(game.get_node("Interface/Narrator").bus == &"Voice","The narrator should be on the Voice bus"): return
 	var paused_volume = game.get_node_or_null("Interface/PauseMenu/Center/Panel/Body/Volume")
@@ -85,7 +96,7 @@ func run() -> void:
 	if not check(not music.playing and music.stream == null,"A Knights match should play no theme"): return
 	game.factions.player = &"cyborgs"
 	music.start()
-	if not check(music.playing and music.stream == theme,"Back to the Cyborgs, the theme plays again"): return
+	if not check(music.playing and music.stream == playlist,"Back to the Cyborgs, the playlist plays again"): return
 	game.queue_free()
 	await process_frame
 	print("AUDIO_SETTINGS_TEST_PASSED")

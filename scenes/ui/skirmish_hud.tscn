@@ -124,7 +124,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/icons/stimulus.svg" id="icon_stimulus"]
 [ext_resource type="PackedScene" path="res://scenes/ui/volume_settings.tscn" id="volume"]
 [ext_resource type="Script" path="res://scripts/ui/faction_music.gd" id="music_script"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/cyborgs_theme.ogg" id="music_cyborgs"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/cyborgs_playlist.tres" id="music_cyborgs"]
 [sub_resource type="StyleBoxFlat" id="pause_panel"]
 content_margin_left = 28.0
 content_margin_top = 22.0
