@@ -32,6 +32,8 @@ var _left := 0.0
 ## Seconds since the fog started, and the shots still showing: {team (who sees), point, until}.
 var _clock := 0.0
 var _reveals: Array = []
+## Shared mines the viewer knows of, by instance id: those saved in the map, and any seen since.
+var _known_mines := {}
 @onready var ground = get_tree().get_first_node_in_group("terrain_grid")
 @onready var overlay: MeshInstance3D = $Overlay
 func _ready() -> void:
@@ -76,6 +78,18 @@ func update_now() -> void:
 			var team = _team_of(node)
 			if team == null or team == viewer or team == "neutral": continue
 			node.visible = visible_to(viewer,node.global_position) and not MistCloud.hides(node,viewer) and not Detection.hidden_from(node,viewer)
+	for mine in get_tree().get_nodes_in_group("mines"): meet_mine(mine)
+	for memory in get_tree().get_nodes_in_group("remembered_mines"):
+		if visible_to(viewer,memory.global_position): memory.queue_free()
+## Shared mines are shown as the viewer last saw them (docs/FOG_OF_WAR.md, Shared mines). Tells `mine` whether the
+## viewer sees it, so it keeps its last-seen reserves, health and work while it doesn't. One saved in the map is known
+## from the start; one built during play stays hidden until the viewer sees it.
+func meet_mine(mine: Node3D) -> void:
+	if mine.is_queued_for_deletion(): return
+	var seen := visible_to(viewer,mine.global_position)
+	if seen or mine.owner != null: _known_mines[mine.get_instance_id()] = true
+	mine.visible = _known_mines.has(mine.get_instance_id())
+	if mine.has_method("set_in_sight"): mine.set_in_sight(seen)
 ## `shooter` fired: the other side sees its spot from now for `muzzle_reveal_seconds`.
 func reveal_shot(shooter: Node3D) -> void:
 	if muzzle_reveal_seconds <= 0.0 or not is_instance_valid(shooter): return
@@ -126,6 +140,7 @@ func explored_by(team: String, point: Vector3) -> bool:
 	return _inside(cell) and _explored[team].get_pixelv(cell).r > 0.5
 ## Whether the viewer may see `node`: their own and neutral things always, the other side's inside sight.
 func shows(node: Node3D) -> bool:
+	if node.is_in_group("mines"): return node.visible
 	var team = _team_of(node)
 	return team == null or team == viewer or team == "neutral" or (visible_to(viewer,node.global_position) and not MistCloud.hides(node,viewer) and not Detection.hidden_from(node,viewer))
 ## The viewer's fog, for the minimap: alpha 1 in fog, 0 in sight.

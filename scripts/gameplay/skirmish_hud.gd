@@ -1596,9 +1596,10 @@ func _fill_contents() -> void:
 	if units.is_empty(): group = same_buildings()
 	name_label.text = object_name(node) if units.size() <= 1 else "%d units selected" % units.size()
 	if group.size() > 1: name_label.text = "%d × %s" % [group.size(),object_name(node)]
+	var health = MapOverlay.seen_health(node)
 	info.get_node("Health").max_value = node.max_health
-	info.get_node("Health").value = node.health
-	info.get_node("HealthText").text = "Health %d / %d" % [node.health,node.max_health]
+	info.get_node("Health").value = health
+	info.get_node("HealthText").text = "Health %d / %d" % [health,node.max_health]
 	set_icon(icon_name(node))
 	if node.is_in_group("depots"):
 		if node.is_in_group("keeps"):
@@ -1642,7 +1643,9 @@ func _fill_contents() -> void:
 	elif node.is_in_group("mines"):
 		commands.get_node("Title").text = "SHARED MINE · IRON EXTRACTION"
 		_set_state("Shared · any side can gather, repair or destroy")
-		show_progress("Iron reserves","%s / %s" % [grouped(node.remaining),grouped(node.amount)],float(node.remaining)/maxi(1,node.amount))
+		# As last seen, in the fog (docs/FOG_OF_WAR.md).
+		var left: int = MapOverlay.seen_remaining(node)
+		show_progress("Iron reserves","%s / %s" % [grouped(left),grouped(node.amount)],float(left)/maxi(1,node.amount))
 		info.get_node("Details").text = "Shared access · no capture"
 		hint_text = "Deforesters gather with right-click. Use its Repair card to repair this shared mine, or Attack to destroy it."
 	elif node.is_in_group("research_buildings"): show_research_building(node)

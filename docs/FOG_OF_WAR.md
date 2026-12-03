@@ -12,6 +12,10 @@ Asked for on 2026-11-19, together with an enemy AI player, which is to follow th
   - A Depot sees 36 m, other buildings 24 m, and a build site 12 m.
   - These are exports on `scenes/gameplay/fog_of_war.tscn`.
 - **The map always shows.** Terrain, forests, lakes, mountains, coal and the shared mines are always drawn. Outside your sight they are dimmed, on the map and on the minimap.
+- **Shared mines show as you last saw them** (play-test of 2026-12-02). Out of your sight a mine keeps the iron left, the health and the pithead (winding or at rest) you last saw. That holds on the map, the hover card, the selection panel and the minimap. Its damage and any attack on it don't show until you see it again.
+  - The mines saved in the map are known to both sides from the start. A mine built during play stays hidden until you see it.
+  - A mine destroyed out of your sight stays standing as last seen until you see its spot.
+  - `iron_mine.gd` keeps `seen_remaining`, `seen_health` and `seen_working`, which follow the mine only while `in_sight`. `fog_of_war.gd` sets that on each update (`meet_mine`), and frees the `remembered_mines` models it sees. The overlay and HUD read `MapOverlay.seen_health` / `seen_remaining`.
 - **The other side shows only in sight.** Enemy units, buildings, build sites, crates and track are hidden outside your sight, on the map and on the minimap. Nothing of theirs is remembered: a building you saw once disappears again when you no longer see it.
   - Hidden things can't be clicked or picked from the minimap.
   - The map overlay shows none of their health or work bars, icons or "+N" delivery pop-ups, not even with Alt held to show every bar (play-test of 2026-12-02; `map_overlay.gd`, `shown`).
@@ -44,7 +48,9 @@ Asked for on 2026-11-19, together with an enemy AI player, which is to follow th
   - minimap picks of hidden enemies are turned down;
   - the overlay marks nothing of theirs in the fog, even with Alt's show-all, and pops up only your own delivery, while an enemy in sight still shows its bar;
   - fogged shots are hidden;
-  - the shade is clear at the Depot and dark at the East start.
+  - the shade is clear at the Depot and dark at the East start;
+  - the East home mine keeps its last-seen iron, health and idle pithead while worked and damaged in the fog, shows no attack, and catches up once a Scout sees it;
+  - destroyed in the fog, it leaves its model until seen; a mine built in the fog stays hidden until seen.
 - `tests/fog_of_war_runtime_check.gd` (rendered):
   - ground in sight is not dimmed, and ground in fog is (about 0.63 of its brightness);
   - an enemy shows once inside sight;
