@@ -17,11 +17,17 @@ var cells: Array[Vector2i] = []
 var on_coal := false
 ## What the player last saw of this mine (docs/FOG_OF_WAR.md, Shared mines). The fog of war says whether the player
 ## sees it now (`set_in_sight`). While it does, or on a map without fog, these follow the mine; in the fog they keep
-## what was last seen. The model, the map overlay and the HUD show these, not the live values.
+## what it was as it went out of sight. The model, the map overlay and the HUD show these, not the live values.
 var in_sight := true
-var seen_remaining := 0
-var seen_health := 0
-var seen_working := false
+var seen_remaining: int:
+	get: return remaining if in_sight else _last_remaining
+var seen_health: int:
+	get: return health if in_sight else _last_health
+var seen_working: bool:
+	get: return working() if in_sight else _last_working
+var _last_remaining := 0
+var _last_health := 0
+var _last_working := false
 @onready var ground = get_tree().get_first_node_in_group("terrain_grid")
 func _ready() -> void:
 	resource_kind = &"iron"; resource_name = "Shared iron mine"
@@ -53,7 +59,6 @@ func _ready() -> void:
 	if ground.has_method("cover_ore"): ground.cover_ore(_key(),cells)
 	amount = reserves()
 	super._ready()
-	seen_remaining = remaining; seen_health = health
 	var fog = get_tree().get_first_node_in_group("fog_of_war")
 	if fog != null: fog.meet_mine(self)
 func reserves() -> int:
@@ -80,13 +85,16 @@ func _process(delta: float) -> void:
 	_work_left = maxf(0.0,_work_left-delta)
 	_update_model()
 func set_in_sight(value: bool) -> void:
+	if in_sight and not value:
+		_last_remaining = remaining; _last_health = health; _last_working = working()
 	in_sight = value
 	_update_model()
+## Being mined: iron taken within the last `work_hold` seconds, with some left.
+func working() -> bool:
+	return _work_left > 0.0 and remaining > 0
 ## The animated model (docs/IRON_MINE_MODEL.md) winds while Infantry mine it and goes dark once it is worked out, as
 ## the player last saw it.
 func _update_model() -> void:
-	if in_sight:
-		seen_remaining = remaining; seen_health = health; seen_working = _work_left > 0.0 and remaining > 0
 	var model := get_node_or_null("Visuals/Model")
 	if model != null and model.has_method("show_state"): model.show_state(seen_working,seen_remaining <= 0)
 ## The model stays behind as a wreck that plays its death clip and removes itself.
