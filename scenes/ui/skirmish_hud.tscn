@@ -116,6 +116,9 @@
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_upgrade_mail.png" id="card_upgrade_mail"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_build_foundry.png" id="card_build_foundry"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_build_forge.png" id="card_build_forge"]
+[ext_resource type="Script" path="res://scripts/ui/narrator.gd" id="narrator_script"]
+[ext_resource type="Resource" path="res://assets/audio/narrator/cyborgs_voice.tres" id="narrator_cyborgs"]
+[ext_resource type="Resource" path="res://assets/audio/narrator/knights_voice.tres" id="narrator_knights"]
 [sub_resource type="StyleBoxFlat" id="pause_panel"]
 content_margin_left = 28.0
 content_margin_top = 22.0
@@ -7227,3 +7230,10 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0,40)
 layout_mode = 2
 text = "Quit game"
+[node name="Narrator" type="AudioStreamPlayer" parent="."]
+process_mode = 1
+script = ExtResource("narrator_script")
+voices = {
+&"arthurian_knights": ExtResource("narrator_knights"),
+&"cyborgs": ExtResource("narrator_cyborgs")
+}

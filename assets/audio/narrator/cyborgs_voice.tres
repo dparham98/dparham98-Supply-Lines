@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="NarratorVoice" format=3]
+[ext_resource type="Script" path="res://scripts/ui/narrator_voice.gd" id="voice"]
+[ext_resource type="AudioStream" path="res://assets/audio/narrator/cyborgs_base_under_attack.mp3" id="base"]
+[ext_resource type="AudioStream" path="res://assets/audio/narrator/cyborgs_units_taking_fire.mp3" id="units"]
+[ext_resource type="AudioStream" path="res://assets/audio/narrator/cyborgs_depot_full.mp3" id="full"]
+[ext_resource type="AudioStream" path="res://assets/audio/narrator/cyborgs_generator_stopped.mp3" id="generator"]
+[ext_resource type="AudioStream" path="res://assets/audio/narrator/cyborgs_upgrade_complete.mp3" id="research"]
+[resource]
+script = ExtResource("voice")
+base_attacked = ExtResource("base")
+units_attacked = ExtResource("units")
+storage_full = ExtResource("full")
+generator_stopped = ExtResource("generator")
+research_complete = ExtResource("research")

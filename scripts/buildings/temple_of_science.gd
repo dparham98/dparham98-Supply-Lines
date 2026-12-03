@@ -106,6 +106,7 @@ func _process(delta: float) -> void:
 		research_progress = 0.0
 		_research_payer = null
 		Research.complete(self,team,entry.research_id)
+		if team == "player": Narrator.tell(self,Narrator.RESEARCH_COMPLETE)
 		game.notify("%s researched at %s." % [entry.display_name,name],team)
 		$Status.text = "%s → %s" % [stats.display_name,assigned_depot.name]
 		return

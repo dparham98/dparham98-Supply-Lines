@@ -56,6 +56,7 @@ static func strike(attacker: Node3D, primary: Node3D, forced := false) -> void:
 	for victim in victims:
 		if can_hit(attacker,victim) or (forced and victim == primary and can_force(attacker,victim)):
 			if victim.has_method("provoked_by"): victim.provoked_by(attacker)
+			Narrator.hit(victim,attacker.get("team"))
 			victim.take_damage(splash_damage(attacker,victim,primary))
 			sunder(attacker,victim)
 ## Sundering Lances (docs/ROUND3_SPELLS_AND_RESEARCH.md): a hit from a unit with the ability, once its side has the
@@ -85,5 +86,6 @@ static func strike_at(attacker: Node3D, primary, point: Vector3, forced := false
 	for victim in victims:
 		if can_hit(attacker,victim) or (forced and victim == primary and can_force(attacker,victim)):
 			if victim.has_method("provoked_by"): victim.provoked_by(attacker)
+			Narrator.hit(victim,attacker.get("team"))
 			victim.take_damage(splash_damage(attacker,victim,primary))
 			sunder(attacker,victim)
