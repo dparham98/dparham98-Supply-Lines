@@ -7,11 +7,17 @@ Run headlessly from the repo root:
 
 import json
 import struct
+import sys
 from pathlib import Path
 import bpy
 from mathutils import Quaternion, Vector
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+LIB_DIR = REPO_ROOT / "Blender" / "lib"
+if str(LIB_DIR) not in sys.path:
+    sys.path.insert(0, str(LIB_DIR))
+import painterly_bake
+
 BLEND_PATH = REPO_ROOT / "Blender" / "Characters" / "RoundTableMarine" / "RoundTableMarine.blend"
 GLB_OUT = REPO_ROOT / "assets" / "models" / "units" / "round_table_marine.glb"
 PORTRAIT_OUT = REPO_ROOT / "assets" / "ui" / "portraits" / "round_table_marine.png"
@@ -71,8 +77,21 @@ def export_glb(rig):
         bpy.context.scene.frame_set(0)
         bpy.context.view_layer.update()
 
+        export_meshes = [ch for ch in rig.children_recursive if ch.type == 'MESH']
+        if "--no-bake" not in sys.argv:
+            painterly_bake.bake_model(
+                export_meshes,
+                "round_table_marine",
+                faction="knights",
+                resolution=512,
+                ao_distance=0.48,
+                bevel_radius=0.028,
+                tile_meters=0.50,
+                samples=32,
+            )
+
         bpy.ops.object.select_all(action='DESELECT')
-        export_objs = [rig] + [ch for ch in rig.children_recursive if ch.type == 'MESH']
+        export_objs = [rig] + export_meshes
         for o in export_objs:
             o.select_set(True)
         bpy.context.view_layer.objects.active = rig
@@ -94,6 +113,7 @@ def export_glb(rig):
                 export_optimize_animation_size=False,
                 export_skins=True,
                 export_materials='EXPORT',
+                export_image_format='AUTO',
             )
     finally:
         ad.use_nla = prev_nla
@@ -225,8 +245,9 @@ def main():
         bpy.ops.wm.open_mainfile(filepath=str(BLEND_PATH))
         rig = bpy.data.objects["Marine_Rig"]
     print_muzzle_diagnostics(rig)
+    if "--skip-portrait" not in sys.argv:
+        render_portrait(rig)
     export_glb(rig)
-    render_portrait(rig)
 
 
 if __name__ == "__main__":

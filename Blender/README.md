@@ -54,3 +54,4 @@ Copy provenance and SHA256 verification are in migration_manifest.json. Scout re
 - [Farm](Buildings/Farm/README.md) is a 10 × 10 m walkable vineyard with six rows and two hovering irrigation carriages. Its Work loop waters the vines while a Farmer tends the field.
 - [House](Buildings/House/README.md) is a 4 × 4 m dwelling with laminated timber arches, blue shutters and two continuous cedar-shingle roof slopes. Both buildings include construction and destruction clips.
 - [Keep](Buildings/Keep/README.md) is the Knights headquarters. Laminated oak portals, armored iron corners and a blue standing-seam roof enclose the sally port, receiving bay and rooftop balloon mooring.
+- Painterly texturing helper: `Blender/lib/painterly_bake.py` provides non-destructive export-time albedo + ORM + tangent normal baking (`BakeAtlas` UVs) while preserving editable multi-material `.blend` files (`docs/TEXTURING_PILOT.md`).
