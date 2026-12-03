@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/terrain/ore_deposit.tscn" id="ore"]
 [ext_resource type="Material" path="res://assets/maps/lakes/terrain_surface.tres" id="surface"]
 [ext_resource type="Script" path="res://scripts/terrain/terrain_grid.gd" id="grid"]
+[ext_resource type="Script" path="res://scripts/terrain/ground_marks.gd" id="marks"]
 [ext_resource type="Resource" path="res://assets/economy/harvesting_rules.tres" id="harvesting"]
 [ext_resource type="PackedScene" path="res://scenes/terrain/forest_tile_01.tscn" id="forest_tile_1"]
 [ext_resource type="PackedScene" path="res://scenes/terrain/forest_tile_02.tscn" id="forest_tile_2"]
@@ -69,5 +70,9 @@ mesh_size = 64
 vertex_spacing = 0.5
 cull_margin = 40.0
 top_level = true
+
+[node name="GroundMarks" type="Node" parent="."]
+editor_description = "The marks play leaves on the ground (docs/GROUND_MARKS.md): scorch, worn lines and packed earth under buildings. Drawing only."
+script = ExtResource("marks")
 
 [node name="Landmarks" parent="." instance=ExtResource("landmarks")]

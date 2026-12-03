@@ -81,6 +81,11 @@ group_uniforms;
 uniform sampler2D cleared_cells : hint_default_black, filter_linear, repeat_disable;
 uniform float map_metres = 500.0;
 uniform vec3 cleared_color : source_color = vec3(0.28, 0.22, 0.12);
+// Supply Lines: the marks play leaves (scripts/terrain/ground_marks.gd), over the map's square. Red is scorch, green
+// the wear of treads and feet, blue the packed earth under buildings.
+uniform sampler2D ground_marks : hint_default_black, filter_linear, repeat_disable;
+uniform vec3 scorch_color : source_color = vec3(0.06, 0.055, 0.05);
+uniform vec3 worn_color : source_color = vec3(0.27, 0.23, 0.15);
 // Supply Lines: the viewer's fog of war (scripts/gameplay/fog_of_war.gd): alpha is 1 in fog. Fogged ground loses
 // this much of its colour; the fog's own pass over the screen then dims it.
 uniform sampler2D fog_shade : hint_default_transparent, filter_linear, repeat_disable;
@@ -653,16 +658,44 @@ void fragment() {
 
 	// Apply PBR
 	ALBEDO = mat.albedo_height.rgb * color_map.rgb;
-	ROUGHNESS = roughness;
-	SPECULAR = specular;
 	// Repack final normal map value
 	NORMAL_MAP = normal_map;
 	NORMAL_MAP_DEPTH = mat.normal_map_depth;
 	// Supply Lines: fogged ground loses colour. The mountains round the map take the fog of the map's edge.
 	float fogged = smoothstep(0.1, 0.9, texture(fog_shade, clamp(v_vertex.xz / map_metres + 0.5, vec2(0.001), vec2(0.999))).a);
 	vec3 base_albedo = mat.albedo_height.rgb * color_map.rgb;
+	// Supply Lines: marks left by play, their edges broken up by a little noise so no mark is a clean shape.
+	{
+		vec2 marks_uv = v_vertex.xz / map_metres + 0.5;
+		if (marks_uv.x > 0.0 && marks_uv.y > 0.0 && marks_uv.x < 1.0 && marks_uv.y < 1.0) {
+			vec2 cell = floor(v_vertex.xz * 2.6);
+			vec2 f = fract(v_vertex.xz * 2.6);
+			f = f * f * (3.0 - 2.0 * f);
+			float grain = mix(mix(random(cell), random(cell + vec2(1.0, 0.0)), f.x), mix(random(cell + vec2(0.0, 1.0)), random(cell + vec2(1.0, 1.0)), f.x), f.y);
+			// Only the level ground units stand on is marked: not the rock above it or the lakes' beds.
+			vec4 marks = texture(ground_marks, marks_uv + (vec2(grain, 1.0 - grain) - 0.5) * 0.5 / map_metres) * (1.0 - smoothstep(0.15, 0.6, abs(v_vertex.y)));
+			float lit = clamp(dot(mat.albedo_height.rgb, vec3(0.299, 0.587, 0.114)) * 3.2, 0.7, 1.3);
+			// Light wear only flattens and dulls what grows there; heavy wear is bare earth.
+			float pressed = marks.g * (0.7 + 0.6 * grain);
+			float worn = smoothstep(0.3, 0.85, pressed) * 0.85;
+			float packed = smoothstep(0.3, 0.7, marks.b * (0.55 + 0.9 * grain)) * 0.8;
+			float bare = max(worn, packed);
+			// What grows is worn to earth; ground that is bare already (sand, dirt, stone) only darkens.
+			float growing = smoothstep(0.02, 0.12, (base_albedo.g - max(base_albedo.r, base_albedo.b)) / max(base_albedo.g, 0.001));
+			base_albedo *= 1.0 - 0.2 * smoothstep(0.02, 0.3, pressed);
+			vec3 earth = mix(base_albedo * 0.8, worn_color * lit * mix(1.15, 0.9, worn), growing);
+			base_albedo = mix(base_albedo, earth, bare);
+			// A burst: singed ground round a charred middle.
+			float burnt = marks.r * (0.6 + 0.8 * grain);
+			base_albedo = mix(base_albedo, worn_color * lit * 0.6, smoothstep(0.05, 0.45, burnt) * 0.7);
+			base_albedo = mix(base_albedo, scorch_color * lit, smoothstep(0.4, 0.85, burnt) * 0.88);
+			roughness = mix(roughness, 0.97, max(bare, smoothstep(0.2, 0.7, burnt)));
+		}
+	}
 	ALBEDO = mix(base_albedo, vec3(dot(base_albedo, vec3(0.2126, 0.7152, 0.0722))) * vec3(0.94, 0.98, 1.08), fogged * fog_desaturate);
 	// Supply Lines: churned earth on cleared cells, keeping the light and shade of the texture under it.
+	ROUGHNESS = roughness;
+	SPECULAR = specular;
 	vec2 map_uv = v_vertex.xz / map_metres + 0.5;
 	if (map_uv.x > 0.0 && map_uv.y > 0.0 && map_uv.x < 1.0 && map_uv.y < 1.0) {
 		float cleared = smoothstep(0.35, 0.65, texture(cleared_cells, map_uv).r);

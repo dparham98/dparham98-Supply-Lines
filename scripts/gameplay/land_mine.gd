@@ -83,6 +83,7 @@ func take_damage(amount: int) -> void:
 		_gone = true
 		_blast()
 func _blast() -> void:
+	get_tree().call_group("ground_marks","scorch",global_position,1.6)
 	var fx := get_node_or_null("Blast")
 	if fx != null and fx.has_method("play"):
 		remove_child(fx)

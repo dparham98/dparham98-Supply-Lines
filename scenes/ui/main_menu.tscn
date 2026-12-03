@@ -195,38 +195,21 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
 theme_override_font_sizes/font_size = 13
 text = "GRAPHICS"
-[node name="ShadowRow" type="HBoxContainer" parent="Center/Panel/Body"]
-unique_name_in_owner = true
+[node name="GraphicsRow" type="HBoxContainer" parent="Center/Panel/Body"]
 layout_mode = 2
 theme_override_constants/separation = 12
-[node name="ShadowLabel" type="Label" parent="Center/Panel/Body/ShadowRow"]
-custom_minimum_size = Vector2(130,0)
-layout_mode = 2
-text = "Shadows"
-[node name="ShadowQuality" type="OptionButton" parent="Center/Panel/Body/ShadowRow"]
+[node name="GraphicsSummary" type="Label" parent="Center/Panel/Body/GraphicsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0,36)
 layout_mode = 2
 size_flags_horizontal = 3
-tooltip_text = "How the sun's shadows are drawn. Lower is cheaper on the graphics card. Kept for next time."
-selected = 0
-item_count = 4
-popup/item_0/text = "High"
-popup/item_0/id = 0
-popup/item_1/text = "Medium"
-popup/item_1/id = 1
-popup/item_2/text = "Low"
-popup/item_2/id = 2
-popup/item_3/text = "Off"
-popup/item_3/id = 3
-[node name="ShadowNote" type="Label" parent="Center/Panel/Body"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(488,0)
-layout_mode = 2
 theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
-theme_override_font_sizes/font_size = 13
 text = ""
-autowrap_mode = 3
+[node name="GraphicsOpen" type="Button" parent="Center/Panel/Body/GraphicsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220,36)
+layout_mode = 2
+tooltip_text = "Shadows, edge smoothing, render scale and the other choices that trade looks for speed."
+text = "Graphics settings…"
 [node name="Gap3" type="Control" parent="Center/Panel/Body"]
 custom_minimum_size = Vector2(0,10)
 layout_mode = 2
@@ -249,3 +232,247 @@ custom_minimum_size = Vector2(220,44)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 text = "Start match"
+[node name="GraphicsPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(600,0)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = -300.0
+offset_right = 300.0
+offset_bottom = 300.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("menu_panel")
+[node name="Margin" type="MarginContainer" parent="GraphicsPanel"]
+layout_mode = 2
+[node name="Body" type="VBoxContainer" parent="GraphicsPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+[node name="Heading" type="Label" parent="GraphicsPanel/Margin/Body"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 22
+text = "GRAPHICS SETTINGS"
+[node name="Intro" type="Label" parent="GraphicsPanel/Margin/Body"]
+custom_minimum_size = Vector2(520,0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 13
+text = "Saved as soon as they are chosen, and set on the next match you start."
+autowrap_mode = 3
+[node name="PresetRow" type="HBoxContainer" parent="GraphicsPanel/Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+[node name="PresetLabel" type="Label" parent="GraphicsPanel/Margin/Body/PresetRow"]
+custom_minimum_size = Vector2(170,0)
+layout_mode = 2
+text = "Preset"
+[node name="Preset" type="OptionButton" parent="GraphicsPanel/Margin/Body/PresetRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,34)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Sets the choices below together. Best adds edge smoothing; High is the game as it is lit; Medium and Low trade looks for speed. Kept for next time."
+selected = 0
+item_count = 5
+popup/item_0/text = "Best"
+popup/item_0/id = 0
+popup/item_1/text = "High"
+popup/item_1/id = 1
+popup/item_2/text = "Medium"
+popup/item_2/id = 2
+popup/item_3/text = "Low"
+popup/item_3/id = 3
+popup/item_4/text = "Custom"
+popup/item_4/id = 4
+[node name="ShadowRow" type="HBoxContainer" parent="GraphicsPanel/Margin/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+[node name="ShadowLabel" type="Label" parent="GraphicsPanel/Margin/Body/ShadowRow"]
+custom_minimum_size = Vector2(170,0)
+layout_mode = 2
+text = "Shadows"
+[node name="ShadowQuality" type="OptionButton" parent="GraphicsPanel/Margin/Body/ShadowRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,36)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "How the sun's shadows are drawn. Lower is cheaper on the graphics card. Kept for next time."
+selected = 0
+item_count = 4
+popup/item_0/text = "High"
+popup/item_0/id = 0
+popup/item_1/text = "Medium"
+popup/item_1/id = 1
+popup/item_2/text = "Low"
+popup/item_2/id = 2
+popup/item_3/text = "Off"
+popup/item_3/id = 3
+[node name="ShadowNote" type="Label" parent="GraphicsPanel/Margin/Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(488,0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 13
+text = ""
+autowrap_mode = 3
+[node name="AntialiasingRow" type="HBoxContainer" parent="GraphicsPanel/Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+[node name="AntialiasingLabel" type="Label" parent="GraphicsPanel/Margin/Body/AntialiasingRow"]
+custom_minimum_size = Vector2(170,0)
+layout_mode = 2
+text = "Edge smoothing"
+[node name="Antialiasing" type="OptionButton" parent="GraphicsPanel/Margin/Body/AntialiasingRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,34)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Smooths the edges of models. MSAA is the cleanest and costs the most; FXAA is nearly free and softens the picture a little. Kept for next time."
+selected = 0
+item_count = 4
+popup/item_0/text = "Off"
+popup/item_0/id = 0
+popup/item_1/text = "FXAA"
+popup/item_1/id = 1
+popup/item_2/text = "MSAA 2×"
+popup/item_2/id = 2
+popup/item_3/text = "MSAA 4×"
+popup/item_3/id = 3
+[node name="RenderScaleRow" type="HBoxContainer" parent="GraphicsPanel/Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+[node name="RenderScaleLabel" type="Label" parent="GraphicsPanel/Margin/Body/RenderScaleRow"]
+custom_minimum_size = Vector2(170,0)
+layout_mode = 2
+text = "Render scale"
+[node name="RenderScale" type="OptionButton" parent="GraphicsPanel/Margin/Body/RenderScaleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,34)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "How many of the window's pixels the 3D scene is drawn at. Lower is much cheaper and blurrier; the HUD stays sharp. Kept for next time."
+selected = 0
+item_count = 4
+popup/item_0/text = "100%"
+popup/item_0/id = 0
+popup/item_1/text = "85%"
+popup/item_1/id = 1
+popup/item_2/text = "70%"
+popup/item_2/id = 2
+popup/item_3/text = "50%"
+popup/item_3/id = 3
+[node name="AmbientOcclusionRow" type="HBoxContainer" parent="GraphicsPanel/Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+[node name="AmbientOcclusionLabel" type="Label" parent="GraphicsPanel/Margin/Body/AmbientOcclusionRow"]
+custom_minimum_size = Vector2(170,0)
+layout_mode = 2
+text = "Ambient occlusion"
+[node name="AmbientOcclusion" type="OptionButton" parent="GraphicsPanel/Margin/Body/AmbientOcclusionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,34)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "The soft shade where units and buildings meet the ground. Kept for next time."
+selected = 0
+item_count = 2
+popup/item_0/text = "On"
+popup/item_0/id = 0
+popup/item_1/text = "Off"
+popup/item_1/id = 1
+[node name="GlowRow" type="HBoxContainer" parent="GraphicsPanel/Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+[node name="GlowLabel" type="Label" parent="GraphicsPanel/Margin/Body/GlowRow"]
+custom_minimum_size = Vector2(170,0)
+layout_mode = 2
+text = "Glow"
+[node name="Glow" type="OptionButton" parent="GraphicsPanel/Margin/Body/GlowRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,34)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "The bloom on muzzle flashes, lamps and other bright lights. Kept for next time."
+selected = 0
+item_count = 2
+popup/item_0/text = "On"
+popup/item_0/id = 0
+popup/item_1/text = "Off"
+popup/item_1/id = 1
+[node name="SceneryMotionRow" type="HBoxContainer" parent="GraphicsPanel/Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+[node name="SceneryMotionLabel" type="Label" parent="GraphicsPanel/Margin/Body/SceneryMotionRow"]
+custom_minimum_size = Vector2(170,0)
+layout_mode = 2
+text = "Scenery motion"
+[node name="SceneryMotion" type="OptionButton" parent="GraphicsPanel/Margin/Body/SceneryMotionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,34)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Wind in the trees and drifting cloud shadows. Kept for next time."
+selected = 0
+item_count = 2
+popup/item_0/text = "On"
+popup/item_0/id = 0
+popup/item_1/text = "Off"
+popup/item_1/id = 1
+[node name="GroundMarksRow" type="HBoxContainer" parent="GraphicsPanel/Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+[node name="GroundMarksLabel" type="Label" parent="GraphicsPanel/Margin/Body/GroundMarksRow"]
+custom_minimum_size = Vector2(170,0)
+layout_mode = 2
+text = "Ground marks"
+[node name="GroundMarks" type="OptionButton" parent="GraphicsPanel/Margin/Body/GroundMarksRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,34)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Scorch, tread lines and packed earth left by play. Kept for next time."
+selected = 0
+item_count = 2
+popup/item_0/text = "On"
+popup/item_0/id = 0
+popup/item_1/text = "Off"
+popup/item_1/id = 1
+[node name="VsyncRow" type="HBoxContainer" parent="GraphicsPanel/Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+[node name="VsyncLabel" type="Label" parent="GraphicsPanel/Margin/Body/VsyncRow"]
+custom_minimum_size = Vector2(170,0)
+layout_mode = 2
+text = "Vertical sync"
+[node name="Vsync" type="OptionButton" parent="GraphicsPanel/Margin/Body/VsyncRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,34)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Keeps frames in step with the monitor. Off lets the frame rate run free, and can tear. Kept for next time."
+selected = 0
+item_count = 2
+popup/item_0/text = "On"
+popup/item_0/id = 0
+popup/item_1/text = "Off"
+popup/item_1/id = 1
+[node name="GraphicsActions" type="HBoxContainer" parent="GraphicsPanel/Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+[node name="GraphicsSpacer" type="Control" parent="GraphicsPanel/Margin/Body/GraphicsActions"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+[node name="GraphicsClose" type="Button" parent="GraphicsPanel/Margin/Body/GraphicsActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160,40)
+layout_mode = 2
+text = "Done"

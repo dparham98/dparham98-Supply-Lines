@@ -2,9 +2,32 @@
 
 The owner asked on 2026-11-29 for a shadow quality setting on the main menu.
 
+## Graphics settings
+
+The owner asked on 2026-12-01 for Graphics settings in the main menu. The menu's **Graphics** section shows the preset in use and a **Graphics settings…** button, which opens a panel in place of the menu (Done or Esc closes it):
+
+| Choice | Levels (the first is the default) | What it does |
+|---|---|---|
+| **Preset** | Best, High, Medium, Low; Custom when the choices match none | Sets the quality choices below together |
+| **Shadows** | High, Medium, Low, Off | See below |
+| **Edge smoothing** | Off, FXAA, MSAA 2×, MSAA 4× | Smooths the edges of models. MSAA is cleanest and dearest; FXAA is nearly free and softens the picture |
+| **Render scale** | 100%, 85%, 70%, 50% | Share of the window's pixels the 3D scene is drawn at. The HUD stays sharp |
+| **Ambient occlusion** | On, Off | The soft shade where units and buildings meet the ground |
+| **Glow** | On, Off | Bloom on muzzle flashes, lamps and bright lights |
+| **Scenery motion** | On, Off | Wind in the trees and cloud shadows (Two Lakes) |
+| **Ground marks** | On, Off | Scorch, tread lines and packed earth ([GROUND_MARKS.md](GROUND_MARKS.md)) |
+| **Vertical sync** | On, Off | Frames in step with the monitor |
+
+- **The defaults are the game as it was:** every default is the picture the maps were saved with, which is the High preset. Best adds MSAA 4×. Medium is Medium shadows at 85% scale. Low is Low shadows at 70% scale with ambient occlusion, glow and scenery motion off.
+- **Presets leave two alone:** vertical sync and ground marks are taste, not quality, so no preset changes them.
+- **Saved at once, applied on the next match:** each choice is saved when made (`user://settings.cfg`, `[graphics]`) and set on a map as it loads from the menu or restarts. There is no way yet to change them during a match.
+- **Costs are not measured.** Only the Shadows levels below have measured costs. What each preset gains on a weak card is untested.
+
+In code, `GameSettings.CHOICES` lists every choice and its levels, `set_choice()` and `set_preset()` save, and `apply(scene)` sets them: the viewport's smoothing and scale, the sky's ambient occlusion and glow (On puts back what the map saved), the cloud shadows and the terrain's `set_wind()`, the `GroundMarks` node's `set_enabled()`, and the window's vertical sync. `tests/graphics_settings_test.gd` covers it.
+
 ## Shadows
 
-The main menu has a **Graphics** section with one choice, **Shadows**, and a line under it saying what the chosen level does. Only the Sun casts shadows (`scenes/maps/lighting.tscn`). The levels are:
+The panel's **Shadows** choice has a line under it saying what the chosen level does. Only the Sun casts shadows (`scenes/maps/lighting.tscn`). The levels are:
 
 | Level | The Sun's shadows |
 |---|---|
@@ -37,7 +60,7 @@ Measured with the GPU time for each frame. This is a busy Two Lakes match after 
 - `scripts/gameplay/game_settings.gd` is the `GameSettings` autoload:
   - `shadow_quality`, `set_shadow_quality()` (saves), `load_settings()`;
   - `apply_shadows(scene, level)`. It sets the Sun's cascades and shadow, plus the renderer's sun shadow map size (`RenderingServer.directional_shadow_atlas_set_size`) and edge filter (`directional_soft_shadow_filter_set_quality`). High puts back what the map saved, kept on the Sun as `saved_shadow` meta.
-- `MatchSetup.apply` calls `apply_shadows` for a menu match, before the loading screen warms up. So the right shaders are compiled before play (`LOADING_SCREEN.md`).
+- `MatchSetup.apply` calls `apply` (which calls `apply_shadows`) for a menu match, before the loading screen warms up. So the right shaders are compiled before play (`LOADING_SCREEN.md`).
 - `scripts/ui/main_menu.gd` and `scenes/ui/main_menu.tscn`: `%ShadowQuality` and `%ShadowNote`.
 
 ## Checks

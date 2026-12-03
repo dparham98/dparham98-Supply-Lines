@@ -11,6 +11,7 @@ speed = 20.0
 half_length = 0.1
 keep_body_material = true
 impact_scene = ExtResource("impact")
+scorch_radius = 0.8
 arc_ratio = 0.16
 spin_path = NodePath("Model/grenade_round")
 spin_speed = 720.0

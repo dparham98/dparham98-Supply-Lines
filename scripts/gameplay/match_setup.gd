@@ -96,12 +96,12 @@ func to_menu() -> void:
 ## - sandbox: the enemy player is switched off and the other side's start is cleared away;
 ## - spectate: the West start's AI (`PlayerAI`, saved switched off in the map) is switched on, the fog is lifted for
 ##   the view, and the HUD only inspects (`game.spectating`);
-## - every mode: each side's faction is set on the game, and a Knights player gets the Knights' start, and the shadow
-##   quality chosen on the menu is set on the map's Sun (GameSettings, docs/SETTINGS.md).
+## - every mode: each side's faction is set on the game, and a Knights player gets the Knights' start, and the graphics
+##   settings chosen on the menu are set on the map (GameSettings, docs/SETTINGS.md).
 func apply(game: Node) -> void:
 	if not configured: return
 	var settings: Node = get_node_or_null("/root/GameSettings")
-	if settings != null: settings.apply_shadows(game)
+	if settings != null: settings.apply(game)
 	game.factions = factions.duplicate()
 	if factions.player == &"arthurian_knights": _knights_start(game)
 	if factions.enemy == &"arthurian_knights": _knights_start(game,"enemy")
