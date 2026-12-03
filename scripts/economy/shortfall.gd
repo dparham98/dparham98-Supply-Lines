@@ -70,4 +70,6 @@ static func feed_text(tree: SceneTree, team: String, payer: Node, cost: Dictiona
 static func feed(game: Node, building: Node3D, team: String, payer: Node, cost: Dictionary, id: StringName = &"") -> void:
 	if team != "player" or game == null or not game.has_method("alert") or game.get("spectating") == true: return
 	var text := feed_text(building.get_tree(),team,payer,cost,id)
+	# A Knights unit refused for want of housing is also told aloud (docs/NARRATOR.md).
+	if not id.is_empty() and not KnightHousing.room(building.get_tree(),team,id): Narrator.tell(building,Narrator.HOUSING_NEEDED)
 	if not text.is_empty(): game.alert(text,building.global_position,"short:%d:%s" % [building.get_instance_id(),text],"short")

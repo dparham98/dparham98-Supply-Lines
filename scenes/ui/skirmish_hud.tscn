@@ -116,6 +116,12 @@
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_upgrade_mail.png" id="card_upgrade_mail"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_build_foundry.png" id="card_build_foundry"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_build_forge.png" id="card_build_forge"]
+[ext_resource type="Script" path="res://scripts/ui/narrator.gd" id="narrator_script"]
+[ext_resource type="Resource" path="res://assets/audio/narrator/cyborgs_voice.tres" id="narrator_cyborgs"]
+[ext_resource type="Resource" path="res://assets/audio/narrator/knights_voice.tres" id="narrator_knights"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/crate.svg" id="icon_crate"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/generator.svg" id="icon_generator"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/stimulus.svg" id="icon_stimulus"]
 [sub_resource type="StyleBoxFlat" id="pause_panel"]
 content_margin_left = 28.0
 content_margin_top = 22.0
@@ -773,6 +779,14 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("minimap_view_script")
+warning_icons = {
+&"base_attacked": ExtResource("icon_depot"),
+&"generator_stopped": ExtResource("icon_generator"),
+&"housing_needed": ExtResource("res_housing"),
+&"research_complete": ExtResource("icon_stimulus"),
+&"storage_full": ExtResource("icon_crate"),
+&"units_attacked": ExtResource("icon_infantry")
+}
 [node name="Info" type="VBoxContainer" parent="Bottom/Body/Row"]
 custom_minimum_size = Vector2(288,0)
 layout_mode = 2
@@ -7227,3 +7241,11 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0,40)
 layout_mode = 2
 text = "Quit game"
+[node name="Narrator" type="AudioStreamPlayer" parent="."]
+process_mode = 1
+script = ExtResource("narrator_script")
+voices = {
+&"arthurian_knights": ExtResource("narrator_knights"),
+&"cyborgs": ExtResource("narrator_cyborgs")
+}
+[connection signal="warned" from="Narrator" to="Bottom/Body/Row/MapColumn/Map/View" method="ping"]

@@ -68,12 +68,15 @@ func _check_trigger() -> void:
 func explode(victim: Node3D) -> void:
 	if _gone: return
 	_gone = true
+	Narrator.hit(victim,team)
 	if victim.is_in_group("rail_trains") and victim.has_method("derail"): victim.derail()
 	else: victim.take_damage(rules.damage)
 	var share := roundi(rules.damage*rules.splash_share)
 	for unit in get_tree().get_nodes_in_group("units"):
 		if unit == victim or not _enemy_ground(unit): continue
-		if _flat(unit.global_position) <= rules.splash_radius: unit.take_damage(share)
+		if _flat(unit.global_position) <= rules.splash_radius:
+			Narrator.hit(unit,team)
+			unit.take_damage(share)
 	_blast()
 ## Shot while detected.
 func take_damage(amount: int) -> void:
