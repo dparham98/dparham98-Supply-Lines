@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PortraitClips" format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/portrait_clips.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/clips/azure_dragon_idle.webp" id="2"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/clips/azure_dragon_roar.webp" id="3"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/clips/azure_dragon_wings.webp" id="4"]
+
+[resource]
+script = ExtResource("1")
+idle = ExtResource("2")
+specials = Array[Texture2D]([ExtResource("3"), ExtResource("4")])
+columns = 6
+frames = 30
+fps = 10.0
+idle_loops_min = 3
+idle_loops_max = 5
+blend_seconds = 0.1

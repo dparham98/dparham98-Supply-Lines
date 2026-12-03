@@ -14,4 +14,4 @@ frames = 30
 fps = 10.0
 idle_loops_min = 3
 idle_loops_max = 5
-blend_seconds = 0.2
+blend_seconds = 0.1
