@@ -1,6 +1,35 @@
-"""Export the editable train in the open Blender file. Run as a background script."""
+"""Export the editable train in the open Blender file. Run as a background script.
+
+  blender Industrial_Streamliner.blend --background --python export_streamliner.py [-- --no-bake] [-- --to-assets]
+
+Run that way it bakes the painted material (docs/TEXTURING_PILOT.md) in memory first; --no-bake exports the flat
+materials, and --to-assets also copies the result to assets/models/units/maglev_train_cargo.glb. Nothing is saved
+back to the .blend. Called from another script, export_train() does not bake unless asked.
+"""
 import bpy
+import shutil
+import sys
 from pathlib import Path
+
+
+def bake_painted(parts):
+    """Bakes the parts about to be exported into one painted material. It changes their meshes, so it is only
+    for a background run that is not saved."""
+    lib = str(Path(__file__).resolve().parents[4] / "lib")
+    if lib not in sys.path:
+        sys.path.insert(0, lib)
+    import painterly_bake
+    group = bpy.data.collections.new("streamliner_bake")
+    bpy.context.scene.collection.children.link(group)
+    for part in parts:
+        if part.type == 'MESH':
+            group.objects.link(part)
+    # A vehicle is small on screen, so its maps are 512 px and its brushwork finer than a building's.
+    painterly_bake.bake_collection(group.name, "maglev_train", "cyborg", resolution=512, ao_distance=0.7,
+                                   bevel_radius=0.04, tile_meters=0.9, albedo_gain=0.9)
+    for part in list(group.objects):
+        group.objects.unlink(part)
+    bpy.data.collections.remove(group)
 
 
 def batch_static_parts(root):
@@ -28,7 +57,7 @@ def batch_static_parts(root):
     return body,set(fixed)
 
 
-def export_train(destination):
+def export_train(destination, bake=False):
     root = bpy.data.objects["train_cargo_root"]
     original = bpy.data.objects['cargo_body']
     selected = list(bpy.context.selected_objects)
@@ -46,11 +75,17 @@ def export_train(destination):
         for part in root.children_recursive:
             part.select_set(part not in fixed)
         bpy.context.view_layer.objects.active = root
+        if bake:
+            bake_painted([part for part in root.children_recursive if part not in fixed])
+            root.select_set(True)
+            for part in root.children_recursive:
+                part.select_set(part not in fixed)
+            bpy.context.view_layer.objects.active = root
         destination.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.export_scene.gltf(
             filepath=str(destination), export_format='GLB', use_selection=True,
             export_yup=True, export_apply=True, export_animations=False,
-            export_cameras=False, export_lights=False, export_texcoords=False,
+            export_cameras=False, export_lights=False, export_texcoords=bake,
             export_tangents=False, export_extras=False,
         )
     finally:
@@ -66,4 +101,9 @@ def export_train(destination):
 
 
 if __name__ == "__main__":
-    export_train(Path(__file__).resolve().parents[1] / "export" / "maglev_train_cargo.glb")
+    exported = Path(__file__).resolve().parents[1] / "export" / "maglev_train_cargo.glb"
+    export_train(exported, bake="--no-bake" not in sys.argv)
+    if "--to-assets" in sys.argv:
+        game_file = Path(__file__).resolve().parents[5] / "assets" / "models" / "units" / "maglev_train_cargo.glb"
+        shutil.copyfile(exported, game_file)
+        print("COPIED", game_file)
