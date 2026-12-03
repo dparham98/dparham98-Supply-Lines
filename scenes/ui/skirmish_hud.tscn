@@ -124,7 +124,11 @@
 [ext_resource type="Texture2D" path="res://assets/ui/icons/stimulus.svg" id="icon_stimulus"]
 [ext_resource type="PackedScene" path="res://scenes/ui/volume_settings.tscn" id="volume"]
 [ext_resource type="Script" path="res://scripts/ui/faction_music.gd" id="music_script"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/cyborgs_playlist.tres" id="music_cyborgs"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/cyborgs_theme.ogg" id="music_cyborgs_theme"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/cyborgs_theme_2.ogg" id="music_cyborgs_theme_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/cyborgs_main_to_assault.ogg" id="music_cyborgs_main_to_assault"]
+[sub_resource type="AudioStreamPolyphonic" id="music_voices"]
+polyphony = 4
 [sub_resource type="StyleBoxFlat" id="pause_panel"]
 content_margin_left = 28.0
 content_margin_top = 22.0
@@ -7265,10 +7269,11 @@ voices = {
 &"cyborgs": ExtResource("narrator_cyborgs")
 }
 [node name="Music" type="AudioStreamPlayer" parent="."]
-editor_description = "The faction themes (docs/MUSIC.md), looped for the faction the player plays."
+editor_description = "Each faction's tracks (docs/MUSIC.md), played in turn and round again for the faction the player plays. Two voices of the polyphonic stream let one track fade out under the next."
+stream = SubResource("music_voices")
 bus = &"Music"
 script = ExtResource("music_script")
 themes = {
-&"cyborgs": ExtResource("music_cyborgs")
+&"cyborgs": [ExtResource("music_cyborgs_theme"), ExtResource("music_cyborgs_theme_2"), ExtResource("music_cyborgs_main_to_assault")]
 }
 [connection signal="warned" from="Narrator" to="Bottom/Body/Row/MapColumn/Map/View" method="ping"]

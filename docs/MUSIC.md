@@ -7,7 +7,8 @@ the main menu and the pause menu sets its volume (docs/SETTINGS.md).
 
 ## The Cyborgs' playlist
 
-`assets/audio/music/cyborgs_playlist.tres` (an `AudioStreamPlaylist`) plays these in order, then starts again:
+The `Music` node in `scenes/ui/skirmish_hud.tscn` lists these for the Cyborgs and plays them in order, then starts
+again:
 
 | # | Track | File | Song | Length | Loop start | Level |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -18,6 +19,11 @@ the main menu and the pause menu sets its volume (docs/SETTINGS.md).
 - Each track plays once, its intro and then its loop, and the next starts at the end of the file.
 - The track that ends keeps going from its loop start and fades out over 1.5 s under the next one's intro, so a change
   never cuts off. Every track's import settings loop it (`loop=true`, `loop_offset`) for that reason.
+- **Not an `AudioStreamPlaylist`:** Godot 4.7's playlist stream does the same fade, but it leaves one wrong sample in
+  the mix at every change, heard as a click (2026-12-03: a recording across the theme's end, and test tones, showed it
+  at every change whatever the fade time). So the `Music` node makes the changes itself on two voices of an
+  `AudioStreamPolyphonic`: it starts the next track on a new voice at the end of the file, and turns the old voice down
+  to silence over 1.5 s, then stops it.
 - The order keeps the theme from playing twice running: Main to Assault begins with the theme, so it comes last, and
   its assault section hands back to the calm theme.
 - All three are 48 kHz stereo Ogg Vorbis, peaking at −1.1 dBFS. The narrator's mono clips play at about −14 to −19 LUFS,
@@ -50,20 +56,26 @@ To change a track or add one:
    The loop start is in seconds: the intro plus one pass of the loop when exported with Loop Count 2, or the intro alone
    with Loop Count 1. A bar lasts beats per bar × 60 / BPM seconds.
 4. Encode it: `ffmpeg -i looped.wav -c:a libvorbis -q:a 6 <name>.ogg`. In its `.import`, set `loop=true` and
-   `loop_offset` to the loop start, and add a new track to `cyborgs_playlist.tres` (or a faction's own playlist).
+   `loop_offset` to the loop start, and add it to the faction's list in the `Music` node's `themes`
+   (`scenes/ui/skirmish_hud.tscn`).
 
 ## Where it plays
 
-- The `Music` node, an `AudioStreamPlayer` (`scripts/ui/faction_music.gd`), is saved in `scenes/ui/skirmish_hud.tscn`
-  on the Music bus. It plays at the files' own level, which is as loud as they can go; the Music slider turns it down.
-- Its `themes` are keyed by the menu's faction ids. Each value can be one stream or a playlist; add a faction's there.
+- The `Music` node, an `AudioStreamPlayer` with an `AudioStreamPolyphonic` stream (`scripts/ui/faction_music.gd`), is
+  saved in `scenes/ui/skirmish_hud.tscn` on the Music bus, and plays each track on that bus too. It plays at the files'
+  own level, which is as loud as they can go; the Music slider turns it down.
+- Its `themes` are keyed by the menu's faction ids; each value is that faction's tracks in playing order. Add a
+  faction's there.
 - It starts once the match has set each side's faction, and plays on through the pause menu.
+- It times each track in real seconds, so neither the game speed nor the pause menu moves a change. A long hitch makes a
+  change late by at most the hitch, heard as a little more of the old track's loop.
 - Restart starts it from the first track again. The main menu plays no music.
 
 ## Checks
 
 `tests/audio_settings_test.gd` (headless) covers:
-- a Cyborg match plays the playlist on the Music bus, in order, looping, with a fade between tracks;
+- a Cyborg match plays its tracks on the Music bus, in order and round again, the old one fading out under the next,
+  and keeps timing them through the pause menu;
 - each track's file, length and loop start;
 - a Knights match plays none;
 - the narrator is on the Voice bus.
