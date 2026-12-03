@@ -38,23 +38,10 @@ def export(collection, path):
     print("EXPORTED", path, len(objects), "objects", os.path.getsize(target), "bytes")
 
 
+# The painted material (docs/TEXTURING_PILOT.md) is baked in memory here; --no-bake exports the flat materials.
 if "--no-bake" not in sys.argv:
     fx_skip = {"quench_steam", "anvil_sparks", "anvil_billet", "hearth_fire", *(f"smoke_{i}" for i in range(1, 9))}
-    bake_objs = [
-        ob for ob in bpy.data.collections["forge"].all_objects
-        if ob.type == "MESH" and ob.name not in fx_skip
-    ]
-    painterly_bake.bake_model(
-        bake_objs,
-        "forge",
-        faction="knights",
-        resolution=1024,
-        ao_distance=1.35,
-        bevel_radius=0.09,
-        tile_meters=1.4,
-        exclude_ao_objects=fx_skip,
-        samples=32,
-    )
+    painterly_bake.bake_collection("forge", "forge", "knights", skip=fx_skip, tile_meters=1.4)
 
 export("forge", os.path.join("buildings", "forge.glb"))
 if "--skip-death-fx" not in sys.argv:

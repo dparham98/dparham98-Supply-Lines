@@ -82,6 +82,53 @@ brushwork on a 30 px figure; only the larger shading (coat folds, armour plates)
 
 ---
 
+## Batch 1: six more buildings
+
+Decided after the pilot: the bake goes on **buildings and vehicles only**. Infantry change too little at play zoom
+to be worth it, so no further infantry are baked (the Deforester and Round Table Marine above are the pilot's).
+
+Batch 1 is the Academy (`chapterhouse`), Dragon Yard, Foundry, Generator, Tank Factory and Temple of Science. Each
+exporter now calls `painterly_bake.bake_collection(collection, prefix, faction)`, which bakes every mesh of the
+collection and leaves out, with their own materials:
+
+- emblems (objects named `*_fang`), which stay flat decals;
+- parts scaled to nothing on frame 0 (smoke puffs, sparks, parts that only appear in a clip);
+- parts made only of glowing or see-through materials, and all glass and lens materials.
+
+The Barracks and Forge exporters use the same call now. Three things changed in the recipe for every building:
+
+- **Coplanar inlays are lifted 2 mm** (`lift_coplanar_inlays`). The Temple's marble floor lies exactly on a brass
+  slab. As two materials they drew in a fixed order and the marble showed; in one material they fight for the same
+  depth and the floor came out brass. The same step also ends the old shimmer where such faces met.
+- **Less baked shade under roofs** (`HEIGHT_WEIGHT`, `AO_DARKEN_SCALE`): the game already shades a covered floor
+  with the Sun's shadow and ambient occlusion.
+- **Cleaner white enamel** (`enamel_ivory` `color_amp` 0.38 to 0.26), for the Academy's porcelain.
+
+| Model | `main` | Baked | Materials |
+| :--- | :---: | :---: | :---: |
+| `barracks.glb` | 1,050 KB | 1,733 KB | 18 -> 8 |
+| `forge.glb` | 1,068 KB | 1,746 KB | 27 -> 9 |
+| `chapterhouse.glb` | 793 KB | 1,381 KB | 13 -> 7 |
+| `dragon_yard.glb` | 580 KB | 1,098 KB | 24 -> 9 |
+| `foundry.glb` | 965 KB | 1,573 KB | 19 -> 9 |
+| `generator.glb` | 712 KB | 1,263 KB | 21 -> 10 |
+| `tank_factory.glb` | 1,329 KB | 2,086 KB | 19 -> 12 |
+| `temple_of_science.glb` | 713 KB | 1,306 KB | 16 -> 7 |
+
+`main` above, baked below (Academy, Dragon Yard, Foundry; then Generator, Tank Factory, Temple of Science):
+
+![Batch 1, first row](images/texturing_pilot/batch1_row1_before_after.jpg)
+![Batch 1, second row](images/texturing_pilot/batch1_row2_before_after.jpg)
+
+Render a line-up of any models with `godot --path . --script res://scripts/tools/render_model_lineup.gd -- <tag>
+<name> [<name> ...]` (it needs a window). `tests/painted_buildings_test.gd` checks the six models.
+
+Still to do: Iron Mine, Portal Mine, Depot and the five construction sites; then the vehicles (trucks, trains,
+Drone, Air Balloon). The Depot and Portal Mine have no export script yet. The Barracks and Forge numbers in the
+telemetry table below are from the third pass, before the changes above.
+
+---
+
 ## GLB Telemetry (Before -> After)
 
 Baseline `Before` measurements come from `main` (`a023df9`); `After` measurements are verified against the exported GLB binaries and `PAINTERLY_BAKE` output:

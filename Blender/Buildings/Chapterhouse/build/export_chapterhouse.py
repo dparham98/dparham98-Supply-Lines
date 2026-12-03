@@ -6,6 +6,12 @@ import bpy
 def export_main(package):
     stage=package/"export"/"chapterhouse.glb"
     stage.parent.mkdir(parents=True,exist_ok=True)
+    # The painted material (docs/TEXTURING_PILOT.md) is baked in memory here; --no-bake exports the flat materials.
+    if "--no-bake" not in sys.argv:
+        sys.path.insert(0,str(package.parents[1]/"lib"))
+        import painterly_bake
+        bpy.context.scene.frame_set(0)
+        painterly_bake.bake_collection("chapterhouse","chapterhouse","knights")
     bpy.ops.object.select_all(action="DESELECT")
     for obj in bpy.data.collections["chapterhouse"].objects:
         obj.hide_set(False)

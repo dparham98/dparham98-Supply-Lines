@@ -1,0 +1,45 @@
+extends SceneTree
+# Headless: the buildings textured after the pilot (docs/TEXTURING_PILOT.md). Each model scene carries the one baked
+# material with its colour, shading and relief maps, keeps its team-colour surfaces paintable where it has them, and
+# keeps the clips the game plays.
+const TeamPaint = preload("res://scripts/components/team_paint.gd")
+const MODELS := {
+	"chapterhouse": {"team": true, "clips": ["Idle", "Build", "Die", "Print"]},
+	"dragon_yard": {"team": true, "clips": ["Idle", "Build", "Die", "Work"]},
+	"foundry": {"team": true, "clips": ["Idle", "Build", "Die", "Research"]},
+	"generator": {"team": false, "clips": ["Idle", "Build", "Die", "Run"]},
+	"tank_factory": {"team": false, "clips": ["Idle", "Build", "Die", "Produce"]},
+	"temple_of_science": {"team": true, "clips": []},
+}
+func _initialize() -> void: call_deferred("run")
+func check(value: bool, message: String) -> bool:
+	if value: return true
+	push_error(message); quit(1); return false
+func run() -> void:
+	for model_name in MODELS:
+		var spec: Dictionary = MODELS[model_name]
+		var model: Node3D = load("res://scenes/models/%s_model.tscn" % model_name).instantiate()
+		root.add_child(model)
+		await process_frame
+		var painted: StandardMaterial3D = null
+		var flat := 0
+		for node in model.find_children("*","MeshInstance3D",true,false):
+			var part := node as MeshInstance3D
+			if part.mesh == null: continue
+			for surface in range(part.mesh.get_surface_count()):
+				var material := part.mesh.surface_get_material(surface) as StandardMaterial3D
+				if material == null: continue
+				if material.resource_name == model_name+"_painted_pbr": painted = material
+				elif material.albedo_texture == null and not material.emission_enabled and material.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and not material.resource_name.begins_with("team_color"): flat += 1
+		if not check(painted != null,"%s should carry its baked material" % model_name): return
+		if not check(painted.albedo_texture != null and painted.normal_enabled and painted.normal_texture != null and painted.ao_enabled and painted.ao_texture != null and painted.roughness_texture != null,"%s's baked material should have its colour, relief and shading maps" % model_name): return
+		# A few flat surfaces remain by design: emblems, and parts that only appear during a clip.
+		if not check(flat <= 12,"%s should have few flat surfaces left, found %d" % [model_name,flat]): return
+		var count: int = TeamPaint.apply(model,"enemy")
+		if not check((count > 0) == spec.team,"%s team paint: %d surfaces painted" % [model_name,count]): return
+		var player := model.find_child("AnimationPlayer",true,false) as AnimationPlayer
+		for clip in spec.clips:
+			if not check(player != null and player.has_animation(clip),"%s should keep its %s clip" % [model_name,clip]): return
+		model.queue_free()
+	print("PAINTED_BUILDINGS_TEST_PASSED")
+	quit(0)

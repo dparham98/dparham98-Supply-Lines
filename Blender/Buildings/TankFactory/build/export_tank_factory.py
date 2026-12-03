@@ -5,10 +5,14 @@
 glTF Binary, +Y up, modifiers applied, animations as NLA tracks, no cameras or lights. The vehicle door
 faces -Y in Blender, which is +Z in Godot, toward the game's camera.
 """
-import bpy, os
+import bpy, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.normpath(os.path.join(HERE, "..", "..", "..", "..", "assets", "models"))
+LIB = os.path.normpath(os.path.join(HERE, "..", "..", "..", "lib"))
+if LIB not in sys.path:
+    sys.path.insert(0, LIB)
+import painterly_bake
 lc = bpy.context.view_layer.layer_collection.children
 for child in lc:
     child.exclude = False
@@ -32,5 +36,8 @@ def export(collection, path, animations):
     print("EXPORTED", path, len(objects), "objects", os.path.getsize(target), "bytes")
 
 
+# The painted material (docs/TEXTURING_PILOT.md) is baked in memory here; --no-bake exports the flat materials.
+if "--no-bake" not in sys.argv:
+    painterly_bake.bake_collection("tank_factory", "tank_factory", "cyborg")
 export("tank_factory", os.path.join("buildings", "tank_factory.glb"), True)
 export("tank_factory_death_fx", os.path.join("effects", "tank_factory_death_fx.glb"), True)
