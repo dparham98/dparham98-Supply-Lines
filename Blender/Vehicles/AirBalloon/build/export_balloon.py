@@ -107,6 +107,13 @@ def verify_reimport(main_path: str, fx_path: str) -> None:
     print(f"VERIFIED re-import main={sorted(tracks)} mats={len(mats)} crates={sorted(crates)} bounds=({mn.x:.2f}..{mx.x:.2f}, {mn.y:.2f}..{mx.y:.2f}, {mn.z:.2f}..{mx.z:.2f}) | fx_flash_idx={fx_meshes.index('Flash_Envelope')}")
 
 
+# The painted material (docs/TEXTURING_PILOT.md) is baked in memory here; --no-bake exports the flat materials.
+# A vehicle is small on screen, so its maps are 512 px and its brushwork finer than a building's.
+if "--no-bake" not in sys.argv:
+    sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "..", "..", "lib")))
+    import painterly_bake
+    painterly_bake.bake_collection("air_balloon", "air_balloon", "knights", resolution=512, ao_distance=0.7,
+                                   bevel_radius=0.04, tile_meters=0.9)
 export_collection("air_balloon", MAIN_OUT)
 export_collection("air_balloon_death_fx", FX_OUT)
 verify_reimport(MAIN_OUT, FX_OUT)

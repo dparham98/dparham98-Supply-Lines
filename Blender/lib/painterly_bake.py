@@ -10,6 +10,7 @@ the source .blend remains an editable multi-material model while the game GLB re
 """
 
 import math
+import os
 from pathlib import Path
 import struct
 import tempfile
@@ -359,6 +360,10 @@ EDGE_ADD = 0.22
 # A floor under a roof or dome is already shaded in the game by the Sun's shadow and ambient occlusion, so the bake
 # must not darken it much again: facing up counts for more than height, and baked shade is held back.
 HEIGHT_WEIGHT = 0.35
+# The gap kept round every part's patch of the atlas, as a fraction of its width, and filled with the patch's own
+# colour. The game draws a building from far enough away that it reads the atlas several mip levels down, where a
+# gap of a pixel or two lets neighbouring patches bleed: hazard stripes went grey and rocks gained yellow edges.
+ISLAND_GAP = 0.0025
 AO_DARKEN_SCALE = 0.75
 
 
@@ -1118,7 +1123,7 @@ def _unwrap_bake_atlas(bake_objs: list[bpy.types.Object], bake_mats: set[bpy.typ
         bpy.ops.mesh.select_all(action="SELECT")
         bpy.ops.uv.smart_project(
             angle_limit=math.radians(66.0),
-            island_margin=0.0005,
+            island_margin=ISLAND_GAP * 0.5,
             area_weight=0.0,
             correct_aspect=True,
             scale_to_bounds=True,
@@ -1131,7 +1136,7 @@ def _unwrap_bake_atlas(bake_objs: list[bpy.types.Object], bake_mats: set[bpy.typ
             scale=True,
             merge_overlap=False,
             margin_method="FRACTION",
-            margin=0.001,
+            margin=ISLAND_GAP,
             shape_method="CONCAVE",
         )
         bpy.ops.object.mode_set(mode="OBJECT")
@@ -1194,7 +1199,7 @@ def bake_model(
     preserve_materials=None,
     exclude_ao_objects=None,
     samples: int = 32,
-    margin: int = 4,
+    margin: int | None = None,
 ):
     """Non-destructively bake opaque materials across `objects` into packed albedo JPEG,
     half-res ORM PNG, and tangent-space normal JPEG on `BakeAtlas` UVs.
@@ -1203,6 +1208,8 @@ def bake_model(
     mesh_objs = [o for o in objects if o is not None and o.type == "MESH" and len(o.data.polygons) > 0]
     if not mesh_objs:
         return None
+    if margin is None:
+        margin = max(4, int(round(resolution * ISLAND_GAP)))
 
     preserve_extra = set(preserve_materials or ())
     exclude_names = set()
@@ -1730,14 +1737,14 @@ def bake_collection(
     - parts scaled to nothing on frame 0 (smoke puffs, sparks, parts that only appear in a clip);
     - parts made only of glowing or see-through materials.
 
-    Those keep their own materials and cast no baked shade. Glass and lens materials are kept as they are on every
-    part. Call it on frame 0, right before the glTF export, and never save the .blend afterwards.
+    Those keep their own materials and cast no baked shade. Glass, lens and hazard-paint materials are kept as they are on
+    every part: hazard stripes are faces too small to survive in the atlas at the distance the game is played from. Call it on frame 0, right before the glTF export, and never save the .blend afterwards.
     """
     meshes = [o for o in bpy.data.collections[collection].all_objects if o.type == "MESH"]
     preserve = set(preserve_materials)
     for ob in meshes:
         for m in ob.data.materials:
-            if m is not None and any(k in m.name.lower() for k in ("glass", "lens")):
+            if m is not None and any(k in m.name.lower() for k in ("glass", "lens", "hazard")):
                 preserve.add(m.name)
     emblems = [o.name for o in meshes if o.name.endswith(tuple(emblem_suffixes))]
     offset_coplanar_faces(emblems)

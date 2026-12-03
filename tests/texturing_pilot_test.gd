@@ -11,7 +11,7 @@ const PILOT_SPECS := [
 		"scene": "res://scenes/models/barracks_model.tscn",
 		"glb": "res://assets/models/buildings/barracks.glb",
 		"baked_mat": "barracks_painted_pbr",
-		"max_mats": 8,
+		"max_mats": 9,  # hazard paint keeps its own flat material, so its stripes stay crisp at play zoom
 		"team_painted": false,
 		"clips": [&"Idle", &"Build", &"Print", &"Die"],
 	},

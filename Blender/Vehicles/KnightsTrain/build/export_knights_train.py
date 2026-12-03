@@ -5,13 +5,23 @@
 glTF Binary, +Y up, modifiers applied, no animation, no cameras or lights:
   knights_train -> assets/models/units/knights_train_cargo.glb (root train_cargo_root, as the Streamliner's car)
 """
-import bpy, os
+import bpy, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.normpath(os.path.join(HERE, "..", "..", "..", "..", "assets", "models"))
+LIB = os.path.normpath(os.path.join(HERE, "..", "..", "..", "lib"))
+if LIB not in sys.path:
+    sys.path.insert(0, LIB)
+import painterly_bake
 for child in bpy.context.view_layer.layer_collection.children:
     child.exclude = False
 bpy.context.view_layer.update()
+# The painted material (docs/TEXTURING_PILOT.md) is baked in memory here; --no-bake exports the flat materials.
+# A vehicle is small on screen, so its maps are 512 px and its brushwork finer than a building's.
+if "--no-bake" not in sys.argv:
+    bpy.context.scene.frame_set(0)
+    painterly_bake.bake_collection("knights_train", "knights_train", "knights", resolution=512, ao_distance=0.7,
+                                   bevel_radius=0.04, tile_meters=0.9)
 bpy.ops.object.select_all(action='DESELECT')
 objects = list(bpy.data.collections["knights_train"].all_objects)
 for ob in objects:
