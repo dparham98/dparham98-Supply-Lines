@@ -52,8 +52,24 @@ func run() -> void:
 		if not check((played[i] == 0) != (played[i-1] == 0),"Idle should come between other clips: %s" % str(played)): return
 	for i in range(2,played.size()):
 		if played[i] != 0 and not check(played[i] != played[i-2],"The same clip twice running: %s" % str(played)): return
-	# Others show no clip.
+	# Round Table Marine: three seamless sheets of 30 frames, 360 x 427 each.
 	infantry.set_selected(false)
+	var marine: Node3D = load("res://scenes/gameplay/round_table_marine.tscn").instantiate()
+	marine.position = game.depot.global_position + Vector3(8,0,10)
+	marine.team = "player"
+	game.get_node("Entities/Units").add_child(marine)
+	marine.set_process(false)
+	marine.set_selected(true)
+	for frame in range(3): await process_frame
+	var marine_clips: PortraitClips = player.clips
+	if not check(portrait.visible and player.is_visible_in_tree() and marine_clips != null and marine_clips.resource_path == "res://assets/ui/portraits/round_table_marine_clips.tres","A selected Round Table Marine should play its clips"): return
+	if not check(player.get_global_rect().is_equal_approx(portrait.get_global_rect()),"The Marine's clip should cover the portrait frame"): return
+	if not check(marine_clips.specials.size() == 2 and marine_clips.idle.get_size() == Vector2(2160,2135) and marine_clips.frame_size(marine_clips.idle) == Vector2(360,427),"Three Marine sheets of 30 frames, 360 x 427 each"): return
+	for sheet in [marine_clips.idle] + marine_clips.specials:
+		if not check(sheet.get_size() == marine_clips.idle.get_size(),"Every Marine sheet the same size"): return
+	marine.set_selected(false)
+	marine.queue_free()
+	# Others show no clip.
 	var derailer: Node3D = load("res://scenes/gameplay/motorcycle.tscn").instantiate()
 	derailer.position = game.depot.global_position + Vector3(10,0,12)
 	derailer.team = "player"

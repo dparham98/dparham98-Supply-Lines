@@ -41,6 +41,16 @@ Asked for on 2026-12-01: the Deforester's portrait cycles through three clips, s
 ffmpeg -i "assets/ui/portraits/source/clips/Deforester Idle.gif" -vf "crop=360:427:0:20,tile=6x5" -frames:v 1 -c:v libwebp -quality 90 assets/ui/portraits/clips/infantry_idle.webp
 ```
 
-`tests/portrait_clips_test.gd` checks that a selected Deforester plays the clips over the frame. Over ten simulated minutes it checks that idle takes 70–90% of the time, that both other clips play with a fade at every switch and idle between them, and that a Derailer or a Depot shows none.
+`tests/portrait_clips_test.gd` checks that a selected Deforester or Round Table Marine plays its clips over the frame. Over ten simulated minutes it checks that idle takes 70–90% of the time, that both other clips play with a fade at every switch and idle between them, and that a Derailer or a Depot shows none.
+
+## The Round Table Marine's animated portrait
+
+- **Clips:** `idle`, `talking`, and `rifle` (hefting and checking the rifle), each 30 frames at 10 fps (3 s) on a `9:16` Two Lakes & Keep backdrop (`assets/ui/portraits/source/clips/round_table_marine/anchor.png`), generated with identical first and last frames so loops and transitions match seamlessly (`blend_seconds = 0.1`).
+- **Resource:** `assets/ui/portraits/round_table_marine_clips.tres` references `round_table_marine_idle.webp`, `round_table_marine_talking.webp`, and `round_table_marine_rifle.webp` in `assets/ui/portraits/clips` (2160 × 2135 VRAM-compressed sheets of 360 × 427 frames).
+- **Pack new unit clips** from MP4/GIF loops with `scripts/tools/pack_portrait_clips.py`:
+
+```text
+python scripts/tools/pack_portrait_clips.py --id round_table_marine --idle assets/ui/portraits/source/clips/round_table_marine/round_table_marine_idle.mp4 --special talking=assets/ui/portraits/source/clips/round_table_marine/round_table_marine_talking.mp4 --special rifle=assets/ui/portraits/source/clips/round_table_marine/round_table_marine_rifle.mp4 --crop-y-frac 0.16 --blend 0.1
+```
 
 `tests/unit_portraits_test.gd` checks that a selected Deforester's portrait covers the frame with its whole helmet at narrow and wide windows, that a Depot's render shows whole and centred, and that nothing selected shows none.
