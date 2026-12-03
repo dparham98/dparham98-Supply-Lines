@@ -1,0 +1,71 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/volume_settings.gd" id="script"]
+
+[node name="VolumeSettings" type="VBoxContainer"]
+editor_description = "The volume sliders (docs/SETTINGS.md, Audio), in the main menu and the pause menu."
+theme_override_constants/separation = 6
+script = ExtResource("script")
+[node name="MasterRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+[node name="MasterLabel" type="Label" parent="MasterRow"]
+custom_minimum_size = Vector2(90,0)
+layout_mode = 2
+text = "Master"
+[node name="Master" type="HSlider" parent="MasterRow"]
+custom_minimum_size = Vector2(0,28)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+tooltip_text = "Everything the game plays. Kept for next time."
+step = 5.0
+value = 100.0
+[node name="MasterValue" type="Label" parent="MasterRow"]
+custom_minimum_size = Vector2(48,0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+text = "100%"
+horizontal_alignment = 2
+[node name="MusicRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+[node name="MusicLabel" type="Label" parent="MusicRow"]
+custom_minimum_size = Vector2(90,0)
+layout_mode = 2
+text = "Music"
+[node name="Music" type="HSlider" parent="MusicRow"]
+custom_minimum_size = Vector2(0,28)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+tooltip_text = "The theme of the faction you play. Kept for next time."
+step = 5.0
+value = 100.0
+[node name="MusicValue" type="Label" parent="MusicRow"]
+custom_minimum_size = Vector2(48,0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+text = "100%"
+horizontal_alignment = 2
+[node name="VoiceRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+[node name="VoiceLabel" type="Label" parent="VoiceRow"]
+custom_minimum_size = Vector2(90,0)
+layout_mode = 2
+text = "Voice"
+[node name="Voice" type="HSlider" parent="VoiceRow"]
+custom_minimum_size = Vector2(0,28)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+tooltip_text = "The narrator's warnings. Kept for next time."
+step = 5.0
+value = 100.0
+[node name="VoiceValue" type="Label" parent="VoiceRow"]
+custom_minimum_size = Vector2(48,0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+text = "100%"
+horizontal_alignment = 2

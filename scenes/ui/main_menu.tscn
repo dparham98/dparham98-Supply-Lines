@@ -2,6 +2,7 @@
 [ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="menu_script"]
 [ext_resource type="Theme" path="res://assets/ui/supply_lines_theme.tres" id="ui_theme"]
 [ext_resource type="Texture2D" path="res://assets/maps/source_map.png" id="map"]
+[ext_resource type="PackedScene" path="res://scenes/ui/volume_settings.tscn" id="volume"]
 [sub_resource type="ButtonGroup" id="modes"]
 [sub_resource type="StyleBoxFlat" id="menu_panel"]
 content_margin_left = 36.0
@@ -210,6 +211,18 @@ custom_minimum_size = Vector2(220,36)
 layout_mode = 2
 tooltip_text = "Shadows, edge smoothing, render scale and the other choices that trade looks for speed."
 text = "Graphics settings…"
+[node name="Gap5" type="Control" parent="Center/Panel/Body"]
+custom_minimum_size = Vector2(0,4)
+layout_mode = 2
+mouse_filter = 2
+[node name="AudioHeading" type="Label" parent="Center/Panel/Body"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 13
+text = "AUDIO"
+[node name="Volume" parent="Center/Panel/Body" instance=ExtResource("volume")]
+unique_name_in_owner = true
+layout_mode = 2
 [node name="Gap3" type="Control" parent="Center/Panel/Body"]
 custom_minimum_size = Vector2(0,10)
 layout_mode = 2

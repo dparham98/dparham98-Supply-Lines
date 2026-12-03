@@ -69,6 +69,8 @@ still offers both factions' buildings.
 
 ## The pause menu
 
+Under its buttons, AUDIO has the Master, Music and Voice sliders, the same as the main menu's (docs/SETTINGS.md).
+
 **Opening it:**
 
 - **Esc** opens it, as does the HUD's **Menu (Esc)** button beside Restart.
