@@ -1,5 +1,6 @@
 extends SceneTree
-# Headless: music and volume (docs/MUSIC.md, docs/SETTINGS.md Audio). The audio buses, the volumes saved and read back
+# Headless: music and volume (docs/MUSIC.md, docs/SETTINGS.md Audio). The audio buses with the Voice boost and the
+# output guard limiters, the volumes saved and read back
 # and set on the buses, the sliders in the main menu and the pause menu, the narrator on the Voice bus, and the
 # Cyborgs' theme looping through a Cyborg match (a Knights match has none yet). It uses a settings file of its own, so
 # the player's is never touched.
@@ -30,6 +31,11 @@ func run() -> void:
 	for bus in ["Music","Voice"]:
 		var index := AudioServer.get_bus_index(bus)
 		if not check(index > 0 and AudioServer.get_bus_send(index) == &"Master","The %s bus should send to Master" % bus): return
+	# The voice lines are raised behind a limiter, and the output can't clip.
+	var boost = AudioServer.get_bus_effect(AudioServer.get_bus_index("Voice"),0) if AudioServer.get_bus_effect_count(AudioServer.get_bus_index("Voice")) > 0 else null
+	if not check(boost is AudioEffectHardLimiter and boost.pre_gain_db >= 3.0 and boost.ceiling_db < 0.0,"The Voice bus should raise the lines behind a hard limiter"): return
+	var guard = AudioServer.get_bus_effect(0,AudioServer.get_bus_effect_count(0)-1) if AudioServer.get_bus_effect_count(0) > 0 else null
+	if not check(guard is AudioEffectHardLimiter and is_zero_approx(guard.pre_gain_db) and guard.ceiling_db < 0.0,"The Master bus should end in a guard limiter"): return
 	# Every volume starts full; a volume is snapped, heard at once, saved and read back; 0 mutes.
 	for bus in settings.VOLUME_BUSES:
 		if not check(settings.volume(bus) == 100 and is_zero_approx(bus_db(bus)),"%s should start at 100%%" % bus): return

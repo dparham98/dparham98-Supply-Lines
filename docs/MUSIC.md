@@ -9,7 +9,7 @@ the main menu and the pause menu sets its volume (docs/SETTINGS.md).
 - `assets/audio/music/cyborgs_theme.ogg`: 136 s, 48 kHz stereo Ogg Vorbis. It holds a 2-bar intro (8 s) and the
   16-bar loop (64 s) twice, at 120 BPM in 8/4.
 - It is the owner's louder export, raised a further 5 dB through a limiter: about −10.7 LUFS, peaking at −1.1 dBFS.
-  The narrator's clips are about −17 to −22 LUFS. The first export, played 9 dB down and then at full level, was still
+  The narrator's mono clips play at about −14 to −19 LUFS, and the Voice bus raises them about 4.5 dB more. The first export, played 9 dB down and then at full level, was still
   much quieter than the voices on play-test (2026-12-02).
 - Its import settings loop it back to 72 s, the start of the second pass. So the intro plays once, and every repeat
   starts where the first pass's reverb and ringing notes carry into it, as they do in the song.

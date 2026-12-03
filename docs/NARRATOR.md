@@ -32,7 +32,8 @@ Energy, so they have no Generator line, and the Cyborgs have no housing to run s
 - **Housing** is told with the "Not enough housing" alert (`Shortfall.feed`), so clicking a tile again at once does
   not repeat it.
 - One line plays at a time; up to two wait behind it, and more are dropped. The narrator pauses with the game.
-- It plays on the Voice bus, so the Voice slider in the main and pause menus sets its volume (docs/SETTINGS.md).
+- It plays on the Voice bus, which raises the clips 5 dB behind a limiter (they are left as delivered). The Voice
+  slider in the main and pause menus sets its volume (docs/SETTINGS.md).
 
 ## Minimap ping
 

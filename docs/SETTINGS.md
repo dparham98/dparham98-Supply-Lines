@@ -71,9 +71,14 @@ under its buttons, show the same three sliders (`scenes/ui/volume_settings.tscn`
 - A bus takes the square of its share, so the slider's middle sounds about half as loud rather than barely quieter:
   50% is −12 dB, 25% is −24 dB. 0% mutes the bus, and the slider reads Off.
 - The buses are saved in `default_bus_layout.tres`: Music and Voice both send to Master.
-- The music plays at its file's full level, about 10 dB louder than the Cyborg narrator. The owner found the first
-  mix much quieter than the voices at full volume (2026-12-02), so the theme was made louder (docs/MUSIC.md). Music at
-  about 55% puts the theme level with the Cyborg voice.
+- The Voice bus raises every line 5 dB through a hard limiter (`VoiceBoost`, ceiling −1 dB), ahead of the slider. The
+  narrator's clips peak only 3–6 dB under full scale, so the limiter holds the peaks and the speech stays clean: a
+  line plays about 4.5 dB louder.
+- The Master bus ends in a hard limiter (`OutputGuard`, ceiling −0.5 dB), so music and a voice line together never
+  clip the output.
+- The owner found the first mix's music much quieter than the voices at full volume, then the louder theme's voices a
+  little too quiet (2026-12-02). At full volume now, the theme (docs/MUSIC.md) is about 2.5 dB louder than the Cyborg
+  narrator and level with the Knights'. Music at about 85% puts it level with the Cyborg voice.
 
 ## Code
 
