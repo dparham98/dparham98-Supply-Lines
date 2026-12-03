@@ -319,7 +319,7 @@ def _classify_material(mat: bpy.types.Material, faction: str) -> str:
     if not linked and metallic < 0.3 and sat >= 0.85 and val >= 0.2:
         return "signal"
 
-    if any(k in nm for k in ("stone", "flag", "slate", "firebrick", "brick", "masonry", "plinth", "cobble")):
+    if any(k in nm for k in ("stone", "flag", "slate", "firebrick", "brick", "masonry", "plinth", "cobble", "marble", "court")):
         return "stone"
     if any(k in nm for k in ("timber", "oak", "cedar", "fir", "wood", "plank", "beam", "stump", "handle", "haft", "stock")):
         return "wood"
@@ -329,7 +329,7 @@ def _classify_material(mat: bpy.types.Material, faction: str) -> str:
         return "enamel_ivory"
     if any(k in nm for k in (
         "leather", "wool", "cloth", "greatcoat", "breeches", "serge", "gambeson",
-        "boot", "coal", "grip", "gasket", "welt", "rust",
+        "boot", "coal", "grip", "gasket", "welt", "rust", "straw", "thatch",
         "interior", "water",
     )):
         return "organic"
@@ -356,6 +356,10 @@ EDGE_GAIN = 7.0
 EDGE_POWER = 1.0
 EDGE_SCALE = (1.42, 1.38, 1.28)
 EDGE_ADD = 0.22
+# A floor under a roof or dome is already shaded in the game by the Sun's shadow and ambient occlusion, so the bake
+# must not darken it much again: facing up counts for more than height, and baked shade is held back.
+HEIGHT_WEIGHT = 0.35
+AO_DARKEN_SCALE = 0.75
 
 
 # Bold play-zoom painterly category profiles (cool deep crevices, warm worn edges, surface relief)
@@ -420,7 +424,7 @@ CATEGORY_PROFILES = {
     "enamel_ivory": {
         "brush": "broad",
         "tile_mul": 0.92,
-        "color_amp": 0.38,
+        "color_amp": 0.26,
         "rough_amp": 0.15,
         "ao_darken": 0.86,
         "ao_min": 0.26,
@@ -721,12 +725,12 @@ def _build_bake_channels(
 
     h_w = nodes.new("ShaderNodeMath")
     h_w.operation = "MULTIPLY"
-    h_w.inputs[1].default_value = 0.58
+    h_w.inputs[1].default_value = HEIGHT_WEIGHT
     links.new(h_map.outputs["Result"], h_w.inputs[0])
 
     n_w = nodes.new("ShaderNodeMath")
     n_w.operation = "MULTIPLY"
-    n_w.inputs[1].default_value = 0.42
+    n_w.inputs[1].default_value = 1.0 - HEIGHT_WEIGHT
     links.new(n_map.outputs["Result"], n_w.inputs[0])
 
     up_fac = nodes.new("ShaderNodeMath")
@@ -848,7 +852,7 @@ def _build_bake_channels(
     ao_mix_fac = nodes.new("ShaderNodeMath")
     ao_mix_fac.operation = "MULTIPLY"
     ao_mix_fac.use_clamp = True
-    ao_mix_fac.inputs[1].default_value = prof["ao_darken"]
+    ao_mix_fac.inputs[1].default_value = prof["ao_darken"] * AO_DARKEN_SCALE
     links.new(ao_inv.outputs["Value"], ao_mix_fac.inputs[0])
 
     ao_col_mul = nodes.new("ShaderNodeMix")
@@ -1628,3 +1632,126 @@ def bake_model(
             scene.cycles.use_denoising = prev_denoise
         scene.render.image_settings.file_format = prev_img_fmt
         scene.render.image_settings.quality = prev_img_qual
+
+
+# ---------------------------------------------------------------------------
+# Whole-collection bake for buildings and vehicles
+# ---------------------------------------------------------------------------
+def offset_coplanar_faces(obj_names, mat_name: str = "sensor_red", offset: float = 0.002) -> None:
+    """Nudges the faces of one material (an emblem's glowing eyes) slightly proud of the faces they lie on, so the
+    two never fight for the same depth. Only vertices that belong to that material alone are moved."""
+    for name in obj_names:
+        ob = bpy.data.objects.get(name)
+        if ob is None or ob.type != "MESH":
+            continue
+        idx = next((i for i, m in enumerate(ob.data.materials) if m and m.name == mat_name), None)
+        if idx is None:
+            continue
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        moved = {}
+        for f in bm.faces:
+            if f.material_index != idx:
+                continue
+            for v in f.verts:
+                if v not in moved and all(lf.material_index == idx for lf in v.link_faces):
+                    moved[v] = f.normal.copy()
+        for v, nrm in moved.items():
+            if nrm.length > 1e-4:
+                v.co += nrm.normalized() * offset
+        bm.to_mesh(ob.data)
+        bm.free()
+        ob.data.update()
+
+
+def lift_coplanar_inlays(objects, offset: float = 0.002) -> int:
+    """Finds faces of one material lying exactly on faces of another in the same object (a marble floor laid on a
+    brass slab, a stripe on a plate) and lifts the smaller patch `offset` metres off the larger. As separate
+    materials the two were drawn in a fixed order, so the inlay showed; baked into one material they would fight
+    for the same depth. Returns how many patches were lifted."""
+    lifted = 0
+    for ob in objects:
+        if ob is None or ob.type != "MESH" or len(ob.data.materials) < 2:
+            continue
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        planes = {}
+        for f in bm.faces:
+            n = f.normal
+            if n.length < 0.5:
+                continue
+            key = (round(n.x, 2), round(n.y, 2), round(n.z, 2), round(n.dot(f.calc_center_median()), 3))
+            planes.setdefault(key, {}).setdefault(f.material_index, []).append(f)
+        moves = {}
+        for key, by_mat in planes.items():
+            if len(by_mat) < 2:
+                continue
+            boxes = {}
+            for mi, faces in by_mat.items():
+                pts = [v.co for f in faces for v in f.verts]
+                boxes[mi] = (Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts))),
+                             Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts))),
+                             sum(f.calc_area() for f in faces))
+            base = max(boxes, key=lambda mi: boxes[mi][2])
+            lo, hi, _area = boxes[base]
+            normal = Vector(key[:3]).normalized()
+            for mi, (ilo, ihi, _a) in boxes.items():
+                if mi == base:
+                    continue
+                inside = all(ilo[i] >= lo[i] - 1e-4 and ihi[i] <= hi[i] + 1e-4 for i in range(3))
+                if not inside:
+                    continue
+                lifted += 1
+                for f in by_mat[mi]:
+                    for v in f.verts:
+                        moves.setdefault(v, normal)
+        for v, normal in moves.items():
+            v.co += normal * offset
+        if moves:
+            bm.to_mesh(ob.data)
+            ob.data.update()
+        bm.free()
+    return lifted
+
+
+def bake_collection(
+    collection: str,
+    name_prefix: str,
+    faction: str,
+    skip=(),
+    preserve_materials=(),
+    emblem_suffixes=("_fang",),
+    **bake_args,
+):
+    """Bakes every mesh of a collection into one painted material, as `bake_model` does, choosing what to leave out:
+
+    - objects named in `skip`;
+    - emblems (names ending in `emblem_suffixes`), which stay crisp flat decals, with their glowing eyes nudged proud;
+    - parts scaled to nothing on frame 0 (smoke puffs, sparks, parts that only appear in a clip);
+    - parts made only of glowing or see-through materials.
+
+    Those keep their own materials and cast no baked shade. Glass and lens materials are kept as they are on every
+    part. Call it on frame 0, right before the glTF export, and never save the .blend afterwards.
+    """
+    meshes = [o for o in bpy.data.collections[collection].all_objects if o.type == "MESH"]
+    preserve = set(preserve_materials)
+    for ob in meshes:
+        for m in ob.data.materials:
+            if m is not None and any(k in m.name.lower() for k in ("glass", "lens")):
+                preserve.add(m.name)
+    emblems = [o.name for o in meshes if o.name.endswith(tuple(emblem_suffixes))]
+    offset_coplanar_faces(emblems)
+    left_out = set(skip) | set(emblems)
+    for ob in meshes:
+        mats = [m for m in ob.data.materials if m is not None]
+        if min(abs(s) for s in ob.matrix_world.to_scale()) < 0.02:
+            left_out.add(ob.name)
+        elif mats and all(_is_material_preserved(m, preserve) for m in mats):
+            left_out.add(ob.name)
+    inlays = lift_coplanar_inlays([o for o in meshes if o.name not in left_out])
+    print(f"PAINTERLY_BAKE {name_prefix}: lifted {inlays} coplanar inlays")
+    args = dict(resolution=1024, ao_distance=1.35, bevel_radius=0.09, tile_meters=1.5, samples=32)
+    args.update(bake_args)
+    print(f"PAINTERLY_BAKE {name_prefix}: left out {sorted(left_out)}")
+    return bake_model(meshes, name_prefix, faction=faction, preserve_materials=preserve,
+                      exclude_ao_objects=left_out, **args)

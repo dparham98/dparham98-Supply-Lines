@@ -6,10 +6,14 @@ glTF Binary, +Y up, modifiers applied, animations as NLA tracks, no cameras or l
   dragon_yard          -> assets/models/buildings/dragon_yard.glb (Idle, Work, Build, Die)
   dragon_yard_death_fx -> assets/models/effects/dragon_yard_death_fx.glb (Death)
 """
-import bpy, os
+import bpy, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.normpath(os.path.join(HERE, "..", "..", "..", "..", "assets", "models"))
+LIB = os.path.normpath(os.path.join(HERE, "..", "..", "..", "lib"))
+if LIB not in sys.path:
+    sys.path.insert(0, LIB)
+import painterly_bake
 for child in bpy.context.view_layer.layer_collection.children:
     child.exclude = False
 bpy.context.view_layer.update()
@@ -32,5 +36,8 @@ def export(collection, path):
     print("EXPORTED", path, len(objects), "objects", os.path.getsize(target), "bytes")
 
 
+# The painted material (docs/TEXTURING_PILOT.md) is baked in memory here; --no-bake exports the flat materials.
+if "--no-bake" not in sys.argv:
+    painterly_bake.bake_collection("dragon_yard", "dragon_yard", "knights")
 export("dragon_yard", os.path.join("buildings", "dragon_yard.glb"))
 export("dragon_yard_death_fx", os.path.join("effects", "dragon_yard_death_fx.glb"))
