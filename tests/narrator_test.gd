@@ -1,6 +1,7 @@
 extends SceneTree
 ## The narrator (docs/NARRATOR.md): each faction's lines are saved in the HUD scene, and each warning is said in the
-## player's faction's voice when it happens, once per cooldown, never for the other side or a spectated match.
+## player's faction's voice when it happens, once per cooldown, never for the other side or a spectated match, and
+## pings the minimap where it happened.
 ## First Contact for the Cyborgs, the Arthurian start for the Knights.
 const CYBORG_LINES := {
 	&"base_attacked": "cyborgs_base_under_attack.mp3",
@@ -16,6 +17,7 @@ const KNIGHT_LINES := {
 	&"housing_needed": "knights_housing_needed.mp3",
 	&"research_complete": "knights_upgrade_complete.mp3",
 }
+var view: Control
 func _initialize() -> void: call_deferred("run")
 func check(ok: bool, message: String) -> bool:
 	if not ok:
@@ -44,11 +46,16 @@ func narrator_of(game: Node) -> Narrator:
 	var narrator = game.get_node_or_null("Interface/Narrator")
 	if narrator == null or not narrator is Narrator: return null
 	narrator.set_process(false)
+	view = game.get_node("Interface/Bottom/Body/Row/MapColumn/Map/View")
+	if not narrator.warned.is_connected(view.ping): return null
 	return narrator
 
-## Whether the last thing said was `line`, in `file`; stops it so the next line plays at once.
-func said(narrator: Narrator, before: int, line: StringName, file: String) -> bool:
+## Whether the last thing said was `line`, in `file`, with the minimap pinging it (at `at`, when given); stops it so
+## the next line plays at once.
+func said(narrator: Narrator, before: int, line: StringName, file: String, at = null) -> bool:
 	var ok := narrator.said.size() == before+1 and narrator.said[-1] == line and narrator.stream != null and narrator.stream.resource_path.get_file() == file
+	ok = ok and not view.pings.is_empty() and view.pings[-1].line == line and view.warning_icons.get(line) is Texture2D
+	if at is Vector3: ok = ok and view.pings[-1].point.is_equal_approx(at)
 	narrator.stop()
 	return ok
 
@@ -66,7 +73,7 @@ func voice_lines(narrator: Narrator, faction: StringName, lines: Dictionary) -> 
 func cyborgs() -> bool:
 	var game = await load_map("res://scenes/maps/resource_skirmish.tscn")
 	var narrator := narrator_of(game)
-	if not check(narrator != null,"The HUD scene should hold the Narrator"): return false
+	if not check(narrator != null,"The HUD scene should hold the Narrator, its warnings connected to the minimap's pings"): return false
 	if not check(narrator.process_mode == Node.PROCESS_MODE_PAUSABLE,"The narrator should fall silent with the game paused"): return false
 	if not voice_lines(narrator,&"cyborgs",CYBORG_LINES) or not voice_lines(narrator,&"arthurian_knights",KNIGHT_LINES): return false
 	if not check(narrator.faction() == &"cyborgs","First Contact is a Cyborg start"): return false
@@ -80,10 +87,14 @@ func cyborgs() -> bool:
 	var count := narrator.said.size()
 	if not check(narrator.on_screen(depot.global_position) and not narrator.on_screen(Vector3(-5000,0,-5000)),"The camera should start on the Depot"): return false
 	CombatResolver.strike(hostile,depot,true)
-	if not check(narrator.said.size() == count,"An attack on screen should not be announced"): return false
+	if not check(narrator.said.size() == count and view.pings.is_empty(),"An attack on screen should not be announced or pinged"): return false
 	narrator.attacks_off_screen_only = false
 	CombatResolver.strike(hostile,depot,true)
-	if not check(said(narrator,count,Narrator.BASE_ATTACKED,"cyborgs_base_under_attack.mp3"),"A hit on the Depot should be 'base under attack': %s" % [narrator.said]): return false
+	if not check(said(narrator,count,Narrator.BASE_ATTACKED,"cyborgs_base_under_attack.mp3",depot.global_position),"A hit on the Depot should be 'base under attack', pinged at the Depot: %s" % [narrator.said]): return false
+	# The ping draws: a ring closing in, then the badge.
+	view.queue_redraw()
+	await process_frame
+	if not check(view.pings.size() == 1,"The ping should still show"): return false
 	CombatResolver.strike(hostile,depot,true)
 	if not check(narrator.said.size() == count+1,"The same warning should wait out its cooldown"): return false
 	count = narrator.said.size()
@@ -139,7 +150,7 @@ func cyborgs() -> bool:
 	if not check(generator.active() and narrator.said.size() == count,"A burning Generator says nothing"): return false
 	generator._process(1000.0)
 	narrator.look()
-	if not check(not generator.active() and said(narrator,count,Narrator.GENERATOR_STOPPED,"cyborgs_generator_stopped.mp3"),"A Generator out of wood should be told: %s, %s" % [generator.state,narrator.said]): return false
+	if not check(not generator.active() and said(narrator,count,Narrator.GENERATOR_STOPPED,"cyborgs_generator_stopped.mp3",generator.global_position),"A Generator out of wood should be told: %s, %s" % [generator.state,narrator.said]): return false
 	narrator.forget()
 	stock.set_amount(&"wood",2)
 	generator._process(0.1)
@@ -148,6 +159,33 @@ func cyborgs() -> bool:
 	generator._process(0.1)
 	narrator.look()
 	if not check(narrator.said.size() == count+1,"A Generator switched off is not told"): return false
+	# One stopped at its Depot's Energy cap (the panel's ceiling) is told too, and not again until the Depot's Energy
+	# has dropped below 90% of the cap.
+	generator.enabled = true
+	generator.reset_cycle()
+	stock.set_amount(&"energy",0)
+	depot.set_energy_ceiling(100)
+	stock.set_amount(&"wood",50)
+	narrator.forget()
+	count = narrator.said.size()
+	generator._process(0.1)
+	narrator.look()
+	generator._process(1000.0)
+	narrator.look()
+	if not check(Narrator.at_cap(generator) and depot.wood > 0 and said(narrator,count,Narrator.GENERATOR_STOPPED,"cyborgs_generator_stopped.mp3"),"A Generator at its Depot's Energy cap should be told: %s, %s E, %s" % [generator.state,depot.energy,narrator.said]): return false
+	narrator.forget()
+	stock.set_amount(&"energy",95)
+	generator._process(0.1)
+	narrator.look()
+	generator._process(1000.0)
+	narrator.look()
+	if not check(Narrator.at_cap(generator) and narrator.said.size() == count+1,"Topping up to the cap again should not be told again"): return false
+	stock.set_amount(&"energy",50)
+	narrator.look()
+	generator._process(1000.0)
+	narrator.look()
+	if not check(said(narrator,count+1,Narrator.GENERATOR_STOPPED,"cyborgs_generator_stopped.mp3"),"Reaching the cap again after the Energy dropped back should be told: %s" % [narrator.said]): return false
+	depot.set_energy_ceiling(depot.storage_capacity)
 
 	# Research finished at a Temple of Science.
 	var network = game.get_node("DepotNetwork")
@@ -165,12 +203,12 @@ func cyborgs() -> bool:
 	if not check(temple.request_research(Research.MINING_TRAINS),"The Temple refused Mining Trains: %s" % game.message): return false
 	count = narrator.said.size()
 	temple._process(1000.0)
-	if not check(Research.has(temple,"player",Research.MINING_TRAINS) and said(narrator,count,Narrator.RESEARCH_COMPLETE,"cyborgs_upgrade_complete.mp3"),"Finished research should be 'upgrade complete': %s" % [narrator.said]): return false
+	if not check(Research.has(temple,"player",Research.MINING_TRAINS) and said(narrator,count,Narrator.RESEARCH_COMPLETE,"cyborgs_upgrade_complete.mp3",temple.global_position),"Finished research should be 'upgrade complete': %s" % [narrator.said]): return false
 	# The Cyborgs have no housing line; a spectated match says nothing.
-	if not check(not narrator.say(Narrator.HOUSING_NEEDED),"The Cyborgs have no housing line"): return false
+	if not check(not narrator.say(Narrator.HOUSING_NEEDED,Vector3.ZERO),"The Cyborgs have no housing line"): return false
 	narrator.forget()
 	game.spectating = true
-	if not check(not narrator.say(Narrator.BASE_ATTACKED),"A spectated match should be silent"): return false
+	if not check(not narrator.say(Narrator.BASE_ATTACKED,Vector3.ZERO),"A spectated match should be silent"): return false
 	game.queue_free()
 	await process_frame
 	return true
@@ -186,7 +224,7 @@ func knights() -> bool:
 	keep.stockpile.set_amount(&"food",500); keep.stockpile.set_amount(&"iron",500)
 	var count := narrator.said.size()
 	if not check(not keep.request_forester(),"The Forester should be refused for housing"): return false
-	if not check(said(narrator,count,Narrator.HOUSING_NEEDED,"knights_housing_needed.mp3"),"A unit refused for housing should be 'require additional housing': %s" % [narrator.said]): return false
+	if not check(said(narrator,count,Narrator.HOUSING_NEEDED,"knights_housing_needed.mp3",keep.global_position),"A unit refused for housing should be 'require additional housing': %s" % [narrator.said]): return false
 	keep.request_forester()
 	if not check(narrator.said.size() == count+1,"Clicking again at once should not repeat it"): return false
 	# A full Keep, in the Knights' voice.
@@ -204,7 +242,7 @@ func knights() -> bool:
 	var forester = game.get_node("Entities/Units").get_children().filter(func(u): return u.get("team") == "player" and u.is_in_group("units"))[0]
 	Narrator.hit(forester,"enemy")
 	if not check(said(narrator,count+1,Narrator.UNITS_ATTACKED,"knights_under_attack.mp3"),"A hit on a Knight should be 'knights under attack'"): return false
-	if not check(not narrator.say(Narrator.GENERATOR_STOPPED),"The Knights have no Generator line"): return false
+	if not check(not narrator.say(Narrator.GENERATOR_STOPPED,Vector3.ZERO),"The Knights have no Generator line"): return false
 	game.queue_free()
 	await process_frame
 	return true
