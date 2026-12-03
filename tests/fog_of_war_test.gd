@@ -1,7 +1,8 @@
 extends SceneTree
 # Headless, on Two Lakes: fog of war (docs/FOG_OF_WAR.md). Each side sees round its own units and buildings, as far
 # as each one's vision; the other side's units, buildings and shots show only inside the player's sight and cannot
-# be picked from the minimap outside it; what a side has seen stays explored.
+# be picked from the minimap outside it, nor marked by the map overlay (bars, icons, "+N" pop-ups, even with Alt's
+# show-all); what a side has seen stays explored.
 var game: Node3D
 var fog: Node
 func _initialize() -> void: call_deferred("run")
@@ -43,6 +44,19 @@ func run() -> void:
 	if not check(not east_depot.visible,"The enemy's Depot should be hidden in the fog"): return
 	for mine in get_nodes_in_group("mines"):
 		if not check(mine.visible,"Shared mines always show"): return
+	# The map overlay marks nothing of theirs in the fog: not a damaged unit's bar, even with Alt held to show every
+	# bar, and not a delivery's pop-up at their Depot. Yours still show.
+	var overlay: Control = game.get_node("Interface/MapOverlay")
+	var enemy_units := get_nodes_in_group("units").filter(func(unit): return unit.team == "enemy")
+	enemy_units[0].health = enemy_units[0].max_health-1
+	Input.action_press("map_show_all")
+	var marked: Array = overlay.entries().map(func(entry): return entry.node)
+	if not check(not marked.any(func(node): return node.get("team") == "enemy"),"The overlay should mark nothing of the enemy's in the fog: %s" % [marked.filter(func(node): return node.get("team") == "enemy")]): return
+	if not check(marked.has(depot),"Alt should still show the player's own bars"): return
+	game.delivered(east_depot,&"wood",10)
+	game.delivered(depot,&"wood",10)
+	var popped: Array = overlay.popups.map(func(popup): return popup.node)
+	if not check(not popped.has(east_depot) and popped.has(depot),"Only the player's delivery should pop up: %s" % [popped]): return
 	# Vision is each unit's own: from a lone Scout (50 m) a point 40 m off is in sight, from an Infantry (30 m) not.
 	var spot := Vector3(0,0,150)
 	var scout := actor("scout","player",spot)
@@ -62,6 +76,8 @@ func run() -> void:
 	fog.update_now()
 	pick = game.get_script().MapPick.new(foe.global_position,4.0)
 	if not check(foe.visible and game.pick_distance(foe,camera,pick) < INF,"An enemy in sight should show and be pickable"): return
+	if not check(overlay.entries().any(func(entry): return entry.node == foe),"An enemy in sight should show its bar with Alt held"): return
+	Input.action_release("map_show_all")
 	# Shots: the enemy's in the fog are hidden, the player's and those landing in sight show.
 	var far_shot: Node3D = game.show_shot(east,east+Vector3(5,1,0),"enemy")
 	var near_shot: Node3D = game.show_shot(east,spot,"enemy")

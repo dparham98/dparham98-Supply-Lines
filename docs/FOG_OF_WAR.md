@@ -14,6 +14,7 @@ Asked for on 2026-11-19, together with an enemy AI player, which is to follow th
 - **The map always shows.** Terrain, forests, lakes, mountains, coal and the shared mines are always drawn. Outside your sight they are dimmed, on the map and on the minimap.
 - **The other side shows only in sight.** Enemy units, buildings, build sites, crates and track are hidden outside your sight, on the map and on the minimap. Nothing of theirs is remembered: a building you saw once disappears again when you no longer see it.
   - Hidden things can't be clicked or picked from the minimap.
+  - The map overlay shows none of their health or work bars, icons or "+N" delivery pop-ups, not even with Alt held to show every bar (play-test of 2026-12-02; `map_overlay.gd`, `shown`).
   - Their shots are hidden too, unless they leave or land in your sight.
 - **What each side has seen** stays recorded (`explored_by`). The enemy player sees by these rules ([ENEMY_AI.md](ENEMY_AI.md)).
 - **Updates** run every 0.2 s on cells 2 m across.
@@ -41,6 +42,7 @@ Asked for on 2026-11-19, together with an enemy AI player, which is to follow th
   - each unit's own vision applies (Tank against Infantry at 40 m);
   - ground once seen stays explored;
   - minimap picks of hidden enemies are turned down;
+  - the overlay marks nothing of theirs in the fog, even with Alt's show-all, and pops up only your own delivery, while an enemy in sight still shows its bar;
   - fogged shots are hidden;
   - the shade is clear at the Depot and dark at the East start.
 - `tests/fog_of_war_runtime_check.gd` (rendered):
