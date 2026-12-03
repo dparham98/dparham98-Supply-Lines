@@ -92,14 +92,15 @@ func forget() -> void:
 ## Says `line` through the map's narrator, if it has one. `from` is any node in the map.
 static func tell(from: Node, line: StringName) -> void:
 	if from == null or not from.is_inside_tree(): return
-	var narrator := from.get_tree().get_first_node_in_group("narrator") as Narrator
+	# Untyped: naming its own class here would tie the script to itself and leak it at exit.
+	var narrator = from.get_tree().get_first_node_in_group("narrator")
 	if narrator != null: narrator.say(line)
 
 ## Every hit on a building or unit reports here with the hitting side. One of the player's, hit by another side,
 ## is a warning when the camera isn't on it.
 static func hit(victim: Node, attacker_team) -> void:
 	if not is_instance_valid(victim) or victim.get("team") != "player" or attacker_team == "player" or not victim.is_inside_tree(): return
-	var narrator := victim.get_tree().get_first_node_in_group("narrator") as Narrator
+	var narrator = victim.get_tree().get_first_node_in_group("narrator")
 	if narrator != null: narrator.heard_hit(victim)
 
 func heard_hit(victim: Node3D) -> void:
