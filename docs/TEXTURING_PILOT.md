@@ -85,7 +85,8 @@ brushwork on a 30 px figure; only the larger shading (coat folds, armour plates)
 ## Batch 1: six more buildings
 
 Decided after the pilot: the bake goes on **buildings and vehicles only**. Infantry change too little at play zoom
-to be worth it, so no further infantry are baked (the Deforester and Round Table Marine above are the pilot's).
+to be worth it, so no further infantry are baked. The pilot's Deforester and Round Table Marine went back to their
+flat models once the batches landed ([Infantry returned to flat](#infantry-returned-to-flat-2026-12-03)).
 
 Batch 1 is the Academy (`chapterhouse`), Dragon Yard, Foundry, Generator, Tank Factory and Temple of Science. Each
 exporter now calls `painterly_bake.bake_collection(collection, prefix, faction)`, which bakes every mesh of the
@@ -224,6 +225,21 @@ so it does not follow parts that move in a clip.
 
 ---
 
+## Infantry returned to flat (2026-12-03)
+
+The four PRs landed together after the owner's play-test (#213, #215, #217, #218). The owner then had the pilot's two
+infantry returned to flat, to match the buildings-and-vehicles-only rule:
+- `infantry.glb` (the Deforester) and `round_table_marine.glb` are back as they were on `main` before the pilot
+  (`c7f0922`), with their Blender export copies;
+- `infantry.glb.import` is back too, with `gltf/embedded_image_handling=2`;
+- the six `*_painted_*` images of each unit are gone;
+- their exporters (`export_character.py`, `export_round_table_marine.py`) no longer call the bake.
+
+`tests/texturing_pilot_test.gd` now checks that both stay flat. The unit comparison images above stay as the pilot's
+record. The shared recipe is unchanged; the buildings and vehicles keep their bakes.
+
+---
+
 ## GLB Telemetry (Before -> After)
 
 Baseline `Before` measurements come from `main` (`a023df9`); `After` measurements are verified against the exported GLB binaries and `PAINTERLY_BAKE` output:
@@ -232,8 +248,8 @@ Baseline `Before` measurements come from `main` (`a023df9`); `After` measurement
 | :--- | :--- | :---: | :---: | :---: | :--- | :--- | :---: |
 | `barracks.glb` | `1,050.3 KB -> 1,739.1 KB` | `22 -> 22` | `84 -> 32` | `18 -> 8` | `0 -> 3` (`albedo 212.8 KB`, `orm 150.7 KB`, `normal 36.4 KB`) | `1024` alb / `512` ORM & nrm | `63.6%` |
 | `forge.glb` | `1,068.5 KB -> 1,779.6 KB` | `29 -> 29` | `77 -> 36` | `27 -> 9` | `0 -> 3` (`albedo 266.0 KB`, `orm 148.7 KB`, `normal 41.2 KB`) | `1024` alb / `512` ORM & nrm | `65.4%` |
-| `infantry.glb` | `2,112.4 KB -> 2,276.4 KB` | `6 -> 6` | `37 -> 10` | `28 -> 6` | `1 -> 3` (`albedo 62.1 KB`, `orm 55.0 KB`, `normal 15.6 KB`) | `512` alb / `256` ORM & nrm | `65.4%` |
-| `round_table_marine.glb` | `4,924.7 KB -> 5,836.9 KB` | `5 -> 5` | `51 -> 9` | `38 -> 4` | `0 -> 3` (`albedo 106.8 KB`, `orm 61.6 KB`, `normal 11.4 KB`) | `512` alb / `256` ORM & nrm | `55.1%` |
+| `infantry.glb` (back to Before since 2026-12-03) | `2,112.4 KB -> 2,276.4 KB` | `6 -> 6` | `37 -> 10` | `28 -> 6` | `1 -> 3` (`albedo 62.1 KB`, `orm 55.0 KB`, `normal 15.6 KB`) | `512` alb / `256` ORM & nrm | `65.4%` |
+| `round_table_marine.glb` (back to Before since 2026-12-03) | `4,924.7 KB -> 5,836.9 KB` | `5 -> 5` | `51 -> 9` | `38 -> 4` | `0 -> 3` (`albedo 106.8 KB`, `orm 61.6 KB`, `normal 11.4 KB`) | `512` alb / `256` ORM & nrm | `55.1%` |
 
 *(Unchanged companion VFX exports: `barracks_death_fx.glb` and `forge_death_fx.glb` remain untouched.)*
 
@@ -247,8 +263,7 @@ Run from the repository root (`blender` = Blender 4.5, `godot` = Godot 4.7.2 con
 # 1. Re-export pilot GLBs non-destructively from Blender source files
 blender --background --python-exit-code 1 Blender\Buildings\Barracks\Barracks.blend --python Blender\Buildings\Barracks\build\export_barracks.py -- --skip-death-fx
 blender --background --python-exit-code 1 Blender\Buildings\Forge\Forge.blend --python Blender\Buildings\Forge\build\export_forge.py -- --skip-death-fx
-blender --background --python-exit-code 1 Blender\Characters\Infantry\Astra_Cyborg\source\Cyborg_Infantry.blend --python Blender\Characters\Infantry\Astra_Cyborg\source\export_character.py -- --to-assets
-blender --background --python-exit-code 1 Blender\Characters\RoundTableMarine\RoundTableMarine.blend --python Blender\Characters\RoundTableMarine\export_round_table_marine.py -- --skip-portrait
+# (The Deforester and Round Table Marine are no longer baked: see "Infantry returned to flat".)
 
 # 2. Reimport extracted textures + GLBs and capture showcase renders into user://test_output/
 godot --headless --path . --import --quit
