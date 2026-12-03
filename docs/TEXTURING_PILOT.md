@@ -35,17 +35,50 @@ Supply Lines mixes flat-shaded models and bespoke multi-texture assets against t
 3. **Play-zoom painterly shader & relief (`Cycles CPU`, `samples=32`):**
    - Two-scale seamless procedural brushwork (`broad`, `metal`, `stone`, directional oak `wood`, and Cyborg vertical `grime`) with cool shadows `(0.84, 0.90, 1.09)` and warm highlights `(1.15, 1.07, 0.89)`.
    - Macro stone/slate block variation on Knights stone and oak rings on Forge timber (`wood` category), plus subtle oil/soot drip streaks and restrained dark-fabric/steel dry-brush fold highlights on Cyborg surfaces.
-   - Exposed convex edge wear combining `ShaderNodeBevel` (`pow(clamp((1 - dot(N, bevelN)) * 16, 0, 1), 0.5)`) and `Geometry.Pointiness`, masked out of deep crevices (`ao > 0.45`) and broken up by brushwork.
-   - Deep cool-indigo `ShaderNodeAmbientOcclusion` (`ao_min = 0.20..0.28`, `ao_darken = 0.85..0.92`) plus top-down crown-to-ground lighting gradient.
+   - Exposed convex edge wear combining `ShaderNodeBevel` (`clamp((1 - dot(N, bevelN)) * 7, 0, 1)`) and `Geometry.Pointiness`, masked out of deep crevices (`ao > 0.45`) and broken up by brushwork.
+   - Deep cool-indigo `ShaderNodeAmbientOcclusion` (`ao_min = 0.20..0.28`, `ao_darken = 0.85..0.92`) plus a ground-to-crown gradient that darkens the lower walls and leaves upward faces at the material's own value.
+   - **Value keeping:** wear is a multiple of the surface's own colour with only a small fixed lift, so a dark model stays dark (see *Third pass* below).
+   - **Signal paint:** strongly saturated non-metal colours (`bar_hazard`, `bar_oxblood`) use a `signal` profile with no grime and almost no wear, so stripes and emblem panels stay one clean colour.
    - Continuous world-space `ShaderNodeBump` (`Distance` capped at `0.016 * tile_meters`, `0.0` on skin) baked in a 5th `NORMAL` (`normal_space="TANGENT"`, `margin >= 4`) pass.
 4. **Packed atlases & ORM budget:**
-   - **Albedo (`painted_albedo`):** `1024 × 1024` sRGB JPEG (`quality=85`).
-   - **ORM (`painted_orm`):** `512 × 512` Non-Color Sub-filtered PNG (`R=AO`, `G=Roughness`, `B=Metallic` wired through `glTF Material Output`), smoothed with two separable `[1, 2, 1]/4` passes and 8-step quantization on AO & Roughness (`16`-step on Metallic) so every ORM map stays well under Albedo size.
-   - **Normal (`painted_normal`):** `512 × 512` Non-Color tangent-space JPEG (`quality=88`) padded to neutral `(0.5, 0.5, 1.0)` outside UV islands.
+   - **Albedo (`painted_albedo`):** sRGB JPEG (`quality=85`), `1024 × 1024` for buildings and `512 × 512` for units.
+   - **ORM (`painted_orm`):** half the albedo's size (`512` / `256`), Non-Color Sub-filtered PNG (`R=AO`, `G=Roughness`, `B=Metallic` wired through `glTF Material Output`), smoothed with two separable `[1, 2, 1]/4` passes and 8-step quantization on AO & Roughness (`16`-step on Metallic) so every ORM map stays well under Albedo size.
+   - **Normal (`painted_normal`):** half the albedo's size (`512` / `256`), Non-Color tangent-space JPEG (`quality=88`) padded to neutral `(0.5, 0.5, 1.0)` outside UV islands.
 
 ### Barracks Wolf Emblem Fix
 
 `roof_fang` and `tank_fang` in `Barracks.blend` hold coplanar `sensor_red` eye faces at the exact plane of `bar_black` (`z = 3.232` on `roof_fang`, `x = -2.99` on `tank_fang`). `export_barracks.py` keeps both emblem objects outside `bake_objs` so `bar_black` and emissive `sensor_red` retain razor-sharp detail, and nudges vertices exclusive to `sensor_red` faces by `+0.002 m` along face normals in memory before glTF export to prevent Z-fighting.
+
+---
+
+## Third pass: value keeping
+
+The second pass made the change visible but turned the Barracks pale grey, faded its red emblem panel to pink and
+its hazard stripes to cream, and spent 1024 px on units that are about 30 px tall on screen. The third pass changes
+`painterly_bake.py` only (constants `TOP_LIFT_SCALE`, `EDGE_GAIN`, `EDGE_POWER`, `EDGE_SCALE`, `EDGE_ADD`, and the
+new `signal` profile) and the two unit exporters' `resolution`:
+
+- Edge wear was a fixed brightness added to every surface near an edge, which is four times the value of dark
+  steel. It is now mostly a multiple of the surface's own colour, on a narrower band.
+- Upward faces, which are most of what the game camera sees, were lifted 16 to 20 per cent. They are now lifted
+  about 5.
+- Hazard yellow and the emblem's oxblood red take no grime and almost no wear.
+- Units bake at 512 px. In the render they are indistinguishable from the 1024 px bake.
+
+Mean brightness of each model in the close render (main, second pass, third pass): Barracks `0.261 / 0.307 / 0.252`,
+Forge `0.489 / 0.546 / 0.484`. Left to right below: main, second pass, third pass.
+
+![Barracks](images/texturing_pilot/barracks_before_pass2_pass3.png)
+![Forge](images/texturing_pilot/forge_before_pass2_pass3.png)
+![Deforester and Round Table Marine](images/texturing_pilot/units_before_pass2_pass3.png)
+
+At play zoom, with the untouched Tank and Keep:
+
+![Play zoom](images/texturing_pilot/playzoom.png)
+
+What the third pass does not solve: the units still change very little at play zoom. A 512 px bake cannot show
+brushwork on a 30 px figure; only the larger shading (coat folds, armour plates) reads. The Round Table Marine is
+5.8 MB because of its 89,000 vertices, not its textures.
 
 ---
 
@@ -55,10 +88,10 @@ Baseline `Before` measurements come from `main` (`a023df9`); `After` measurement
 
 | Asset | File Size | Meshes | Primitives | Materials | Images (Count & Sizes) | Resolution | `BakeAtlas` UV Fill |
 | :--- | :--- | :---: | :---: | :---: | :--- | :--- | :---: |
-| `barracks.glb` | `1,050.3 KB -> 1,769.7 KB` | `22 -> 22` | `84 -> 32` | `18 -> 8` | `0 -> 3` (`albedo 243.2 KB`, `orm 150.6 KB`, `normal 36.6 KB`) | `1024` alb / `512` ORM & nrm | `63.6%` |
-| `forge.glb` | `1,068.5 KB -> 1,803.0 KB` | `29 -> 29` | `77 -> 36` | `27 -> 9` | `0 -> 3` (`albedo 289.4 KB`, `orm 148.7 KB`, `normal 41.2 KB`) | `1024` alb / `512` ORM & nrm | `65.4%` |
-| `infantry.glb` | `2,112.4 KB -> 2,577.5 KB` | `6 -> 6` | `37 -> 10` | `28 -> 6` | `1 -> 3` (`albedo 216.5 KB`, `orm 161.6 KB`, `normal 55.7 KB`) | `1024` alb / `512` ORM & nrm | `65.4%` |
-| `round_table_marine.glb` | `4,924.7 KB -> 6,244.3 KB` | `5 -> 5` | `51 -> 9` | `38 -> 4` | `0 -> 3` (`albedo 344.3 KB`, `orm 198.8 KB`, `normal 44.2 KB`) | `1024` alb / `512` ORM & nrm | `55.1%` |
+| `barracks.glb` | `1,050.3 KB -> 1,739.1 KB` | `22 -> 22` | `84 -> 32` | `18 -> 8` | `0 -> 3` (`albedo 212.8 KB`, `orm 150.7 KB`, `normal 36.4 KB`) | `1024` alb / `512` ORM & nrm | `63.6%` |
+| `forge.glb` | `1,068.5 KB -> 1,779.6 KB` | `29 -> 29` | `77 -> 36` | `27 -> 9` | `0 -> 3` (`albedo 266.0 KB`, `orm 148.7 KB`, `normal 41.2 KB`) | `1024` alb / `512` ORM & nrm | `65.4%` |
+| `infantry.glb` | `2,112.4 KB -> 2,276.4 KB` | `6 -> 6` | `37 -> 10` | `28 -> 6` | `1 -> 3` (`albedo 62.1 KB`, `orm 55.0 KB`, `normal 15.6 KB`) | `512` alb / `256` ORM & nrm | `65.4%` |
+| `round_table_marine.glb` | `4,924.7 KB -> 5,836.9 KB` | `5 -> 5` | `51 -> 9` | `38 -> 4` | `0 -> 3` (`albedo 106.8 KB`, `orm 61.6 KB`, `normal 11.4 KB`) | `512` alb / `256` ORM & nrm | `55.1%` |
 
 *(Unchanged companion VFX exports: `barracks_death_fx.glb` and `forge_death_fx.glb` remain untouched.)*
 

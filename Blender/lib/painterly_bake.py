@@ -15,6 +15,7 @@ import struct
 import tempfile
 import zlib
 
+import colorsys
 import bpy
 import bmesh
 from mathutils import Vector
@@ -300,13 +301,23 @@ def _classify_material(mat: bpy.types.Material, faction: str) -> str:
     base_rgb = (0.5, 0.5, 0.5)
     metallic = 0.0
     roughness = 0.5
+    linked = False
     if mat.use_nodes and mat.node_tree:
         bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
         if bsdf is not None:
             base_rgb = tuple(float(c) for c in bsdf.inputs["Base Color"].default_value[:3])
             metallic = float(bsdf.inputs["Metallic"].default_value)
             roughness = float(bsdf.inputs["Roughness"].default_value)
+            linked = bsdf.inputs["Base Color"].is_linked
     lum = _luminance(base_rgb)
+
+    # Signal paint (hazard stripes, emblem panels): strongly saturated, non-metal colour that must read as one
+    # clean colour from the game camera, so it takes no grime and almost no wear.
+    hue, sat, val = colorsys.rgb_to_hsv(*base_rgb)
+    if any(k in nm for k in ("hazard", "oxblood", "signal", "emblem")):
+        return "signal"
+    if not linked and metallic < 0.3 and sat >= 0.85 and val >= 0.2:
+        return "signal"
 
     if any(k in nm for k in ("stone", "flag", "slate", "firebrick", "brick", "masonry", "plinth", "cobble")):
         return "stone"
@@ -318,7 +329,7 @@ def _classify_material(mat: bpy.types.Material, faction: str) -> str:
         return "enamel_ivory"
     if any(k in nm for k in (
         "leather", "wool", "cloth", "greatcoat", "breeches", "serge", "gambeson",
-        "boot", "coal", "grip", "gasket", "welt", "oxblood", "hazard", "rust",
+        "boot", "coal", "grip", "gasket", "welt", "rust",
         "interior", "water",
     )):
         return "organic"
@@ -334,6 +345,17 @@ def _classify_material(mat: bpy.types.Material, faction: str) -> str:
     if metallic >= 0.25:
         return "metal_dark"
     return "stone" if roughness > 0.78 else "organic"
+
+
+# Value keeping. A model must come out of the bake about as light or dark as its materials were authored, or dark
+# steel turns pale grey beside models that were not baked. So wear is mostly a multiple of the surface's own colour
+# (EDGE_SCALE) with only a small fixed lift (EDGE_ADD x the profile's edge_lift), the edge mask is narrow
+# (EDGE_GAIN, EDGE_POWER), and upward faces, which are most of what the game camera sees, are barely lifted.
+TOP_LIFT_SCALE = 0.3
+EDGE_GAIN = 7.0
+EDGE_POWER = 1.0
+EDGE_SCALE = (1.42, 1.38, 1.28)
+EDGE_ADD = 0.22
 
 
 # Bold play-zoom painterly category profiles (cool deep crevices, warm worn edges, surface relief)
@@ -451,6 +473,25 @@ CATEGORY_PROFILES = {
         "bump_dist": 0.028,
         "grime_amt": 0.08,
         "macro_swatch": 0.26,
+    },
+    "signal": {
+        "brush": "broad",
+        "tile_mul": 0.90,
+        "color_amp": 0.16,
+        "rough_amp": 0.08,
+        "ao_darken": 0.55,
+        "ao_min": 0.45,
+        "shadow_tint": (0.42, 0.40, 0.52),
+        "bevel_gain": 1.0,
+        "edge_mix": 0.18,
+        "edge_lift": 0.06,
+        "edge_warm": (1.00, 0.96, 0.88),
+        "top_lift": 0.0,
+        "base_darken": 0.12,
+        "bump_strength": 0.30,
+        "bump_dist": 0.010,
+        "grime_amt": 0.0,
+        "macro_swatch": 0.05,
     },
     "organic": {
         "brush": "broad",
@@ -695,7 +736,7 @@ def _build_bake_channels(
     links.new(n_w.outputs["Value"], up_fac.inputs[1])
 
     bd = prof["base_darken"]
-    tl = prof["top_lift"]
+    tl = prof["top_lift"] * TOP_LIFT_SCALE
     grad_tint = nodes.new("ShaderNodeMix")
     grad_tint.data_type = "RGBA"
     grad_tint.inputs["A"].default_value = (1.0 - bd * 1.15, 1.0 - bd * 0.90, 1.0 - bd * 0.45, 1.0)
@@ -837,13 +878,13 @@ def _build_bake_channels(
         emul = nodes.new("ShaderNodeMath")
         emul.operation = "MULTIPLY"
         emul.use_clamp = True
-        emul.inputs[1].default_value = 16.0 * prof["bevel_gain"]
+        emul.inputs[1].default_value = EDGE_GAIN * prof["bevel_gain"]
         links.new(ediv.outputs["Value"], emul.inputs[0])
 
         epow = nodes.new("ShaderNodeMath")
         epow.operation = "POWER"
         epow.use_clamp = True
-        epow.inputs[1].default_value = 0.50
+        epow.inputs[1].default_value = EDGE_POWER
         links.new(emul.outputs["Value"], epow.inputs[0])
 
         pt_map = nodes.new("ShaderNodeMapRange")
@@ -897,7 +938,7 @@ def _build_bake_channels(
         edge_scaled.blend_type = "MULTIPLY"
         edge_scaled.inputs["Factor"].default_value = 1.0
         links.new(ao_col_mul.outputs["Result"], edge_scaled.inputs["A"])
-        edge_scaled.inputs["B"].default_value = (1.70, 1.65, 1.54, 1.0)
+        edge_scaled.inputs["B"].default_value = (*EDGE_SCALE, 1.0)
 
         edge_target = nodes.new("ShaderNodeMix")
         edge_target.data_type = "RGBA"
@@ -905,7 +946,7 @@ def _build_bake_channels(
         edge_target.clamp_result = True
         edge_target.inputs["Factor"].default_value = 1.0
         links.new(edge_scaled.outputs["Result"], edge_target.inputs["A"])
-        edge_target.inputs["B"].default_value = (ew[0] * el, ew[1] * el, ew[2] * el, 1.0)
+        edge_target.inputs["B"].default_value = (ew[0] * el * EDGE_ADD, ew[1] * el * EDGE_ADD, ew[2] * el * EDGE_ADD, 1.0)
 
         edge_mix_amt = nodes.new("ShaderNodeMath")
         edge_mix_amt.operation = "MULTIPLY"
@@ -1406,7 +1447,7 @@ def bake_model(
             zero_mask = (n_rgb[:, :, 0] < 0.05) & (n_rgb[:, :, 1] < 0.05) & (n_rgb[:, :, 2] < 0.05)
             n_rgb[zero_mask] = np.array([0.5, 0.5, 1.0], dtype=np.float32)
 
-            norm_res = min(resolution, 512)
+            norm_res = min(max(resolution // 2, 128), 512)
             if resolution > norm_res:
                 step = resolution // norm_res
                 n_rgb = n_rgb.reshape(norm_res, step, norm_res, step, 3).mean(axis=(1, 3))

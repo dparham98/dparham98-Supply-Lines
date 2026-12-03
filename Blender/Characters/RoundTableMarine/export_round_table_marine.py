@@ -83,7 +83,7 @@ def export_glb(rig):
                 export_meshes,
                 "round_table_marine",
                 faction="knights",
-                resolution=1024,
+                resolution=512,
                 ao_distance=0.48,
                 bevel_radius=0.028,
                 tile_meters=0.50,

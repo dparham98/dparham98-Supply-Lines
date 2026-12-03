@@ -61,7 +61,7 @@ def export(destination, bake=True):
                 bake_list,
                 'infantry',
                 faction='cyborg',
-                resolution=1024,
+                resolution=512,
                 ao_distance=0.48,
                 bevel_radius=0.025,
                 tile_meters=0.50,
