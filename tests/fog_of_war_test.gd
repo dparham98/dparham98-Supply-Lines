@@ -2,7 +2,7 @@ extends SceneTree
 # Headless, on Two Lakes: fog of war (docs/FOG_OF_WAR.md). Each side sees round its own units and buildings, as far
 # as each one's vision; the other side's units, buildings and shots show only inside the player's sight and cannot
 # be picked from the minimap outside it, nor marked by the map overlay (bars, icons, "+N" pop-ups, even with Alt's
-# show-all); what a side has seen stays explored.
+# show-all); what a side has seen stays explored; shared mines show as last seen.
 var game: Node3D
 var fog: Node
 func _initialize() -> void: call_deferred("run")
@@ -93,5 +93,44 @@ func run() -> void:
 	if not check(at.call(depot.global_position) < 0.5 and at.call(east) > 0.5,"The shade should be clear at the Depot and dark at the East start"): return
 	rifle.free()
 	foe.free()
+	if not await mines_as_last_seen(east,overlay): return
 	print("FOG_OF_WAR_TEST_PASSED")
 	quit()
+## Shared mines show as the player last saw them: the East home mine, worked and shot at in the fog, keeps its reserves,
+## health and idle pithead, and catches up once seen; destroyed in the fog it leaves its model until the spot is
+## seen; and one built in the fog stays hidden until then.
+func mines_as_last_seen(east: Vector3, overlay: Control) -> bool:
+	var mine: Node3D = null
+	for each in get_nodes_in_group("mines"):
+		if mine == null or each.global_position.distance_to(east) < mine.global_position.distance_to(east): mine = each
+	fog.update_now()
+	if not check(mine.visible and not mine.in_sight,"The East home mine should show, out of the player's sight"): return false
+	var seen_iron: int = mine.seen_remaining
+	mine.extract(50,"enemy")
+	mine.take_damage(100)
+	game.mark_attacked(mine)
+	mine._process(0.1)
+	fog.update_now()
+	if not check(mine.remaining < seen_iron and mine.seen_remaining == seen_iron and mine.seen_health == mine.max_health and not mine.seen_working,"In the fog the mine should keep its last-seen iron, health and rest: %d of %d seen, health %d" % [mine.remaining,mine.seen_remaining,mine.seen_health]): return false
+	if not check(not mine.get_node("Visuals/Model").working(),"Its pithead should not wind while it is out of sight"): return false
+	var entry: Dictionary = overlay.status_for(mine)
+	if not check(entry.health < 0 and not entry.icons.any(func(icon): return icon[0] == "attack"),"The overlay should show neither its damage nor the attack: %s" % [entry]): return false
+	var spotter := actor("scout","player",mine.global_position+Vector3(0,0,20))
+	fog.update_now()
+	if not check(mine.in_sight and mine.seen_remaining == mine.remaining and mine.seen_health == mine.health,"Seen again, the mine should show as it is"): return false
+	spotter.free()
+	fog.update_now()
+	var spot: Vector3 = mine.global_position
+	mine.take_damage(mine.health)
+	var memories := get_nodes_in_group("remembered_mines")
+	if not check(memories.size() == 1 and Vector2(memories[0].global_position.x-spot.x,memories[0].global_position.z-spot.z).length() < 6.0,"A mine destroyed in the fog should leave its model as last seen"): return false
+	await process_frame
+	var rebuilt: Node3D = load("res://scenes/gameplay/site_mine.tscn").instantiate()
+	rebuilt.position = spot
+	game.get_node("Entities/Buildings").add_child(rebuilt)
+	if not check(rebuilt.is_inside_tree() and not rebuilt.visible and not fog.shows(rebuilt),"A mine built in the fog should stay hidden until seen"): return false
+	spotter = actor("scout","player",spot+Vector3(0,0,20))
+	fog.update_now()
+	if not check(rebuilt.visible and fog.shows(rebuilt) and memories[0].is_queued_for_deletion(),"Once seen, the new mine should show and the remembered one go"): return false
+	spotter.free()
+	return true

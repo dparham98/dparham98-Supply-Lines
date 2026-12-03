@@ -145,7 +145,7 @@ func status_for(node: Node3D) -> Dictionary:
 		return entry
 	if node.get("crates") is Array and node.has_method("crate_slots") and (not node.crates.is_empty() or node == hovered or is_selected(node)):
 		for i in range(node.crate_slots()): entry.pips.append(RESOURCE_COLORS.get(node.crates[i].kind,CRATE_COLOR) if i < node.crates.size() else Color.TRANSPARENT)
-	var health = node.get("health")
+	var health = seen_health(node)
 	var max_health = node.get("max_health")
 	if health != null and max_health != null and max_health > 0:
 		var damaged: bool = health < max_health
@@ -161,11 +161,12 @@ func status_for(node: Node3D) -> Dictionary:
 		if node.queue > 0: entry.progress = node.fraction()
 		if node.exit_blocked: entry.icons.append(["cancel",AMBER])
 	if node.is_in_group("energy_generators") and not node.enabled: entry.icons.append(["pause",AMBER])
-	if node.is_in_group("mines") and node.remaining <= 0: entry.icons.append(["mine",TEAM_COLORS["neutral"]])
+	if node.is_in_group("mines") and seen_remaining(node) <= 0: entry.icons.append(["mine",TEAM_COLORS["neutral"]])
 	var stockpile = node.get("stockpile")
 	if stockpile is ResourceStockpile and (node.is_in_group("depots") or node.get("deployed") == true) and stockpile.capacity > 0 and stockpile.total() >= stockpile.capacity*STORAGE_WARNING:
 		entry.icons.append(["depot",AMBER])
-	if game.recently_attacked(node): entry.icons.append(["attack",RED])
+	# A shared mine attacked in the fog shows nothing until it is seen.
+	if game.recently_attacked(node) and node.get("in_sight") != false: entry.icons.append(["attack",RED])
 	if node.is_in_group("units"): add_badges(node,entry)
 	# An enemy unit shows its health only: not what it carries or its fuel (docs/SELECTION_INSPECT.md).
 	if node.is_in_group("units") and node.get("team") != "player": return entry
@@ -220,6 +221,12 @@ func draw_readout(stockpile: ResourceStockpile, centre: Vector2, font: Font, kee
 		x += READOUT_ICON+READOUT_ICON_GAP
 		draw_string(font,Vector2(x,plate.position.y+15),part[1],HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color(0.96,0.94,0.83))
 		x += part[2]+8
+## A shared mine shows its health and reserves as the player last saw them, which in the fog may be out of date
+## (docs/FOG_OF_WAR.md); anything else shows them as they are.
+static func seen_health(node: Node) -> Variant:
+	return node.get("seen_health") if node.is_in_group("mines") else node.get("health")
+static func seen_remaining(node: Node) -> int:
+	return node.get("seen_remaining") if node.is_in_group("mines") else node.get("remaining")
 ## Whether the overlay may mark `node`: your own things always; anything else only while its model shows, so the
 ## other side's bars, icons and "+N" pop-ups stay hidden with it in fog of war, mist or camouflage
 ## (docs/FOG_OF_WAR.md), Alt's show-all included.
@@ -558,8 +565,8 @@ func update_hover_card(mouse: Vector2) -> void:
 	elif is_plan(node):
 		line = ("Unpaid · %d E · %d I · %s" % [node.spec.energy,node.spec.iron,node.state]) if node.kind == &"rail" else "%s\n%s" % [node.site_text(),node.state]
 	else:
-		line = "%s · health %d / %d" % [str(node.get("team")).capitalize(),node.health,node.max_health]
-		if node.is_in_group("mines"): line += " · %d iron left" % node.remaining
+		line = "%s · health %d / %d" % [str(node.get("team")).capitalize(),seen_health(node),node.max_health]
+		if node.is_in_group("mines"): line += " · %d iron left" % seen_remaining(node)
 		var stockpile = node.get("stockpile")
 		if stockpile is ResourceStockpile and (node.is_in_group("depots") or node.get("is_cargo_vehicle") == true):
 			line += "\nStorage %d / %d" % [stockpile.total(),stockpile.capacity]
@@ -567,7 +574,7 @@ func update_hover_card(mouse: Vector2) -> void:
 			elif node.is_in_group("depots") and not CrateYard.beside(node).is_empty(): line += " · %d crates beside" % CrateYard.beside(node).size()
 			ratio = float(stockpile.total())/maxi(1,stockpile.capacity)
 	card.get_node("Body/Line").text = line
-	var health = node.get("health")
+	var health = seen_health(node)
 	var max_health = node.get("max_health")
 	card.get_node("Body/Health").visible = health != null and max_health != null and max_health > 0
 	if card.get_node("Body/Health").visible: card.get_node("Body/Health").value = float(health)/max_health

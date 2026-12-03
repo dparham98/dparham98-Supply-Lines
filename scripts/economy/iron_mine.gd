@@ -15,6 +15,13 @@ var max_health: int:
 var cells: Array[Vector2i] = []
 ## A mine built on a coal seam (docs/COAL_MINES.md) is the same building; it yields coal from the whole seam.
 var on_coal := false
+## What the player last saw of this mine (docs/FOG_OF_WAR.md, Shared mines). The fog of war says whether the player
+## sees it now (`set_in_sight`). While it does, or on a map without fog, these follow the mine; in the fog they keep
+## what was last seen. The model, the map overlay and the HUD show these, not the live values.
+var in_sight := true
+var seen_remaining := 0
+var seen_health := 0
+var seen_working := false
 @onready var ground = get_tree().get_first_node_in_group("terrain_grid")
 func _ready() -> void:
 	resource_kind = &"iron"; resource_name = "Shared iron mine"
@@ -46,6 +53,9 @@ func _ready() -> void:
 	if ground.has_method("cover_ore"): ground.cover_ore(_key(),cells)
 	amount = reserves()
 	super._ready()
+	seen_remaining = remaining; seen_health = health
+	var fog = get_tree().get_first_node_in_group("fog_of_war")
+	if fog != null: fog.meet_mine(self)
 func reserves() -> int:
 	if on_coal: return ground.coal_field_remaining(ground.coal_field_at(cells[0]))
 	var total := 0
@@ -69,10 +79,16 @@ func _process(delta: float) -> void:
 	remaining = reserves(); update_label()
 	_work_left = maxf(0.0,_work_left-delta)
 	_update_model()
-## The animated model (docs/IRON_MINE_MODEL.md) winds while Infantry mine it and goes dark once it is worked out.
+func set_in_sight(value: bool) -> void:
+	in_sight = value
+	_update_model()
+## The animated model (docs/IRON_MINE_MODEL.md) winds while Infantry mine it and goes dark once it is worked out, as
+## the player last saw it.
 func _update_model() -> void:
+	if in_sight:
+		seen_remaining = remaining; seen_health = health; seen_working = _work_left > 0.0 and remaining > 0
 	var model := get_node_or_null("Visuals/Model")
-	if model != null and model.has_method("show_state"): model.show_state(_work_left > 0.0 and remaining > 0,remaining <= 0)
+	if model != null and model.has_method("show_state"): model.show_state(seen_working,seen_remaining <= 0)
 ## The model stays behind as a wreck that plays its death clip and removes itself.
 func _leave_wreck() -> void:
 	var model := get_node_or_null("Visuals/Model")
@@ -80,13 +96,23 @@ func _leave_wreck() -> void:
 	model.reparent(get_parent())
 	model.play_death()
 	_wreck = model
+## Destroyed out of the player's sight: its model stays as last seen, in `remembered_mines`, until the fog of war sees
+## the spot again and removes it (docs/FOG_OF_WAR.md).
+func _leave_memory() -> void:
+	var model := get_node_or_null("Visuals/Model")
+	if model == null or get_parent() == null: return
+	model.reparent(get_parent())
+	model.add_to_group("remembered_mines")
+	model.set_meta(&"on_coal",on_coal)
+	_wreck = model
 func _key() -> String: return "mine_%s" % get_instance_id()
 func take_damage(amount_: int) -> void:
 	health = maxi(0,health-maxi(0,amount_))
 	if health <= 0:
 		set_process(false)
 		for group in get_groups(): remove_from_group(group)
-		_leave_wreck()
+		if in_sight: _leave_wreck()
+		elif visible: _leave_memory()
 		queue_free()
 func _exit_tree() -> void:
 	if not is_instance_valid(ground): return

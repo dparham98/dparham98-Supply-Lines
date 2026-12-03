@@ -67,14 +67,17 @@ func _draw() -> void:
 	# shows the deposit it works, ringed when it is selected.
 	var mined := {}
 	for mine in get_tree().get_nodes_in_group("mines"):
-		if mine.get("on_coal") == true and not mine.cells.is_empty(): mined[game.ground.coal_field_at(mine.cells[0]).get("center")] = true
+		if mine.get("on_coal") == true and mine.visible and not mine.cells.is_empty(): mined[game.ground.coal_field_at(mine.cells[0]).get("center")] = true
 	for field in game.ground.coal_fields:
 		if game.ground.coal_field_remaining(field) <= 0 or mined.has(field.center): continue
 		draw_coal(world_to_map(field.center))
-	for group in ["mines","iron_deposits"]:
+	# Mines as the player last saw them (docs/FOG_OF_WAR.md): one never seen is left off, and one destroyed out of sight
+	# stays until its spot is seen.
+	for group in ["mines","iron_deposits","remembered_mines"]:
 		for node in get_tree().get_nodes_in_group(group):
+			if not node.is_visible_in_tree(): continue
 			var at := world_to_map(node.global_position)
-			if node.get("on_coal") == true: draw_coal(at)
+			if node.get("on_coal") == true or node.get_meta(&"on_coal",false): draw_coal(at)
 			else: draw_iron(at)
 			if node == game.selected_building: draw_arc(at,8,0,TAU,16,Color.WHITE,1.5)
 	# Fog of war (docs/FOG_OF_WAR.md): the map is dimmed outside the player's sight, and the other side's
