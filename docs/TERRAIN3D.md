@@ -36,6 +36,8 @@ It takes about 45 seconds. Hand edits made with Terrain3D's brushes are overwrit
 
 `scripts/tools/build_terrain3d_textures.gd` packs twelve 512 px sets into `assets/textures/terrain3d` in the form Terrain3D reads (colour with height in alpha, normal with roughness in alpha), and writes their import settings. Nine come from the project's own ground tiles (`Blender/Terrain/ground_tiles/textures`), recoloured where needed (scree, dirt and coal are the desert tiles in other colours). The forest floor and the cliff are ambientCG's Ground037 and Rock023 (the pale stone of the rock's tops is the cliff again, lighter and greyer), which are CC0 (`Blender/Terrain/ground_tiles/ambientcg/LICENSE.txt`). Snow is drawn by the tool. Run it, then an import, after changing a source or a tint:
 
+**One style.** The sources are of two kinds, the project's painted tiles and photographed scans, and side by side they look like two games. The tool therefore puts every texture through the same three steps. *Paint* smooths fine grain into flat strokes with their edges kept (a Kuwahara filter that wraps, so the texture still tiles): 4 px for the scans, 1 px for the painted tiles, and the scans' normal maps are smoothed to match. *Grade* moves each texture's spread of light and shade toward one value, within limits. *Tone* leans every texture's darks to the same cool colour and its lights to the same warm one. The settings are `PAINT`, `SPREAD`, `SPREAD_LIMITS`, `DARKS` and `LIGHTS` at the top of the tool. Changing them needs only the tool and an import, not a new bake of the map.
+
 ```bash
 godot --headless --path . --script res://scripts/tools/build_terrain3d_textures.gd
 godot --headless --path . --import
@@ -45,7 +47,7 @@ The order of the sets is the order of the `Tex` list in `build_terrain3d_map.gd`
 
 ## Cleared forest and dug coal
 
-`assets/shaders/terrain3d_ground.gdshader` is Terrain3D's own shader with one addition, marked "Supply Lines": cells cleared during a match are drawn as churned earth from the match's mask, as the old ground shader drew them. `scripts/terrain/terrain_grid.gd` gives the Terrain3D node its own copy of the material for the match and sets the mask on it. After a Terrain3D update, let the plugin write a fresh shader (turn the material's shader override off and on with the override slot empty) and put the marked parts back.
+`assets/shaders/terrain3d_ground.gdshader` is Terrain3D's own shader with additions marked "Supply Lines": cells cleared during a match are drawn as churned earth from the match's mask, as the old ground shader drew them; fogged ground loses colour; and the marks play leaves are drawn from their texture ([GROUND_MARKS.md](GROUND_MARKS.md)). `scripts/terrain/terrain_grid.gd` gives the Terrain3D node its own copy of the material for the match and sets the mask on it. After a Terrain3D update, let the plugin write a fresh shader (turn the material's shader override off and on with the override slot empty) and put the marked parts back.
 
 The same shader takes about a third of the colour out of ground in the fog of war (`fog_desaturate`), reading the viewer's shade that `scripts/gameplay/fog_of_war.gd` sets on the material; the fog's own pass over the screen then dims it ([FOG_OF_WAR.md](FOG_OF_WAR.md)). The mountains round the map take the fog of the map's edge.
 
@@ -68,3 +70,7 @@ Measured on 2026-12-01 at 1280 x 900 on the development machine: 342 frames a se
 - A height map cannot overhang, so the wall of a mine's cut is a half-metre slope with stretched texture; the mine's own rock collar covers it.
 - Coal no longer glints: it is a painted texture, not the old shader's sparkle.
 - The region files are about 29 MB in the repository.
+
+## The minimap
+
+`scripts/tools/render_minimap.gd` renders `assets/maps/lakes/minimap.png` from the terrain scene (run it without `--headless`, then import). It is a picture only; the minimap's markers, fog and orders are drawn over it as before. Run it again after a new bake, new textures or a change of light.

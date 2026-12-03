@@ -22,6 +22,7 @@ func _ready() -> void:
 	# Trees get the same mask, so they can be cut away in front of a cleared cell (the sculpted landscape's) and thin
 	# their leaves over coal (both kinds). One copy of each material.
 	var copies := {}
+	_forest_materials = copies
 	for forest in [get_node_or_null("Landmarks/Landscape/Forest"),get_node_or_null("Landmarks/Forests")]:
 		if forest == null or not $Ground.material_override is ShaderMaterial: continue
 		for batch in forest.get_children():
@@ -45,6 +46,12 @@ func _ready() -> void:
 		sculpted.material_override.set_shader_parameter("cleared_cells",$Ground.material_override.get_shader_parameter("cleared_cells"))
 	# A Terrain3D ground (docs/TERRAIN3D.md) keeps its finest mesh where the camera looks, not where it stands.
 	if has_node("Terrain3D"): _follow_camera.call_deferred()
+
+## The match's own copies of the forest's materials, by the saved material each was copied from.
+var _forest_materials := {}
+## Turns the wind in the trees on or off (the Scenery motion setting, docs/SETTINGS.md).
+func set_wind(on: bool) -> void:
+	for material in _forest_materials.values(): material.set_shader_parameter("wind_sway",wind_sway if on else 0.0)
 
 func _follow_camera() -> void:
 	var rig: Node = get_viewport().get_camera_3d()
