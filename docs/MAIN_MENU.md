@@ -69,7 +69,7 @@ still offers both factions' buildings.
 
 ## The pause menu
 
-Under its buttons, AUDIO has the Master, Music and Voice sliders, the same as the main menu's (docs/SETTINGS.md).
+Under its buttons, AUDIO has the Master, Music and Voice sliders, the same as the main menu's (docs/SETTINGS.md). Below them, **Hotkeys…** opens the Hotkeys panel in the menu's place, and its Done or Esc comes back to the menu (docs/CUSTOM_HOTKEYS.md).
 
 **Opening it:**
 

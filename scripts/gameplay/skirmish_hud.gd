@@ -41,6 +41,8 @@ const PANEL_GAP := 8.0
 ## Replaces the card while Load, Unload or Pin waits for a stop picked on the map or minimap.
 @onready var pick = $Bottom/Body/Row/Commands/Pick
 @onready var load_tiles = $Bottom/Body/Row/Commands/Pick/LoadTiles
+## The player's settings (GameSettings): the HUD follows a key rebound in the pause menu's Hotkeys panel.
+@onready var game_settings = get_node_or_null("/root/GameSettings")
 ## The selection's hint, shown as a tooltip over the Info and Context columns rather than taking HUD space.
 var hint_text := ""
 ## Hints are drawn by $Tip inside this layer after TIP_DELAY over a control with tooltip text. Godot's own
@@ -192,16 +194,13 @@ func _ready() -> void:
 	for button in card.get_children():
 		if button is Button: button.set_meta("detail",button.tooltip_text)
 	# Each bound button shows its key in a corner badge; tooltips also list it.
-	for panel in [card,build_menu.get_node("Actions"),pick,load_tiles]:
+	for panel in key_panels():
 		for button in panel.get_children():
-			if button is Button and button.has_node("Key"): button.get_node("Key").text = hotkey_text(button)
 			# Tooltips already name the key; Godot's own "(A - Physical)" line would repeat it.
 			if button is Button: button.shortcut_in_tooltip = false
-	# Header buttons are text buttons: their key goes in the label.
-	for id in ["GlobalBuild","Focus"]:
-		var header: Button = $Bottom/Body/Header.get_node(id)
-		if not hotkey_text(header).is_empty(): header.text += " · "+hotkey_text(header)
-		header.shortcut_in_tooltip = false
+	for id in ["GlobalBuild","Focus"]: $Bottom/Body/Header.get_node(id).shortcut_in_tooltip = false
+	refresh_hotkeys()
+	if game_settings != null: game_settings.hotkeys_changed.connect(refresh_hotkeys)
 	card.get_node("StokeBrazier").pressed.connect(func():
 		if is_instance_valid(shown) and shown.has_method("set_brazier") and shown.team == "player":
 			var on: bool = not shown.brazier_on
@@ -491,6 +490,9 @@ func _process(_delta: float) -> void:
 	$Bottom/Body/Header/GlobalBuild.disabled = global_build_open
 	place_tiles()
 	if build_menu.visible: place_build_tiles()
+	# Only rebound keys can put two tiles shown together on one key.
+	if game_settings != null and not game_settings.hotkeys.is_empty():
+		for panel in key_panels(): if panel.is_visible_in_tree(): mark_key_clashes(panel)
 	update_tip()
 	update_depot_panels()
 	if game.spectating:
@@ -1423,6 +1425,39 @@ func queue_train() -> void:
 		game.notify("%s has %d rail lines: click the line the train starts on. Esc cancels." % [depot.name,reaching.size()])
 		return
 	depot.request_train()
+## The panels whose tiles carry a key badge.
+func key_panels() -> Array:
+	return [card,build_menu.get_node("Actions"),pick,load_tiles]
+## Each tile's key badge, and the header buttons' keys in their labels: at the start, and again whenever the player
+## rebinds a key (docs/CUSTOM_HOTKEYS.md).
+func refresh_hotkeys() -> void:
+	for panel in key_panels():
+		for button in panel.get_children():
+			if button is Button and button.has_node("Key"):
+				button.get_node("Key").text = hotkey_text(button)
+				_mark_clash(button,false)
+	for id in ["GlobalBuild","Focus"]:
+		var header: Button = $Bottom/Body/Header.get_node(id)
+		if not header.has_meta("base_text"): header.set_meta("base_text",header.text)
+		var key := hotkey_text(header)
+		header.text = str(header.get_meta("base_text"))+(" · "+key if not key.is_empty() else "")
+## Red badges on the tiles of `panel` shown together on one key (docs/CUSTOM_HOTKEYS.md): the key presses only one of
+## them, so the player can see which rebound key to change.
+const KEY_CLASH := Color(1,0.36,0.3)
+func mark_key_clashes(panel: Control) -> void:
+	var shown := {}
+	for button in panel.get_children():
+		if button is Button and button.visible and button.has_node("Key"):
+			var key: String = button.get_node("Key").text
+			if not key.is_empty(): shown[key] = shown.get(key,0)+1
+	for button in panel.get_children():
+		if button is Button and button.has_node("Key"): _mark_clash(button,button.visible and shown.get(button.get_node("Key").text,0) > 1)
+func _mark_clash(button: Button, clash: bool) -> void:
+	if clash == button.get_meta("key_clash",false): return
+	button.set_meta("key_clash",clash)
+	var badge: Label = button.get_node("Key")
+	if not badge.has_meta("colour"): badge.set_meta("colour",badge.get_theme_color("font_color"))
+	badge.add_theme_color_override("font_color",KEY_CLASH if clash else badge.get_meta("colour"))
 func hotkey_text(button: Button) -> String:
 	if button.shortcut == null or button.shortcut.events.is_empty() or not button.shortcut.events[0] is InputEventAction: return ""
 	var action: StringName = button.shortcut.events[0].action

@@ -8,6 +8,7 @@ Phase 1 of the HUD plan (hotkeys, queuing and HUD modernization), approved on 20
 - Godot only fires a shortcut for a button that is visible and enabled. A key therefore does exactly what clicking its button would do, and nothing when the button is hidden. That is why actions in different cards can share a key.
 - The HUD adds the key to the button label, for example `Stop [S]`. Tooltips also list it.
 - Typing in a text field, such as the route amount boxes, doesn't trigger shortcuts.
+- The player can rebind the keys from the main menu or the pause menu (docs/CUSTOM_HOTKEYS.md, 2026-12-03). The table below gives the defaults.
 
 ## Keys
 
