@@ -93,5 +93,15 @@ func run() -> void:
 	if not check(train.is_mining(),"A right-click on the mine should start mining"): return
 	train.command_move(train.global_position)
 	if not check(not train.is_mining(),"A move order should end mining"): return
+	# An order queued behind mining runs once the load in hand is delivered (docs/COMMAND_QUEUE.md).
+	var spot: Vector3 = train.global_position
+	train.command_gather(mine)
+	train.queue_order({kind = "move", point = spot})
+	if not check(train.is_mining() and train.order_queue.size() == 1,"Shift should queue the move behind the mining"): return
+	iron = depot.iron
+	if not check(step_train(train,300.0,func(): return not train.is_mining()),"The train should stop mining after a delivery: "+train.state): return
+	if not check(depot.iron == iron+300 and train.carried_iron == 0,"It should deliver its load first (has %d, had %d)" % [depot.iron,iron]): return
+	step_train(train,1.0,func(): return train.order_queue.is_empty())
+	if not check(train.order_queue.is_empty() and not train.is_mining(),"The queued move should run next: %s" % train.order): return
 	print("TEMPLE_OF_SCIENCE_TEST_PASSED")
 	quit()
