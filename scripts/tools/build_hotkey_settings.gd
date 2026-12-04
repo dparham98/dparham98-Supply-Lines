@@ -95,7 +95,7 @@ func _initialize() -> void:
 	close.text = "Done"
 	close.custom_minimum_size = Vector2(160,40)
 	add(actions,close)
-	for node in root.find_children("*","",true,false): node.owner = root
+	own(root,root)
 	var scene := PackedScene.new()
 	var packed := scene.pack(root)
 	if packed != OK or ResourceSaver.save(scene,OUTPUT) != OK:
@@ -105,6 +105,13 @@ func _initialize() -> void:
 	print("Saved %s: %d rows" % [OUTPUT,HotkeyList.names().size()])
 	root.free()
 	quit(0)
+
+## Saves every node added here with the scene, but not a container's own internal children (the ScrollContainer's
+## scroll bars), which it makes again when loaded: saved, they clash with its own (a Load Errors dialog in the editor).
+func own(node: Node, root: Node) -> void:
+	for child in node.get_children():
+		child.owner = root
+		own(child,root)
 
 func add(parent: Node, child: Node) -> void:
 	parent.add_child(child)

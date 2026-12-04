@@ -20,7 +20,7 @@ corner_radius_bottom_left = 4
 shadow_color = Color(0, 0, 0, 0.55)
 shadow_size = 16
 
-[node name="HotkeySettings" type="PanelContainer" unique_id=585787172]
+[node name="HotkeySettings" type="PanelContainer" unique_id=819429970]
 editor_description = "The Hotkeys panel (docs/CUSTOM_HOTKEYS.md), written by scripts/tools/build_hotkey_settings.gd from scripts/ui/hotkey_list.gd."
 visible = false
 anchor_left = 0.5
@@ -36,17 +36,17 @@ grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_nh223")
 script = ExtResource("1_13k0a")
 
-[node name="Body" type="VBoxContainer" parent="." unique_id=994083959]
+[node name="Body" type="VBoxContainer" parent="." unique_id=1604987461]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Heading" type="Label" parent="Body" unique_id=158476793]
+[node name="Heading" type="Label" parent="Body" unique_id=1555087656]
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 theme_override_colors/font_color = Color(0.95, 0.7, 0.3, 1)
 text = "HOTKEYS"
 
-[node name="Intro" type="Label" parent="Body" unique_id=864944611]
+[node name="Intro" type="Label" parent="Body" unique_id=408876152]
 custom_minimum_size = Vector2(920, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
@@ -54,1807 +54,1778 @@ theme_override_colors/font_color = Color(0.75, 0.72, 0.62, 1)
 text = "Click a key, then press the new one; Esc stops listening. Right-click a key to put its default back. A key is kept as soon as it is set, and every tile and control with that action follows it. Keys can repeat on different cards."
 autowrap_mode = 3
 
-[node name="Scroll" type="ScrollContainer" parent="Body" unique_id=957974007]
+[node name="Scroll" type="ScrollContainer" parent="Body" unique_id=953637459]
 custom_minimum_size = Vector2(0, 500)
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="Columns" type="HBoxContainer" parent="Body/Scroll" unique_id=927805656]
+[node name="Columns" type="HBoxContainer" parent="Body/Scroll" unique_id=25218141]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 36
 
-[node name="Left" type="VBoxContainer" parent="Body/Scroll/Columns" unique_id=555659939]
+[node name="Left" type="VBoxContainer" parent="Body/Scroll/Columns" unique_id=772382755]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
-[node name="Heading1" type="Label" parent="Body/Scroll/Columns/Left" unique_id=790268421]
+[node name="Heading1" type="Label" parent="Body/Scroll/Columns/Left" unique_id=1650748047]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.95, 0.7, 0.3, 1)
 text = "CAMERA"
 
-[node name="camera_pan_forward" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=924097115]
+[node name="camera_pan_forward" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=924256963]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/camera_pan_forward" unique_id=1335118255]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/camera_pan_forward" unique_id=1137200383]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Pan up"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/camera_pan_forward" unique_id=1072957840]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/camera_pan_forward" unique_id=982193827]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Pan up."
 action_mode = 0
 text = "?"
 
-[node name="camera_pan_back" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=456211413]
+[node name="camera_pan_back" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1029752759]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/camera_pan_back" unique_id=585312202]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/camera_pan_back" unique_id=1361699331]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Pan down"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/camera_pan_back" unique_id=507472944]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/camera_pan_back" unique_id=621477576]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Pan down."
 action_mode = 0
 text = "?"
 
-[node name="camera_pan_left" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1228564116]
+[node name="camera_pan_left" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=2106002790]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/camera_pan_left" unique_id=2081816959]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/camera_pan_left" unique_id=309435628]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Pan left"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/camera_pan_left" unique_id=1338776321]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/camera_pan_left" unique_id=1558036061]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Pan left."
 action_mode = 0
 text = "?"
 
-[node name="camera_pan_right" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=2091207]
+[node name="camera_pan_right" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1007624279]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/camera_pan_right" unique_id=1283768387]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/camera_pan_right" unique_id=643481723]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Pan right"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/camera_pan_right" unique_id=1222376653]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/camera_pan_right" unique_id=1205169238]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Pan right."
 action_mode = 0
 text = "?"
 
-[node name="camera_overview" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=2061302468]
+[node name="camera_overview" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1727015725]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/camera_overview" unique_id=603592489]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/camera_overview" unique_id=1374169974]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Overview"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/camera_overview" unique_id=1742602564]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/camera_overview" unique_id=22749168]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Overview."
 action_mode = 0
 text = "?"
 
-[node name="camera_focus_hq" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=90069956]
+[node name="camera_focus_hq" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1741748726]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/camera_focus_hq" unique_id=1079991442]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/camera_focus_hq" unique_id=1870331752]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Focus HQ"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/camera_focus_hq" unique_id=1285129487]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/camera_focus_hq" unique_id=74930571]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Focus HQ."
 action_mode = 0
 text = "?"
 
-[node name="camera_focus_selection" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=910745532]
+[node name="camera_focus_selection" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=406320836]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/camera_focus_selection" unique_id=196602008]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/camera_focus_selection" unique_id=198654851]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Focus selection"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/camera_focus_selection" unique_id=2042102420]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/camera_focus_selection" unique_id=1413282965]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Focus selection."
 action_mode = 0
 text = "?"
 
-[node name="Gap2" type="Control" parent="Body/Scroll/Columns/Left" unique_id=1986932911]
+[node name="Gap2" type="Control" parent="Body/Scroll/Columns/Left" unique_id=1837403300]
 custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Heading2" type="Label" parent="Body/Scroll/Columns/Left" unique_id=1656062457]
+[node name="Heading2" type="Label" parent="Body/Scroll/Columns/Left" unique_id=869957383]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.95, 0.7, 0.3, 1)
 text = "CONTROL GROUPS (CTRL SAVES)"
 
-[node name="control_group_1" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1348616135]
+[node name="control_group_1" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=834047077]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/control_group_1" unique_id=2066951453]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/control_group_1" unique_id=1318339177]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Group 1"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/control_group_1" unique_id=1692081954]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/control_group_1" unique_id=1595803696]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Group 1."
 action_mode = 0
 text = "?"
 
-[node name="control_group_2" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=232959917]
+[node name="control_group_2" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=767053942]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/control_group_2" unique_id=309128776]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/control_group_2" unique_id=998969646]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Group 2"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/control_group_2" unique_id=1436132022]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/control_group_2" unique_id=1265652954]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Group 2."
 action_mode = 0
 text = "?"
 
-[node name="control_group_3" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1963919304]
+[node name="control_group_3" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1820794488]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/control_group_3" unique_id=518891]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/control_group_3" unique_id=210286398]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Group 3"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/control_group_3" unique_id=1719052580]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/control_group_3" unique_id=9944110]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Group 3."
 action_mode = 0
 text = "?"
 
-[node name="control_group_4" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1441835707]
+[node name="control_group_4" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=930563599]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/control_group_4" unique_id=1736478483]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/control_group_4" unique_id=956086943]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Group 4"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/control_group_4" unique_id=311497108]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/control_group_4" unique_id=1882198863]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Group 4."
 action_mode = 0
 text = "?"
 
-[node name="control_group_5" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1866040034]
+[node name="control_group_5" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1704734627]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/control_group_5" unique_id=1540492001]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/control_group_5" unique_id=876863682]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Group 5"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/control_group_5" unique_id=846308887]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/control_group_5" unique_id=1044391801]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Group 5."
 action_mode = 0
 text = "?"
 
-[node name="control_group_6" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1948625220]
+[node name="control_group_6" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=442511039]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/control_group_6" unique_id=483929711]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/control_group_6" unique_id=483365381]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Group 6"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/control_group_6" unique_id=920752206]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/control_group_6" unique_id=1792507388]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Group 6."
 action_mode = 0
 text = "?"
 
-[node name="control_group_7" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=285699241]
+[node name="control_group_7" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1045560682]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/control_group_7" unique_id=1780107249]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/control_group_7" unique_id=1748860573]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Group 7"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/control_group_7" unique_id=1571624646]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/control_group_7" unique_id=1728583041]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Group 7."
 action_mode = 0
 text = "?"
 
-[node name="control_group_8" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1353206954]
+[node name="control_group_8" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1732462348]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/control_group_8" unique_id=2135437559]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/control_group_8" unique_id=2008063009]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Group 8"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/control_group_8" unique_id=112346854]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/control_group_8" unique_id=1005172948]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Group 8."
 action_mode = 0
 text = "?"
 
-[node name="control_group_9" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=950412296]
+[node name="control_group_9" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1173039585]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/control_group_9" unique_id=713807522]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/control_group_9" unique_id=2141319133]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Group 9"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/control_group_9" unique_id=1283867834]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/control_group_9" unique_id=934101687]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Group 9."
 action_mode = 0
 text = "?"
 
-[node name="Gap3" type="Control" parent="Body/Scroll/Columns/Left" unique_id=1660719605]
+[node name="Gap3" type="Control" parent="Body/Scroll/Columns/Left" unique_id=1389626614]
 custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Heading3" type="Label" parent="Body/Scroll/Columns/Left" unique_id=1893470542]
+[node name="Heading3" type="Label" parent="Body/Scroll/Columns/Left" unique_id=189356950]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.95, 0.7, 0.3, 1)
 text = "UNIT COMMANDS"
 
-[node name="command_move" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1407044753]
+[node name="command_move" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1914997492]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_move" unique_id=1650257164]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_move" unique_id=1548399223]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Move"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_move" unique_id=641225847]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_move" unique_id=361909560]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Move."
 action_mode = 0
 text = "?"
 
-[node name="command_stop" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1614171597]
+[node name="command_stop" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1955195404]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_stop" unique_id=1230578814]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_stop" unique_id=626166247]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Stop"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_stop" unique_id=2147227957]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_stop" unique_id=1312187719]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Stop."
 action_mode = 0
 text = "?"
 
-[node name="command_attack" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1960102584]
+[node name="command_attack" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1445984906]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_attack" unique_id=955879956]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_attack" unique_id=597323805]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Attack"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_attack" unique_id=1798083482]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_attack" unique_id=652978936]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Attack."
 action_mode = 0
 text = "?"
 
-[node name="command_gather" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=375129768]
+[node name="command_gather" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=113802676]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_gather" unique_id=924739442]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_gather" unique_id=593762361]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Gather"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_gather" unique_id=868903656]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_gather" unique_id=1754386003]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Gather."
 action_mode = 0
 text = "?"
 
-[node name="command_fell" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1338123605]
+[node name="command_fell" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1498326976]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_fell" unique_id=1001666486]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_fell" unique_id=746292761]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Fell"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_fell" unique_id=551919163]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_fell" unique_id=296176880]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Fell."
 action_mode = 0
 text = "?"
 
-[node name="command_return" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=778002113]
+[node name="command_return" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1999736166]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_return" unique_id=409001527]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_return" unique_id=958552383]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Deliver"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_return" unique_id=2116275168]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_return" unique_id=21952112]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Deliver."
 action_mode = 0
 text = "?"
 
-[node name="command_drop" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1582470334]
+[node name="command_drop" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1094124109]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_drop" unique_id=468045442]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_drop" unique_id=1684391931]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Drop materials"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_drop" unique_id=2091967011]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_drop" unique_id=284495787]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Drop materials."
 action_mode = 0
 text = "?"
 
-[node name="command_repair" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=2102616199]
+[node name="command_repair" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=354784553]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_repair" unique_id=2086737139]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_repair" unique_id=1450289343]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Repair"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_repair" unique_id=581310927]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_repair" unique_id=736744706]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Repair."
 action_mode = 0
 text = "?"
 
-[node name="command_heal" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1541834480]
+[node name="command_heal" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1524546403]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_heal" unique_id=1635666295]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_heal" unique_id=2069446385]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Heal"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_heal" unique_id=560496677]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_heal" unique_id=1955759943]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Heal."
 action_mode = 0
 text = "?"
 
-[node name="command_capture" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=588679347]
+[node name="command_capture" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=2117784428]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_capture" unique_id=1443946717]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_capture" unique_id=1620289420]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Capture"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_capture" unique_id=26872582]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_capture" unique_id=265830025]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Capture."
 action_mode = 0
 text = "?"
 
-[node name="command_derail" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=907981076]
+[node name="command_derail" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=312827970]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_derail" unique_id=1102504812]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_derail" unique_id=1950137047]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Derail"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_derail" unique_id=2064665770]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_derail" unique_id=1934966524]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Derail."
 action_mode = 0
 text = "?"
 
-[node name="command_lay_mine" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=840337548]
+[node name="command_lay_mine" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=327833777]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_lay_mine" unique_id=2141506877]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_lay_mine" unique_id=32748756]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Lay mine"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_lay_mine" unique_id=1737579033]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_lay_mine" unique_id=1966770835]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Lay mine."
 action_mode = 0
 text = "?"
 
-[node name="command_buy_mine" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1201673458]
+[node name="command_buy_mine" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=913262424]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_buy_mine" unique_id=542099211]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_buy_mine" unique_id=474216518]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Buy mine"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_buy_mine" unique_id=1638454679]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_buy_mine" unique_id=780664712]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Buy mine."
 action_mode = 0
 text = "?"
 
-[node name="command_mist" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=2066884450]
+[node name="command_mist" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1078066433]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_mist" unique_id=366929983]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_mist" unique_id=1763444761]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Mist"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_mist" unique_id=651070749]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_mist" unique_id=358550732]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Mist."
 action_mode = 0
 text = "?"
 
-[node name="command_slow" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=2040154199]
+[node name="command_slow" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=648424755]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_slow" unique_id=390093112]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_slow" unique_id=1914573145]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Slow"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_slow" unique_id=1593591830]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_slow" unique_id=1664870144]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Slow."
 action_mode = 0
 text = "?"
 
-[node name="command_stimulus" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1920462668]
+[node name="command_stimulus" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=2138685665]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_stimulus" unique_id=146410545]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_stimulus" unique_id=409678017]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Stimulus"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_stimulus" unique_id=1984454142]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_stimulus" unique_id=1462778936]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Stimulus."
 action_mode = 0
 text = "?"
 
-[node name="command_refuel" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1302949303]
+[node name="command_refuel" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1108664663]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_refuel" unique_id=1562229384]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_refuel" unique_id=2122429379]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Auto-refuel"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_refuel" unique_id=1781099186]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_refuel" unique_id=1841924358]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Auto-refuel."
 action_mode = 0
 text = "?"
 
-[node name="Gap4" type="Control" parent="Body/Scroll/Columns/Left" unique_id=2008166247]
+[node name="Gap4" type="Control" parent="Body/Scroll/Columns/Left" unique_id=618809852]
 custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Heading4" type="Label" parent="Body/Scroll/Columns/Left" unique_id=1150380517]
+[node name="Heading4" type="Label" parent="Body/Scroll/Columns/Left" unique_id=1475152196]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.95, 0.7, 0.3, 1)
 text = "BUILDINGS"
 
-[node name="command_global_build" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=598804154]
+[node name="command_global_build" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1655985749]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_global_build" unique_id=1525292073]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_global_build" unique_id=1839242401]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Open the Build page"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_global_build" unique_id=398936262]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_global_build" unique_id=1448465410]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Open the Build page."
 action_mode = 0
 text = "?"
 
-[node name="command_cancel" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=29211618]
+[node name="command_cancel" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1554544982]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_cancel" unique_id=51191257]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_cancel" unique_id=1842207734]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Cancel · Clear the manifest"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_cancel" unique_id=1934788280]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_cancel" unique_id=1723445199]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Cancel · Clear the manifest."
 action_mode = 0
 text = "?"
 
-[node name="command_make_crates" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=46869879]
+[node name="command_make_crates" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1097531758]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_make_crates" unique_id=249487563]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_make_crates" unique_id=1666363724]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Make crates"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_make_crates" unique_id=2029524868]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_make_crates" unique_id=1711426008]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Make crates."
 action_mode = 0
 text = "?"
 
-[node name="command_pause" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1993067945]
+[node name="command_pause" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=658810602]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_pause" unique_id=1186472581]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_pause" unique_id=162805483]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Pause or resume a Generator"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_pause" unique_id=1923913646]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_pause" unique_id=1660176582]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Pause or resume a Generator."
 action_mode = 0
 text = "?"
 
-[node name="command_burn_either" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=910966124]
+[node name="command_burn_either" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=2105066821]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_burn_either" unique_id=1247962682]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_burn_either" unique_id=874965858]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Burn either"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_burn_either" unique_id=1446648424]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_burn_either" unique_id=2044289402]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Burn either."
 action_mode = 0
 text = "?"
 
-[node name="command_focus_assigned" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1262522840]
+[node name="command_focus_assigned" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1512068957]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_focus_assigned" unique_id=633471491]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_focus_assigned" unique_id=1753011687]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Focus the assigned Depot"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_focus_assigned" unique_id=1003009575]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_focus_assigned" unique_id=1555976194]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Focus the assigned Depot."
 action_mode = 0
 text = "?"
 
-[node name="command_stoke_brazier" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1610788476]
+[node name="command_stoke_brazier" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=78951764]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_stoke_brazier" unique_id=784884786]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/command_stoke_brazier" unique_id=1220553864]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Stoke Brazier"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_stoke_brazier" unique_id=837372072]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/command_stoke_brazier" unique_id=2129630810]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Stoke Brazier."
 action_mode = 0
 text = "?"
 
-[node name="research_mining_trains" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1717224068]
+[node name="research_mining_trains" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1762820507]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/research_mining_trains" unique_id=992755349]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/research_mining_trains" unique_id=1582486516]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Research Mining Trains"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/research_mining_trains" unique_id=1939968240]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/research_mining_trains" unique_id=1586580942]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Research Mining Trains."
 action_mode = 0
 text = "?"
 
-[node name="research_minelaying" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1304143021]
+[node name="research_minelaying" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=412684367]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/research_minelaying" unique_id=1120833917]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/research_minelaying" unique_id=329891196]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Research Minelaying"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/research_minelaying" unique_id=674093011]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/research_minelaying" unique_id=1935191375]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Research Minelaying."
 action_mode = 0
 text = "?"
 
-[node name="upgrade_1" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=515383407]
+[node name="upgrade_1" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1592060302]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/upgrade_1" unique_id=502923760]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/upgrade_1" unique_id=1064950059]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Research tile 1"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/upgrade_1" unique_id=26450327]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/upgrade_1" unique_id=2136763408]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Research tile 1."
 action_mode = 0
 text = "?"
 
-[node name="upgrade_2" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=55996121]
+[node name="upgrade_2" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1330529245]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/upgrade_2" unique_id=1610283594]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/upgrade_2" unique_id=533740016]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Research tile 2"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/upgrade_2" unique_id=1299644561]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/upgrade_2" unique_id=1989080941]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Research tile 2."
 action_mode = 0
 text = "?"
 
-[node name="upgrade_3" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1552026718]
+[node name="upgrade_3" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=32412495]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/upgrade_3" unique_id=318961135]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/upgrade_3" unique_id=1301543024]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Research tile 3"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/upgrade_3" unique_id=140640905]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/upgrade_3" unique_id=50646574]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Research tile 3."
 action_mode = 0
 text = "?"
 
-[node name="upgrade_4" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=266227989]
+[node name="upgrade_4" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1166387714]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/upgrade_4" unique_id=225721659]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/upgrade_4" unique_id=1171446477]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Research tile 4"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/upgrade_4" unique_id=217450683]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/upgrade_4" unique_id=2036013909]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Research tile 4."
 action_mode = 0
 text = "?"
 
-[node name="upgrade_5" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=24809153]
+[node name="upgrade_5" type="HBoxContainer" parent="Body/Scroll/Columns/Left" unique_id=1679618583]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/upgrade_5" unique_id=118295693]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Left/upgrade_5" unique_id=1394132628]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Research tile 5"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/upgrade_5" unique_id=609897121]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Left/upgrade_5" unique_id=1412414726]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Research tile 5."
 action_mode = 0
 text = "?"
 
-[node name="Right" type="VBoxContainer" parent="Body/Scroll/Columns" unique_id=809609537]
+[node name="Right" type="VBoxContainer" parent="Body/Scroll/Columns" unique_id=1005359186]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
-[node name="Heading1" type="Label" parent="Body/Scroll/Columns/Right" unique_id=1970784882]
+[node name="Heading1" type="Label" parent="Body/Scroll/Columns/Right" unique_id=798892105]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.95, 0.7, 0.3, 1)
 text = "VEHICLES AND TRAINS"
 
-[node name="command_deploy" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=642602623]
+[node name="command_deploy" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=2097679077]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/command_deploy" unique_id=1666988900]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/command_deploy" unique_id=1420498161]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Deploy · Pack up · Pitch Hearth"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/command_deploy" unique_id=1720077648]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/command_deploy" unique_id=218656685]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Deploy · Pack up · Pitch Hearth."
 action_mode = 0
 text = "?"
 
-[node name="command_load" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=170810498]
+[node name="command_load" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=313429359]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/command_load" unique_id=1312876033]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/command_load" unique_id=1868559502]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Load"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/command_load" unique_id=251365435]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/command_load" unique_id=1478723012]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Load."
 action_mode = 0
 text = "?"
 
-[node name="command_unload" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=270944744]
+[node name="command_unload" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1865497913]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/command_unload" unique_id=1456075372]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/command_unload" unique_id=2138325076]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Unload"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/command_unload" unique_id=535894640]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/command_unload" unique_id=523870166]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Unload."
 action_mode = 0
 text = "?"
 
-[node name="command_trips" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=252335476]
+[node name="command_trips" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1714270327]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/command_trips" unique_id=2132008123]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/command_trips" unique_id=1243312799]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Trips"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/command_trips" unique_id=1108737151]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/command_trips" unique_id=1816166289]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Trips."
 action_mode = 0
 text = "?"
 
-[node name="command_worksite" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1504698930]
+[node name="command_worksite" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1556012295]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/command_worksite" unique_id=609447189]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/command_worksite" unique_id=1919135478]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Worksite"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/command_worksite" unique_id=755931926]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/command_worksite" unique_id=635219033]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Worksite."
 action_mode = 0
 text = "?"
 
-[node name="command_disembark" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1554496621]
+[node name="command_disembark" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=501535912]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/command_disembark" unique_id=243476341]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/command_disembark" unique_id=812735525]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Disembark"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/command_disembark" unique_id=1483701190]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/command_disembark" unique_id=1439549736]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Disembark."
 action_mode = 0
 text = "?"
 
-[node name="command_mine_iron" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=492941259]
+[node name="command_mine_iron" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1208900924]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/command_mine_iron" unique_id=1709746304]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/command_mine_iron" unique_id=2091292841]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Mine iron"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/command_mine_iron" unique_id=726417374]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/command_mine_iron" unique_id=1557818515]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Mine iron."
 action_mode = 0
 text = "?"
 
-[node name="command_found_keep" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=749729757]
+[node name="command_found_keep" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=352430740]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/command_found_keep" unique_id=2117338436]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/command_found_keep" unique_id=1817010648]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Found Keep"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/command_found_keep" unique_id=1841719037]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/command_found_keep" unique_id=1872923828]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Found Keep."
 action_mode = 0
 text = "?"
 
-[node name="command_launch_balloon" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=467653666]
+[node name="command_launch_balloon" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1349021928]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/command_launch_balloon" unique_id=469614930]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/command_launch_balloon" unique_id=1388273960]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Launch balloon"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/command_launch_balloon" unique_id=589162790]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/command_launch_balloon" unique_id=1175396900]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Launch balloon."
 action_mode = 0
 text = "?"
 
-[node name="Gap2" type="Control" parent="Body/Scroll/Columns/Right" unique_id=202033000]
+[node name="Gap2" type="Control" parent="Body/Scroll/Columns/Right" unique_id=1360036897]
 custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Heading2" type="Label" parent="Body/Scroll/Columns/Right" unique_id=1172876773]
+[node name="Heading2" type="Label" parent="Body/Scroll/Columns/Right" unique_id=210492001]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.95, 0.7, 0.3, 1)
 text = "PRODUCTION: CYBORGS"
 
-[node name="produce_depot_truck" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1986865787]
+[node name="produce_depot_truck" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1823651257]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_depot_truck" unique_id=1914604092]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_depot_truck" unique_id=1637745728]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Depot truck"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_depot_truck" unique_id=1771929292]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_depot_truck" unique_id=295543411]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Depot truck."
 action_mode = 0
 text = "?"
 
-[node name="produce_cargo" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=192042221]
+[node name="produce_cargo" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1910673733]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_cargo" unique_id=1413372217]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_cargo" unique_id=655057752]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Cargo vehicle"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_cargo" unique_id=1171674259]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_cargo" unique_id=297085145]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Cargo vehicle."
 action_mode = 0
 text = "?"
 
-[node name="produce_train" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=671416034]
+[node name="produce_train" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=2024924965]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_train" unique_id=1713974292]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_train" unique_id=1093579121]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Train"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_train" unique_id=417720347]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_train" unique_id=831944580]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Train."
 action_mode = 0
 text = "?"
 
-[node name="produce_infantry" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1752868324]
+[node name="produce_infantry" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1745994122]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_infantry" unique_id=413553702]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_infantry" unique_id=824178852]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Deforester"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_infantry" unique_id=1510553811]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_infantry" unique_id=1259759480]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Deforester."
 action_mode = 0
 text = "?"
 
-[node name="produce_scout" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=962027121]
+[node name="produce_scout" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1459525335]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_scout" unique_id=1818010964]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_scout" unique_id=1801889911]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Scout"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_scout" unique_id=740528392]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_scout" unique_id=1776112162]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Scout."
 action_mode = 0
 text = "?"
 
-[node name="produce_grenadier" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1786216827]
+[node name="produce_grenadier" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=712822594]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_grenadier" unique_id=163374050]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_grenadier" unique_id=908761096]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Grenadier"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_grenadier" unique_id=444710402]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_grenadier" unique_id=144235828]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Grenadier."
 action_mode = 0
 text = "?"
 
-[node name="produce_tank" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=273469294]
+[node name="produce_tank" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1592180421]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_tank" unique_id=767060720]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_tank" unique_id=37672647]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Tank"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_tank" unique_id=659310505]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_tank" unique_id=1430212353]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Tank."
 action_mode = 0
 text = "?"
 
-[node name="produce_motorcycle" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=2089803906]
+[node name="produce_motorcycle" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1081952159]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_motorcycle" unique_id=1775745512]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_motorcycle" unique_id=1140942957]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Derailer"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_motorcycle" unique_id=925770304]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_motorcycle" unique_id=612980713]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Derailer."
 action_mode = 0
 text = "?"
 
-[node name="produce_drone" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1555907705]
+[node name="produce_drone" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1786839312]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_drone" unique_id=48435192]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_drone" unique_id=1258638149]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Drone"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_drone" unique_id=595526314]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_drone" unique_id=2072452476]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Drone."
 action_mode = 0
 text = "?"
 
-[node name="produce_ubermech" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1041557936]
+[node name="produce_ubermech" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1436483819]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_ubermech" unique_id=935256495]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_ubermech" unique_id=383744554]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Ubermech"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_ubermech" unique_id=1961680298]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_ubermech" unique_id=1242503766]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Ubermech."
 action_mode = 0
 text = "?"
 
-[node name="Gap3" type="Control" parent="Body/Scroll/Columns/Right" unique_id=1448061411]
+[node name="Gap3" type="Control" parent="Body/Scroll/Columns/Right" unique_id=1285450776]
 custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Heading3" type="Label" parent="Body/Scroll/Columns/Right" unique_id=411821057]
+[node name="Heading3" type="Label" parent="Body/Scroll/Columns/Right" unique_id=1237523376]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.95, 0.7, 0.3, 1)
 text = "PRODUCTION: KNIGHTS"
 
-[node name="produce_forester_maiden" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=935782775]
+[node name="produce_forester_maiden" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=720530654]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_forester_maiden" unique_id=670212263]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_forester_maiden" unique_id=1005899199]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Forester Maiden"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_forester_maiden" unique_id=1323044419]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_forester_maiden" unique_id=943453052]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Forester Maiden."
 action_mode = 0
 text = "?"
 
-[node name="produce_warhound" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1000011381]
+[node name="produce_warhound" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1760008987]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_warhound" unique_id=491521399]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_warhound" unique_id=1795911757]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Warhound"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_warhound" unique_id=1844793965]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_warhound" unique_id=2087377644]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Warhound."
 action_mode = 0
 text = "?"
 
-[node name="produce_round_table_marine" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1737431576]
+[node name="produce_round_table_marine" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=565557182]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_round_table_marine" unique_id=314791633]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_round_table_marine" unique_id=1173180487]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Round Table Marine"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_round_table_marine" unique_id=1252903094]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_round_table_marine" unique_id=1080310705]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Round Table Marine."
 action_mode = 0
 text = "?"
 
-[node name="produce_grail_sentinel" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1968996223]
+[node name="produce_grail_sentinel" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=2024861183]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_grail_sentinel" unique_id=137194109]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_grail_sentinel" unique_id=1065029112]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Grail Sentinel"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_grail_sentinel" unique_id=878398278]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_grail_sentinel" unique_id=1779590384]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Grail Sentinel."
 action_mode = 0
 text = "?"
 
-[node name="produce_questing_marine" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1063166204]
+[node name="produce_questing_marine" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=580961133]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_questing_marine" unique_id=2125834262]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_questing_marine" unique_id=496000241]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Questing Marine"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_questing_marine" unique_id=1405444984]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_questing_marine" unique_id=1004038426]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Questing Marine."
 action_mode = 0
 text = "?"
 
-[node name="produce_azure_dragon" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=2088804227]
+[node name="produce_azure_dragon" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1215498350]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_azure_dragon" unique_id=208151648]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_azure_dragon" unique_id=884471663]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Azure Dragon"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_azure_dragon" unique_id=2114203147]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_azure_dragon" unique_id=524879851]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Azure Dragon."
 action_mode = 0
 text = "?"
 
-[node name="produce_hearth_wain" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1613855120]
+[node name="produce_hearth_wain" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=885188682]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_hearth_wain" unique_id=1856875766]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_hearth_wain" unique_id=435351973]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Hearth-Wain"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_hearth_wain" unique_id=1909711957]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_hearth_wain" unique_id=1109537507]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Hearth-Wain."
 action_mode = 0
 text = "?"
 
-[node name="produce_keep_train" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=886398]
+[node name="produce_keep_train" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1468388340]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_keep_train" unique_id=1959632764]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/produce_keep_train" unique_id=235457967]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Train (Knights)"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_keep_train" unique_id=494705564]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/produce_keep_train" unique_id=1030365426]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Train (Knights)."
 action_mode = 0
 text = "?"
 
-[node name="Gap4" type="Control" parent="Body/Scroll/Columns/Right" unique_id=1766454334]
+[node name="Gap4" type="Control" parent="Body/Scroll/Columns/Right" unique_id=2018980496]
 custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Heading4" type="Label" parent="Body/Scroll/Columns/Right" unique_id=1774484868]
+[node name="Heading4" type="Label" parent="Body/Scroll/Columns/Right" unique_id=184344810]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.95, 0.7, 0.3, 1)
 text = "BUILD PAGE: CYBORGS"
 
-[node name="build_depot" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=518738686]
+[node name="build_depot" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=357752415]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_depot" unique_id=2082984229]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_depot" unique_id=922561944]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Depot"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_depot" unique_id=1064292773]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_depot" unique_id=1060880944]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Depot."
 action_mode = 0
 text = "?"
 
-[node name="build_generator" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=329032666]
+[node name="build_generator" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=226735412]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_generator" unique_id=1115009239]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_generator" unique_id=607410160]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Generator"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_generator" unique_id=44856605]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_generator" unique_id=1044999858]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Generator."
 action_mode = 0
 text = "?"
 
-[node name="build_hydro_dam" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=683649930]
+[node name="build_hydro_dam" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1172973583]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_hydro_dam" unique_id=1030217714]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_hydro_dam" unique_id=2077138333]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Hydro Dam"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_hydro_dam" unique_id=984905872]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_hydro_dam" unique_id=1520630076]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Hydro Dam."
 action_mode = 0
 text = "?"
 
-[node name="build_barracks" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=462065665]
+[node name="build_barracks" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=745862371]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_barracks" unique_id=759578377]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_barracks" unique_id=188721504]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Barracks"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_barracks" unique_id=728933785]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_barracks" unique_id=282044197]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Barracks."
 action_mode = 0
 text = "?"
 
-[node name="build_tank_factory" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=643687032]
+[node name="build_tank_factory" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=926679594]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_tank_factory" unique_id=1097135962]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_tank_factory" unique_id=967129468]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Tank Factory"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_tank_factory" unique_id=899062388]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_tank_factory" unique_id=144150662]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Tank Factory."
 action_mode = 0
 text = "?"
 
-[node name="build_temple" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1087917536]
+[node name="build_temple" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1257892186]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_temple" unique_id=1709113653]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_temple" unique_id=1920216810]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Temple of Science"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_temple" unique_id=1698067782]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_temple" unique_id=448644932]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Temple of Science."
 action_mode = 0
 text = "?"
 
-[node name="build_foundry" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1130954102]
+[node name="build_foundry" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1816609522]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_foundry" unique_id=766444337]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_foundry" unique_id=932141026]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Foundry"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_foundry" unique_id=241815931]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_foundry" unique_id=1125971173]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Foundry."
 action_mode = 0
 text = "?"
 
-[node name="build_coal_mine" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1000311169]
+[node name="build_coal_mine" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=926974501]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_coal_mine" unique_id=806895015]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_coal_mine" unique_id=1234341410]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Coal Mine"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_coal_mine" unique_id=1614070058]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_coal_mine" unique_id=347098020]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Coal Mine."
 action_mode = 0
 text = "?"
 
-[node name="build_rail" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1533241274]
+[node name="build_rail" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1025425024]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_rail" unique_id=736540168]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_rail" unique_id=706118494]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Rail"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_rail" unique_id=11519276]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_rail" unique_id=976560719]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Rail."
 action_mode = 0
 text = "?"
 
-[node name="build_railhead" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=559193578]
+[node name="build_railhead" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1374301070]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_railhead" unique_id=1844096656]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_railhead" unique_id=1513570179]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Railhead"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_railhead" unique_id=1535351711]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_railhead" unique_id=1929329347]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Railhead."
 action_mode = 0
 text = "?"
 
-[node name="build_pin" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=205888579]
+[node name="build_pin" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=250787032]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_pin" unique_id=57011778]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_pin" unique_id=1914336592]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Pin payer"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_pin" unique_id=481928795]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_pin" unique_id=687175112]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Pin payer."
 action_mode = 0
 text = "?"
 
-[node name="Gap5" type="Control" parent="Body/Scroll/Columns/Right" unique_id=728496530]
+[node name="Gap5" type="Control" parent="Body/Scroll/Columns/Right" unique_id=1571210408]
 custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Heading5" type="Label" parent="Body/Scroll/Columns/Right" unique_id=858878001]
+[node name="Heading5" type="Label" parent="Body/Scroll/Columns/Right" unique_id=323282134]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.95, 0.7, 0.3, 1)
 text = "BUILD PAGE: KNIGHTS"
 
-[node name="build_keep" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=644788819]
+[node name="build_keep" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1880442629]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_keep" unique_id=1596749187]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_keep" unique_id=738740114]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Keep"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_keep" unique_id=1858294938]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_keep" unique_id=1159895631]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Keep."
 action_mode = 0
 text = "?"
 
-[node name="build_chapterhouse" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1597536428]
+[node name="build_chapterhouse" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1761529864]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_chapterhouse" unique_id=1674221084]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_chapterhouse" unique_id=614771645]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Academy"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_chapterhouse" unique_id=82668652]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_chapterhouse" unique_id=1258010683]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Academy."
 action_mode = 0
 text = "?"
 
-[node name="build_farm" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=935332162]
+[node name="build_farm" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1300075906]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_farm" unique_id=267252761]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_farm" unique_id=1945530558]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Farm"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_farm" unique_id=1886698629]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_farm" unique_id=664039346]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Farm."
 action_mode = 0
 text = "?"
 
-[node name="build_house" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1269668293]
+[node name="build_house" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=343294987]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_house" unique_id=49879181]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_house" unique_id=812201183]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "House"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_house" unique_id=769523078]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_house" unique_id=11674647]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for House."
 action_mode = 0
 text = "?"
 
-[node name="build_dragon_yard" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1908671314]
+[node name="build_dragon_yard" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=80920805]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_dragon_yard" unique_id=1885684802]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_dragon_yard" unique_id=833859158]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Dragon Yard"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_dragon_yard" unique_id=2113805441]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_dragon_yard" unique_id=1661470315]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Dragon Yard."
 action_mode = 0
 text = "?"
 
-[node name="build_road" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1055285516]
+[node name="build_road" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1467892390]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_road" unique_id=2117360120]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_road" unique_id=2057365054]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Road"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_road" unique_id=599337554]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_road" unique_id=46587719]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Road."
 action_mode = 0
 text = "?"
 
-[node name="build_forge" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1239112561]
+[node name="build_forge" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=722729709]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_forge" unique_id=1350159860]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/build_forge" unique_id=1251307615]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Forge"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_forge" unique_id=1931484615]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/build_forge" unique_id=1602007089]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Forge."
 action_mode = 0
 text = "?"
 
-[node name="Gap6" type="Control" parent="Body/Scroll/Columns/Right" unique_id=67128378]
+[node name="Gap6" type="Control" parent="Body/Scroll/Columns/Right" unique_id=1928370166]
 custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Heading6" type="Label" parent="Body/Scroll/Columns/Right" unique_id=462682684]
+[node name="Heading6" type="Label" parent="Body/Scroll/Columns/Right" unique_id=1251071179]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.95, 0.7, 0.3, 1)
 text = "LOAD AND CRATE PAGES · GENERATOR FUEL"
 
-[node name="resource_iron" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=888718318]
+[node name="resource_iron" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1257616329]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/resource_iron" unique_id=1580313434]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/resource_iron" unique_id=919878234]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Iron"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/resource_iron" unique_id=1253878807]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/resource_iron" unique_id=381335330]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Iron."
 action_mode = 0
 text = "?"
 
-[node name="resource_energy" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=2014222664]
+[node name="resource_energy" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1359297384]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/resource_energy" unique_id=503288811]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/resource_energy" unique_id=1908983468]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Energy"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/resource_energy" unique_id=932889581]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/resource_energy" unique_id=1523573370]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Energy."
 action_mode = 0
 text = "?"
 
-[node name="resource_wood" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=984962845]
+[node name="resource_wood" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=636331908]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/resource_wood" unique_id=1223978265]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/resource_wood" unique_id=390258154]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Wood · Burn wood"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/resource_wood" unique_id=1741328696]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/resource_wood" unique_id=1928803487]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Wood · Burn wood."
 action_mode = 0
 text = "?"
 
-[node name="resource_coal" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=598351328]
+[node name="resource_coal" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=2020841938]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/resource_coal" unique_id=304093487]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/resource_coal" unique_id=64816537]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Coal · Burn coal"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/resource_coal" unique_id=1550878893]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/resource_coal" unique_id=1038697665]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Coal · Burn coal."
 action_mode = 0
 text = "?"
 
-[node name="resource_food" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=1759028798]
+[node name="resource_food" type="HBoxContainer" parent="Body/Scroll/Columns/Right" unique_id=92617564]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/resource_food" unique_id=2137096865]
+[node name="Name" type="Label" parent="Body/Scroll/Columns/Right/resource_food" unique_id=802365467]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Food"
 vertical_alignment = 1
 
-[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/resource_food" unique_id=1842133531]
+[node name="Key" type="Button" parent="Body/Scroll/Columns/Right/resource_food" unique_id=215119647]
 custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 tooltip_text = "Click, then press the new key for Food."
 action_mode = 0
 text = "?"
 
-[node name="@TextureRect@2" type="TextureRect" parent="Body/Scroll" unique_id=1059746114]
-visible = false
-use_parent_material = true
-layout_mode = 2
-mouse_filter = 2
-expand_mode = 1
-
-[node name="@TextureRect@3" type="TextureRect" parent="Body/Scroll" unique_id=1571910899]
-visible = false
-use_parent_material = true
-layout_mode = 2
-mouse_filter = 2
-expand_mode = 1
-
-[node name="_h_scroll" type="HScrollBar" parent="Body/Scroll" unique_id=790691664]
-use_parent_material = true
-layout_mode = 2
-focus_mode = 0
-
-[node name="_v_scroll" type="VScrollBar" parent="Body/Scroll" unique_id=2029410693]
-use_parent_material = true
-layout_mode = 2
-focus_mode = 0
-
-[node name="_focus" type="PanelContainer" parent="Body/Scroll" unique_id=1341155998]
-visible = false
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Fixed" type="Label" parent="Body" unique_id=1042199414]
+[node name="Fixed" type="Label" parent="Body" unique_id=75088609]
 custom_minimum_size = Vector2(920, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
@@ -1862,7 +1833,7 @@ theme_override_colors/font_color = Color(0.75, 0.72, 0.62, 1)
 text = "Fixed: Esc cancels and opens the menu · Tab steps through a selection's types · Shift adds and queues · Ctrl with a group key saves the group · Alt shows every health bar · Enter and Backspace lay rail · F10 playtest tools · F11 full screen · the wheel zooms · right-click orders."
 autowrap_mode = 3
 
-[node name="Status" type="Label" parent="Body" unique_id=1249050323]
+[node name="Status" type="Label" parent="Body" unique_id=580160589]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(920, 36)
 layout_mode = 2
@@ -1870,23 +1841,23 @@ theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.96, 0.94, 0.83, 1)
 autowrap_mode = 3
 
-[node name="Actions" type="HBoxContainer" parent="Body" unique_id=1184143872]
+[node name="Actions" type="HBoxContainer" parent="Body" unique_id=1374298702]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Reset" type="Button" parent="Body/Actions" unique_id=1107411869]
+[node name="Reset" type="Button" parent="Body/Actions" unique_id=2016916502]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 40)
 layout_mode = 2
 tooltip_text = "Puts every key back on its default."
 text = "Reset all keys"
 
-[node name="Spacer" type="Control" parent="Body/Actions" unique_id=1388257376]
+[node name="Spacer" type="Control" parent="Body/Actions" unique_id=1883747478]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="Close" type="Button" parent="Body/Actions" unique_id=1772311089]
+[node name="Close" type="Button" parent="Body/Actions" unique_id=1904330309]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(160, 40)
 layout_mode = 2

@@ -86,6 +86,9 @@ func run() -> void:
 	if not check(menu.get_node("%HotkeysOpen").tooltip_text.ends_with("Every key is on its default."),"The button's hint should say the keys are the defaults"): return
 	menu.get_node("%HotkeysOpen").pressed.emit()
 	if not check(panel.visible and not menu.get_node("Center").visible,"Hotkeys… should show the panel in the menu's place"): return
+	# The scroll bars are the ScrollContainer's own: saved with the scene they clash with them (a Load Errors dialog in
+	# the editor, and an engine error in the import check).
+	if not check(panel.get_node("Body/Scroll").get_child_count() == 1,"The panel's scroll should hold only its columns: %s" % [panel.get_node("Body/Scroll").get_children()]): return
 	if not check(panel.buttons.size() == names.size() and panel.get_node("%Columns").find_children("*","HBoxContainer",true,false).size() == names.size(),"The panel should have a row for each action"): return
 	var move_key: Button = panel.buttons[&"command_move"]
 	if not check(move_key.text == "M" and panel.buttons[&"camera_focus_hq"].text == "Space","Rows should show their keys"): return
