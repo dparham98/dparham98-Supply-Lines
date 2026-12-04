@@ -4,6 +4,12 @@ extends RefCounted
 
 const MOST := 8
 
+## Whether `node` keeps rally points: a building that makes units, finished or still a construction plan. The
+## Temple of Science, Foundry and Forge only research, so they keep none.
+static func takes(node) -> bool:
+	if not is_instance_valid(node) or not "rally_points" in node: return false
+	return node.makes_units() if node.has_method("makes_units") else true
+
 ## Sets (or with `queued` adds) a rally stop at a ground point, or at a resource to gather from.
 static func add(building: Node3D, point: Vector3, target: Node3D, queued: bool) -> void:
 	var entry := {kind = "move", point = point}

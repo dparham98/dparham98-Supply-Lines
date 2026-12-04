@@ -2,12 +2,15 @@ extends SceneTree
 # Headless: rally points (docs/RALLY_POINTS.md) and autocast Fell (docs/FELL.md).
 # Rally: with your Barracks selected, a right-click (here on the minimap) sets where its new units go; Shift adds a
 # stop; on a forest the workers gather there; on the building it is cleared; a Depot's cargo vehicles use it too.
+# Only buildings that train units take one (not a Temple); a building still being built takes one and keeps it when it
+# stands; buildings of different types selected together share one rally.
 # Autocast: a right-click on the Fell card switches it; an idle worker then fells the Forest round where it was
 # left, keeps no wood, and stops at the radius; switched off it stays idle.
 var game: Node3D
 var ground: Node3D
 var network: Node
 var hud: CanvasLayer
+const Rally = preload("res://scripts/production/rally.gd")
 func _initialize() -> void: call_deferred("run")
 func check(value: bool, message: String) -> bool:
 	if value: return true
@@ -75,7 +78,7 @@ func run() -> void:
 	game.issue_map_order(second_stop,1.0,false,true)
 	if not check(barracks.rally_points.size() == 2,"Shift should add a stop"): return
 	var overlay = hud.get_node("MapOverlay")
-	if not check(overlay.rally_path().size() == 3,"The overlay should draw the rally path from the building through both stops"): return
+	if not check(overlay.rally_paths().size() == 1 and overlay.rally_paths()[0].size() == 3,"The overlay should draw the rally path from the building through both stops"): return
 	var before := get_nodes_in_group("units")
 	barracks.request_unit(&"infantry")
 	barracks._process(barracks.base_seconds()+0.1)
@@ -117,6 +120,40 @@ func run() -> void:
 	depot._process(depot.print_seconds+0.1)
 	made = new_units(before)
 	if not check(made.size() == 1 and made[0].order == "move","The Depot's cargo vehicle should drive to the rally point: %s" % [made[0].order if not made.is_empty() else "none"]): return
+	game.selected_building = null
+	# --- A Temple of Science trains no units, so it takes no rally.
+	var temple_plan = network.queue_plan(site(&"temple_of_science",depot.global_position),&"temple_of_science")
+	if not check(temple_plan != null and not Rally.takes(temple_plan),"A Temple site should take no rally"): return
+	temple_plan.set_process(false)
+	var temple: Node3D = temple_plan.complete_from_stock()
+	if not check(temple != null,"Temple not built"): return
+	temple.set_process(false)
+	game.selected_building = temple
+	game.issue_map_order(first_stop,1.0,false)
+	if not check(game.rally_building() == null and temple.rally_points.is_empty() and overlay.rally_paths().is_empty(),"A right-click with the Temple selected should set no rally: %s" % [temple.rally_points]): return
+	# --- A building still being built takes a rally, and the finished building keeps it.
+	var factory_plan = network.queue_plan(site(&"tank_factory",depot.global_position),&"tank_factory")
+	if not check(factory_plan != null,"No Tank Factory site"): return
+	factory_plan.set_process(false)
+	game.selected_building = factory_plan
+	game.issue_map_order(second_stop,1.0,false)
+	if not check(factory_plan.rally_points.size() == 1 and overlay.rally_paths().size() == 1,"A Tank Factory still being built should take a rally point: %s ('%s')" % [factory_plan.rally_points,game.message]): return
+	var factory: Node3D = factory_plan.complete_from_stock()
+	if not check(factory != null,"Tank Factory not built"): return
+	factory.set_process(false)
+	if not check(factory.rally_points.size() == 1 and factory.rally_points[0].point.distance_to(second_stop) < 0.5,"The finished Tank Factory should keep its site's rally: %s" % [factory.rally_points]): return
+	before = get_nodes_in_group("units")
+	factory.request_unit(&"tank")
+	factory._process(factory.base_seconds()+0.1)
+	made = new_units(before)
+	if not check(made.size() == 1 and made[0].order == "move" and made[0].move_goal.distance_to(second_stop) < 3.0,"Its first unit should head for the rally: %s" % [made[0].order if not made.is_empty() else "none"]): return
+	# --- Buildings of different types selected together share one rally; the Temple among them takes none.
+	var mixed: Array[Node3D] = [barracks,factory,temple,depot]
+	game.select_buildings(mixed)
+	game.issue_map_order(first_stop,1.0,false)
+	for node in [barracks,factory,depot]:
+		if not check(node.rally_points.size() == 1 and node.rally_points[0].point.distance_to(first_stop) < 0.5,"%s should take the shared rally: %s" % [node.name,node.rally_points]): return
+	if not check(temple.rally_points.is_empty() and overlay.rally_paths().size() == 3,"The Temple takes none, and three paths show: %d" % overlay.rally_paths().size()): return
 	game.selected_building = null
 	for unit in get_nodes_in_group("units"): unit.set_process(false)
 
