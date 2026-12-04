@@ -20,6 +20,8 @@ func run() -> void:
 	old_range.construction_radius = 35.0
 	game = load("res://scenes/maps/resource_skirmish.tscn").instantiate()
 	root.add_child(game)
+	# This check builds or destroys Iron Mines, which the maps now hold for good (docs/PERMANENT_IRON_MINES.md).
+	game.get_node("DepotNetwork").engineering_rules.permanent_iron_mines = false
 	for i in range(3): await process_frame
 	# Payment checks use a Generator as a priced build; keep its old 100 E / 20 I price here. The current
 	# price is checked in generator_limits_test.gd.

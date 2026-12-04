@@ -19,6 +19,8 @@ func actor(id: String, team: String, point: Vector3) -> Node3D:
 func run() -> void:
 	game = load("res://scenes/maps/lakes_skirmish.tscn").instantiate()
 	root.add_child(game)
+	# This check builds or destroys Iron Mines, which the maps now hold for good (docs/PERMANENT_IRON_MINES.md).
+	game.get_node("DepotNetwork").engineering_rules.permanent_iron_mines = false
 	for frame in range(3): await process_frame
 	game.set_process(false)
 	for node in get_nodes_in_group("units"): node.set_process(false)
