@@ -15,6 +15,9 @@ var head_paid := false
 var waiting_for := ""
 ## Where new units go (docs/RALLY_POINTS.md): right-click with this building selected; Shift adds stops.
 var rally_points: Array[Dictionary] = []
+## Whether it trains units, and so takes a rally point. Research buildings list none.
+func makes_units() -> bool:
+	return stats != null and not stats.unit_scenes.is_empty()
 var queue: int:
 	get: return pending.size()
 ## Seconds of base-rate work done on the head unit, from 0 to its build_seconds.

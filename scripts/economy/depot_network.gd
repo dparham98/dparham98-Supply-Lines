@@ -468,9 +468,9 @@ func dam_start(point: Vector3, size: Vector2i) -> Vector2i:
 	return Vector2i(channel.position.x+(channel.size.x-size.x)/2,clampi(cell.y-size.y/2,channel.position.y,channel.end.y-size.y))
 func plan_spec(kind: StringName) -> Dictionary:
 	if kind == &"depot":
-		return {"title":"Depot","size":_scene_facts(depot_scene).footprint,"energy":depot_rules().depot_energy_cost,"iron":depot_rules().depot_iron_cost,"scene":depot_scene}
+		return {"title":"Depot","size":_scene_facts(depot_scene).footprint,"energy":depot_rules().depot_energy_cost,"iron":depot_rules().depot_iron_cost,"scene":depot_scene,"makes_units":true}
 	if kind == &"keep":
-		return {"title":"Keep","size":_scene_facts(_keep_scene()).footprint,"energy":0,"food":0,"wood":50,"iron":50,"scene":_keep_scene(),"model":_model_scene(_keep_scene()),"keep_stock":true}
+		return {"title":"Keep","size":_scene_facts(_keep_scene()).footprint,"energy":0,"food":0,"wood":50,"iron":50,"scene":_keep_scene(),"model":_model_scene(_keep_scene()),"keep_stock":true,"makes_units":true}
 	if kind == &"farm": return {"title":"Farm","size":KnightHousing.rules().farm_footprint,"energy":0,"food":0,"wood":KnightHousing.rules().farm_wood_cost,"iron":0,"scene":FARM_SCENE,"model":_model_scene(FARM_SCENE),"keep_stock":true,"in_keep_range":true}
 	# Either side (docs/ROUND3_TROOP_TRAINS.md); a Knights one in a Keep's range builds from its stock.
 	if kind == &"railhead":
@@ -490,7 +490,7 @@ func plan_spec(kind: StringName) -> Dictionary:
 	var stats: ProductionBuildingStats = _scene_facts(scene).stats
 	var model: PackedScene = _model_scene(scene)
 	# The Dragon Yard stands inside a Keep's range, as a Farm does.
-	return {"title":stats.display_name,"size":stats.footprint,"energy":stats.energy_cost,"food":stats.food_cost,"wood":stats.wood_cost,"coal":stats.coal_cost,"iron":stats.iron_cost,"scene":scene,"model":model,"keep_stock":stats.food_cost > 0 or stats.wood_cost > 0 or stats.coal_cost > 0,"in_keep_range":kind == &"dragon_yard"}
+	return {"title":stats.display_name,"size":stats.footprint,"energy":stats.energy_cost,"food":stats.food_cost,"wood":stats.wood_cost,"coal":stats.coal_cost,"iron":stats.iron_cost,"scene":scene,"model":model,"keep_stock":stats.food_cost > 0 or stats.wood_cost > 0 or stats.coal_cost > 0,"in_keep_range":kind == &"dragon_yard","makes_units":not stats.unit_scenes.is_empty()}
 ## Every kind of plan either side can place: the Build page's tiles and what the AIs build.
 const PLAN_KINDS: Array[StringName] = [&"depot",&"generator",&"hydro_dam",&"barracks",&"tank_factory",&"temple_of_science",&"foundry",&"iron_mine",&"coal_mine",&"rail",&"keep",&"chapterhouse",&"farm",&"house",&"forge",&"dragon_yard",&"railhead"]
 ## Reads every plan kind once (docs/LOADING_SCREEN.md). That loads each building's scene, its model and, through its
