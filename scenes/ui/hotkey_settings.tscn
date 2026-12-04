@@ -58,6 +58,7 @@ autowrap_mode = 3
 custom_minimum_size = Vector2(0, 500)
 layout_mode = 2
 size_flags_vertical = 3
+follow_focus = true
 horizontal_scroll_mode = 0
 
 [node name="Columns" type="HBoxContainer" parent="Body/Scroll" unique_id=25218141]

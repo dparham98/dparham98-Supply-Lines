@@ -5,6 +5,8 @@ The owner asked on 2026-12-03 for custom hotkeys in the menu that the player can
 ## The panel
 
 - **The rows:** one for every key a command tile, Build page tile, Load or crate page tile, header button, camera control or control group reads: 97 actions, under ten headings in two columns. Each row shows the action's name and the key it is on.
+- **Scrolling:** the list is longer than the panel. The mouse wheel over it, or its scroll bar, runs it down to the last rows. A key reached with the arrow keys scrolls into view.
+- **Each faction's keys:** the Cyborgs' and the Knights' production and Build page tiles have rows of their own, under their own headings, so each side's can be set apart. Unit commands (Move, Stop, Attack and the rest), the vehicle and building tiles and the Load and crate pages are one row each, shared by both sides.
 - **Rebinding:** click a key (or focus it and press Enter), then press the new key. The row says *Press a key…* while it listens. Esc stops listening and leaves the key; so does a click anywhere.
 - **Kept at once:** a new key is saved as soon as it is pressed and works at once, in the menu and in a match. A rebound key shows in amber, and its hint names the default.
 - **Back to the default:** right-click a key to put its default back. **Reset all keys** puts every key back.
@@ -48,6 +50,7 @@ The owner asked on 2026-12-03 for custom hotkeys in the menu that the player can
 `tests/hotkey_settings_test.gd` (headless) checks:
 
 - every listed action is in the Input Map with a key, and listed once;
+- the list runs past the panel's foot, the wheel over it scrolls it to the last row of each column, and a focused key scrolls into view;
 - a rebound key is set in the Input Map, saved by name and read back;
 - reserved keys, unlisted actions and an unchanged key are refused, and a key back on its default leaves the file;
 - junk lines in the file are ignored, and Reset puts every key back;
@@ -61,5 +64,20 @@ The owner asked on 2026-12-03 for custom hotkeys in the menu that the player can
   - the badge, hint and Build header follow a new key, and the new key works its tile while the old one doesn't;
   - two tiles on one key turn red, and Reset clears them;
   - the pause menu opens the panel, a key set there reaches the HUD, and Esc comes back to the still-paused menu.
+
+`tests/hotkey_factions_test.gd` (headless) shows every card in a Cyborg match and a Knights match:
+
+- **Cyborgs (First Contact):** each unit, a Train with a rider, the header buttons, the Depot and its crate page, a Barracks, Tank Factory, Temple of Science, Foundry and Generator, the Build page and a truck's Load page; and Two Lakes' Build page, which has the Hydro Dam.
+- **Knights (Arthurian):** each unit, a Hearth-Wain, a Knights train with a rider, the Keep and its balloon manifest, the Academy, a Dragon Yard, Forge, Farm and House, the Build page and the Hearth-Wain's Load page.
+
+For every tile shown with a key it checks:
+
+- the action has a row in the panel;
+- a new key shows on the tile's badge, and the default again after a reset.
+
+It also checks that:
+
+- a rebound key works a tile from the keyboard on each side: the Depot truck on J, and the Forester Maiden's Move on J;
+- every listed action is shown on some tile, except the camera and control group keys, which have none.
 
 Needs a human play-test for the panel's feel.

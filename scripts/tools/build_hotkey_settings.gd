@@ -40,6 +40,8 @@ func _initialize() -> void:
 	scroll.custom_minimum_size = Vector2(0,500)
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# A key reached from the keyboard (the arrow keys) scrolls into view.
+	scroll.follow_focus = true
 	add(body,scroll)
 	var columns := HBoxContainer.new()
 	columns.name = "Columns"

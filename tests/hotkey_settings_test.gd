@@ -90,6 +90,36 @@ func run() -> void:
 	# the editor, and an engine error in the import check).
 	if not check(panel.get_node("Body/Scroll").get_child_count() == 1,"The panel's scroll should hold only its columns: %s" % [panel.get_node("Body/Scroll").get_children()]): return
 	if not check(panel.buttons.size() == names.size() and panel.get_node("%Columns").find_children("*","HBoxContainer",true,false).size() == names.size(),"The panel should have a row for each action"): return
+	# The list is longer than the panel shows. The wheel over it scrolls down to the last row of each column, and a
+	# key reached from the keyboard scrolls into view.
+	await process_frame
+	var scroll: ScrollContainer = panel.get_node("Body/Scroll")
+	var bar := scroll.get_v_scroll_bar()
+	var last_rows: Array = [panel.buttons[&"upgrade_5"],panel.buttons[&"resource_food"]]
+	var in_view := func(button: Control) -> bool: return scroll.get_global_rect().grow(0.5).encloses(button.get_global_rect())
+	if not check(scroll.scroll_vertical == 0 and bar.max_value > bar.page+100 and not last_rows.any(in_view),"The list should run past the panel's foot: %d of %d px shown" % [bar.page,bar.max_value]): return
+	var turns := 0
+	while scroll.scroll_vertical < bar.max_value-bar.page-1 and turns < 200:
+		for pressed in [true,false]:
+			var turn := InputEventMouseButton.new()
+			turn.button_index = MOUSE_BUTTON_WHEEL_DOWN
+			turn.pressed = pressed
+			# Over the list, in the window's own pixels: the UI is stretched to the window (64 x 64 headless).
+			turn.position = root.get_final_transform()*scroll.get_global_rect().get_center()
+			turn.global_position = turn.position
+			root.push_input(turn)
+		turns += 1
+	# The rows move when the list sorts itself, a frame later.
+	for frame in range(2): await process_frame
+	if not check(last_rows.all(in_view) and scroll.scroll_vertical >= bar.max_value-bar.page-1,"The wheel should scroll the list to its last rows: at %d of %d after %d turns" % [scroll.scroll_vertical,bar.max_value-bar.page,turns]): return
+	scroll.scroll_vertical = 0
+	for frame in range(2): await process_frame
+	if not check(not in_view.call(panel.buttons[&"resource_food"]),"Back at the top, Food's key should be out of view"): return
+	panel.buttons[&"resource_food"].grab_focus()
+	for frame in range(2): await process_frame
+	if not check(in_view.call(panel.buttons[&"resource_food"]),"A focused key should scroll into view: at %d" % scroll.scroll_vertical): return
+	panel.buttons[&"resource_food"].release_focus()
+	scroll.scroll_vertical = 0
 	var move_key: Button = panel.buttons[&"command_move"]
 	if not check(move_key.text == "M" and panel.buttons[&"camera_focus_hq"].text == "Space","Rows should show their keys"): return
 	move_key.pressed.emit()
