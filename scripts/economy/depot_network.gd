@@ -409,7 +409,9 @@ func production_scene(kind: StringName) -> PackedScene:
 	if kind == &"dragon_yard": return load(DRAGON_YARD_SCENE_PATH)
 	return null
 func construct_production(point: Vector3, kind: StringName) -> bool:
-	if kind == &"iron_mine": return construct_mine(point)
+	if kind == &"iron_mine":
+		if engineering_rules.permanent_iron_mines: game.notify(PERMANENT_NOTICE); return false
+		return construct_mine(point)
 	var scene := production_scene(kind)
 	if scene == null or not builder_valid() or not owned_selected(): return false
 	var stats: ProductionBuildingStats = _scene_facts(scene).stats
@@ -545,11 +547,13 @@ func in_sight(start: Vector2i, size: Vector2i, team := "player") -> bool:
 		for x in range(start.x,start.x+size.x):
 			if not fog.visible_to(team,game.ground.tile_to_world(Vector2i(x,z))): return false
 	return true
+const PERMANENT_NOTICE := "Iron Mines are part of the map: every iron field has one, and none can be built or destroyed."
 const OUT_OF_SIGHT := "Plans need sight of the whole site: move a unit near, or send a Cargo truck's Worksite."
 func queue_plan(point: Vector3, kind: StringName, payer: Node3D = null, pin_payer := false, needs_sight := true, team := "player") -> Node3D:
 	var spec := plan_spec(kind)
 	if spec.is_empty(): return null
 	if kind == &"rail": game.notify("Maglev track is laid piece by piece from the Build page, not planned.",team); return null
+	if kind == &"iron_mine" and engineering_rules.permanent_iron_mines: game.notify(PERMANENT_NOTICE,team); return null
 	var start := footprint_start(point,spec.size)
 	if kind == &"hydro_dam": start = dam_start(point,spec.size)
 	if is_mine_kind(kind):

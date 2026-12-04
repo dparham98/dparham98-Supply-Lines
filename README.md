@@ -101,7 +101,7 @@ Latest economy plan and proposed balance: [economy plan](docs/ECONOMY_PLAN.md). 
 
 Bounded storage, coal transport and the capacity test scene: [storage foundation](docs/STORAGE_BATCH.md).
 
-Shared buildable iron mines and every-tile forestry: [harvesting batch](docs/HARVESTING_BATCH.md).
+Shared buildable iron mines and every-tile forestry: [harvesting batch](docs/HARVESTING_BATCH.md). Iron Mines are now part of the map and cannot be built or destroyed: [permanent Iron Mines](docs/PERMANENT_IRON_MINES.md).
 
 Mobile supply deployment, Infantry delivery and physical material piles: [guide and exercise](docs/MOBILE_SUPPLY.md).
 

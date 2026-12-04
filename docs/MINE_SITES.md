@@ -1,5 +1,7 @@
 # Mine sites
 
+> **2026-12-03:** Iron Mines are now part of the map: none can be built or destroyed, and every iron field has one (docs/PERMANENT_IRON_MINES.md). What follows about building or destroying an Iron Mine holds only with `permanent_iron_mines` switched off. Coal Mines are unchanged.
+
 A mine site is a terrain kind: a recess cut into the side of a mountain, 4 cells across and 3 deep, in which only an Iron Mine can be built. It is the first step towards iron mines that are dug into the rock instead of standing on a field of ore rocks. The older Ore kind still works as before, and both can be on one map.
 
 A mine built on a site is the portal mine of [PORTAL_MINE_MODEL.md](PORTAL_MINE_MODEL.md): a steel portal in a collar of rock, with a track and an ore cart, a hoist, a winch house and tanks. It fills the cut and looks out of it. A mine on an ore field is still the pithead of [IRON_MINE_MODEL.md](IRON_MINE_MODEL.md).
