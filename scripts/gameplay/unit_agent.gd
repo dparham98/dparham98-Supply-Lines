@@ -887,6 +887,10 @@ func _source_left() -> bool:
 		var next: Node3D = source.next_source(global_position)
 		if next != null: source = next; order_target = next
 	return source.remaining > 0
+## After a delivery: back to the source while it lasts, unless orders are queued behind the gather. A gather counts
+## as done once a trip is delivered, so Shift-queued orders run after it (docs/COMMAND_QUEUE.md, 2026-12-03).
+func _gather_on() -> bool:
+	return order_queue.is_empty() and _source_left()
 ## Starts a trip home with a load. A worker whose drop-off the player did not choose picks the nearest one
 ## afresh each trip, so moving it to another resource does not leave it walking back to the old stockpile.
 func _head_home() -> void:
@@ -907,8 +911,10 @@ func _gather(delta: float) -> void:
 		else: order = "idle"; state = str(source.resource_kind).capitalize()+" depleted" if is_instance_valid(source) else "Source unavailable"
 		return
 	if source.get("raided") == true:
-		# The enemy stands on the field: a Farmer waits by it, and takes home what it carries.
+		# The enemy stands on the field: a Farmer waits by it, and takes home what it carries. With orders queued
+		# behind the gather it goes on to them instead of waiting.
 		if cargo > 0: _head_home()
+		elif not order_queue.is_empty(): order = "idle"
 		else: state = "Enemy on the Farm"
 		return
 	if not source.can_extract(team):
@@ -1026,7 +1032,7 @@ func _deliver_to_crate(crate: Node3D) -> void:
 			for other in CrateYard.crates_near(get_tree(),crate.global_position,CrateYard.CLUSTER_RADIUS,team):
 				if other.accepts(cargo_kind): return_depot = other; return
 			state = "Crate full · carrying remainder"; return
-	order = "gather" if _source_left() else "idle"
+	order = "gather" if _gather_on() else "idle"
 	if order == "idle": state = "Delivered to crate"
 func _return_cargo() -> void:
 	var depot = return_depot
@@ -1062,7 +1068,7 @@ func _return_cargo() -> void:
 		elif cargo_kind == &"iron": game.ore_delivered += accepted
 		cargo -= accepted
 		if cargo > 0: state = "Stockpile full · carrying remainder"; return
-	order = "gather" if _source_left() else "idle"
+	order = "gather" if _gather_on() else "idle"
 func _attack_order() -> void:
 	if not _attack_enabled:
 		order = "idle"
