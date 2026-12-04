@@ -6,7 +6,7 @@ Asked for on 2026-11-18: buildings send the units they make to a rally point.
 
 - **Set:** select your Barracks, Tank Factory or Depot, with no units selected, and right-click the ground or the minimap.
 - **Add stops:** Shift-right-click adds a stop after the last one, up to 8. A new unit goes through them in order, like Shift-queued orders.
-- **Gather:** a right-click on a forest or another resource makes it a gather stop. Units that gather (Infantry) gather there; other units just drive to it. A gather stop followed by more stops gathers one trip, then goes on (docs/COMMAND_QUEUE.md).
+- **Gather:** a right-click on a forest or another resource makes it a gather stop. Units that gather (Infantry) gather there; other units just drive to it.
 - **Clear:** a right-click on the building itself clears its rally points. New units then wait by the exit, as before.
 - **Show:** with the building selected, its rally path is drawn as a green dashed line from the building, with a flag at each stop.
 
