@@ -91,6 +91,11 @@ func run() -> void:
 	if not check(move_key.text == "M" and panel.buttons[&"camera_focus_hq"].text == "Space","Rows should show their keys"): return
 	move_key.pressed.emit()
 	if not check(panel.listening == &"command_move" and move_key.text != "M","Clicking a key should listen for the new one"): return
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wheel.pressed = true
+	root.push_input(wheel)
+	if not check(panel.listening == &"command_move","Scrolling the list should go on listening"): return
 	press(KEY_TAB)
 	if not check(panel.listening == &"command_move" and settings.hotkey(&"command_move") == KEY_M and "Tab" in panel.get_node("%Status").text,"Tab should be refused, and the panel go on listening"): return
 	press(KEY_Q)

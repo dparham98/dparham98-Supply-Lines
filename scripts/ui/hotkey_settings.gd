@@ -105,11 +105,11 @@ func sharing(action: StringName, key: int) -> String:
 	if others.is_empty(): return ""
 	return " So are %s: fine on different cards. Two tiles shown together with one key get red badges, and the key presses only one." % ", ".join(others)
 
-## While listening, the next key is the new one and nothing else hears it; Esc or a click elsewhere stops. Otherwise
-## Esc closes the panel.
+## While listening, the next key is the new one and nothing else hears it; Esc or a click elsewhere stops (the wheel
+## only scrolls). Otherwise Esc closes the panel.
 func _input(event: InputEvent) -> void:
 	if not visible: return
-	if listening != &"" and event is InputEventMouseButton and event.pressed:
+	if listening != &"" and event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_MIDDLE]:
 		_stopped = listening
 		listening = &""
 		refresh()
