@@ -74,7 +74,7 @@ func run() -> void:
 	if not check(hud.name_label.text == "%d units selected" % selected.size() and not "+" in hud.name_label.text,"The name should count the selection: "+hud.name_label.text): return
 	if not check(not hud.info.get_node("Details").visible and not hud.info.get_node("Health").visible,"Portraits should replace the single unit's health and details"): return
 	if not check(shown[0].get_node("Primary").visible and shown.slice(1).all(func(p): return not p.get_node("Primary").visible),"Only the card's unit should be outlined, first"): return
-	if not check(hud.portrait_units[0] == selected[0] and shown.all(func(p): return p.icon != null),"Portraits should start with the card's unit and show icons"): return
+	if not check(hud.portrait_units[0] == hud.selected_object() and shown.all(func(p): return p.icon != null),"Portraits should start with the card's unit and show icons"): return
 	# Health on the portrait follows the unit, coloured by how hurt it is.
 	var hurt: Node3D = hud.portrait_units[1]
 	hurt.health = int(hurt.max_health*0.2)
