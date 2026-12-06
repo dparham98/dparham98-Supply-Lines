@@ -45,7 +45,7 @@ Camera: arrows pan (Shift for fast), wheel zooms, **O** overview, **Space** focu
 - **Double-click** or **Ctrl-click** a unit to select every friendly unit of the same type that is on screen (Ctrl-click asked for on 2026-11-22). On a building, both select your buildings of its type on screen.
 - **Ctrl+Shift-click** a unit to add every friendly unit of its type on screen to the selection; that type becomes the primary.
 - **Tab** steps the primary through the types of a mixed selection, in portrait order, and **Shift+Tab** steps back (2026-11-22). The primary is the unit whose command card and stats show and whose portrait is outlined: the first selected unit of its type. Each new selection or recalled group starts from its first unit. With one type selected, or a command or placement armed, Tab does nothing. Tab is read before the HUD, so a focused button never takes it.
-- **Ctrl+1–9** saves the selected units as a group. **1–9** recalls it. Pressing the same number again within 0.4 s centres the camera on the group. Dead units drop out of groups, and recalling an empty group leaves the selection alone.
+- **Ctrl+1–9** saves the selected units as a group. **1–9** recalls it. Pressing the same number again within 0.4 s centres the camera on the group. Dead units drop out of groups, and recalling an empty group leaves the selection alone. The groups also show as tabs above the console: click one to recall it, right-click one to save the selection to it (docs/CONTROL_GROUP_BAR.md).
 
 ## Not included
 
