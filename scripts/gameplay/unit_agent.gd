@@ -306,8 +306,9 @@ var _fell_goal := Vector2i(-1,-1)
 ## Cells given up on: no way to them even through the trees.
 var _fell_skip := {}
 ## Workers sent to fell together pick their trees and look for their way in turn, a frame or two apart, rather
-## than all in the frame of the order (docs/FELL.md): FELL_TURNS turns, FELL_TURN_SECONDS apart.
-static var _fell_turn := 0
+## than all in the frame of the order (docs/FELL.md): FELL_TURNS turns, FELL_TURN_SECONDS apart. The turn counter
+## is kept on the ground node, shared by every unit on the map (a script static would hold the script, and the
+## resources it preloads, until exit).
 const FELL_TURNS := 8
 const FELL_TURN_SECONDS := 1.0/30
 ## How long a worker with no room at its tree waits before it picks again.
@@ -324,8 +325,9 @@ func command_fell(cell: Vector2i, area := Rect2i()) -> void:
 	_fell_area = area
 	_fell_whole = false
 	_fell_skip = {}
-	_fell_turn = (_fell_turn+1)%FELL_TURNS
-	_fell_delay = _fell_turn*FELL_TURN_SECONDS
+	var turn: int = (int(ground.get_meta(&"fell_turn",0))+1)%FELL_TURNS
+	ground.set_meta(&"fell_turn",turn)
+	_fell_delay = turn*FELL_TURN_SECONDS
 	# The tree is picked on the worker's turn, in _fell.
 	source = null
 	order_target = null
