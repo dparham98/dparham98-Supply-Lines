@@ -37,6 +37,8 @@ static func tank_size(scene: PackedScene) -> int:
 	for i in range(state.get_node_property_count(0)):
 		if state.get_node_property_name(0,i) != &"fuel_rules": continue
 		var rules = state.get_node_property_value(0,i)
-		return ceili(rules.reserve_capacity) if rules is FuelRules and rules.consumes_fuel else 0
+		# Read by name, not `is FuelRules`: a script naming its own class keeps itself alive at exit, which CI
+		# counts as an engine error (unit_ground_disc_test).
+		return ceili(rules.reserve_capacity) if rules is Resource and rules.get("consumes_fuel") == true else 0
 	var base = state.get_node_instance(0)
 	return tank_size(base) if base is PackedScene else 0

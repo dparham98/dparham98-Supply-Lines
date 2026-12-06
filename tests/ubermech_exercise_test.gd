@@ -27,8 +27,11 @@ func run() -> void:
 		mechs.append(mech)
 	var energy: int = game.depot.energy
 	var iron: int = game.depot.iron
+	var coal: int = game.depot.coal
 	if not check(factory.request_unit(&"ubermech"),"The factory refused an Ubermech: "+game.message): return
-	if not check(game.depot.energy == energy-240 and game.depot.iron == iron-100,"The Ubermech was not paid by the Depot"): return
+	# This scene gives no free tanks: its 60-coal tank is part of its price (docs/FUEL_BATCH.md).
+	if not check(game.depot.energy == energy-240 and game.depot.iron == iron-100 and game.depot.coal == coal-60,"The Ubermech and its tank were not paid by the Depot"): return
+	game.depot.coal = maxi(game.depot.coal,60)
 	if not check(factory.request_unit(&"ubermech"),"The Depot should afford a second Ubermech"): return
 	var before := get_nodes_in_group("units").size()
 	factory._process(40.1)
