@@ -26,6 +26,11 @@ Asked for on 2026-11-18: buildings send the units they make to a rally point.
 
 A unit made with a rally point starts on it straight away. An order you give it replaces the rally orders.
 
+**The side it leaves by:** a unit made with a rally point comes out on the side of the building facing its first stop
+(asked for on 2026-12-06): the free cell round the building nearest the stop, so a rally to the north-east sends it out
+by that corner. Without a rally it leaves by the middle of the south side, else east, west or north, as before.
+Flyers still lift off the roof, a Depot truck still rolls off its assembly strip, and trains stay on their track.
+
 ## Code and checks
 
 - `scripts/production/rally.gd`: which buildings take a rally (`takes`), adding stops, sending a new unit along them,
@@ -34,9 +39,13 @@ A unit made with a rally point starts on it straight away. An order you give it 
   them to the finished building; `plan_spec` in `depot_network.gd` says whether a site's building makes units.
 - `rally_building`, `rallied_buildings` and `set_rally` in `skirmish.gd`.
 - `rally_paths` in `map_overlay.gd`.
+- `scripts/production/production_exit.gd`: `find_cell` and `first_free` take the first stop (`Rally.first_point`) and
+  pick the free cell nearest it; the Barracks, Tank Factory, Academy and Dragon Yard, the Keep, and the Depot's Cargo
+  vehicles and construction Infantry use it.
 - `tests/rally_autofell_test.gd` (headless):
   - setting a stop, adding one with Shift, and the drawn path;
-  - a new Infantry following both stops;
+  - a new Infantry following both stops, and leaving by the side facing the first;
+  - the exit facing a rally to the north, west, south or south-east, and the middle of a side with no rally;
   - a forest stop that gathers;
   - a right-click with units selected still ordering them;
   - clearing the rally;

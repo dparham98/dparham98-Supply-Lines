@@ -86,6 +86,18 @@ func run() -> void:
 	if not check(made.size() == 1,"No Infantry produced"): return
 	var infantry: Node3D = made[0]
 	if not check(infantry.order == "move" and infantry.move_goal.distance_to(first_stop) < 1.0 and infantry.order_queue.size() == 1,"The Infantry should head for the first stop with the second queued: %s %s %d" % [infantry.order,infantry.move_goal,infantry.order_queue.size()]): return
+	# It comes out on the side facing its rally (asked for on 2026-12-06): the first stop is east of the Barracks.
+	var out: Vector3 = infantry.global_position-barracks.global_position
+	if not check(out.x > absf(out.z),"The Infantry should leave by the Barracks' east side, toward its rally: %s" % out): return
+	# The exit faces whichever way the rally lies; with none it is the middle of a side (south, else east, west,
+	# north), as before.
+	for way in [Vector3(0,0,-1),Vector3(-1,0,0),Vector3(0,0,1),Vector3(1,0,1).normalized()]:
+		var cell := ProductionExit.find_cell(ground,barracks.global_position,barracks.stats.footprint,0,barracks.global_position+way*40.0)
+		var side: Vector3 = ground.tile_to_world(cell)-barracks.global_position
+		if not check(cell.x >= 0 and Vector2(side.x,side.z).normalized().dot(Vector2(way.x,way.z)) > 0.7,"Rallied toward %s, a unit should leave on that side: %s" % [way,side]): return
+	var unrallied := ProductionExit.find_cell(ground,barracks.global_position,barracks.stats.footprint)
+	var middle = ground.get_tile_at_position(barracks.global_position)
+	if not check(unrallied.x >= 0 and (unrallied.x == middle.x) != (unrallied.y == middle.y),"Without a rally a unit should leave by the middle of a side: %s from %s" % [unrallied,middle]): return
 	# On a forest: workers gather there.
 	game.issue_map_order(ground.tile_to_world(edge),1.0,false)
 	if not check(barracks.rally_points.size() == 1 and barracks.rally_points[0].kind == "gather","A rally on a forest should gather there: %s" % [barracks.rally_points]): return
