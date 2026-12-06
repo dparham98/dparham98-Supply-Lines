@@ -7,6 +7,10 @@ Phase 3 of the approved HUD plan, on branch `feature/command-queue` from main `9
 - **Shift-right-click** adds the right-click order to each selected unit's queue. This uses the same choice of attack, gather, deliver, repair, capture or move as a plain right-click.
 - **Shift-click with an armed card command** (Move, Attack, Gather, Repair, Capture) queues it and keeps the command armed for more targets while Shift is held. A plain click or Esc ends it.
 - **Letting go of Shift** after queuing puts the command away, and the pointer is plain again (play-test of 2026-12-06). If the mouse button is still down then, the command is put away when the button comes up. A Fell drag finished after Shift is let go still gives its box, as a plain order. Shift pressed and let go with nothing queued leaves the command armed. The same goes for worksites placed with Shift from a truck's Worksite page. Roads, where Shift-click lays a stretch and goes on, and rail stay armed until Esc or a right-click.
+- **Deployments** queue too (asked for on 2026-12-06):
+  - **A Depot truck's Deploy** Shift-clicked on a site goes behind its orders, and it makes the Depot when it gets there.
+  - **Deploy supplies** (Cargo vehicles and trains) and **Pitch Hearth** (the Hearth-Wain), pressed or keyed with Shift held, go behind the vehicle's orders. It deploys where they leave it. With nothing queued it deploys at once, as without Shift.
+  - Orders queued after a deploy wait while the vehicle stands deployed, and run once it packs up.
 - A **plain order** (right-click, card command, Deliver) replaces the queue.
 - **Stop** and **Drop materials** clear the queue.
 - Queuing on an idle unit starts the order at once.
@@ -51,6 +55,7 @@ Phase 3 of the approved HUD plan, on branch `feature/command-queue` from main `9
   - a route assignment clearing the queue;
   - the dashed path's points, a path for a single order, and no path for an idle or stopped unit;
   - the Cargo refuel rate.
+- `tests/deploy_queue_test.gd` (headless) checks a Cargo vehicle and a Depot truck. The vehicle gets a move, a Shift Deploy supplies, then a move. It deploys where the first move leaves it, and the second move waits until it packs up. With nothing queued, Shift-Deploy deploys at once. The truck gets a move, then Deploy Shift-clicked on a site, and makes the Depot. The code is the `deploy_supplies` entry in `run_order()` and `_start_next_order()` (`unit_agent.gd`), and the Deploy supplies button in `skirmish_hud.gd`.
 - `tests/queue_cursor_test.gd` (headless) sends real Shift and mouse events through `Input`. It checks that Shift-clicks keep Move armed, that letting go of Shift puts it away and keeps the queue, and that Shift alone does not. It also checks Shift let go with the button down, and a Fell drag queued with Shift or finished after Shift is let go. The code is `_queued_armed` and `_end_queued_arming()` in `skirmish.gd`.
 - `tests/command_queue_runtime_check.gd` (rendered) uses a real selection click and three real Shift-right-clicks. Its screenshots are `queue_path` and `queue_progress`.
 - Needs a human playtest.

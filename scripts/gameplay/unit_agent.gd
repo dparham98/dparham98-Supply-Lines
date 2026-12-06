@@ -617,6 +617,8 @@ func run_order(entry: Dictionary) -> void:
 		"stimulus": command_spell("stimulus",entry.point)
 		"attack_move": command_attack_move(entry.point)
 		"deploy": command_deploy_at(entry.point)
+		"deploy_supplies":
+			if has_method("deploy_supplies"): call("deploy_supplies")
 		"load", "unload":
 			var target = entry.get("target")
 			if entry.get("requires_target",false) and not is_instance_valid(target): return
@@ -627,6 +629,8 @@ func _start_next_order() -> void:
 		var entry: Dictionary = order_queue.pop_front()
 		if entry.kind in ["attack","gather","repair","heal","capture","construct","fetch","load","unload","derail","board"] and not is_instance_valid(entry.get("target")) and not (entry.kind in ["load","unload"] and entry.get("point") != null): continue
 		run_order(entry)
+		# A vehicle deploying its supplies stays put: what is queued after waits until it packs up.
+		if entry.kind == "deploy_supplies": return
 func order_point(entry: Dictionary) -> Variant:
 	if entry.kind in ["move","attack_move","deploy"]: return entry.point
 	var target = entry.get("target")
