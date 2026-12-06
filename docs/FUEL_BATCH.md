@@ -40,8 +40,19 @@ All types also share `refuel_coal_per_second = 5` and `low_fuel_fraction = 0.25`
 - **Source selection (D4):** a source pinned with `set_fuel_source()` is used exclusively, with no fallback. Otherwise the nearest covering source with coal is used. Each unit of coal comes from exactly one source, so there is no pooling.
 - **Stranded recovery:** deploy a Cargo Truck or Train within 17.5 units of a stranded vehicle. The vehicle refuels without moving.
 - **Separation:** construction and repair spend stockpile resources only, so tank fuel can never be spent. Captured or enemy sources are ineligible.
-- **New and authored vehicles (D7):** Depot- and production-building spawns set `start_fuelled = false`, so new vehicles start empty and fill up at their Depot when coal is available. Vehicles placed in a fuel-enabled scene start full. While testing, new vehicles start full instead. Each map decides with the skirmish's `testing_full_tanks` (on by default); the balanced map turns it off (2026-11-14, economy report step 5, PR #66). `FuelRules.full_tanks_for(game)` reads it, and falls back to `FuelRules.testing_full_tanks` only for a vehicle made with no skirmish root. Playtest-panel spawns follow the same setting.
+- **New and authored vehicles (D7):** every vehicle starts with a full tank: one placed in a scene, one built, and one spawned from the playtest panel. Until 2026-12-06 a vehicle built where `testing_full_tanks` is off started empty and filled up at its Depot; it now pays for its tank with its price instead (below).
 - **Train round-trip check (D6):** when a route is assigned, `estimated_round_trip_fuel()` sums current position → loading Depot → unloading Depot → loading Depot over friendly rails. If the tank can't cover that, the player is warned but the route is still accepted. The estimate ignores refuelling at the endpoints.
+
+## Full tank with the price (2026-12-06)
+
+Asked for on 2026-12-06: "Vehicles should cost and spawn with a full tank of gas to build".
+
+- **The price.** Where fuel is on (`vehicle_fuel_required`) and the map gives no free tanks (`testing_full_tanks` off: Two Lakes, Balanced and the mine-site and Ubermech exercises), a vehicle's price takes its full tank of coal on top. That is 60 for a Tank, Bastion, Ubermech or Knights train, 30 for a Cargo vehicle, Depot truck or Drone, and 20 for a Derailer. It is paid with the rest of the price, when the job starts, from the same stockpile, and given back with it when a paid job is cancelled. Short of it, the job is refused or waits, as for any other shortfall.
+- **Where tanks are free** (`testing_full_tanks` on, the default: First Contact and the exercise scenes) a vehicle costs no coal and still starts full.
+- **The tiles** show the coal with the rest of the price, red when the payer is short. So does the Cost line of a selected vehicle.
+- **The AI** pays the same price. It gathers coal for its Depot before it puts up a Tank Factory.
+- **Code:** `FuelRules.tank_coal(game,scene)` and `FuelRules.tank_size(scene)`, which reads the scene's `fuel_rules` without making the unit; `ProductionBuilding.price_of(scene)` and `payer_for_price()`; `Depot.job_cost()`, and `Keep.job_cost("train")` for the Knights train. Every place that makes a vehicle sets `start_fuelled = true`.
+- **Check:** `tests/full_tanks_test.gd` (Balanced: Depot truck, Cargo vehicle and Tank pay their tanks and start full, a refusal short of the coal, a refund, the Tank tile, a free full playtest Tank, and no coal on First Contact) and `tests/vehicle_fuel_test.gd`.
 
 ## Testing coal grant (D2)
 

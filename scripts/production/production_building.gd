@@ -180,8 +180,8 @@ func request_unit(id: StringName) -> bool:
 		var action := "train %s" % Shortfall.a(resource.display_name)
 		if not source_friendly(): game.notify(Shortfall.warning(action,["no friendly Depot's range covers %s" % name]),team); return false
 		if queue >= stats.queue_limit: game.notify(Shortfall.warning(action,["%s's queue is full (%d)" % [name,stats.queue_limit]]),team); return false
-		var cost := Shortfall.price(resource.energy_cost,resource.iron_cost,resource.food_cost,resource.wood_cost,resource.coal_cost)
-		var payer := payer_for(resource.energy_cost,resource.iron_cost,resource.food_cost,resource.wood_cost,resource.coal_cost)
+		var cost := price_of(scene)
+		var payer := payer_for_price(cost)
 		var refused := Shortfall.reasons(get_tree(),team,assigned_depot if payer == null else payer,cost,resource.unit_id)
 		if not refused.is_empty():
 			game.notify(Shortfall.warning(action,refused),team)
@@ -192,7 +192,7 @@ func request_unit(id: StringName) -> bool:
 			game.notify("%s queued at %s; paid when it starts." % [resource.display_name,name],team)
 			return true
 		_set_source(payer)
-		if not _pay(resource): game.notify(Shortfall.warning(action,["%s couldn't pay for it" % assigned_depot.name]),team); return false
+		if not _pay(scene): game.notify(Shortfall.warning(action,["%s couldn't pay for it" % assigned_depot.name]),team); return false
 		pending.append(scene)
 		head_paid = true
 		game.notify("%s queued at %s; paid by %s." % [resource.display_name,name,assigned_depot.name],team)
@@ -202,32 +202,41 @@ func request_unit(id: StringName) -> bool:
 ## What a unit costs, by resource.
 static func cost_of(resource: UnitStats) -> Dictionary:
 	return Shortfall.price(resource.energy_cost,resource.iron_cost,resource.food_cost,resource.wood_cost,resource.coal_cost)
-## Pays for `resource` from the assigned stockpile; false if it can't.
-func _pay(resource: UnitStats) -> bool:
-	if resource.food_cost > 0 or resource.wood_cost > 0 or resource.coal_cost > 0: return assigned_depot.spend_resources(cost_of(resource))
-	return assigned_depot.spend_local(resource.energy_cost,resource.iron_cost)
+## What `scene` costs here: its price, and for a vehicle on a map where new ones get no free full tank, the coal for
+## its full tank (FuelRules.tank_coal, docs/FUEL_BATCH.md).
+func price_of(scene: PackedScene) -> Dictionary:
+	var resource := unit_stats_for(scene)
+	return Shortfall.price(resource.energy_cost,resource.iron_cost,resource.food_cost,resource.wood_cost,resource.coal_cost+FuelRules.tank_coal(game,scene))
+## The stockpile to pay `price` now, as payer_for.
+func payer_for_price(price: Dictionary) -> Node3D:
+	return payer_for(price.get(&"energy",0),price.get(&"iron",0),price.get(&"food",0),price.get(&"wood",0),price.get(&"coal",0))
+## Pays for `scene` from the assigned stockpile; false if it can't.
+func _pay(scene: PackedScene) -> bool:
+	var price := price_of(scene)
+	if price.has(&"food") or price.has(&"wood") or price.has(&"coal"): return assigned_depot.spend_resources(price)
+	return assigned_depot.spend_local(price.get(&"energy",0),price.get(&"iron",0))
 ## Pays for the head unit as it starts, from whichever covering stockpile can. While none can it waits: the status
 ## says for what, and the alert feed tells the player once (docs/PRODUCTION_QUEUE.md).
 func _pay_head() -> bool:
 	if head_paid: return true
-	var resource := unit_stats_for(pending[0])
-	var payer := payer_for(resource.energy_cost,resource.iron_cost,resource.food_cost,resource.wood_cost,resource.coal_cost)
+	var price := price_of(pending[0])
+	var payer := payer_for_price(price)
 	if payer != null:
 		_set_source(payer)
-		if _pay(resource):
+		if _pay(pending[0]):
 			head_paid = true
 			waiting_for = ""
 			return true
-	var short := Shortfall.missing(assigned_depot,cost_of(resource))
+	var short := Shortfall.missing(assigned_depot,price)
 	var words := ", ".join(short) if not short.is_empty() else "its payer"
-	if waiting_for.is_empty(): Shortfall.feed(game,self,team,assigned_depot,cost_of(resource))
+	if waiting_for.is_empty(): Shortfall.feed(game,self,team,assigned_depot,price)
 	waiting_for = words
 	return false
 ## What the queued units not yet paid for will cost as they start (docs/PRODUCTION_QUEUE.md).
 func unpaid_cost() -> Dictionary:
 	var out := {}
 	for i in range(1 if head_paid else 0,pending.size()):
-		var cost := cost_of(unit_stats_for(pending[i]))
+		var cost := price_of(pending[i])
 		for kind in cost: out[kind] = out.get(kind,0)+cost[kind]
 	return out
 ## Takes queued unit `index` out of the queue. Only a unit not yet paid for goes: one behind the head, or the head
@@ -296,7 +305,8 @@ func _process(delta: float) -> void:
 		head_paid = false
 		var unit = scene.instantiate()
 		unit.team = team
-		if "start_fuelled" in unit: unit.start_fuelled = FuelRules.full_tanks_for(game)
+		# A vehicle starts full: its tank was free on this map, or paid for with it (FuelRules.tank_coal).
+		if "start_fuelled" in unit: unit.start_fuelled = true
 		unit.position = ground.tile_to_world(cell)
 		game.get_node("Entities/Units").add_child(unit,true)
 		Rally.send(self,unit)

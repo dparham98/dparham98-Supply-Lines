@@ -1,7 +1,7 @@
 extends SceneTree
 # Headless, on Two Lakes (docs/KNIGHTS_RAIL.md, docs/KNIGHTS_AI.md): with a second Keep, the Knights AI plans a
 # Dragon Yard; with one standing, it joins the Keeps with track paid by home, buys a train at home for 60 F / 40 W /
-# 30 I and sends it hauling iron home, and gets coal for it: a Forester carries iron out to a Coal Mine site, and once
+# 30 I and its tank's 60 Coal (docs/FUEL_BATCH.md) and sends it hauling iron home, and gets coal for it: a Forester carries iron out to a Coal Mine site, and once
 # the mine stands works it while home is short of coal.
 var game: Node3D
 func _initialize() -> void: call_deferred("run")
@@ -74,6 +74,12 @@ func run() -> void:
 	if not check(keep.iron < iron_before,"Home pays for the track"): return
 	# A train bought at home.
 	keep.stockpile.deposit(&"iron",200)
+	# Two Lakes gives no free tanks: the train's coal is part of its price.
+	var tank: int = keep.job_cost("train").get(&"coal",0)
+	if not check(tank == 60,"The Knights train's tank should cost 60 Coal here: %d" % tank): return
+	ai.run_trains(keep)
+	if not check(keep.pending.count("train") == 0,"Without the Coal for its tank, home should not buy a train: %s" % [keep.pending]): return
+	keep.stockpile.deposit(&"coal",tank)
 	var r := KnightHousing.rules()
 	ai.run_trains(keep)
 	ai.run_trains(keep)

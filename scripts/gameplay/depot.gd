@@ -130,14 +130,14 @@ func _reserve_apron() -> void:
 ## The DepotRules testing iron grant applies unless this map's skirmish switches it off (testing_iron_grant).
 func testing_iron_granted() -> bool:
 	return rules.testing_starting_iron >= 0 and (not is_instance_valid(game) or game.get("testing_iron_grant") != false)
-## Whether this Depot may queue a vehicle costing `energy_cost` and `iron_cost`; when it can't, the player is told
-## what is missing (docs/SHORTFALL_WARNINGS.md).
-func _can_queue(action: String, energy_cost: int, iron_cost: int) -> bool:
+## Whether this Depot may queue a vehicle costing `price`; when it can't, the player is told what is missing
+## (docs/SHORTFALL_WARNINGS.md).
+func _can_queue(action: String, price: Dictionary) -> bool:
 	if not SupplySource.plays(team): return false
-	var refused := PackedStringArray(["%s's queue is full (%d)" % [name,queue_limit]]) if queue >= queue_limit else Shortfall.reasons(get_tree(),team,self,Shortfall.price(energy_cost,iron_cost))
+	var refused := PackedStringArray(["%s's queue is full (%d)" % [name,queue_limit]]) if queue >= queue_limit else Shortfall.reasons(get_tree(),team,self,price)
 	if refused.is_empty(): return true
 	game.notify(Shortfall.warning(action,refused),team)
-	Shortfall.feed(game,self,team,self,Shortfall.price(energy_cost,iron_cost))
+	Shortfall.feed(game,self,team,self,price)
 	return false
 func request_infantry() -> bool:
 	# Compatibility rejection: repeatable infantry production belongs to Barracks.
@@ -178,7 +178,8 @@ func _process(delta: float) -> void:
 		if kind == "cargo": scene = game.get_node("DepotNetwork").cargo_scene
 		elif kind == "train": scene = game.get_node("RailNetwork").train_scene
 		var unit = scene.instantiate()
-		if "start_fuelled" in unit: unit.start_fuelled = FuelRules.full_tanks_for(game)
+		# A vehicle starts full: its tank was free on this map, or paid for with it (job_cost).
+		if "start_fuelled" in unit: unit.start_fuelled = true
 		unit.position = train_stop.position if not train_stop.is_empty() else ground.tile_to_world(spawn)
 		unit.team = team
 		game.get_node("Entities/Units").add_child(unit,true)
@@ -232,7 +233,7 @@ func _complete_truck() -> void:
 	_release_truck_side()
 	$Visuals/Model.finish_truck()
 	var unit = game.get_node("DepotNetwork").truck_scene.instantiate()
-	unit.start_fuelled = FuelRules.full_tanks_for(game)
+	unit.start_fuelled = true
 	unit.position = where
 	# Printed units are the Depot's side's, whichever side plays it (docs/ENEMY_AI.md).
 	unit.team = team
@@ -259,7 +260,7 @@ func _step_cancel(delta: float) -> void:
 func _drop_current() -> void:
 	var kind: String = pending.pop_front()
 	if kind == "train" and not train_lines.is_empty(): train_lines.pop_front()
-	var cost := _job_cost(kind)
+	var cost := job_cost(kind)
 	queue -= 1
 	progress = 0
 	cancelling = false
@@ -268,8 +269,7 @@ func _drop_current() -> void:
 	head_paid = false
 	waiting_for = ""
 	if not paid: return
-	stockpile.deposit(&"energy",cost.x)
-	stockpile.deposit(&"iron",cost.y)
+	for resource in cost: stockpile.deposit(resource,cost[resource])
 func _job_cost(kind: String) -> Vector2i:
 	match kind:
 		"truck": return Vector2i(rules.truck_energy_cost,rules.truck_iron_cost)
@@ -303,16 +303,23 @@ func default_storage_capacity() -> int:
 func spend_resources(costs: Dictionary) -> bool:
 	return stockpile.spend(costs)
 func request_truck() -> bool:
-	if not _can_queue("print a Depot truck",rules.truck_energy_cost,rules.truck_iron_cost): return false
+	if not _can_queue("print a Depot truck",job_cost("truck")): return false
 	return _queue_job("truck")
 func request_cargo() -> bool:
-	var config = game.get_node("DepotNetwork").supply_rules
-	if not _can_queue("print a Cargo vehicle",config.cargo_energy_cost,config.cargo_iron_cost): return false
+	if not _can_queue("print a Cargo vehicle",job_cost("cargo")): return false
 	return _queue_job("cargo")
-## What a job costs, by resource.
+## What a job costs, by resource: its energy and iron, and on a map where new vehicles get no free full tank, the coal
+## for the vehicle's full tank (FuelRules.tank_coal, docs/FUEL_BATCH.md).
 func job_cost(kind: String) -> Dictionary:
 	var cost := _job_cost(kind)
-	return Shortfall.price(cost.x,cost.y)
+	return Shortfall.price(cost.x,cost.y,0,0,FuelRules.tank_coal(game,_job_scene(kind)))
+## The vehicle a job makes, or null for one that makes none.
+func _job_scene(kind: String) -> PackedScene:
+	match kind:
+		"truck": return game.get_node("DepotNetwork").truck_scene
+		"cargo": return game.get_node("DepotNetwork").cargo_scene
+		"train": return game.get_node("RailNetwork").train_scene
+	return null
 ## Puts `kind` in the queue (docs/PRODUCTION_QUEUE.md): paid at once when it is the only job, else when its turn
 ## comes. False, and nothing queued, if a lone job can't be paid.
 func _queue_job(kind: String) -> bool:
@@ -451,8 +458,7 @@ func try_construction_infantry() -> bool:
 
 ## `line`: a piece of the line the train starts on, when the Depot has more than one (docs/RAIL_PLANNING.md).
 func request_train(line: Node3D = null) -> bool:
-	var config = game.get_node("RailNetwork").rules
-	if health <= 0 or not _can_queue("print a train",config.cargo_energy_cost,config.cargo_iron_cost): return false
+	if health <= 0 or not _can_queue("print a train",job_cost("train")): return false
 	train_lines.append(line)
 	if not _queue_job("train"):
 		train_lines.pop_back()

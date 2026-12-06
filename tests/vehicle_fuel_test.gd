@@ -148,16 +148,17 @@ func run() -> void:
 	if not check(not truck.auto_refuel and hud.label_of(truck_refuel).begins_with("Auto-refuel: off"),"Cargo vehicle refuel toggle did not apply"): return
 	truck_refuel.pressed.emit()
 	truck.set_selected(false)
-	# Newly produced vehicles start empty, then refuel when stopped at the Depot.
+	# A vehicle produced where new ones get no free tank pays a full tank's coal with its price and starts full
+	# (docs/FUEL_BATCH.md); at its Depot it takes no more.
 	depot.energy = 1000; depot.iron = 500; depot.coal = 100
 	var before_units := get_nodes_in_group("mobile_supplies").size()
-	if not check(depot.request_cargo(),"Cargo production refused"): return
+	if not check(depot.request_cargo() and depot.coal == 70,"Cargo production refused, or its tank's 30 coal not taken: %d left" % depot.coal): return
 	depot._process(depot.print_seconds+0.1)
 	var produced = get_nodes_in_group("mobile_supplies")[-1]
-	if not check(get_nodes_in_group("mobile_supplies").size() == before_units+1 and produced.fuel == 0,"Produced vehicle did not start empty"): return
+	if not check(get_nodes_in_group("mobile_supplies").size() == before_units+1 and is_equal_approx(produced.fuel,produced.fuel_rules.reserve_capacity),"Produced vehicle did not start full: %.1f" % produced.fuel): return
 	produced.set_process(false)
 	step(produced,7)
-	if not check(produced.fuel >= produced.fuel_rules.reserve_capacity-1 and depot.coal+produced.fuel == 100,"Produced vehicle did not refuel at its Depot"): return
+	if not check(depot.coal == 70 and is_equal_approx(produced.fuel,produced.fuel_rules.reserve_capacity),"A full produced vehicle should take no more coal at its Depot: %d left" % depot.coal): return
 	# Exercise scenes from earlier batches keep fuel off.
 	await fixture("res://scenes/maps/rail_exercise.tscn")
 	game.testing_full_tanks = false
