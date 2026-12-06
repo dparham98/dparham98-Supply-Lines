@@ -15,6 +15,10 @@ func step(nodes: Array, seconds: float, done: Callable) -> bool:
 			if is_instance_valid(node): node._process(1.0/60)
 		if done.call(): return true
 	return false
+## Steps `worker` through its turn after a Fell order, when it picks its tree: workers sent together pick in turn,
+## a frame or two apart (docs/FELL.md). True once it has one.
+func picked(worker: Node3D) -> bool:
+	return step([worker],1.0,func(): return is_instance_valid(worker.source))
 ## Forest cells with wood left within `reach` cells of `origin`.
 func patch(origin: Vector2i, reach: int) -> int:
 	var count := 0
@@ -69,7 +73,7 @@ func run() -> void:
 	if not check(worker.order != "fell" and not game.alerts.is_empty() and "already open" in game.alerts[0].text,"Fell on open ground should be refused with an alert: %s" % [game.alerts]): return
 	game.pending_unit_command = "fell"
 	game.issue_map_order(ground.tile_to_world(first),1.0,true)
-	if not check(worker.order == "fell" and worker.source.cell == first and game.pending_unit_command.is_empty(),"Fell on a forest should order the worker: %s, %s from %s, %s" % [first,worker.source.cell,ground.get_tile_at_position(worker.global_position),game.message]): return
+	if not check(worker.order == "fell" and game.pending_unit_command.is_empty() and picked(worker) and worker.source.cell == first,"Fell on a forest should order the worker: %s, %s from %s, %s" % [first,worker.source.cell if is_instance_valid(worker.source) else null,ground.get_tile_at_position(worker.global_position),game.message]): return
 	# A small patch, so the test is quick; the worker carries a part load it keeps.
 	rules.fell_radius_cells = 1
 	worker.cargo = 3; worker.cargo_kind = &"iron"
@@ -105,7 +109,7 @@ func run() -> void:
 	worker._claim(start_cell)
 	game.pending_unit_command = "fell"
 	game.issue_map_order(ground.tile_to_world(deep),1.0,true)
-	if not check(worker.order == "fell" and worker.source.cell != deep,"Felling a deep forest cell should start on the outer lane tree, not '%s'" % worker.state): return
+	if not check(worker.order == "fell" and picked(worker) and worker.source.cell != deep,"Felling a deep forest cell should start on the outer lane tree, not '%s'" % worker.state): return
 	if not check(step([worker],300.0,func(): return worker.order != "fell"),"Lane-felling never finished: state '%s'" % worker.state): return
 	if not check(ground.forest_amount(deep) == 0 and worker.state == "Felled" and depot.wood == wood_before,"Deep cell should be felled without carrying wood home"): return
 	# Coal seam: Fell clicked on a seam behind trees cuts the lane up to the seam's edge.

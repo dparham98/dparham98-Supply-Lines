@@ -305,6 +305,15 @@ var _fell_whole := false
 var _fell_goal := Vector2i(-1,-1)
 ## Cells given up on: no way to them even through the trees.
 var _fell_skip := {}
+## Workers sent to fell together pick their trees and look for their way in turn, a frame or two apart, rather
+## than all in the frame of the order (docs/FELL.md): FELL_TURNS turns, FELL_TURN_SECONDS apart.
+static var _fell_turn := 0
+const FELL_TURNS := 8
+const FELL_TURN_SECONDS := 1.0/30
+## How long a worker with no room at its tree waits before it picks again.
+const FELL_WAIT_SECONDS := 1.0
+## Time left before the worker next picks a tree: its turn after the order, or a wait for room.
+var _fell_delay := 0.0
 func command_fell(cell: Vector2i, area := Rect2i()) -> void:
 	if _farmer_refuses(): return
 	if not can_gather or is_depot_truck or is_cargo_vehicle or not ground.is_tile_in_bounds(cell): return
@@ -315,28 +324,69 @@ func command_fell(cell: Vector2i, area := Rect2i()) -> void:
 	_fell_area = area
 	_fell_whole = false
 	_fell_skip = {}
-	source = _next_fell()
-	order_target = source
+	_fell_turn = (_fell_turn+1)%FELL_TURNS
+	_fell_delay = _fell_turn*FELL_TURN_SECONDS
+	# The tree is picked on the worker's turn, in _fell.
+	source = null
+	order_target = null
 	state = "To fell"
 	_work_timer = 0
-	if source == null: order = "idle"; state = "Felled"
 ## What is left to fell from where the worker stands: the lane to the clicked cell, then the patch round it; or
-## the nearest Forest cell left in the box.
+## the nearest Forest cell left in the box. A tree no other worker is felling or making for comes first, so a crowd
+## spreads over the box.
 func _fell_target(here: Vector2i) -> Vector2i:
 	if not _fell_area.has_area() and not _fell_skip.has(_fell_origin):
 		if ground.forest_amount(_fell_origin) > 0 or not FellLane.lane(ground,here,_fell_origin,Rect2i(),_fell_whole).is_empty(): return _fell_origin
 	var reach: int = ground.harvesting_rules.fell_radius_cells
 	var box := _fell_area if _fell_area.has_area() else Rect2i(_fell_origin-Vector2i.ONE*reach,Vector2i.ONE*(reach*2+1))
+	var taken := _fell_taken()
+	var free := Vector2i(-1,-1)
+	var free_distance := INF
 	var best := Vector2i(-1,-1)
 	var best_distance := INF
-	for z in range(box.position.y,box.end.y):
-		for x in range(box.position.x,box.end.x):
-			var cell := Vector2i(x,z)
+	# Ring by ring outward from the worker, so a box full of trees costs a few cells, not the whole box: the search
+	# stops once no cell further out can be nearer than the free tree found.
+	var near := Vector2i(clampi(here.x,box.position.x,box.end.x-1),clampi(here.y,box.position.y,box.end.y-1))
+	var far := maxi(maxi(absi(box.position.x-here.x),absi(box.end.x-1-here.x)),maxi(absi(box.position.y-here.y),absi(box.end.y-1-here.y)))
+	for radius in range(maxi(absi(near.x-here.x),absi(near.y-here.y)),far+1):
+		if radius*radius > free_distance: break
+		for cell in _ring(here,radius,box):
 			if _fell_skip.has(cell) or ground.forest_amount(cell) <= 0: continue
 			if not _fell_area.has_area() and _fell_origin.distance_squared_to(cell) > reach*reach: continue
 			var d := Vector2(cell-here).length_squared()
-			if d < best_distance: best_distance = d; best = cell
-	return best
+			if _nearer(cell,d,best,best_distance): best_distance = d; best = cell
+			if not taken.has(cell) and _nearer(cell,d,free,free_distance): free_distance = d; free = cell
+	return free if free.x >= 0 else best
+## Nearer, or as near and earlier in grid order (row by row), so the pick does not hang on the search order.
+static func _nearer(cell: Vector2i, d: float, best: Vector2i, best_distance: float) -> bool:
+	return d < best_distance or (d == best_distance and (cell.y < best.y or (cell.y == best.y and cell.x < best.x)))
+## The cells of `box` on the square ring `radius` cells round `center`.
+static func _ring(center: Vector2i, radius: int, box: Rect2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for z in range(maxi(center.y-radius,box.position.y),mini(center.y+radius,box.end.y-1)+1):
+		if absi(z-center.y) == radius:
+			for x in range(maxi(center.x-radius,box.position.x),mini(center.x+radius,box.end.x-1)+1): cells.append(Vector2i(x,z))
+		else:
+			for x in [center.x-radius,center.x+radius]:
+				if x >= box.position.x and x < box.end.x: cells.append(Vector2i(x,z))
+	return cells
+## The tree cells other workers on this side are felling or making for.
+func _fell_taken() -> Dictionary:
+	var taken := {}
+	for unit in get_tree().get_nodes_in_group("units"):
+		if unit == self or unit.get("order") != "fell" or unit.get("team") != team: continue
+		taken[unit._fell_goal] = true
+		if is_instance_valid(unit.source) and unit.source.get("cell") != null: taken[unit.source.cell] = true
+	return taken
+## Whether workers on this side are at work on the trees round `tree`. A worker with no way to it then waits for
+## room rather than giving the trees up: in a one-cell lane only the first few can reach the end.
+func _fell_crowded(tree: Node3D) -> bool:
+	for unit in get_tree().get_nodes_in_group("units"):
+		if unit == self or unit.get("team") != team: continue
+		var at_work: String = str(unit.get("state"))
+		if not (at_work.begins_with("Felling") or at_work == "Gathering"): continue
+		if unit.global_position.distance_to(tree.global_position) <= interaction_range+1.0: return true
+	return false
 func _next_fell() -> Node3D:
 	var here = ground.get_tile_at_position(global_position)
 	if here == null: return null
@@ -347,14 +397,26 @@ func _next_fell() -> Node3D:
 	var lane := FellLane.lane(ground,here,_fell_goal,Rect2i(),_fell_whole)
 	return ground.forest_source(lane[0] if not lane.is_empty() else _fell_goal)
 func _fell(delta: float) -> void:
+	if _fell_delay > 0:
+		_fell_delay -= delta
+		return
 	if not is_instance_valid(source) or source.remaining <= 0:
 		source = _next_fell()
 		order_target = source
-		if source == null: order = "idle"; state = "Trees unreachable" if not _fell_skip.is_empty() else "Felled"; return
+		if source == null:
+			order = "idle"
+			state = "Trees unreachable" if _fell_skip.keys().any(func(cell): return ground.forest_amount(cell) > 0) else "Felled"
+			return
 	if global_position.distance_to(source.global_position) > interaction_range:
 		if _retry <= 0:
 			state = "To fell"
 			if not _route_to_interaction(source,interaction_range):
+				# Others at work there: wait for room, and look again then, perhaps for a tree of its own.
+				if _fell_crowded(source):
+					state = "Waiting to fell"
+					source = null
+					_fell_delay = FELL_WAIT_SECONDS
+					return
 				# No walk to the lane's first tree: cut every tree on the line, and give the cell up if that fails too.
 				if _fell_whole: _fell_skip[_fell_goal] = true
 				_fell_whole = not _fell_whole

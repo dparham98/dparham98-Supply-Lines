@@ -6,7 +6,23 @@ The playtest of 2026-11-17 asked for a way to clear trees with Infantry without 
 - **A click:** the workers fell a roughly straight lane to the spot: the unbroken trees on the grid line from the worker to it, between the spot and the open ground on the worker's side. A spot on a coal seam, a lake or open ground walled in by trees gets the lane up to its edge. Then they clear the Forest cells within `fell_radius_cells` (1) of the spot, nearest first.
 - **A box:** the workers fell every Forest cell in the box, nearest first. A cell with no walk to it gets a lane of its own.
 - **No path search:** the lane is the grid line, not the fewest trees, so it is cheap to work out again after each tree. A worker that cannot walk to the lane's first tree cuts every tree on the line instead; if that fails too, the cell is given up and the worker stops with "Trees unreachable" at the end.
-- **The wood** is left where it falls: they carry nothing, keep any load they already have, and never walk to a Depot. They stop with the state "Felled".
+- **The wood** is left where it falls: they carry nothing, keep any load they already have, and never walk to a Depot. They stop with the state "Felled", or "Trees unreachable" if a cell they gave up still stands.
+
+## Many workers
+
+The play-test of 2026-12-06 found that a Fell order for many workers stalled the game for a moment, and that some of them stopped work while trees were left.
+
+- **Waiting for room:** a one-cell lane has room at its end for only a few workers. A worker that cannot walk to its tree while others on its side are felling or gathering within reach of it waits for room ("Waiting to fell"). It picks again a second later (`FELL_WAIT_SECONDS`), instead of giving the trees up. It gives a tree up, as above, only when nobody is at work there.
+- **Spreading out:** in a box, and in the patch round a clicked spot, a worker takes the nearest tree that no other worker is felling or making for. When every tree is taken, it takes the nearest one.
+- **Taking turns:** the order itself picks no trees. Workers sent together pick their trees and look for their way in turn, over `FELL_TURNS` (8) turns `FELL_TURN_SECONDS` (1/30 s) apart. So 40 workers never search in one frame. The nearest tree is found ring by ring outward from the worker, not by reading the whole box.
+- **Measured** on Two Lakes, before and after:
+
+  | Order | Before | After |
+  | --- | --- | --- |
+  | 40 workers, 16-cell box: the order's frame, then the next | 7.8 ms, then 17.8 ms | 0.4 ms, then 3.3 ms |
+  | 40 workers, 16-cell box: the worst frame of the job | 17.8 ms | 5.4 ms |
+  | 40 workers, 16-cell box: workers ending "Trees unreachable" | 39 (the box was cleared) | none |
+  | 20 workers, one spot: workers stopping while the spot still stood | 12 to 18 | none |
 - **Queueing:** Shift queues Fell like the other orders.
 - **Nothing to fell:** a click with no trees on the line or round the spot says "Nothing to fell: the way there is already open."; an empty box says "No trees to fell in that box." Both keep the command waiting.
 
@@ -30,4 +46,8 @@ Asked for on 2026-11-18.
 
 - The lane: `scripts/terrain/fell_lane.gd`. `command_fell`, `_fell_target`, `_next_fell` and `_fell` in `scripts/gameplay/unit_agent.gd`; `fell_radius_cells` in `scripts/economy/harvesting_rules.gd`; `order_fell`, `order_fell_box` and the Fell drag in `scripts/gameplay/skirmish.gd`.
 - `tests/fell_test.gd` (headless): the patch is cleared, no wood is kept, the worker never walks home, a deep cell and a seam get lanes, a box is cleared, the messages, and the card and the F key.
+- Many workers: `_fell_crowded`, `_fell_taken`, `_fell_delay` and `FELL_TURNS` in `unit_agent.gd`. `tests/fell_crowd_test.gd` (headless, Two Lakes) checks them with 20 workers:
+  - the order picks no trees, and the first frame only a turn's worth;
+  - sent to one spot, no worker stops while it stands, some wait for room, and all end "Felled";
+  - sent to a box, they pick at least 15 different trees and clear it, all "Felled".
 - Autocast: `fell_autocast`, `set_fell_autocast` and `_auto_fell` in `unit_agent.gd`; `autocast_fell_radius_cells` in `harvesting_rules.gd`; `toggle_fell_autocast` in `skirmish_hud.gd`; the `Fell/Auto` badge in `skirmish_hud.tscn`. `tests/rally_autofell_test.gd` checks it.
