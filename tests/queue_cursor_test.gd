@@ -50,6 +50,10 @@ func open_spot(ground: Node3D, unit: Node3D, here: Vector2i, avoid: Array) -> Ve
 			var point: Vector3 = ground.tile_to_world(cell)
 			if view.has_point(camera.unproject_position(point)) and avoid.all(func(p): return p.distance_to(point) > 3.0): return point
 	return Vector3.INF
+## Brings the camera over `point` and lets it get there (the rig is not processed).
+func look_at_point(rig: Node, point: Vector3) -> void:
+	rig.focus_position(point,40)
+	for frame in range(180): rig.advance_camera(1.0/60)
 func settle() -> void:
 	for frame in range(2): await process_frame
 func run() -> void:
@@ -68,7 +72,7 @@ func run() -> void:
 	var worker: Node3D = game.get_node("Entities/Units/Infantry")
 	var rig = game.get_node("CameraRig")
 	rig.set_process(false)
-	rig.focus_position(worker.global_position,40)
+	look_at_point(rig,worker.global_position)
 	camera = root.get_camera_3d()
 	await settle()
 	for unit in get_nodes_in_group("units"): unit.set_selected(unit == worker)
@@ -120,7 +124,7 @@ func run() -> void:
 				if forest.x < 0 and ground.forest_amount(Vector2i(x,z)) > 0: forest = Vector2i(x,z)
 		if forest.x >= 0: break
 	if not check(forest.x >= 0,"No forest near the worker"): return
-	rig.focus_position(ground.tile_to_world(forest),40)
+	look_at_point(rig,ground.tile_to_world(forest))
 	await settle()
 	var from := screen(ground.tile_to_world(forest)-Vector3(2,0,2))
 	var to := screen(ground.tile_to_world(forest)+Vector3(2,0,2))
