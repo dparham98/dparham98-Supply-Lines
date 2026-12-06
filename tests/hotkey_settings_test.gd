@@ -33,6 +33,17 @@ func press(keycode: int) -> void:
 	root.push_input(key_event(keycode,false))
 func on_key(action: StringName, keycode: int) -> bool:
 	return InputMap.event_is_action(key_event(keycode),action,true)
+## One turn of the wheel at a point of the UI, sent in the window's own pixels: the UI is stretched to the window
+## (64 x 64 headless).
+func wheel_at(point: Vector2, button: MouseButton) -> void:
+	for pressed in [true,false]:
+		var turn := InputEventMouseButton.new()
+		turn.button_index = button
+		turn.pressed = pressed
+		turn.factor = 1.0
+		turn.position = root.get_final_transform()*point
+		turn.global_position = turn.position
+		root.push_input(turn)
 func run() -> void:
 	settings = root.get_node_or_null("GameSettings")
 	if not check(settings != null,"GameSettings should be an autoload"): return
@@ -100,14 +111,7 @@ func run() -> void:
 	if not check(scroll.scroll_vertical == 0 and bar.max_value > bar.page+100 and not last_rows.any(in_view),"The list should run past the panel's foot: %d of %d px shown" % [bar.page,bar.max_value]): return
 	var turns := 0
 	while scroll.scroll_vertical < bar.max_value-bar.page-1 and turns < 200:
-		for pressed in [true,false]:
-			var turn := InputEventMouseButton.new()
-			turn.button_index = MOUSE_BUTTON_WHEEL_DOWN
-			turn.pressed = pressed
-			# Over the list, in the window's own pixels: the UI is stretched to the window (64 x 64 headless).
-			turn.position = root.get_final_transform()*scroll.get_global_rect().get_center()
-			turn.global_position = turn.position
-			root.push_input(turn)
+		wheel_at(scroll.get_global_rect().get_center(),MOUSE_BUTTON_WHEEL_DOWN)
 		turns += 1
 	# The rows move when the list sorts itself, a frame later.
 	for frame in range(2): await process_frame
@@ -206,8 +210,20 @@ func run() -> void:
 	pause.open()
 	var in_game = pause.get_node("%HotkeySettings")
 	if not check(pause.get_node("%Hotkeys").visible and not in_game.visible,"The pause menu should have a Hotkeys button"): return
+	# The wheel over the open menu never reaches the map's camera, which goes on taking input while paused.
+	var rig: Node3D = game.get_node("CameraRig")
+	var zoom: float = rig._zoom_target
+	wheel_at(pause.get_node("Center/Panel").get_global_rect().get_center(),MOUSE_BUTTON_WHEEL_UP)
+	# Up both times, as an up and a down zoom would cancel out.
+	wheel_at(Vector2(20,20),MOUSE_BUTTON_WHEEL_UP)
+	if not check(is_equal_approx(rig._zoom_target,zoom),"The wheel over the pause menu should not zoom the map: %.1f → %.1f" % [zoom,rig._zoom_target]): return
 	pause.get_node("%Hotkeys").pressed.emit()
 	if not check(in_game.visible and not pause.get_node("Center").visible,"Hotkeys… should show the panel in the pause menu's place"): return
+	# The list at its top can't scroll up: the wheel stops at the menu all the same.
+	await process_frame
+	wheel_at(in_game.get_node("Body/Scroll").get_global_rect().get_center(),MOUSE_BUTTON_WHEEL_UP)
+	wheel_at(in_game.get_node("%Reset").get_global_rect().get_center(),MOUSE_BUTTON_WHEEL_UP)
+	if not check(is_equal_approx(rig._zoom_target,zoom),"The wheel over the Hotkeys panel should not zoom the map: %.1f → %.1f" % [zoom,rig._zoom_target]): return
 	in_game.buttons[&"command_stop"].pressed.emit()
 	press(KEY_J)
 	if not check(settings.hotkey(&"command_stop") == KEY_J and pause.is_open(),"A key set in the pause menu should be kept, and the menu stay open"): return

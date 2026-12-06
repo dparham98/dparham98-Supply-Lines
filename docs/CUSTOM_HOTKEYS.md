@@ -63,6 +63,7 @@ The owner asked on 2026-12-03 for custom hotkeys in the menu that the player can
   - every tile and header action with a key is listed (but the Iron Mine and Esc tiles);
   - the badge, hint and Build header follow a new key, and the new key works its tile while the old one doesn't;
   - two tiles on one key turn red, and Reset clears them;
+  - the wheel over the pause menu or its Hotkeys panel never zooms the map;
   - the pause menu opens the panel, a key set there reaches the HUD, and Esc comes back to the still-paused menu.
 
 `tests/hotkey_factions_test.gd` (headless) shows every card in a Cyborg match and a Knights match:
