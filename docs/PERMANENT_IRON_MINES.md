@@ -9,7 +9,9 @@ Build page's keys changed as well.
   be planned, built or rebuilt: the Build page has no Iron Mine tile, the Worksite page drops it too, and a plan
   for one is refused with "Iron Mines are part of the map…".
 - **Cannot be destroyed.** No damage reaches an Iron Mine: not shots, not splash, not forced fire (the Attack card no
-  longer takes one as a target). Its label and panel show no health, and its panel says it cannot be destroyed.
+  longer takes one as a target). It shows no health anywhere (asked for on 2026-12-06): no health bar over it on the
+  map, even selected or with Alt held, none on its label or hover card, and its panel says *Part of the map* where the
+  health would be, and that it cannot be destroyed.
 - **Still shared.** Any side gathers from it, as before (docs/HARVESTING_BATCH.md). The Gather card on bare ore
   near a mine gathers at that mine.
 - **Coal Mines are unchanged.** They are the same building on a coal seam (docs/COAL_MINES.md): still built from the
@@ -44,9 +46,10 @@ The Knights' Farm keeps F: the Foundry is the Cyborgs', so the two are never on 
 - `iron_mine.gd`: `permanent()` (an iron mine while the rule holds); `take_damage` ignores damage then.
 - `CombatResolver.lasting()` keeps `can_hit` and `can_force` off it.
 - `depot_network.gd`: `queue_plan` and `construct_production` refuse `iron_mine` (`PERMANENT_NOTICE`).
-- `skirmish_hud.gd`: `refresh_global_menu` hides the Mine tile; the mine panel's wording.
+- `skirmish_hud.gd`: `refresh_global_menu` hides the Mine tile; the mine panel's wording, and no health bar.
+- `map_overlay.gd`: `seen_health()` gives null for it, as for a thing without health, so no bar or hover-card health.
 - `skirmish.gd`: the Attack card skips it; the Gather card on ore takes the nearest mine (`iron_mine_near`).
 - Keys in `project.godot` and `scripts/tools/setup_command_actions.gd`.
 - `tests/permanent_iron_mines_test.gd` (headless): every iron field on the four maps has a mine holding its iron;
-  no tile, plan or build; no damage or targeting; a Coal Mine still placed and destroyed; the rule switched off; the
-  Build page keys.
+  no tile, plan or build; no damage or targeting; no health on its panel, over it or on the hover card; a Coal Mine
+  still placed and destroyed; the rule switched off, which brings its health back; the Build page keys.

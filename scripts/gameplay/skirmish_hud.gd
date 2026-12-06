@@ -1598,9 +1598,14 @@ func _fill_contents() -> void:
 	name_label.text = object_name(node) if units.size() <= 1 else "%d units selected" % units.size()
 	if group.size() > 1: name_label.text = "%d × %s" % [group.size(),object_name(node)]
 	var health = MapOverlay.seen_health(node)
-	info.get_node("Health").max_value = node.max_health
-	info.get_node("Health").value = health
-	info.get_node("HealthText").text = "Health %d / %d" % [health,node.max_health]
+	if health == null:
+		# A permanent Iron Mine has no health (docs/PERMANENT_IRON_MINES.md).
+		_stage(info.get_node("Health"),false)
+		info.get_node("HealthText").text = "Part of the map"
+	else:
+		info.get_node("Health").max_value = node.max_health
+		info.get_node("Health").value = health
+		info.get_node("HealthText").text = "Health %d / %d" % [health,node.max_health]
 	set_icon(icon_name(node))
 	if node.is_in_group("depots"):
 		if node.is_in_group("keeps"):
