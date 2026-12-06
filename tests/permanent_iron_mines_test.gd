@@ -82,6 +82,18 @@ func run() -> void:
 	if not check(mine.health == health and mine.is_in_group("mines") and not mine.is_queued_for_deletion(),"An Iron Mine should take no damage"): return
 	if not check(CombatResolver.lasting(mine) and not CombatResolver.can_hit(unit,mine) and not CombatResolver.can_force(unit,mine),"Nothing should fire on an Iron Mine"): return
 	if not check(not mine.get_node("Label").text.contains("HP"),"Its label should not show health: %s" % mine.get_node("Label").text): return
+	# --- It has no health to show (asked for on 2026-12-06): not on its card, not over it on the map, even selected
+	# or with Alt held, and not on the hover card.
+	hud.close_build()
+	game.selected_building = mine
+	hud._process(0)
+	if not check(not hud.info.get_node("Health").visible and hud.info.get_node("HealthText").text == "Part of the map","The Iron Mine's card should show no health: '%s'" % hud.info.get_node("HealthText").text): return
+	var overlay = hud.get_node("MapOverlay")
+	if not check(overlay.status_for(mine).health < 0 and overlay.seen_health(mine) == null,"No health bar should show over a selected Iron Mine"): return
+	overlay.hovered = mine
+	overlay.update_hover_card(Vector2.ZERO)
+	if not check(not overlay.card.get_node("Body/Health").visible and not overlay.card.get_node("Body/Line").text.containsn("health"),"The hover card should show no health: '%s'" % overlay.card.get_node("Body/Line").text): return
+	overlay.hovered = null
 	# --- A Coal Mine is still built and destroyed.
 	game.depot.storage_capacity = 100000; game.depot.energy = 20000; game.depot.iron = 20000
 	var seams: Array = game.ground.coal_fields.duplicate()
@@ -104,6 +116,8 @@ func run() -> void:
 	rules.permanent_iron_mines = false
 	hud.refresh_global_menu()
 	if not check(hud.build_menu.get_node("Actions/Mine").visible and not mine.permanent() and CombatResolver.can_hit(unit,mine),"With the rule off the Iron Mine tile and damage should come back"): return
+	if not check(overlay.status_for(mine).health >= 0,"With the rule off a selected Iron Mine should show its health again"): return
+	game.selected_building = null
 	var plan = network.queue_plan(spot,&"iron_mine",game.depot,false,false)
 	if not check(plan != null,"With the rule off an Iron Mine plan should be placed: '%s'" % game.message): return
 	plan.cancel()
