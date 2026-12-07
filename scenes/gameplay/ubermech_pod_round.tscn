@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/gameplay/projectile.gd" id="flight"]
+[ext_resource type="Script" path="res://scripts/gameplay/ubermech_pod_round.gd" id="flight"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/ubermech_pod_impact.tscn" id="impact"]
 
 [sub_resource type="StandardMaterial3D" id="casing"]
 albedo_color = Color(0.21, 0.19, 0.17, 1)
@@ -16,8 +17,15 @@ roughness = 0.3
 shading_mode = 0
 albedo_color = Color(1, 0.53, 0.11, 1)
 emission_enabled = true
-emission = Color(1, 0.22, 0.025, 1)
-emission_energy_multiplier = 2.0
+emission = Color(1, 0.26, 0.03, 1)
+emission_energy_multiplier = 2.4
+
+[sub_resource type="StandardMaterial3D" id="exhaust_core"]
+shading_mode = 0
+albedo_color = Color(1, 0.94, 0.72, 1)
+emission_enabled = true
+emission = Color(1, 0.82, 0.38, 1)
+emission_energy_multiplier = 2.6
 
 [sub_resource type="CylinderMesh" id="body"]
 material = SubResource("casing")
@@ -37,17 +45,27 @@ rings = 0
 
 [sub_resource type="CylinderMesh" id="flame"]
 material = SubResource("exhaust")
-height = 0.49
-top_radius = 0.077
-bottom_radius = 0.006
+height = 0.68
+top_radius = 0.086
+bottom_radius = 0.008
 radial_segments = 10
+rings = 0
+
+[sub_resource type="CylinderMesh" id="flame_core"]
+material = SubResource("exhaust_core")
+height = 0.40
+top_radius = 0.048
+bottom_radius = 0.005
+radial_segments = 8
 rings = 0
 
 [node name="UbermechPodRound" type="Node3D"]
 script = ExtResource("flight")
-speed = 24.0
+speed = 28.0
 half_length = 0.265
 keep_body_material = true
+impact_scene = ExtResource("impact")
+scorch_radius = 0.45
 
 [node name="Body" type="MeshInstance3D" parent="."]
 position = Vector3(0, 0, 0.09)
@@ -60,7 +78,13 @@ rotation = Vector3(-1.5707963, 0, 0)
 mesh = SubResource("tip")
 
 [node name="Exhaust" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0, 0.51)
+position = Vector3(0, 0, 0.60)
 rotation = Vector3(-1.5707963, 0, 0)
 cast_shadow = 0
 mesh = SubResource("flame")
+
+[node name="ExhaustCore" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, 0.44)
+rotation = Vector3(-1.5707963, 0, 0)
+cast_shadow = 0
+mesh = SubResource("flame_core")

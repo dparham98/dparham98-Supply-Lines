@@ -256,29 +256,66 @@ def shoot(pose,phase):
 
 def pod_volley(pose,phase):
     f=phase*PERIODS["PodVolley"]
-    brace=envelope(f,[(0,.05),(7,.78),(11,1),(39,1),(55,.85)])
-    aim=envelope(f,[(0,0),(5,.32),(10,1)])
+    # Heavy siege crouch: drop into a braced artillery stance with a left-foot stomp
+    # before launch (frames 0..10), hold rock-solid through all 6 launches, then rise smoothly.
+    brace=envelope(f,[(0,0.),(4,.38),(9,1.),(41,1.),(52,.28),(60,0.)])
+    aim=envelope(f,[(0,0.),(5,.45),(10,1.),(42,1.),(55,.15),(60,0.)])
+    # Left foot takes a heavy stabilizing half-step forward (frames 1..8) and steps back (frames 46..58)
+    # with clean ground clearance so neither sole slides across the earth.
+    step_out=envelope(f,[(1,0.),(8,1.),(45,1.),(57,0.)])
+    lift_out=sin(pi*max(0.,min(1.,(f-1.)/7.)))**1.6 if 1.<=f<=8. else 0.
+    lift_in=sin(pi*max(0.,min(1.,(f-45.)/12.)))**1.6 if 45.<=f<=57. else 0.
+    left_lift=.15*lift_out+.13*lift_in
+    left_pitch=8.*lift_out-7.*lift_in
+    # Sequential rocket recoil kicks on ports 01, 04, 05, 02, 03, 06 (frames 12, 17, 22, 27, 32, 37)
+    # plus subtle cumulative hydraulic pushback across the rapid salvo.
     kick=twist=0.
     for release,port in POD_RELEASES:
-        impulse=envelope(f-release,[(0,0),(1,1),(2,.57),(4,.04),(5,0)])
+        impulse=envelope(f-release,[(0,0.),(1,1.),(2,.62),(4,.06),(5,0.)])
         kick+=impulse
-        twist+=impulse*(-1 if port%2 else 1)
-    combat_legs(pose,1,brace,.77*kick)
-    # The pod is carried low but level. Lift the entire support arm onto its
-    # shoulder line, counterbalance with the torso, then cycle the six ports.
-    pose.move("Chest",turn((0,0,1),-7.1*brace+1.9*kick)@turn((0,1,0),-2.5*brace)@
-              turn((1,0,0),2.*brace-2.9*kick))
-    pose.move("Head",turn((0,0,1),6.2*brace-1.4*kick)@turn((0,1,0),3.3*brace))
-    pose.move("Shoulder.L",turn((1,0,0),-9.2*brace+2.6*kick))
-    pose.move("UpperArm.L",turn((1,0,0),-56.*brace+7.8*kick)@turn((0,1,0),-3.*brace))
-    line=turn((0,0,1),1.4*twist)@turn((1,0,0),-3.6*kick)@FORWARD
+        twist+=impulse*(-1. if port%2 else 1.)
+    salvo_load=envelope(f,[(12,0.),(38,1.),(44,.25),(52,0.)])
+    # Planted hips & hydraulic knee crouch (right foot stays anchored flat at offset 0).
+    pelvis_rot=(turn((0,0,1),-5.5*brace+1.4*kick)@
+                turn((0,1,0),3.2*brace+0.8*kick)@
+                turn((1,0,0),-2.2*brace-1.4*kick))
+    pose.move("Pelvis",pelvis_rot,
+              (-0.075*brace-0.015*kick,
+               -0.095*brace+0.055*kick+0.035*salvo_load,
+               -0.255*brace-0.048*kick-0.025*salvo_load))
+    place_leg(pose,"R",-1,0.,0.,0.)
+    place_leg(pose,"L",1,-0.26*step_out,left_lift,left_pitch)
+    # Torso twists to bring the 6-tube missile pod forward, leans back into the high-angle brace,
+    # and visibly absorbs each missile launch impulse.
+    pose.move("Chest",
+              turn((0,0,1),-14.5*brace+2.8*kick+1.8*salvo_load)@
+              turn((0,1,0),-4.8*brace-0.9*kick)@
+              turn((1,0,0),-6.8*brace-3.6*kick-1.8*salvo_load))
+    # Head counter-rotates and tilts down so the red optic stays locked aggressively on target.
+    pose.move("Head",
+              turn((0,0,1),17.5*brace-3.2*kick)@
+              turn((0,1,0),4.5*brace)@
+              turn((1,0,0),7.2*brace+2.4*kick))
+    # Left pod arm elevates high into a +25 deg siege barrage attitude and kicks sharply per tube.
+    pose.move("Shoulder.L",turn((1,0,0),-14.0*brace+4.8*kick)@turn((0,1,0),4.5*brace))
+    pose.move("UpperArm.L",
+              turn((1,0,0),-73.0*brace+10.5*kick+2.5*salvo_load)@
+              turn((0,1,0),-5.5*brace-1.5*kick))
+    # -25 deg around X pitches FORWARD (0,-1,0) upward +25 deg toward +Z while keeping XZ bearing exact.
+    barrage_pitch=-25.0-5.8*kick-2.0*salvo_load
+    line=turn((0,0,1),2.8*twist)@turn((1,0,0),barrage_pitch)@FORWARD
     aim_forearm(pose,"L",Vector(pose.arm["pod_rest_axis"]),line,aim)
-    pose.move("UpperArm.R",turn((1,0,0),-12.*brace+2.5*kick))
-    pose.move("Forearm.R",turn((0,1,0),3.5*brace)@turn((1,0,0),-5.5*brace))
+    # Right laser arm swings down, out, and back as a massive counterweight brace.
+    pose.move("Shoulder.R",turn((1,0,0),8.5*brace+2.2*kick)@turn((0,1,0),-4.0*brace))
+    pose.move("UpperArm.R",
+              turn((1,0,0),22.0*brace+4.5*kick)@
+              turn((0,1,0),-14.0*brace-2.5*kick))
+    pose.move("Forearm.R",turn((1,0,0),-18.0*brace-3.0*kick)@turn((0,1,0),5.0*brace))
+    # Individual red warhead caps retract sharply as each tube fires and reload before clip end.
     for index,(release,port) in enumerate(POD_RELEASES):
         reload_frame=43+index*1.4
-        withdrawal=envelope(f,[(release,0),(release+1,.88),(release+2,1),
-                               (reload_frame,1),(reload_frame+6,0)])
+        withdrawal=envelope(f,[(release,0.),(release+1,.90),(release+2,1.),
+                               (reload_frame,1.),(reload_frame+6,0.)])
         pose.slide(f"PodCap{port:02d}",-.177*withdrawal)
 
 

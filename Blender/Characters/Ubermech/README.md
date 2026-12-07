@@ -17,7 +17,7 @@ Open [Ubermech.blend](source/Ubermech.blend) in Blender 4.5. The 640 editable pa
 | Rest | A two-second idle loop |
 | Walk | A 36-frame stride at 3.10 m/s |
 | Shoot | The mech lifts and braces the emitter. The laser leaves the recessed lens on Blender frame 13, followed by recoil and recovery over a 1.2-second clip. |
-| PodVolley | The mech raises the pod and releases ports 01, 04, 05, 02, 03 and 06 on Blender frames 13, 18, 23, 28, 33 and 38. The arm reacts to each release and the individual chambers reload before the two-second clip ends. |
+| PodVolley | High-angle siege barrage over a two-second clip: the walker stamps its left foot forward (`0.26 m`) into a heavy hydraulic crouch (`-0.26 m` pelvis drop), swings the right laser arm back as a counterweight, elevates the 6-tube pod to `+25°`, and releases ports 01, 04, 05, 02, 03 and 06 on Blender frames 13, 18, 23, 28, 33 and 38 with sequential recoil buildup, per-tube launch flashes (`ubermech_pod_launch_fx.tscn`), curved Bezier arcing rockets with continuous smoke contrails (`ubermech_pod_round.gd`), and staggered impact blasts (`ubermech_pod_impact.tscn`). Each chamber reloads and the walker steps smoothly back to rest before the clip ends. |
 
 The [game GLB](../../../assets/models/units/ubermech.glb) combines the armor into one skinned mesh with 31 joints and 13 material surfaces. Its highest-detail mesh has 62,512 triangles. The Godot wrapper turns the glTF into the project’s −Z travel direction.
 

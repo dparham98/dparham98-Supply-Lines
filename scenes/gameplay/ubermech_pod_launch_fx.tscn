@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/ubermech_pod_launch_fx.gd" id="script"]
+
+[sub_resource type="StandardMaterial3D" id="flare_mat"]
+shading_mode = 0
+albedo_color = Color(1, 0.88, 0.56, 1)
+emission_enabled = true
+emission = Color(1, 0.55, 0.14, 1)
+emission_energy_multiplier = 2.6
+
+[sub_resource type="CylinderMesh" id="flare_mesh"]
+material = SubResource("flare_mat")
+height = 0.85
+top_radius = 0.03
+bottom_radius = 0.21
+radial_segments = 10
+rings = 0
+
+[sub_resource type="SphereMesh" id="smoke_mesh"]
+radius = 0.24
+height = 0.48
+radial_segments = 10
+rings = 5
+
+[node name="UbermechPodLaunchFx" type="Node3D"]
+script = ExtResource("script")
+
+[node name="Flare" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, -0.3)
+rotation = Vector3(-1.5707963, 0, 0)
+cast_shadow = 0
+mesh = SubResource("flare_mesh")
+
+[node name="Smoke" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, -0.14)
+cast_shadow = 0
+mesh = SubResource("smoke_mesh")
+
+[node name="Light" type="OmniLight3D" parent="."]
+position = Vector3(0, 0, -0.22)
+light_color = Color(1, 0.62, 0.24, 1)
+light_energy = 2.6
+omni_range = 4.0
+omni_attenuation = 1.0
