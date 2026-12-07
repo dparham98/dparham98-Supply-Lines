@@ -24,6 +24,20 @@ The play-test of 2026-12-06 found that a Fell order for many workers stalled the
   | 40 workers, 16-cell box: the worst frame of the job | 17.8 ms | 5.4 ms |
   | 40 workers, 16-cell box: workers ending "Trees unreachable" | 39 (the box was cleared) | none |
   | 20 workers, one spot: workers stopping while the spot still stood | 12 to 18 | none |
+- **Second pass:** the play-test of that build found Fell "still a little slow sometimes". The order itself took 0.4 to 0.8 ms. In the drawn game, frames in which workers picked trees or trees fell cost under 1 ms more than the frames between, and 40 workers felling cost a frame about what 40 walking did. What was left was frames in which many workers searched at once, and a worker that could stand still for good:
+  - **Just out of reach:** a worker that stopped part-way across a cell for one tree could be just out of reach of the next while the cell's centre was in reach. It planned an empty walk every half second and stood "To fell" for good. It now walks to the centre (docs/PATHING.md).
+  - **Turns:** the turns were 1/30 s apart, so at 60 frames a second every other frame took two. They are now 1/60 s apart, and waits and stopped walks take turns too (above).
+  - **The last tree:** every worker sent to a box searched the whole box in the frame its last tree fell. The box is now noted as empty once.
+  - **Measured** headless on Two Lakes at 60 frames a second, the workers' own work in a frame, before and after:
+
+    | Order | Before | After |
+    | --- | --- | --- |
+    | 80 workers, 20-cell box: heaviest frame while they pick their first trees | 10.4 ms | 5.6 ms |
+    | 80 workers, 20-cell box: heaviest frame of the job | 10.5 ms | 5.9 ms |
+    | 80 workers, 20-cell box: frames over 8 ms | 9 | 0 |
+    | 40 workers, 30-cell box: frames over 4 ms | 14 | 5 |
+    | 40 workers, one spot: workers standing "To fell" for good | 1 | none |
+    | Nine boxes and spots on Two Lakes and Balanced: game time to finish them all | 774 s | 748 s |
 - **Queueing:** Shift queues Fell like the other orders.
 - **Nothing to fell:** a click with no trees on the line or round the spot says "Nothing to fell: the way there is already open."; an empty box says "No trees to fell in that box." Both keep the command waiting.
 
@@ -47,8 +61,9 @@ Asked for on 2026-11-18.
 
 - The lane: `scripts/terrain/fell_lane.gd`. `command_fell`, `_fell_target`, `_next_fell` and `_fell` in `scripts/gameplay/unit_agent.gd`; `fell_radius_cells` in `scripts/economy/harvesting_rules.gd`; `order_fell`, `order_fell_box` and the Fell drag in `scripts/gameplay/skirmish.gd`.
 - `tests/fell_test.gd` (headless): the patch is cleared, no wood is kept, the worker never walks home, a deep cell and a seam get lanes, a box is cleared, the messages, and the card and the F key.
-- Many workers: `_fell_crowded`, `_fell_taken`, `_fell_delay` and `FELL_TURNS` in `unit_agent.gd`. `tests/fell_crowd_test.gd` (headless, Two Lakes) checks them with 20 workers:
+- Many workers: `_fell_crowded`, `_fell_taken`, `_fell_delay`, `_fell_turn`, `FELL_TURNS` and the ground's `fell_cleared` in `unit_agent.gd`; the walk to a cell's centre in `_route_to_standing`. `tests/fell_crowd_test.gd` (headless, Two Lakes) checks them with 20 workers:
   - the order picks no trees, and the first frame only a turn's worth;
-  - sent to one spot, no worker stops while it stands, some wait for room, and all end "Felled";
-  - sent to a box, they pick at least 15 different trees and clear it, all "Felled".
+  - sent to one spot, no worker stops while it stands, some wait for room, workers that begin to wait in one frame look again on different turns, and all end "Felled";
+  - sent to a box, each picks within its turn, they pick at least 15 different trees and clear it, all "Felled", and the box is noted as cleared.
+- `tests/fell_test.gd` also puts a worker off its cell's centre, just out of reach of a tree, and checks it walks in and fells it.
 - Autocast: `fell_autocast`, `set_fell_autocast` and `_auto_fell` in `unit_agent.gd`; `autocast_fell_radius_cells` in `harvesting_rules.gd`; `toggle_fell_autocast` in `skirmish_hud.gd`; the `Fell/Auto` badge in `skirmish_hud.tscn`. `tests/rally_autofell_test.gd` checks it.
