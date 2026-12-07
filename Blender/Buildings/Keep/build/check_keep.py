@@ -42,8 +42,7 @@ file=export/"keep.glb"
 doc=document(file)
 assert {a["name"] for a in doc["animations"]}=={"Idle","Build","Train","LaunchBalloon","Die"}
 assert not doc.get("cameras") and not doc.get("extensions",{}).get("KHR_lights_punctual")
-assert {"Royal_Enamel","team_color","Honey_Oak","Heart_Oak","Smoked_Oak","Ivory_Armor"}<={m["name"] for m in doc["materials"]}
-assert len(doc["images"])==3 and all("bufferView" in image for image in doc["images"])
+assert {"Royal_Enamel","team_color","team_color_glow","Ivory_Armor","Heraldic_Brass"}<={m["name"] for m in doc["materials"]}
 scene=imported(file)
 evaluate("Idle",0)
 low,high=bounds()

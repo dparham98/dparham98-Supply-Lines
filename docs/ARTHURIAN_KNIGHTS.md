@@ -11,6 +11,10 @@ same day it was moved onto its own branch from main and merged onto main's newer
   start becomes a Keep with two Forester Maidens (docs/MAIN_MENU.md). The Knights AI (docs/KNIGHTS_AI.md) can play either start.
 - **The showcase map,** `scenes/maps/arthurian_skirmish.tscn` (open it and press F6).
 
+## Visual identity
+
+**Arthurian Art Deco Sci-Fi:** Knights buildings and vehicles pair sovereign pearl-ivory monoliths, dark obsidian alloy, brushed-gold Chrysler-Deco fluting/sunburst arches, and faceted `Royal_Enamel` ziggurat armor roofs with illuminated `team_color_glow` Art Deco dragon-wing reliefs and vertical light flutes (no outwardly wooden medieval framing on new/redesigned buildings).
+
 ## Buildings
 
 | Building | What it does |
@@ -69,7 +73,7 @@ Item 6's battle check is `tests/knights_line_battle_sim.gd`. It isn't in the sui
 
 The code is `scripts/economy/medical_work.gd`.
 
-**Team paint:** team surfaces now also take a shadow paint (`team_color_shadow` and the three `*_shadow` materials).
+**Team paint:** team surfaces now also take a shadow paint (`team_color_shadow` and the three `*_shadow` materials) and an emissive team glow (`team_color_glow`, generated per side in `scripts/components/team_paint.gd`).
 
 ## Merged onto main
 
