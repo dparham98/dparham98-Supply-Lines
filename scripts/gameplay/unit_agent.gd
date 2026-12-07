@@ -1725,6 +1725,8 @@ func command_construct(plan: Node3D) -> void:
 	_stop_route()
 	source = null
 	_site_blocked = false
+	_end_fetch()
+	_fetch_skipped.clear()
 	order = "construct"
 	order_target = plan
 	_work_timer = 0
@@ -1739,6 +1741,10 @@ func _construct(delta: float) -> void:
 	if is_instance_valid(source) and source.remaining > 0:
 		_clear_tree(delta,"Felling a way to the build site")
 		return
+	# Fetching what the site lacks (docs/SITE_CONSTRUCTION.md, Builders fetch materials).
+	if _fetch_from != null:
+		if is_instance_valid(_fetch_from): _fetch_step(); return
+		_end_fetch()
 	# Builders stand within reach but off the footprint: one standing on it keeps the site from being clear.
 	var keep_off: Rect2i = order_target.footprint()
 	var here = ground.get_tile_at_position(global_position)
@@ -1750,6 +1756,8 @@ func _construct(delta: float) -> void:
 	if on_site or not in_reach:
 		_work_timer = 0
 		if _retry <= 0:
+			# On the way to a site that lacks what it needs, it fetches that first.
+			if not on_site and _start_fetch(): return
 			state = "Stepping off the build site" if on_site else "To build site"
 			if not _route_to_site(keep_off): state = "No room beside the build site" if on_site else "Build site unreachable"
 		return
@@ -1763,10 +1771,122 @@ func _construct(delta: float) -> void:
 		if not state.begins_with("Constructing") and not state.begins_with("Waiting") and state != "Materials delivered to site": state = "Constructing"
 		return
 	_work_timer = 0
+	# Out of a material: fetch it, or wait for what other builders are bringing. Only when none is coming does the site
+	# stall and say so (ConstructionPlan.work).
+	var material: StringName = order_target.next_material()
+	if not material.is_empty() and order_target.on_site(material) < mini(harvest_amount,order_target.needed(material)):
+		if _start_fetch(): return
+		if incoming_to(order_target,material) > 0:
+			state = "Waiting for %s on its way" % material
+			return
 	var waited: String = order_target.work(self,harvest_amount)
 	if waited == "Built" or order_target.finished: order = "idle"; state = "Construction complete"
 	elif waited.is_empty(): state = "Constructing"
 	else: state = waited
+## Builders fetch what their site lacks (docs/SITE_CONSTRUCTION.md, Builders fetch materials; asked for on 2026-12-06).
+## A builder whose site has run out of a material, or that is on its way to such a site, goes for it: to the crate or
+## loose pile nearest on the way within FETCH_NEARBY of the site, else to whichever is nearest on the way of the side's
+## Depots, Keeps and deployed Cargo vehicles holding it, or a crate or pile farther off. It carries what the site still
+## lacks beyond what its other builders carry or are fetching, up to carry_capacity, and builds as before once there.
+const FETCH_NEARBY := 30.0
+var _fetch_from: Node3D
+var _fetch_kind: StringName
+var _fetch_amount := 0
+## Places it could not reach while building this site: not tried again for it.
+var _fetch_skipped := {}
+func _end_fetch() -> void:
+	_fetch_from = null
+	_fetch_amount = 0
+## Sets off for what the site lacks. False when it carries the material already, nothing is missing that others are
+## not bringing, or there is nowhere to fetch it from.
+func _start_fetch() -> bool:
+	var plan := order_target
+	if not is_instance_valid(plan) or plan.finished or not plan.has_method("shortfall"): return false
+	var material: StringName = plan.next_material()
+	if material.is_empty() or (cargo > 0 and cargo_kind == material): return false
+	var wanted: int = plan.shortfall(material)-incoming_to(plan,material)
+	if wanted <= 0: return false
+	# A load of another resource can only be left at a stockpile, on the way.
+	var from := _fetch_source(plan,material,cargo > 0)
+	if from == null: return false
+	_fetch_from = from
+	_fetch_kind = material
+	_fetch_amount = mini(mini(wanted,carry_capacity),_store_holds(from,material))
+	_retry = 0
+	state = "Fetching %s from %s" % [material,from.name]
+	return true
+## What `plan`'s other builders carry or are fetching of `material`.
+func incoming_to(plan: Node3D, material: StringName) -> int:
+	var total := 0
+	for unit in get_tree().get_nodes_in_group("units"):
+		if unit == self or unit.get("order") != "construct" or unit.get("order_target") != plan: continue
+		if int(unit.get("cargo")) > 0 and unit.get("cargo_kind") == material: total += int(unit.get("cargo"))
+		if is_instance_valid(unit.get("_fetch_from")) and unit.get("_fetch_kind") == material: total += int(unit.get("_fetch_amount"))
+	return total
+static func _is_stockpile(node: Node3D) -> bool:
+	return node.is_in_group("depots") or node.is_in_group("mobile_supplies")
+func _store_holds(node: Node3D, material: StringName) -> int:
+	if _is_stockpile(node): return node.stockpile.amount(material) if SupplySource.available(node,team) else 0
+	if node.is_queued_for_deletion() or node.resource_kind != material: return 0
+	return node.remaining
+## A crate of this side or a loose pile holding `material`, off every build site's footprint.
+func _loose_store(node: Node3D, material: StringName) -> bool:
+	if not is_instance_valid(node) or _fetch_skipped.has(node.get_instance_id()) or _store_holds(node,material) <= 0: return false
+	if node.is_in_group("supply_crates") and node.team != team: return false
+	for plan in get_tree().get_nodes_in_group("construction_plans"):
+		if plan.inside(node.global_position): return false
+	return true
+## Where to fetch `material` for `plan` from (see FETCH_NEARBY), or null. `stock_only`: only a stockpile.
+func _fetch_source(plan: Node3D, material: StringName, stock_only: bool) -> Node3D:
+	var site: Vector3 = plan.global_position
+	var trip := func(node: Node3D) -> float: return global_position.distance_to(node.global_position)+node.global_position.distance_to(site)
+	var best: Node3D = null
+	var best_trip := INF
+	var loose: Array[Node3D] = []
+	if not stock_only:
+		for group in ["supply_crates","material_piles"]:
+			for node in get_tree().get_nodes_in_group(group):
+				if _loose_store(node,material): loose.append(node)
+	# Crates and piles near the site come first.
+	for node in loose:
+		if node.global_position.distance_to(site) <= FETCH_NEARBY and trip.call(node) < best_trip: best = node; best_trip = trip.call(node)
+	if best != null: return best
+	for group in ["depots","mobile_supplies"]:
+		for node in get_tree().get_nodes_in_group(group):
+			if _fetch_skipped.has(node.get_instance_id()) or _store_holds(node,material) <= 0: continue
+			if trip.call(node) < best_trip: best = node; best_trip = trip.call(node)
+	for node in loose:
+		if trip.call(node) < best_trip: best = node; best_trip = trip.call(node)
+	return best
+## Walks to the place it fetches from and takes the load; a load of another resource goes into a stockpile first.
+func _fetch_step() -> void:
+	var from := _fetch_from
+	var stock := _is_stockpile(from)
+	if _store_holds(from,_fetch_kind) <= 0: _end_fetch(); _retry = 0; return
+	var reach: float = from.dropoff_range if "dropoff_range" in from else interaction_range
+	if global_position.distance_to(from.global_position) > reach:
+		if _retry <= 0:
+			state = "Fetching %s from %s" % [_fetch_kind,from.name]
+			if not _route_to_interaction(from,reach):
+				_fetch_skipped[from.get_instance_id()] = true
+				state = "%s unreachable" % from.name
+				_end_fetch()
+		return
+	if not _route.is_empty() or _moving_to.x >= 0: _stop_route()
+	if cargo > 0 and cargo_kind != _fetch_kind:
+		if stock: cargo -= from.stockpile.deposit(cargo_kind,cargo)
+		if cargo > 0:
+			state = "Carrying %s · no room to leave it at %s" % [cargo_kind,from.name]
+			_fetch_skipped[from.get_instance_id()] = true
+			_end_fetch(); return
+	var want := mini(_fetch_amount,carry_capacity-cargo)
+	var got: int = from.stockpile.withdraw(_fetch_kind,want) if stock else from.extract(want,team)
+	if got > 0:
+		cargo_kind = _fetch_kind
+		cargo += got
+		state = "Bringing %s to the site" % cargo_kind
+	_end_fetch()
+	_retry = 0
 func command_capture(target: Node3D) -> void:
 	if _farmer_refuses(): return
 	if not can_capture_depots or is_depot_truck or is_cargo_vehicle or not is_instance_valid(target) or not target.is_in_group("capturable_buildings"): return
