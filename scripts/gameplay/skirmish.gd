@@ -554,6 +554,7 @@ func issue_order(screen, queued := false) -> void:
 	var selected := 0
 	var spread := spread_goals(point)
 	var forest_ordered := false
+	var onto_field := false
 	var coal_ordered: Node3D
 	for unit in get_tree().get_nodes_in_group("units"):
 		if unit.team != "player" or not unit.is_selected: continue
@@ -586,6 +587,10 @@ func issue_order(screen, queued := false) -> void:
 				coal_ordered = ground.coal_source(ground.get_tile_at_position(point))
 				give_order(unit,{kind = "gather", target = coal_ordered},queued)
 		elif dropoff and dropoff.is_in_group("mobile_supplies") and unit.can_gather: give_order(unit,{kind = "return", target = dropoff},queued)
+		# Your own Farm is a field: a Forester Maiden works it, any other unit walks onto it (docs/KNIGHTS_ECONOMY.md).
+		elif resource and on_field_for(unit,resource):
+			if point != null: give_order(unit,{kind = "move", point = spread.get(unit,point)},queued,point)
+			onto_field = true
 		elif resource: give_order(unit,{kind = "gather", target = resource},queued)
 		elif dropoff and dropoff.team == unit.team and unit.cargo > 0: give_order(unit,{kind = "return", target = dropoff},queued)
 		elif building and building.team == unit.team and building.health < building.max_health and unit.can_repair: give_order(unit,{kind = "repair", target = building},queued)
@@ -606,8 +611,15 @@ func issue_order(screen, queued := false) -> void:
 	elif crate: notify("Crate order: vehicles load it; workers deliver into it or gather from it.")
 	elif forest_ordered: notify("Harvest wood from the forest tile and deliver it to a friendly Depot.")
 	elif is_instance_valid(coal_ordered): notify("Dig coal and deliver it to a friendly Depot. %d left in this field; workers fell any trees in their way and move on through it cell by cell." % coal_ordered.field_remaining())
+	elif onto_field: notify("Onto the Farm. Grail Sentinels refill their mana there while its Farmer works it.")
 	elif resource: notify("Gather %s and deliver to a friendly Depot." % resource.resource_kind)
 	elif dropoff and not from_map: notify("Return carried resources or repair this Depot.")
+## Whether a right-click on `resource` moves `unit` onto it rather than sending it to work it: one of its side's Farms,
+## for any unit but a Forester Maiden, who works it.
+func on_field_for(unit: Node3D, resource: Node3D) -> bool:
+	if not resource.is_in_group("farms") or resource.get("team") != unit.team: return false
+	var stats = unit.get("unit_stats")
+	return stats == null or stats.unit_id != &"forester_maiden"
 func show_shot(start: Vector3, end: Vector3, team: String, projectile: PackedScene = null) -> Node3D:
 	var shot = (projectile if projectile != null else tracer_scene).instantiate()
 	add_child(shot)
