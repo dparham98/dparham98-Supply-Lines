@@ -51,7 +51,7 @@ Part of item 7 of the Round 3 balance handoff (2026-11-25), for both sides. Stac
 - **Loading:** a train loading there picks up the crates standing round the platform (`CrateYard.beside`).
 - **Label:** "RAILHEAD · N trains here · HP".
 
-**Art.** A placeholder model: a stone deck, an edge stripe, posts, a team-coloured canopy and a crate (`scenes/models/railhead_model.tscn`). Its icon, portrait and card are rendered from it (`render_hud_images.gd -- railhead`).
+**Art.** Field Freight Halt & Jib-Crane model (`assets/models/buildings/railhead.glb` via `scenes/models/railhead_model.tscn`, with `Idle`, `Run`, `Build`, `Die` clips and `scenes/models/railhead_death_fx.tscn`; see `docs/RAILHEAD_MODEL.md`). Its icon, portrait and Cyborg/Knights command cards are rendered from it (`render_hud_images.gd -- railhead` and `make_knights_command_cards.gd`).
 
 ## Food on trains
 
@@ -112,5 +112,5 @@ The handoff asked for `assets/buildings/railhead.tres`. The Railhead's numbers s
 
 - **AI:** neither AI boards trains or builds Railheads.
 - **Planned track:** a Railhead plan beside *planned* track that isn't laid yet is refused.
-- **Art:** the Railhead's model is a placeholder, and the Disembark tile borrows the Drop card art.
+- **Art:** the Disembark tile still borrows the Drop card art.
 - **Not played:** nobody has played any of this yet.
