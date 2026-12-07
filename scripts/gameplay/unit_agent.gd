@@ -102,6 +102,17 @@ var _flee_from: Node3D
 var _flee_left := 0.0
 var _flee_resume: Dictionary = {}
 var _flee_planned := false
+## Aggro (docs/AGGRO.md): the hostile it turned on by itself when hit, and where it stood then; it chases no further
+## than `unit_stats.aggro_leash` from there. Null when the attack order was given.
+var _aggro_target: Node3D
+var _aggro_spot := Vector3.ZERO
+## Seconds until a hit calls its idle allies again.
+var _help_wait := 0.0
+const HELP_EVERY := 1.0
+## The flee and aggro numbers for a unit with no stats of its own (the Depot truck, the Cargo vehicle).
+static var _default_stats := UnitStats.new()
+func _aggro_stats() -> UnitStats:
+	return unit_stats if unit_stats != null else _default_stats
 @export var attack_damage := 16
 @export var shot_interval := 0.7
 ## What a shot looks like in flight; empty uses the map's plain tracer.
@@ -385,6 +396,7 @@ func command_attack(node: Node3D, forced := false) -> void:
 		command_move(node.global_position)
 		return
 	attack_forced = forced
+	_aggro_target = null
 	if carrying() and is_instance_valid(game): game.notify("A Deforester carrying cargo can't fire: drop it (X) first.")
 	_stop_route()
 	order = "attack"
@@ -491,10 +503,19 @@ func _order_process(delta: float) -> void:
 		if _body_wait <= 0.0: _body_wait = BODY_RECHECK_SECONDS; _claim_body()
 	_scan_wait -= delta
 	_flee_left = maxf(0,_flee_left-delta)
+	_help_wait = maxf(0,_help_wait-delta)
 	if order == "attack" and (not is_instance_valid(order_target) or not _may_hit(order_target)):
 		_stop_route()
 		order = "idle"
 		state = "Attack target lost"
+		_aggro_target = null
+		_update_display()
+		return
+	if order == "attack" and _aggro_target != null and order_target == _aggro_target and _gives_up_chase():
+		_stop_route()
+		order = "idle"
+		state = "Gave up the chase"
+		_aggro_target = null
 		_update_display()
 		return
 	# A freed target cannot be passed to the typed checks below, so drop the order first.
@@ -1316,12 +1337,81 @@ func _in_moving_arc(target: Node3D, facing: float) -> bool:
 	if unit_stats == null or unit_stats.moving_fire_arc >= 360.0: return true
 	var to: Vector3 = target.global_position-global_position
 	return absf(angle_difference(facing,atan2(-to.x,-to.z))) <= deg_to_rad(unit_stats.moving_fire_arc*0.5)
-## A hostile hit it (CombatResolver): a defensive unit on any order but an attack runs (docs/ROUND3_PLAYTEST_FIXES.md).
+## Hit by `attacker` (docs/AGGRO.md, asked for on 2026-12-06: "approximately like StarCraft"). A unit standing idle
+## fights back when its side sees what hit it and it can hit it: it chases no further than `unit_stats.aggro_leash`
+## from where it stood, and gives up when it loses sight of it. Else it runs, as a defensive unit does, and turns to
+## fight once it sees the attacker. Idle allies within `aggro_help_radius` that can fight it join in. On attack-move
+## it turns on an attacker it sees and then goes on; on any other order it keeps to it. A defensive unit (the Forester
+## Maiden) runs on any order but an attack.
 func provoked_by(attacker: Node3D) -> void:
-	if unit_stats == null or not unit_stats.defensive_only or not is_instance_valid(attacker) or attacker.get("team") in [null,team,"neutral"]: return
-	if _dead or order in ["attack","attack_move"]: return
+	if _dead or not is_instance_valid(attacker) or attacker.get("team") in [null,team,"neutral"]: return
+	if unit_stats != null and unit_stats.defensive_only:
+		if order in ["attack","attack_move"]: return
+		_run_from(attacker)
+		return
+	_call_for_help(attacker)
+	if not reacts_to_aggro() or out_of_fuel: return
+	match order:
+		"idle":
+			if not order_queue.is_empty() or _fighting(): return
+			if _answers(attacker): _engage(attacker)
+			else: _run_from(attacker)
+		"flee":
+			if _answers(attacker): _engage(attacker)
+			else: _run_from(attacker)
+		"attack_move":
+			if _fighting() or not _answers(attacker): return
+			order_queue.push_front({kind = "attack_move", point = move_goal})
+			_engage(attacker)
+## Whether hits move it at all (docs/AGGRO.md). A train keeps to its rails; vehicles at work say so in their scripts.
+func reacts_to_aggro() -> bool:
+	return not is_in_group("rail_trains")
+## Whether its side sees `attacker` by sight: its units' and buildings' own, not only the flash of the shot that hit
+## (docs/FOG_OF_WAR.md). A map with no fog sees everything not hidden.
+func sees_attacker(attacker: Node3D) -> bool:
+	if not team_sees(attacker): return false
+	var fog := _fog_node()
+	return fog == null or not fog.has_method("in_sight") or fog.in_sight(team,attacker.global_position)
+## Whether it can fight `attacker` back: armed for it, hands free, and its side sees it, by sight, or in range by the
+## flash of its shot.
+func _answers(attacker: Node3D) -> bool:
+	if not _attack_enabled or is_depot_truck or is_cargo_vehicle or carrying() or not _may_hit(attacker): return false
+	return sees_attacker(attacker) or (team_sees(attacker) and in_attack_range(attacker))
+## Already firing, standing idle, at something in range.
+func _fighting() -> bool:
+	return _had_sight and is_instance_valid(_sighted) and _sighted.get("health") != null and _sighted.health > 0 and in_attack_range(_sighted) and team_sees(_sighted)
+## Turns on `attacker` by itself; the leash counts from here.
+func _engage(attacker: Node3D) -> void:
+	command_attack(attacker)
+	if order != "attack" or order_target != attacker: return
+	_aggro_target = attacker
+	_aggro_spot = global_position
+	state = "Fighting back"
+## A chase it began by itself ends when its side loses sight of the target, or once it is past its leash with the
+## target out of range.
+func _gives_up_chase() -> bool:
+	if not team_sees(order_target): return true
+	var gone := global_position-_aggro_spot
+	gone.y = 0.0
+	return gone.length() > _aggro_stats().aggro_leash and not in_attack_range(order_target)
+## A hit calls idle allies near it to fight `attacker`, at most once every `HELP_EVERY` seconds.
+func _call_for_help(attacker: Node3D) -> void:
+	var radius: float = _aggro_stats().aggro_help_radius
+	if _help_wait > 0.0 or radius <= 0.0 or not is_instance_valid(game) or not game.has_method("units_near"): return
+	_help_wait = HELP_EVERY
+	for ally in game.units_near(global_position,radius):
+		if ally == self or not is_instance_valid(ally) or ally.get("team") != team or not ally.has_method("answer_call"): continue
+		if ally.global_position.distance_to(global_position) <= radius: ally.answer_call(attacker)
+## An ally near it was hit by `attacker`: standing idle, it joins in if it can fight it.
+func answer_call(attacker: Node3D) -> void:
+	if _dead or _aggro_stats().defensive_only or not is_instance_valid(attacker) or not reacts_to_aggro() or out_of_fuel: return
+	if order != "idle" or not order_queue.is_empty() or _fighting() or not _answers(attacker): return
+	_engage(attacker)
+## Runs from `attacker` (docs/ROUND3_PLAYTEST_FIXES.md): to the Keep or pitched Hearth-Wain whose range it stands in,
+## else straight away. Hit again on the run, it runs on.
+func _run_from(attacker: Node3D) -> void:
 	_flee_from = attacker
-	_flee_left = unit_stats.flee_seconds
+	_flee_left = _aggro_stats().flee_seconds
 	if order == "flee":
 		# Hit again where it stopped: it runs on, away from this attacker.
 		if _route.is_empty() and _moving_to.x < 0: _flee_planned = false
@@ -1362,7 +1452,7 @@ func _flee_order() -> void:
 	var away := global_position-(_flee_from.global_position if is_instance_valid(_flee_from) else global_position-global_transform.basis.z)
 	away.y = 0.0
 	if away.length_squared() < 0.01: away = global_transform.basis.z
-	if _route_to_point(global_position+away.normalized()*unit_stats.flee_distance): state = "Fleeing"
+	if _route_to_point(global_position+away.normalized()*_aggro_stats().flee_distance): state = "Fleeing"
 	else: state = "Cornered"
 ## Done running: back to the work it left, else idle.
 func _flee_done() -> void:
