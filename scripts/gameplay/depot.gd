@@ -137,11 +137,14 @@ func testing_iron_granted() -> bool:
 ## Whether this Depot may queue a vehicle costing `energy_cost` and `iron_cost`; when it can't, the player is told
 ## what is missing (docs/SHORTFALL_WARNINGS.md).
 func _can_queue(action: String, energy_cost: int, iron_cost: int) -> bool:
+	return _can_queue_cost(action,Shortfall.price(energy_cost,iron_cost))
+## The same for any price, by resource (a Keep's is in Food).
+func _can_queue_cost(action: String, cost: Dictionary) -> bool:
 	if not SupplySource.plays(team): return false
-	var refused := PackedStringArray(["%s's queue is full (%d)" % [name,queue_limit]]) if queue >= queue_limit else Shortfall.reasons(get_tree(),team,self,Shortfall.price(energy_cost,iron_cost))
+	var refused := PackedStringArray(["%s's queue is full (%d)" % [name,queue_limit]]) if queue >= queue_limit else Shortfall.reasons(get_tree(),team,self,cost)
 	if refused.is_empty(): return true
 	game.notify(Shortfall.warning(action,refused),team)
-	Shortfall.feed(game,self,team,self,Shortfall.price(energy_cost,iron_cost))
+	Shortfall.feed(game,self,team,self,cost)
 	return false
 func request_infantry() -> bool:
 	# Compatibility rejection: repeatable infantry production belongs to Barracks.
@@ -161,7 +164,7 @@ func _process(delta: float) -> void:
 		if not _begin_truck(): _clear_idle_units(); $Progress.text = "Exit blocked · waiting"; return
 	progress = minf(seconds,progress+delta)
 	if truck: $Visuals/Model.show_truck(progress)
-	$Progress.text = "%s %s · %d%%" % ["Researching" if pending[0] == STORAGE_JOB else "Printing",rules.storage_research.display_name if pending[0] == STORAGE_JOB else pending[0],roundi(progress/seconds*100)]
+	$Progress.text = "%s %s · %d%%" % ["Researching" if pending[0] == STORAGE_JOB else "Printing",storage_entry().display_name if pending[0] == STORAGE_JOB else pending[0],roundi(progress/seconds*100)]
 	if progress >= seconds:
 		if truck: _complete_truck(); return
 		if pending[0] == STORAGE_JOB: _complete_storage(); return
@@ -192,7 +195,7 @@ func _process(delta: float) -> void:
 		game.notify("%s ready at %s." % [kind,name],team)
 ## Seconds the job at the head of the queue takes.
 func current_seconds() -> float:
-	if not pending.is_empty() and pending[0] == STORAGE_JOB: return rules.storage_research.seconds
+	if not pending.is_empty() and pending[0] == STORAGE_JOB: return storage_entry().seconds
 	return $Visuals/Model.truck_seconds() if not pending.is_empty() and pending[0] == "truck" else print_seconds
 ## The tiles a new truck stands on beside this Depot, or none if that ground is off the map.
 func truck_side_cells() -> Array[Vector2i]:
@@ -283,7 +286,7 @@ func _job_cost(kind: String) -> Vector2i:
 		"train":
 			var config = game.get_node("RailNetwork").rules
 			return Vector2i(config.cargo_energy_cost,config.cargo_iron_cost)
-		STORAGE_JOB: return Vector2i(rules.storage_research.energy_cost,rules.storage_research.iron_cost)
+		STORAGE_JOB: return Vector2i(storage_entry().energy_cost,storage_entry().iron_cost)
 	return Vector2i.ZERO
 func spend_local(energy_cost: int, iron_cost: int) -> bool:
 	return stockpile.spend({&"energy":energy_cost,&"iron":iron_cost})
@@ -454,25 +457,28 @@ func try_construction_infantry() -> bool:
 	game.notify("Deforester ready at %s." % name,team)
 	return true
 
-## Why Expanded Storage can't be queued here now, or "" when it can. Only a Depot researches it (not a Keep), once.
+## Expanded Storage as this building researches it: a Depot's, paid in Energy and Iron (a Keep's is in keep.gd).
+func storage_entry() -> ResearchStats:
+	return rules.storage_research
+## Why Expanded Storage can't be queued here now, or "" when it can. Each Depot or Keep researches it once.
 func storage_research_blocker() -> String:
-	var entry: ResearchStats = rules.storage_research
-	if entry == null or is_in_group("keeps"): return "%s does not research storage." % name
+	var entry := storage_entry()
+	if entry == null: return "%s does not research storage." % name
 	if storage_researched: return "%s already has %s." % [name,entry.display_name]
 	if pending.has(STORAGE_JOB): return "%s is already researching %s." % [name,entry.display_name]
 	return ""
-## Queues Expanded Storage here, paid by this Depot when it starts, as a truck is. False, with the reason told, when it
-## can't be queued.
+## Queues Expanded Storage here, paid by this Depot (or Keep) when it starts, as a truck is. False, with the reason
+## told, when it can't be queued.
 func request_storage_research() -> bool:
 	if not SupplySource.plays(team) or health <= 0: return false
 	var blocker := storage_research_blocker()
 	if not blocker.is_empty(): game.notify(blocker,team); return false
-	var entry: ResearchStats = rules.storage_research
-	if not _can_queue("research %s" % entry.display_name,entry.energy_cost,entry.iron_cost): return false
+	var entry := storage_entry()
+	if not _can_queue_cost("research %s" % entry.display_name,job_cost(STORAGE_JOB)): return false
 	if not _queue_job(STORAGE_JOB): return false
 	game.notify("%s queued at %s: %d more storage here when done." % [entry.display_name,name,rules.storage_upgrade],team)
 	return true
-## The research is done: this Depot gains the room. An energy ceiling at the old storage (no ceiling) stays at none.
+## The research is done: this Depot (or Keep) gains the room. An energy ceiling at the old storage (no ceiling) stays at none.
 func _complete_storage() -> void:
 	pending.pop_front()
 	head_paid = false
@@ -483,7 +489,7 @@ func _complete_storage() -> void:
 	storage_capacity = before+rules.storage_upgrade
 	if energy_ceiling >= before: energy_ceiling = storage_capacity
 	if team == "player": Narrator.tell(self,Narrator.RESEARCH_COMPLETE)
-	game.notify("%s researched at %s: it now stores %d." % [rules.storage_research.display_name,name,storage_capacity],team)
+	game.notify("%s researched at %s: it now stores %d." % [storage_entry().display_name,name,storage_capacity],team)
 ## `line`: a piece of the line the train starts on, when the Depot has more than one (docs/RAIL_PLANNING.md).
 func request_train(line: Node3D = null) -> bool:
 	var config = game.get_node("RailNetwork").rules

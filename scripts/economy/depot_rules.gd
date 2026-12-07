@@ -6,8 +6,11 @@ extends Resource
 @export_range(1,60) var capture_seconds := 8.0
 @export_range(1,100000) var storage_capacity := 2000
 ## Expanded Storage (docs/DEPOT_STORAGE.md, asked for on 2026-12-06): researched at a Depot and paid by it, it adds
-## `storage_upgrade` to that Depot's storage only. Its cost and time are `storage_research`'s. Keeps don't research it.
+## `storage_upgrade` to that Depot's storage only. Its cost and time are `storage_research`'s.
 @export var storage_research: ResearchStats
+## The same research at a Keep (asked for on 2026-12-06), paid by that Keep in Food and Iron; it adds `storage_upgrade`
+## to that Keep's store and ceiling.
+@export var keep_storage_research: ResearchStats
 @export_range(0,100000) var storage_upgrade := 1000
 ## A Keep's whole store, every resource counted: its storage and its ceiling (asked for on 2026-11-29: 2,000). At it,
 ## every drop-off waits.
