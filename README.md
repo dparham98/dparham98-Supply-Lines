@@ -97,6 +97,8 @@ Depot rails and explicit train supply routes: [rail batch and editor exercise](d
 
 Research: the [Temple of Science](docs/TEMPLE_OF_SCIENCE.md) researches Mining Trains, which lets your maglev trains dig iron at a mine joined by track and bring it to a Depot. Try it on **scenes/maps/temple_exercise.tscn**. A Depot researches [Expanded Storage](docs/DEPOT_STORAGE.md) for itself: 1,000 more storage at that Depot only.
 
+Orders: Move onto a unit, or right-click one of your own, and the selected units [follow](docs/FOLLOW.md) it until given another order.
+
 Latest economy plan and proposed balance: [economy plan](docs/ECONOMY_PLAN.md). [Depot production correction](docs/DEPOT_PRODUCTION_CORRECTION.md).
 
 Bounded storage, coal transport and the capacity test scene: [storage foundation](docs/STORAGE_BATCH.md).

@@ -412,6 +412,16 @@ func pick_unit_to_heal(screen) -> Node3D:
 		if d < distance: distance = d; closest = node
 	return closest
 ## A friendly unit or building under the pointer, for forced fire with the Attack command.
+## The unit under the pointer to follow (docs/FOLLOW.md): with `own_only` one of yours, else any the player can
+## see. None from the minimap, whose clicks land near markers rather than on them.
+func follow_pick(screen, own_only: bool) -> Node3D:
+	if screen is MapPick: return null
+	var unit := pick_target(screen,"units")
+	if not is_instance_valid(unit) or unit.get("health") == null or unit.health <= 0: return null
+	if unit.team == "player": return unit
+	if own_only: return null
+	var fog := fog_of_war()
+	return unit if fog == null or fog.shows(unit) else null
 func pick_friendly(screen: Vector2) -> Node3D:
 	var camera := get_viewport().get_camera_3d()
 	var closest: Node3D
@@ -533,6 +543,9 @@ func issue_order(screen, queued := false) -> void:
 	var crate := pick_crate(screen)
 	var damaged := pick_unit_to_repair(screen)
 	var patient := pick_unit_to_heal(screen)
+	# One of your own units: the others follow it (docs/FOLLOW.md).
+	var leader := follow_pick(screen,true)
+	var followed: Node3D
 	var point = ground_at(screen)
 	if plan == null and point != null:
 		var coal_cell = ground.get_tile_at_position(point)
@@ -556,6 +569,10 @@ func issue_order(screen, queued := false) -> void:
 		elif patient and patient != unit and unit.can_heal: give_order(unit,{kind = "heal", target = patient},queued)
 		# A friendly train: foot soldiers and workers with nothing carried board it (docs/ROUND3_TROOP_TRAINS.md).
 		elif is_instance_valid(mobile) and mobile.is_in_group("rail_trains") and mobile.team == unit.team and unit.cargo <= 0 and TroopCars.eligible(unit): give_order(unit,{kind = "board", target = mobile},queued)
+		# A deployed supply vehicle is a stop to deliver to, not a unit to follow.
+		elif leader and leader != unit and leader != dropoff and not unit.is_in_group("rail_trains"):
+			give_order(unit,{kind = "follow", target = leader},queued)
+			followed = leader
 		elif point != null and ground.get_tile_at_position(point) != null and ground.get_terrain(ground.get_tile_at_position(point)) == 3 and unit.can_gather:
 			give_order(unit,{kind = "gather", target = ground.forest_source(ground.get_tile_at_position(point))},queued)
 			forest_ordered = true
@@ -583,6 +600,7 @@ func issue_order(screen, queued := false) -> void:
 			else: notify("That terrain is blocked. Right-click open land, resources, or a hostile.")
 	if selected == 0: notify("Left-click a Deforester first.")
 	elif queued: notify("Order queued. Shift-right-click adds more; a plain order replaces the queue.")
+	elif is_instance_valid(followed): notify("Following %s. They keep near it until given another order." % followed.name)
 	elif enemy: notify("Attack order: approach and fire at range.")
 	elif plan: notify("Build site: Cargo vehicles fetch exactly the materials it lacks; Deforesters construct from the pile.")
 	elif crate: notify("Crate order: vehicles load it; workers deliver into it or gather from it.")
@@ -835,17 +853,24 @@ func issue_card_order(screen, queued := false) -> void:
 		return
 	var point = ground_at(screen)
 	var spread := spread_goals(point) if pending_unit_command == "move" else {}
+	# Move onto a unit, yours or one you can see, follows it (docs/FOLLOW.md); a minimap click only moves.
+	var leader: Node3D = follow_pick(screen,false) if pending_unit_command == "move" else null
+	var following := 0
 	for unit in get_tree().get_nodes_in_group("units"):
 		if unit.team != "player" or not unit.is_selected: continue
 		if pending_unit_command == "move":
-			if point != null: give_order(unit,{kind = "move", point = spread.get(unit,point)},queued,point)
+			if leader != null and leader != unit and not unit.is_in_group("rail_trains"):
+				give_order(unit,{kind = "follow", target = leader},queued)
+				following += 1
+			elif point != null: give_order(unit,{kind = "move", point = spread.get(unit,point)},queued,point)
 		elif pending_unit_command == "attack" and target.get("team") == unit.team: give_order(unit,{kind = "attack", target = target, forced = true},queued)
 		elif pending_unit_command == "derail" and not unit.has_ability(&"derail"): continue
 		elif pending_unit_command == "mine_rail" and not unit.is_in_group("rail_trains"): continue
 		elif pending_unit_command == "heal" and not unit.can_heal: continue
 		else: give_order(unit,{kind = pending_unit_command, target = target},queued)
 	# Shift keeps the command armed so several targets can be queued.
-	notify(pending_unit_command.capitalize()+(" order queued. Shift-click adds more; Esc stops." if queued else " order issued."))
+	if following > 0: notify("Following %s%s" % [leader.name,": queued. Shift-click adds more; Esc stops." if queued else ". They keep near it until given another order."])
+	else: notify(pending_unit_command.capitalize()+(" order queued. Shift-click adds more; Esc stops." if queued else " order issued."))
 	if not queued: pending_unit_command = ""
 func _show_team_marker(building: Node3D, shown: bool) -> void:
 	if not is_instance_valid(building): return
