@@ -155,7 +155,10 @@ func run() -> void:
 	factory.set_process(false)
 	if not check(factory.rally_points.size() == 1 and factory.rally_points[0].point.distance_to(second_stop) < 0.5,"The finished Tank Factory should keep its site's rally: %s" % [factory.rally_points]): return
 	before = get_nodes_in_group("units")
-	factory.request_unit(&"tank")
+	# Coal for the Tank's full tank, where that is part of its price (docs/FUEL_BATCH.md): the Cargo vehicle above
+	# may have taken some of the Depot's 60.
+	depot.coal = maxi(depot.coal,100)
+	if not check(factory.request_unit(&"tank"),"The Tank Factory should take a Tank order: '%s'" % game.message): return
 	factory._process(factory.base_seconds()+0.1)
 	made = new_units(before)
 	if not check(made.size() == 1 and made[0].order == "move" and made[0].move_goal.distance_to(second_stop) < 3.0,"Its first unit should head for the rally: %s" % [made[0].order if not made.is_empty() else "none"]): return
