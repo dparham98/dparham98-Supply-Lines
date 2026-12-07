@@ -226,8 +226,21 @@ func _touches(point: Vector2i, key: int, centre: Vector3, reach: float) -> bool:
 		var at: Vector3 = origin+sample
 		if Vector2(at.x-centre.x,at.z-centre.z).length() <= reach: return true
 	return false
-## Every lattice state inside a ring: [point, heading, null] for each heading.
-func ring_starts(centre: Vector3, reach: float) -> Array:
+## Track keeps its lattice class (docs/RAIL_PLANNING.md, Lines in step). A straight moves two steps, keeping x and z
+## each even or odd; a curve moves five ahead and five aside, flipping both as the heading turns along the other
+## axis. So class_of() (x and z, each flipped while heading along x) is the same all along a line and its branches,
+## and lines of different class can never be joined: on 2026-12-06 picking two lines often found no path.
+## Track between two buildings therefore prefers CLASS: a start of another class costs OFF_CLASS_COST more, so a line
+## leaves the class only where keeping it would take that much more track, as through a narrow gap. Lines the
+## planner lays can then be joined.
+const CLASS := 0
+const OFF_CLASS_COST := 12.0
+static func class_of(point: Vector2i, heading: int) -> int:
+	var flip := 1 if heading%2 == 0 else 0
+	return posmod(point.x+flip,2)*2+posmod(point.y+flip,2)
+## Every lattice state inside a ring: [point, heading, null, cost] for each heading. `cost` is what starting there
+## adds: 0, or with `prefer_class` OFF_CLASS_COST for a start of another class than CLASS.
+func ring_starts(centre: Vector3, reach: float, prefer_class := false) -> Array:
 	var starts: Array = []
 	var local_start: Vector3 = ground.to_local(centre)
 	var span := int(ceil(reach/step))
@@ -237,7 +250,7 @@ func ring_starts(centre: Vector3, reach: float) -> Array:
 			var point := centre_point+Vector2i(dx,dz)
 			var at := world(point)
 			if Vector2(at.x-centre.x,at.z-centre.z).length() > reach: continue
-			for heading in range(4): starts.append([point,heading,null])
+			for heading in range(4): starts.append([point,heading,null,OFF_CLASS_COST if prefer_class and class_of(point,heading) != CLASS else 0.0])
 	return starts
 ## The lattice point at `position`, or null when it is not on the lattice (track laid off it cannot be joined).
 func lattice_point(position: Vector3):
@@ -268,9 +281,13 @@ func begin(starts: Array, goal: Dictionary, via = null) -> Dictionary:
 	var start_passed: bool = via == null
 	for start in starts:
 		var key := _state_key(start[0],start[1])*2+int(start_passed)
-		job.best_g[key] = 0.0
+		# A start may cost something to take (ring_starts, prefer_class). Of two starts on one state the cheaper
+		# stands, or at the same cost the later, as before costs.
+		var cost: float = start[3] if start.size() > 3 else 0.0
+		if job.best_g.has(key) and job.best_g[key] < cost: continue
+		job.best_g[key] = cost
 		job.tags[key] = start[2] if start.size() > 2 else null
-		_push(job.heap,[_estimate_via(world(start[0]),job.goal,job.reach,via,start_passed),key,start[0],start[1],start_passed])
+		_push(job.heap,[cost+_estimate_via(world(start[0]),job.goal,job.reach,via,start_passed),key,start[0],start[1],start_passed])
 	return job
 ## Works on `job` for about `usec` microseconds (all of it when negative). Returns whether it is done.
 func advance(job: Dictionary, usec: int) -> bool:
