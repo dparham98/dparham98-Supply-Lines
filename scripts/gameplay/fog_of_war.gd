@@ -24,6 +24,8 @@ var _size := Vector2i.ZERO
 var _origin := Vector2.ZERO
 ## Per team: an RGBA8 image whose alpha is 1 in fog and 0 in sight, and an L8 image of everything ever seen.
 var _shade := {}
+## What each team sees by its own sight, without the flashes of shots (`in_sight`).
+var _sight := {}
 var _explored := {}
 var _texture: ImageTexture
 ## No fog anywhere, for a viewer who is on neither side.
@@ -44,6 +46,7 @@ func _ready() -> void:
 	_origin = Vector2(corner.x,corner.z)
 	for team in TEAMS:
 		_shade[team] = Image.create(_size.x,_size.y,false,Image.FORMAT_RGBA8)
+		_sight[team] = Image.create(_size.x,_size.y,false,Image.FORMAT_RGBA8)
 		_explored[team] = Image.create(_size.x,_size.y,false,Image.FORMAT_L8)
 	_clear = Image.create(_size.x,_size.y,false,Image.FORMAT_RGBA8)
 	_clear.fill(Color(0,0,0,0))
@@ -70,6 +73,7 @@ func update_now() -> void:
 			if not team in TEAMS or node.is_queued_for_deletion(): continue
 			if node.get("health") != null and node.health <= 0: continue
 			_stamp(team,node.global_position,sight(node))
+	for team in TEAMS: _sight[team].copy_from(_shade[team])
 	_reveals = _reveals.filter(func(entry): return entry.until > _clock)
 	for entry in _reveals: _stamp(entry.team,entry.point,muzzle_reveal_radius)
 	_texture.update(_shade.get(viewer,_clear))
@@ -133,6 +137,12 @@ func visible_to(team: String, point: Vector3) -> bool:
 	if not _shade.has(team): return true
 	var cell := _cell(point)
 	return _inside(cell) and _shade[team].get_pixelv(cell).a < 0.5
+## Whether `team` sees `point` by its units' and buildings' own sight, not only by the flash of a shot (docs/AGGRO.md:
+## a unit hit from out of sight runs, though the flash shows where the shot came from).
+func in_sight(team: String, point: Vector3) -> bool:
+	if not _sight.has(team): return true
+	var cell := _cell(point)
+	return _inside(cell) and _sight[team].get_pixelv(cell).a < 0.5
 ## Whether `team` has ever seen `point`.
 func explored_by(team: String, point: Vector3) -> bool:
 	if not _explored.has(team): return true

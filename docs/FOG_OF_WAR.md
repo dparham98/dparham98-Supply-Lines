@@ -26,6 +26,7 @@ Asked for on 2026-11-19, together with an enemy AI player, which is to follow th
 - **Updates** run every 0.2 s on cells 2 m across.
 - **Combat needs sight.** A unit fires only at what its side sees (`docs/SEE_TO_SHOOT.md`). The Grenadier and Questing Marine shoot further than they see, so they need a spotter.
 - **Muzzle flash.** A unit that fires shows to the other side for 1.2 s in a 3 m disc where it stood (`muzzle_reveal_seconds`, `muzzle_reveal_radius`; `reveal_shot`).
+  - The flash doesn't count as sight when a hit unit decides whether to fight back or run ([AGGRO.md](AGGRO.md)). `in_sight(team, point)` answers from a copy of the side's sight taken before the flashes are stamped.
 
 ## How it works
 
