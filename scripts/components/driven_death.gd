@@ -16,8 +16,10 @@ extends "res://scripts/components/burst_effect.gd"
 var _pairs: Array = []
 var _scorch: StandardMaterial3D
 var _drive_scorch: Node3D
+var _vfx: Node
 func _ready() -> void:
 	var model := get_node("Model")
+	_vfx = get_node_or_null("VolumetricVfx")
 	_drive_scorch = model.get_node_or_null("Drive_Scorch")
 	for drive in model.find_children("Drive_*","Node3D",true,false):
 		if drive == _drive_scorch: continue
@@ -43,3 +45,5 @@ func _process(delta: float) -> void:
 	super(delta)
 	for pair in _pairs: (pair[1] as Node3D).transform = (pair[0] as Node3D).transform
 	if _scorch != null and _drive_scorch != null: _scorch.albedo_color.a = clampf(_drive_scorch.scale.x,0.0,1.0)
+	if _vfx != null and _vfx.has_method("update_time") and player != null:
+		_vfx.update_time(player.current_animation_position)
