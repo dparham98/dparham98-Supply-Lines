@@ -1,5 +1,7 @@
 # Fog of war
 
+> **2026-12-03:** Iron Mines are now part of the map: none can be built or destroyed, and every iron field has one (docs/PERMANENT_IRON_MINES.md). What follows about building or destroying an Iron Mine holds only with `permanent_iron_mines` switched off. Coal Mines are unchanged.
+
 Asked for on 2026-11-19, together with an enemy AI player, which is to follow the same rules. The user chose dim fog with no black shroud: the whole map always shows, dimmed outside your sight.
 
 ![The edge of the West start's sight on Two Lakes, with an enemy Tank just inside it](images/fog_enemy.png)

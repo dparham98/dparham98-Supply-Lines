@@ -45,6 +45,8 @@ const PANEL_GAP := 8.0
 ## Replaces the card while Load, Unload or Pin waits for a stop picked on the map or minimap.
 @onready var pick = $Bottom/Body/Row/Commands/Pick
 @onready var load_tiles = $Bottom/Body/Row/Commands/Pick/LoadTiles
+## The player's settings (GameSettings): the HUD follows a key rebound in the pause menu's Hotkeys panel.
+@onready var game_settings = get_node_or_null("/root/GameSettings")
 ## The selection's hint, shown as a tooltip over the Info and Context columns rather than taking HUD space.
 var hint_text := ""
 ## Hints are drawn by $Tip inside this layer after TIP_DELAY over a control with tooltip text. Godot's own
@@ -120,7 +122,8 @@ func has_arthurian_faction() -> bool:
 	for unit in get_tree().get_nodes_in_group("units"):
 		if unit.get("team") == "player" and unit.get("unit_stats") != null and unit.unit_stats.unit_id in ARTHURIAN_UNIT_IDS: return true
 	return false
-## Build-page buildings only the Cyborgs see; Keep and Chapterhouse are the Knights'. Mines are for both.
+## Build-page buildings only the Cyborgs see; Keep and Chapterhouse are the Knights'. Mines are for both, though the
+## Iron Mine tile shows only while Iron Mines can be built (EngineeringRules.permanent_iron_mines).
 const CYBORG_BUILDINGS := [&"depot",&"generator",&"hydro_dam",&"barracks",&"tank_factory",&"temple_of_science",&"foundry",&"rail"]
 const KNIGHT_BUILDINGS := [&"keep",&"chapterhouse",&"farm",&"house",&"forge",&"dragon_yard"]
 ## True when the player builds as the Cyborgs: the match setup's faction, or, in a scene run straight from the
@@ -199,16 +202,13 @@ func _ready() -> void:
 	for button in card.get_children():
 		if button is Button: button.set_meta("detail",button.tooltip_text)
 	# Each bound button shows its key in a corner badge; tooltips also list it.
-	for panel in [card,build_menu.get_node("Actions"),pick,load_tiles]:
+	for panel in key_panels():
 		for button in panel.get_children():
-			if button is Button and button.has_node("Key"): button.get_node("Key").text = hotkey_text(button)
 			# Tooltips already name the key; Godot's own "(A - Physical)" line would repeat it.
 			if button is Button: button.shortcut_in_tooltip = false
-	# Header buttons are text buttons: their key goes in the label.
-	for id in ["GlobalBuild","Focus"]:
-		var header: Button = $Bottom/Body/Header.get_node(id)
-		if not hotkey_text(header).is_empty(): header.text += " · "+hotkey_text(header)
-		header.shortcut_in_tooltip = false
+	for id in ["GlobalBuild","Focus"]: $Bottom/Body/Header.get_node(id).shortcut_in_tooltip = false
+	refresh_hotkeys()
+	if game_settings != null: game_settings.hotkeys_changed.connect(refresh_hotkeys)
 	card.get_node("StokeBrazier").pressed.connect(func():
 		if is_instance_valid(shown) and shown.has_method("set_brazier") and shown.team == "player":
 			var on: bool = not shown.brazier_on
@@ -478,9 +478,17 @@ func same_buildings() -> Array[Node3D]:
 	if not is_instance_valid(shown): return nodes
 	nodes.append(shown)
 	if shown.get("team") != "player": return nodes
+	var site: bool = shown.is_in_group("construction_plans")
 	for node in game.building_selection():
-		if node != shown and node.get("team") == "player" and node.scene_file_path == shown.scene_file_path: nodes.append(node)
+		if node == shown or node.get("team") != "player" or node.scene_file_path != shown.scene_file_path: continue
+		# Construction sites share one scene: a site goes with sites of the same building.
+		if site and node.kind != shown.kind: continue
+		nodes.append(node)
 	return nodes
+## Every building and site you have selected, the shown one first, whatever their types (docs/RALLY_POINTS.md).
+func all_buildings() -> Array[Node3D]:
+	if not is_instance_valid(shown) or shown.get("team") != "player": return same_buildings()
+	return get_node("/root/SelectionManager").selected_buildings(game)
 ## Of those, the one whose production queue is shortest (the shown one on a tie): orders from the card go there,
 ## so several buildings share the work. Only buildings that can pay from a friendly Depot count.
 func least_busy() -> Node3D:
@@ -494,6 +502,7 @@ func selected_cargo() -> Node3D:
 	var node = selected_object()
 	return node if is_instance_valid(node) and node.is_in_group("units") and node.is_cargo_vehicle else null
 func object_name(node: Node3D) -> String:
+	if node.is_in_group("construction_plans"): return "%s site" % node.spec.title
 	if node.is_in_group("mines"): return "Coal Mine" if node.get("on_coal") == true else "Iron Mine"
 	if node.is_in_group("production_buildings"): return node.stats.display_name
 	if node.is_in_group("keeps"): return "Keep" if node.name == "Keep" else "%s · Keep" % node.name
@@ -537,8 +546,15 @@ func _process(_delta: float) -> void:
 		commands.get_node("Title").text = "%d FRIENDLY UNITS SELECTED" % units.size()
 		hint_text = "Right-click moves the group. Commands apply where each unit supports them; the card and stats show the outlined unit. Click a portrait to select only that unit, Shift-click to remove it. Ctrl-click keeps only that type, Ctrl+Shift-click removes that type. Tab and Shift+Tab step the card through the types."
 	var group: Array[Node3D] = []
-	if units.is_empty() and not global_build_open: group = same_buildings()
-	if group.size() > 1:
+	var buildings: Array[Node3D] = []
+	if units.is_empty() and not global_build_open:
+		group = same_buildings()
+		buildings = all_buildings()
+	if buildings.size() > group.size():
+		commands.get_node("Title").text = "%d BUILDINGS SELECTED" % buildings.size()
+		hint_text = "Right-click sets one rally point for every selected building that trains units, finished or still being built. The card shows the outlined building; its orders go to the selected buildings of its type. Click a portrait to keep only that building, Shift-click to remove it, Ctrl-click to keep only its type. Shift-click a building to add or remove it; a box with none of your units in it selects your buildings."
+		update_portraits(buildings)
+	elif group.size() > 1:
 		commands.get_node("Title").text = "%d %s SELECTED" % [group.size(),object_name(group[0]).to_upper()]
 		hint_text = "Production goes to the selected building with the shortest queue. Power, rally points and generator settings apply to all of them. Click a portrait to keep only that building, Shift-click to remove it. Double-click a building selects your others of its type on screen; Shift-click adds or removes one."
 		update_portraits(group)
@@ -577,6 +593,9 @@ func _process(_delta: float) -> void:
 	$Bottom/Body/Header/GlobalBuild.disabled = global_build_open
 	place_tiles()
 	if build_menu.visible: place_build_tiles()
+	# Only rebound keys can put two tiles shown together on one key.
+	if game_settings != null and not game_settings.hotkeys.is_empty():
+		for panel in key_panels(): if panel.is_visible_in_tree(): mark_key_clashes(panel)
 	update_tip()
 	update_depot_panels()
 	if game.spectating:
@@ -985,7 +1004,11 @@ func update_caption(node) -> void:
 	if upgraded: tips.append("Upgrades: %s" % Upgrades.summary(node))
 	var tip := "\n".join(tips)
 	if caption.tooltip_text != tip: caption.tooltip_text = tip
+## The icon a construction site shows, by plan kind, where it differs from the kind.
+const SITE_ICONS := {&"temple_of_science": "temple", &"iron_mine": "pithead", &"coal_mine": "pithead"}
 func icon_name(node: Node) -> String:
+	# A construction site shows the building it becomes.
+	if node.is_in_group("construction_plans"): return SITE_ICONS.get(node.kind,str(node.kind))
 	# A Keep is in the depots group too, but has its own model.
 	if node.is_in_group("keeps"): return "keep"
 	if node.is_in_group("depots"): return "depot"
@@ -1272,8 +1295,10 @@ func update_portraits(units: Array[Node3D]) -> void:
 		var unit: Node3D = portrait_units[i]
 		show_image(button,icon_name(unit))
 		var health: ProgressBar = button.get_node("Health")
-		health.max_value = unit.max_health
-		health.value = unit.health
+		# A construction site's bar shows how far it is built.
+		var site: bool = unit.is_in_group("construction_plans")
+		health.max_value = 100 if site else unit.max_health
+		health.value = unit.progress_percent() if site else unit.health
 		var ratio := float(unit.health)/maxf(unit.max_health,1)
 		var health_colour := Color(0.364,0.674,0.469) if ratio > 0.6 else (Color(1,0.72,0.2) if ratio > 0.3 else Color(0.95,0.3,0.25))
 		var health_fill: StyleBoxFlat = health.get_theme_stylebox("fill")
@@ -1374,8 +1399,9 @@ func pick_portrait(index: int) -> void:
 	var by_type := Input.is_key_pressed(KEY_CTRL)
 	var remove := Input.is_key_pressed(KEY_SHIFT)
 	if not picked.is_in_group("units"):
-		var kept: Array[Node3D] = same_buildings()
-		if remove: kept.erase(picked)
+		var kept: Array[Node3D] = all_buildings()
+		if by_type: kept = kept.filter(func(node): return (node.scene_file_path != picked.scene_file_path) == remove)
+		elif remove: kept.erase(picked)
 		else: kept = [picked]
 		get_node("/root/SelectionManager").selection_changed(kept[0] if not kept.is_empty() else null,kept)
 		return
@@ -1497,6 +1523,39 @@ func queue_train() -> void:
 		game.notify("%s has %d rail lines: click the line the train starts on. Esc cancels." % [depot.name,reaching.size()])
 		return
 	depot.request_train()
+## The panels whose tiles carry a key badge.
+func key_panels() -> Array:
+	return [card,build_menu.get_node("Actions"),pick,load_tiles]
+## Each tile's key badge, and the header buttons' keys in their labels: at the start, and again whenever the player
+## rebinds a key (docs/CUSTOM_HOTKEYS.md).
+func refresh_hotkeys() -> void:
+	for panel in key_panels():
+		for button in panel.get_children():
+			if button is Button and button.has_node("Key"):
+				button.get_node("Key").text = hotkey_text(button)
+				_mark_clash(button,false)
+	for id in ["GlobalBuild","Focus"]:
+		var header: Button = $Bottom/Body/Header.get_node(id)
+		if not header.has_meta("base_text"): header.set_meta("base_text",header.text)
+		var key := hotkey_text(header)
+		header.text = str(header.get_meta("base_text"))+(" · "+key if not key.is_empty() else "")
+## Red badges on the tiles of `panel` shown together on one key (docs/CUSTOM_HOTKEYS.md): the key presses only one of
+## them, so the player can see which rebound key to change.
+const KEY_CLASH := Color(1,0.36,0.3)
+func mark_key_clashes(panel: Control) -> void:
+	var shown := {}
+	for button in panel.get_children():
+		if button is Button and button.visible and button.has_node("Key"):
+			var key: String = button.get_node("Key").text
+			if not key.is_empty(): shown[key] = shown.get(key,0)+1
+	for button in panel.get_children():
+		if button is Button and button.has_node("Key"): _mark_clash(button,button.visible and shown.get(button.get_node("Key").text,0) > 1)
+func _mark_clash(button: Button, clash: bool) -> void:
+	if clash == button.get_meta("key_clash",false): return
+	button.set_meta("key_clash",clash)
+	var badge: Label = button.get_node("Key")
+	if not badge.has_meta("colour"): badge.set_meta("colour",badge.get_theme_color("font_color"))
+	badge.add_theme_color_override("font_color",KEY_CLASH if clash else badge.get_meta("colour"))
 func hotkey_text(button: Button) -> String:
 	if button.shortcut == null or button.shortcut.events.is_empty() or not button.shortcut.events[0] is InputEventAction: return ""
 	var action: StringName = button.shortcut.events[0].action
@@ -1672,9 +1731,14 @@ func _fill_contents() -> void:
 	name_label.text = object_name(node) if units.size() <= 1 else "%d units selected" % units.size()
 	if group.size() > 1: name_label.text = "%d × %s" % [group.size(),object_name(node)]
 	var health = MapOverlay.seen_health(node)
-	info.get_node("Health").max_value = node.max_health
-	info.get_node("Health").value = health
-	info.get_node("HealthText").text = "Health %d / %d" % [health,node.max_health]
+	if health == null:
+		# A permanent Iron Mine has no health (docs/PERMANENT_IRON_MINES.md).
+		_stage(info.get_node("Health"),false)
+		info.get_node("HealthText").text = "Part of the map"
+	else:
+		info.get_node("Health").max_value = node.max_health
+		info.get_node("Health").value = health
+		info.get_node("HealthText").text = "Health %d / %d" % [health,node.max_health]
 	set_icon(icon_name(node))
 	if node.is_in_group("depots"):
 		if node.is_in_group("keeps"):
@@ -1717,12 +1781,13 @@ func _fill_contents() -> void:
 				hint_text = "Production spends this Depot only. Train launch/load/unload needs friendly track within %.0f units. Build plans with B." % node.dropoff_range
 	elif node.is_in_group("mines"):
 		commands.get_node("Title").text = "SHARED MINE · IRON EXTRACTION"
-		_set_state("Shared · any side can gather, repair or destroy")
+		var lasting: bool = node.has_method("permanent") and node.permanent()
+		_set_state("Shared · any side can gather; part of the map, it cannot be destroyed" if lasting else "Shared · any side can gather, repair or destroy")
 		# As last seen, in the fog (docs/FOG_OF_WAR.md).
 		var left: int = MapOverlay.seen_remaining(node)
 		show_progress("Iron reserves","%s / %s" % [grouped(left),grouped(node.amount)],float(left)/maxi(1,node.amount))
 		info.get_node("Details").text = "Shared access · no capture"
-		hint_text = "Deforesters gather with right-click. Use its Repair card to repair this shared mine, or Attack to destroy it."
+		hint_text = "Deforesters gather with right-click. Iron Mines are part of the map: none can be built or destroyed." if lasting else "Deforesters gather with right-click. Use its Repair card to repair this shared mine, or Attack to destroy it."
 	elif node.is_in_group("research_buildings"): show_research_building(node)
 	elif node.is_in_group("production_buildings"):
 		commands.get_node("Title").text = node.stats.display_name.to_upper()+" · PRODUCTION"
@@ -2377,6 +2442,8 @@ func refresh_global_menu() -> void:
 	build_menu.get_node("Actions/Road").visible = arthurian
 	# Either side's Forward Railhead (docs/ROUND3_TROOP_TRAINS.md).
 	build_menu.get_node("Actions/Railhead").visible = not worksite_open
+	# Iron Mines stand on the map from the start and cannot be built (docs/PERMANENT_IRON_MINES.md).
+	build_menu.get_node("Actions/Mine").visible = not network.engineering_rules.permanent_iron_mines
 	for pair in [[&"depot","Depot"],[&"generator","Generator"],[&"barracks","Barracks"],[&"tank_factory","TankFactory"],[&"temple_of_science","Temple"],[&"foundry","Foundry"]]:
 		build_menu.get_node("Actions/"+pair[1]).visible = build_kind_offered(pair[0])
 	# The Hydro Dam is offered only on a map with dam channels, and trucks cannot unload on water.

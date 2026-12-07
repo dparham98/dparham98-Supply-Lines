@@ -22,11 +22,23 @@ Phase 3 of the approved HUD plan, on branch `feature/command-queue` from main `9
   | Repair | the building reaches full health, or the target is lost |
   | Capture | the building is captured, or the target is lost |
   | Deliver | the cargo is unloaded (unless it resumes a gather) |
+  | Gather | a trip is delivered, when orders are queued behind it |
+  | Mine iron (train) | a load is unloaded at the Depot, when orders are queued behind it |
 
-- **Gather never finishes** while the source lasts, because it loops between gathering and delivering. Orders queued behind it wait, so queue gather last. Delivering to a selected Cargo vehicle behaves the same way.
+- **Gather hands over after a trip** (2026-12-03). With nothing queued behind it, a gather loops between the source
+  and the drop-off while the source lasts, as before. With orders queued behind it, the worker finishes the trip it
+  is on, delivers the load, and goes on to the next order. This holds for every gatherer (Deforesters, Forester
+  Maidens and Farmers; delivering to a crate or a selected Cargo vehicle too) and for a mining train. Until then the
+  queue waited for the whole source to run out, so nothing queued behind an Iron Mine ever ran. A Farmer on a
+  raided Farm with orders queued goes on to them rather than waiting by the Farm.
 - Entries whose target is gone, or that the unit refuses, are skipped.
 - **Out of fuel** pauses the queue without dropping it. It resumes once the vehicle has refuelled.
 - Assigning a supply route clears a Cargo vehicle's or Train's queue. Repeating routes never go idle.
+
+**Code:** `_gather_on()` in `unit_agent.gd` decides after each delivery (`_return_cargo`, `_deliver_to_crate`);
+the train's `unloading` stage in `train.gd` does the same. `command_mine` no longer clears the queue: a plain order
+has cleared it already, and one started from the queue keeps the orders behind it.
+`tests/temple_of_science_test.gd` checks a train with a move queued behind its mining.
 
 ## Queue path
 
@@ -44,7 +56,8 @@ Phase 3 of the approved HUD plan, on branch `feature/command-queue` from main `9
 - `tests/command_queue_test.gd` (headless) checks:
   - starting immediately when idle, Shift-right-click through `issue_order`, order sequencing, reaching each waypoint, and finishing;
   - plain replacement and Stop;
-  - attack finishing on a kill, freed targets being skipped, and gather holding the queue;
+  - attack finishing on a kill, freed targets being skipped, and a gather handing over to the queued order after one
+    delivered trip (and looping when nothing is queued);
   - Shift card orders staying armed;
   - out of fuel pausing and then resuming;
   - a route assignment clearing the queue;

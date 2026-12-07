@@ -54,6 +54,8 @@ func run() -> void:
 	old_range.construction_radius = 35.0
 	game = load("res://scenes/maps/resource_skirmish.tscn").instantiate()
 	root.add_child(game)
+	# This check builds or destroys Iron Mines, which the maps now hold for good (docs/PERMANENT_IRON_MINES.md).
+	game.get_node("DepotNetwork").engineering_rules.permanent_iron_mines = false
 	for i in range(3): await process_frame
 	# These checks place Depots close together; spacing has its own test (depot_spacing_test.gd).
 	load("res://assets/economy/depot_rules.tres").separate_ranges = false

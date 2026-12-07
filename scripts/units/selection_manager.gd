@@ -1,5 +1,6 @@
 extends Node
 const Bounds = preload("res://scripts/units/selection_bounds.gd")
+const Rally = preload("res://scripts/production/rally.gd")
 var selecting := false
 const MODIFIER_KEYS := [KEY_SHIFT,KEY_CTRL,KEY_ALT,KEY_META]
 var start_pos := Vector2.ZERO
@@ -87,7 +88,8 @@ func start_selection(pos: Vector2) -> void:
 	end_pos = pos
 # Shift adds: a point toggles one unit and a box adds its units. Double-click or Ctrl-click selects every
 # visible friendly unit of the same type; with Shift too, they are added to the selection. With buildings (docs/SELECTION_INSPECT.md) double-click selects your
-# visible buildings of the type, and Shift-click adds or removes one of the type already selected. A click on an
+# visible buildings of the type, and Shift-click adds or removes one of any type. A box with none of your units in it
+# selects your buildings in it (docs/RALLY_POINTS.md). Construction sites count as buildings here. A click on an
 # enemy unit inspects it.
 func end_selection(pos: Vector2, _unit: Node3D = null, additive := false) -> void:
 	if not selecting: return
@@ -106,18 +108,20 @@ func end_selection(pos: Vector2, _unit: Node3D = null, additive := false) -> voi
 	var closest_unit: bool = closest != null and closest.is_in_group("units") and closest.team == "player"
 	var screen := get_viewport().get_visible_rect()
 	var game = get_tree().get_first_node_in_group("skirmish")
-	var own_building: bool = closest != null and closest.is_in_group("selectable_buildings") and closest.get("team") == "player"
+	var own_site: bool = closest != null and closest.is_in_group("construction_plans") and closest.get("team") == "player"
+	var own_building: bool = own_site or (closest != null and closest.is_in_group("selectable_buildings") and closest.get("team") == "player")
 	if own_building and point_selection and game and (same_type or additive):
 		var picked: Array[Node3D] = []
 		if same_type:
-			for node in get_tree().get_nodes_in_group("selectable_buildings"):
-				if node.get("team") == "player" and node.scene_file_path == closest.scene_file_path and not camera.is_position_behind(node.global_position) and screen.intersects(Bounds.screen_rect(node,camera)):
+			for node in get_tree().get_nodes_in_group("construction_plans" if own_site else "selectable_buildings"):
+				var alike: bool = node.kind == closest.kind if own_site else node.scene_file_path == closest.scene_file_path
+				if node.get("team") == "player" and alike and not camera.is_position_behind(node.global_position) and screen.intersects(Bounds.screen_rect(node,camera)):
 					picked.append(node)
 			picked.erase(closest); picked.push_front(closest)
 		else:
-			picked = game.building_selection()
-			var same_kind := not picked.is_empty() and picked[0].scene_file_path == closest.scene_file_path and selected_unit_count() == 0
-			if not same_kind: picked = [closest]
+			# Shift-click adds or removes one of your buildings of any type, so one right-click can rally them all.
+			picked = selected_buildings(game)
+			if selected_unit_count() > 0: picked = [closest]
 			elif picked.has(closest): picked.erase(closest)
 			else: picked.append(closest)
 		for unit in get_tree().get_nodes_in_group("units"):
@@ -139,7 +143,35 @@ func end_selection(pos: Vector2, _unit: Node3D = null, additive := false) -> voi
 		else: unit.set_selected(unit == closest if point_selection else rect.intersects(Bounds.screen_rect(unit,camera)))
 	# A type added with Ctrl+Shift becomes the primary, as the clicked unit's type.
 	if same_type and point_selection and closest_unit: primary_type = closest.scene_file_path
+	# A box with none of your units in it takes your buildings in it, those that train units first. With Shift they
+	# join the buildings already selected.
+	if not point_selection and game and selected_unit_count() == 0:
+		var boxed := buildings_in(rect,camera)
+		if not boxed.is_empty():
+			var picked: Array[Node3D] = selected_buildings(game) if additive else ([] as Array[Node3D])
+			for node in boxed:
+				if not picked.has(node): picked.append(node)
+			selection_changed(picked[0],picked)
+			return
 	selection_changed(closest)
+## Your buildings and construction sites inside a screen box, the ones that train units first.
+func buildings_in(rect: Rect2, camera: Camera3D) -> Array[Node3D]:
+	var makers: Array[Node3D] = []
+	var others: Array[Node3D] = []
+	for group in ["selectable_buildings","construction_plans"]:
+		for node in get_tree().get_nodes_in_group(group):
+			if node.get("team") != "player" or node.get("finished") == true or not node.is_visible_in_tree() or camera.is_position_behind(node.global_position): continue
+			if not rect.intersects(Bounds.screen_rect(node,camera)): continue
+			if Rally.takes(node): makers.append(node)
+			else: others.append(node)
+	return makers+others
+## The buildings selected now, a lone construction site included, the shown one first.
+static func selected_buildings(game) -> Array[Node3D]:
+	var nodes: Array[Node3D] = game.building_selection()
+	var shown = game.selected_building
+	if is_instance_valid(shown) and shown.get("team") == "player" and (shown.is_in_group("selectable_buildings") or shown.is_in_group("construction_plans")):
+		nodes.erase(shown); nodes.push_front(shown)
+	return nodes
 func selected_unit_count() -> int:
 	return get_tree().get_nodes_in_group("units").filter(func(unit): return unit.team == "player" and unit.is_selected).size()
 func save_group(index: int) -> void:
@@ -209,17 +241,33 @@ func selected_units() -> Array[Node3D]:
 	for unit in get_tree().get_nodes_in_group("units"):
 		if unit.team == "player" and unit.is_selected: units.append(unit)
 	return units
-## The selection's unit types, in the order the portraits show them: the order each type was first selected.
+## A unit type's claim on the command card in a mixed selection (asked for on 2026-12-06): spell casters (units with
+## mana, the Grail Sentinel) first, then cargo vehicles (Cargo vehicles, Hearth-Wains, trains), then the rest.
+static func card_rank(unit: Node3D) -> int:
+	if unit.get("can_heal") == true: return 0
+	if unit.get("is_cargo_vehicle") == true: return 1
+	return 2
+## The selection's unit types, in the order the portraits show them and Tab steps through them: by card rank, and
+## within a rank the order each type was first selected.
 static func types_of(units: Array[Node3D]) -> Array[String]:
 	var types: Array[String] = []
+	var ranks := {}
 	for unit in units:
-		if not types.has(unit.scene_file_path): types.append(unit.scene_file_path)
-	return types
-## The primary unit of `units`: the first of `primary_type`, else the first.
+		if ranks.has(unit.scene_file_path): continue
+		types.append(unit.scene_file_path)
+		ranks[unit.scene_file_path] = card_rank(unit)
+	var ordered: Array[String] = []
+	for rank in range(3):
+		for type in types: if ranks[type] == rank: ordered.append(type)
+	return ordered
+## The primary unit of `units`, whose card the HUD shows: the first of `primary_type`, else the first of the
+## highest-ranked type.
 func primary_of(units: Array[Node3D]) -> Node3D:
 	if units.is_empty(): return null
+	var types := types_of(units)
+	var wanted: String = primary_type if types.has(primary_type) else types[0]
 	for unit in units:
-		if unit.scene_file_path == primary_type: return unit
+		if unit.scene_file_path == wanted: return unit
 	return units[0]
 ## Moves the primary to the next (or, with `step` -1, the previous) type in the selection. False when fewer than two
 ## types are selected.
