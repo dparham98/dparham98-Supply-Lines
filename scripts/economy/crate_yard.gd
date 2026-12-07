@@ -42,11 +42,19 @@ static func free_cell(tree: SceneTree, center: Vector3, min_ring := 0, rings := 
 				if ground.tile_to_world(cell).distance_to(center) > max_distance: continue
 				if ground.can_traverse(cell) and not crate_at(tree,cell): return cell
 	return null
-static func spawn(tree: SceneTree, cell: Vector2i, kind: StringName, amount: int, team: String) -> Node3D:
+static func faction_for(node: Node) -> StringName:
+	if node == null: return &""
+	if node.is_in_group("keeps") or node.is_in_group("hearth_wains") or node.is_in_group("air_balloons") or node.is_in_group("sky_pavilions"):
+		return &"arthurian_knights"
+	if node.is_in_group("depots") or node.is_in_group("railheads") or node.is_in_group("cargo_vehicles"):
+		return &"cyborgs"
+	return &""
+static func spawn(tree: SceneTree, cell: Vector2i, kind: StringName, amount: int, team: String, faction: StringName = &"") -> Node3D:
 	var crate = SCENE.instantiate()
 	crate.material_kind = str(kind) if amount > 0 else ""
 	crate.amount = amount
 	crate.team = team
+	crate.faction = faction
 	var game = tree.get_first_node_in_group("skirmish")
 	var parent: Node = game.get_node("Entities/Resources") if game.has_node("Entities/Resources") else game
 	crate.position = tree.get_first_node_in_group("terrain_grid").tile_to_world(cell)
@@ -63,7 +71,7 @@ static func _place(node: Node3D, kind: StringName, amount: int) -> Node3D:
 	var cell = free_cell(node.get_tree(),node.global_position,mini(node.footprint.x,node.footprint.y)/2+2 if node.is_in_group("depots") else 2,8,beside_radius(node))
 	if cell == null: return null
 	if amount > 0: node.stockpile.withdraw(kind,amount)
-	return spawn(node.get_tree(),cell,kind,amount,node.team)
+	return spawn(node.get_tree(),cell,kind,amount,node.team,faction_for(node))
 ## Crate contents as {kind, amount}, grouped by resource for pip rows.
 static func contents(crates: Array) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []

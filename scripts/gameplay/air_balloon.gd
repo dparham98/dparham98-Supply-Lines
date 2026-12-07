@@ -81,7 +81,7 @@ func _land() -> void:
 		if left <= 0: continue
 		var cell = CrateYard.free_cell(get_tree(),global_position,0,8)
 		if cell == null: continue
-		CrateYard.spawn(get_tree(),cell,crate.kind,left,team)
+		CrateYard.spawn(get_tree(),cell,crate.kind,left,team,&"arthurian_knights")
 		set_down += 1
 	if keep != null: game.notify("Air Balloon unloaded %d into %s%s." % [stored,keep.name," and set down %d crates" % set_down if set_down > 0 else ""],team)
 	else: game.notify("Air Balloon set down %d crates: %s." % [set_down,cargo_text()],team)
