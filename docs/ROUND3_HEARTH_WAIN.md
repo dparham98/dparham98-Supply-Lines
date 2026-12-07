@@ -57,7 +57,7 @@ It burns no fuel.
 - **Status:** "HEARTH-WAIN · HP · Hearth pitched".
 - **Cargo line:** "F / W / I / C".
 - **Card:** the Cargo card with "Pitch Hearth" / "Pack up the Hearth" on D and no Worksite tile.
-- **Art:** levitating twin-prow Wyrm-Chariot platform (`Blender/Vehicles/HearthWain/HearthWain.blend` → `assets/models/units/hearth_wain.glb`, driven by `scripts/components/hearth_wain_model.gd` on `scenes/models/hearth_wain_model.tscn`) with glowing cyan hover pontoons, gated walls of plated dragon armor, a hinged rear boarding gate, a deployable Hearth Core pylon, and 6 open-deck standing slots (`Slot_1`..`Slot_6`). Its icon, portrait, and Dragon Yard card come from `render_hud_images.gd -- hearth_wain`.
+- **Art:** levitating Arthurian Art Deco Sci-Fi Wyrm-Chariot platform (`Blender/Vehicles/HearthWain/HearthWain.blend` → `assets/models/units/hearth_wain.glb`, driven by `scripts/components/hearth_wain_model.gd` on `scenes/models/hearth_wain_model.tscn`) with a sculpted Art Deco Dragon Prow Mast, solid fluted armored walls flanked by 5-tier illuminated `team_color_glow` Art Deco dragon wings (styled per owner in `scripts/components/team_paint.gd`), glowing cyan hover pontoons, a hinged solid rear boarding gate, a terraced deployable Hearth Core pylon, and 6 open-deck standing slots (`Slot_1`..`Slot_6`). Its icon, portrait, and Dragon Yard card come from `render_hud_images.gd -- hearth_wain`.
 
 ## Open-Deck Levitating Transport & Moving Shot
 

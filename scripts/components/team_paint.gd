@@ -17,6 +17,17 @@ static func paint_for(team: String) -> Material:
 	return PAINTS.get(team,PAINTS["neutral"])
 static func shadow_paint_for(team: String) -> Material:
 	return SHADOW_PAINTS.get(team,SHADOW_PAINTS["neutral"])
+static func glow_paint_for(team: String) -> Material:
+	var base := paint_for(team) as StandardMaterial3D
+	var col := base.albedo_color if base != null else Color(0.15, 0.45, 1.0)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = 0.14
+	m.metallic = 0.12
+	m.emission_enabled = true
+	m.emission = col
+	m.emission_energy_multiplier = 1.65
+	return m
 static func material_names(model: Node) -> Array:
 	var names: Array = DEFAULT_MATERIALS.duplicate()
 	names.append_array(Array(model.get_meta(&"team_materials",PackedStringArray())))
@@ -27,6 +38,7 @@ static func apply(model: Node, team: String) -> int:
 	var names := material_names(model)
 	var paint := paint_for(team)
 	var shadow_paint := shadow_paint_for(team)
+	var glow_paint: Material = null
 	var painted := 0
 	for node in model.find_children("*","MeshInstance3D",true,false):
 		var mesh_node := node as MeshInstance3D
@@ -38,5 +50,9 @@ static func apply(model: Node, team: String) -> int:
 				painted += 1
 			elif base != null and base.resource_name == "team_color_shadow":
 				mesh_node.set_surface_override_material(i,shadow_paint)
+				painted += 1
+			elif base != null and base.resource_name == "team_color_glow":
+				if glow_paint == null: glow_paint = glow_paint_for(team)
+				mesh_node.set_surface_override_material(i,glow_paint)
 				painted += 1
 	return painted
