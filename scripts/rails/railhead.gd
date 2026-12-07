@@ -35,12 +35,25 @@ func trains_here() -> Array[Node3D]:
 		if train.team == team and train.has_method("station") and train.station() == self: result.append(train)
 	return result
 func _process(_delta: float) -> void:
-	if has_node("Label"): $Label.text = "RAILHEAD · %d train%s here · %d/%d HP" % [trains_here().size(),"" if trains_here().size() == 1 else "s",health,max_health]
+	var docked := trains_here()
+	if has_node("Label"): $Label.text = "RAILHEAD · %d train%s here · %d/%d HP" % [docked.size(),"" if docked.size() == 1 else "s",health,max_health]
+	_show_model(&"show_running",[not docked.is_empty()])
+## Plays Run (crane working) while a friendly train is stopped here, Idle otherwise (docs/RAILHEAD_MODEL.md).
+func _show_model(method: StringName, args := []) -> void:
+	var model := get_node_or_null("Visuals/Model")
+	if model != null and model.has_method(method): model.callv(method,args)
+## The model stays behind as a wreck that plays Die, sinks and removes itself.
+func _leave_wreck() -> void:
+	var model := get_node_or_null("Visuals/Model")
+	if model == null or not model.has_method("has_death_clip") or not model.has_death_clip() or get_parent() == null: return
+	model.reparent(get_parent())
+	model.play_death()
 func take_damage(hit: int) -> void:
 	health = maxi(0,health-maxi(0,hit))
 	if health <= 0:
 		set_process(false)
 		for group in get_groups(): remove_from_group(group)
+		_leave_wreck()
 		queue_free()
 func _exit_tree() -> void:
 	if not is_instance_valid(ground): return
