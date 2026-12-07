@@ -27,7 +27,8 @@ const LEFT := [
 		["command_make_crates", "Make crates"], ["command_pause", "Pause or resume a Generator"],
 		["command_burn_either", "Burn either"], ["command_focus_assigned", "Focus the assigned Depot"],
 		["command_stoke_brazier", "Stoke Brazier"], ["research_mining_trains", "Research Mining Trains"],
-		["research_minelaying", "Research Minelaying"], ["upgrade_1", "Research tile 1"],
+		["research_minelaying", "Research Minelaying"], ["research_depot_storage", "Research Expanded Storage"],
+		["upgrade_1", "Research tile 1"],
 		["upgrade_2", "Research tile 2"], ["upgrade_3", "Research tile 3"], ["upgrade_4", "Research tile 4"],
 		["upgrade_5", "Research tile 5"]]},
 ]

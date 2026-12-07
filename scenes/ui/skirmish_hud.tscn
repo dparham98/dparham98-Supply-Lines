@@ -44,6 +44,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_lay_mine.png" id="card_lay_mine"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_buy_mine.png" id="card_buy_mine"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_research_minelaying.png" id="card_research_minelaying"]
+[ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_research_depot_storage.png" id="card_research_depot_storage"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_deliver.png" id="card_deliver"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_drop.png" id="card_drop"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_repair.png" id="card_repair"]
@@ -395,6 +396,10 @@ events = [SubResource("key_build_temple")]
 action = &"research_minelaying"
 [sub_resource type="Shortcut" id="shortcut_research_minelaying"]
 events = [SubResource("key_research_minelaying")]
+[sub_resource type="InputEventAction" id="key_research_depot_storage"]
+action = &"research_depot_storage"
+[sub_resource type="Shortcut" id="shortcut_research_depot_storage"]
+events = [SubResource("key_research_depot_storage")]
 [sub_resource type="InputEventAction" id="key_command_lay_mine"]
 action = &"command_lay_mine"
 [sub_resource type="Shortcut" id="shortcut_command_lay_mine"]
@@ -5587,6 +5592,30 @@ icon = ExtResource("card_pack_one_crate")
 expand_icon = true
 icon_alignment = 1
 [node name="Key" type="Label" parent="Bottom/Body/Row/Commands/Main/MakeCrates"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -22.0
+offset_top = 2.0
+offset_right = -5.0
+offset_bottom = 16.0
+grow_horizontal = 0
+mouse_filter = 2
+horizontal_alignment = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 11
+text = "?"
+[node name="DepotStorage" type="Button" parent="Bottom/Body/Row/Commands/Main"]
+theme_type_variation = &"CommandCard"
+shortcut = SubResource("shortcut_research_depot_storage")
+layout_mode = 0
+custom_minimum_size = Vector2(46,46)
+text = ""
+icon = ExtResource("card_research_depot_storage")
+expand_icon = true
+icon_alignment = 1
+[node name="Key" type="Label" parent="Bottom/Body/Row/Commands/Main/DepotStorage"]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0

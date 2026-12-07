@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ResearchStats" format=3]
+[ext_resource type="Script" path="res://scripts/research/research_stats.gd" id="stats"]
+[resource]
+script = ExtResource("stats")
+research_id = &"depot_storage"
+display_name = "Expanded Storage"
+energy_cost = 150
+iron_cost = 100
+seconds = 45.0
+summary = "This Depot stores 1,000 more. Only the Depot that researches it gains the room; each Depot researches it once."
