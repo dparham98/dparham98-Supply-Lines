@@ -2,11 +2,13 @@
 
 Asked for on 2026-12-06: a new upgrade that can be researched. The first one adds 1,000 to a Depot's storage. It is researched at the Depot, and it upgrades only the Depot that paid for it.
 
+Later the same day: "Knight keep should have the same storage upgrade as depot." A Keep researches it the same way, paid in Food where a Depot pays Energy (see [At a Keep](#at-a-keep)).
+
 The cost and time are a play-test starting point.
 
 ## Researching it
 
-- **Where:** the Depot's card, on its own tile (**Research Expanded Storage**, key **S**). Keeps don't have it.
+- **Where:** the Depot's card, on its own tile (**Research Expanded Storage**, key **S**). A Keep's card has it too.
 - **Cost:** 150 E and 100 I, paid by this Depot.
 - **Time:** 45 s.
 - **How it runs:** it is a job in the Depot's production queue, like a Depot truck or a train.
@@ -25,16 +27,29 @@ The cost and time are a play-test starting point.
 - **If the Depot changes hands:** the room stays with the Depot.
 - **The narrator** gives its research-complete line for your Depots.
 
+## At a Keep
+
+- **Where:** the Keep's card, on the same tile (slot 4, key **S**).
+- **Cost:** 150 Food and 100 I, paid by this Keep. **Time:** 45 s. Both are a play-test starting point (`assets/research/keep_storage.tres`).
+- **How it runs:** as at a Depot, a job in the Keep's queue, paid when it starts and given back on Cancel. The queue shows "Researching · Expanded Storage" with the Keep's picture.
+- **What it does:** the paying Keep stores 1,000 more, 2,000 becoming 3,000. A Keep's ceiling is its whole store, so its ceiling rises with it: drop-offs wait only at 3,000. Other Keeps keep their store until they research it.
+- **Once per Keep:** greyed out once done, and the details line says how much it stores.
+- **Found Keep moved:** the Keep card had Found Keep and Make crates on the same slot (3), one drawn over the other. Found Keep is now on slot 5, beside Expanded Storage.
+- **The card art** is the Depot's tile art in the Knights' cobalt, as the other shared tiles are. A Keep picture for it can come later.
+
 ## Code and checks
 
 - **Data:**
   - `assets/research/depot_storage.tres` holds the name, cost, time and tooltip line;
-  - `DepotRules.storage_research` points to it, and `DepotRules.storage_upgrade` is the room it adds (1,000).
+  - `DepotRules.storage_research` points to it, and `DepotRules.storage_upgrade` is the room it adds (1,000);
+  - `assets/research/keep_storage.tres` is the Keep's (`DepotRules.keep_storage_research`).
 - **`scripts/gameplay/depot.gd`:**
   - `STORAGE_JOB` is the queue job;
+  - `storage_entry()` is the building's research (`keep.gd` returns the Keep's), and the price comes from `job_cost()`;
   - `request_storage_research()` and `storage_research_blocker()` queue it or say why not;
   - `_complete_storage()` adds the room;
   - `storage_researched` marks a Depot that has it.
+- **`scripts/gameplay/keep.gd`:** prices it in Food and Iron (`job_cost`), runs it (`_storage_tick`) and refunds it on Cancel (`_drop_current`).
 - **`scripts/gameplay/skirmish_hud.gd`:**
   - `_storage_tile()` draws the tile;
   - `research_storage()` picks the Depot for a click;
@@ -50,8 +65,9 @@ The cost and time are a play-test starting point.
   - stock past the old storage;
   - once per Depot;
   - the order going to the Depot that can take it when two are selected.
+- **`tests/keep_storage_test.gd`** (headless, the Knights map) checks the same at a Keep: the Food and Iron price, payment by this Keep only, the queue, the refund, the 45 s, 1,000 more store and ceiling on the paying Keep only, and no two tiles on the Keep card sharing a slot.
 
 ## Not done
 
-- **Enemy AI:** the enemy AI does not research it yet.
+- **Enemy AI:** the enemy AI (Cyborgs) and the Knights AI do not research it yet.
 - **More levels:** there is only one. More upgrades of this kind can be added in the same way, as more jobs on a Depot's card.

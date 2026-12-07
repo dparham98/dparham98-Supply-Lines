@@ -65,7 +65,7 @@ const SLOTS := {"Move": 0, "Stop": 1, "Attack": 2, "ToggleRefuel": 3, "Gather": 
 	"Repair": 8, "Heal": 8, "Derail": 8, "Capture": 9, "LayMine": 9, "BuyMine": 10, "DeployTruck": 10, "Fell": 10, "CancelPlan": 15,
 	"DeployCargo": 2, "Load": 4, "Unload": 5, "Trips": 6, "Disembark": 9,
 	"PrintTruck": 0, "PrintCargo": 1, "PrintTrain": 2, "DepotStorage": 4,
-	"TrainForester": 0, "TrainWarhound": 1, "LaunchBalloon": 2, "FoundKeep": 3, "KeepTrain": 4,
+	"TrainForester": 0, "TrainWarhound": 1, "LaunchBalloon": 2, "FoundKeep": 5, "KeepTrain": 4,
 	"PrintInfantry": 0, "ProduceScout": 1, "ProduceGrenadier": 2, "ProduceTank": 3, "ProduceMotorcycle": 4, "ProduceDrone": 5, "ProduceUbermech": 6,
 	"ProduceRoundTableMarine": 0, "ProduceGrailSentinel": 1, "ProduceQuestingMarine": 2, "ProduceAzureDragon": 3, "ProduceHearthWain": 5,
 	"ToggleGenerator": 0, "FocusAssigned": 1, "StokeBrazier": 8,
@@ -1093,13 +1093,13 @@ func show_hub_queue(node: Node3D, verb: String) -> void:
 	var jobs: Array = []
 	for kind in node.pending:
 		var id: String = "knights_train" if kind == "train" and node.is_in_group("keeps") else str(kind)
-		# Expanded Storage (docs/DEPOT_STORAGE.md) shows the Depot it is for.
-		if kind == node.STORAGE_JOB: id = "depot"
+		# Expanded Storage (docs/DEPOT_STORAGE.md) shows the Depot or Keep it is for.
+		if kind == node.STORAGE_JOB: id = "keep" if node.is_in_group("keeps") else "depot"
 		jobs.append([id,hub_job_name(node,kind)])
 	show_queue(node,jobs,node.queue_limit,ratio)
 ## A Depot's or Keep's queued job by name: a product, or Expanded Storage (docs/DEPOT_STORAGE.md).
 func hub_job_name(node: Node3D, kind: String) -> String:
-	if kind == node.STORAGE_JOB and node.rules.storage_research != null: return node.rules.storage_research.display_name
+	if kind == node.STORAGE_JOB and node.storage_entry() != null: return node.storage_entry().display_name
 	return DEPOT_PRODUCTS.get(kind,kind.capitalize())
 ## The queue strip under the progress bar (docs/PRODUCTION_QUEUE.md): `jobs` is each queued job's [picture id, name],
 ## head first. Only the head is paid for, once it starts; a job not paid for yet can be taken out with a click.
@@ -1761,11 +1761,12 @@ func _fill_contents() -> void:
 			commands.get_node("Title").text = "KEEP · PRODUCTION"
 			_set_state("%s · territory %.0f · %d Food · housing %s" % [team_label(node),node.rules.construction_radius,node.food,KnightHousing.text(get_tree(),node.team)])
 			if node.team != "player": show_storage("Loose storage",node.stockpile)
-			if node.queue > 0 and not node.pending.is_empty(): show_hub_queue(node,"Training · ")
-			info.get_node("Details").text = "Queue %d / %d%s" % [node.queue,node.queue_limit," · capture %d%%" % roundi(node.capture_progress/node.rules.capture_seconds*100) if node.capture_progress > 0 else ""]
+			if node.queue > 0 and not node.pending.is_empty(): show_hub_queue(node,"Researching · " if node.pending[0] == node.STORAGE_JOB else "Training · ")
+			info.get_node("Details").text = "Queue %d / %d%s%s" % [node.queue,node.queue_limit," · Expanded Storage: stores %s" % grouped(node.storage_capacity) if node.storage_researched else ""," · capture %d%%" % roundi(node.capture_progress/node.rules.capture_seconds*100) if node.capture_progress > 0 else ""]
 			if node.team == "player":
 				show_button("MakeCrates","Make crates")
 				if node.can_cancel(): show_button("CancelPlan","Cancel production")
+				_storage_tile(node)
 				var forester_stats: UnitStats = node.unit_stats_for_kind("forester_maiden")
 				show_production("TrainForester",forester_stats.display_name,forester_stats.energy_cost,forester_stats.iron_cost,node,forester_stats.food_cost,forester_stats.wood_cost,forester_stats.unit_id)
 				var hound_stats: UnitStats = node.unit_stats_for_kind("warhound")
@@ -1779,7 +1780,7 @@ func _fill_contents() -> void:
 				var pavilion: UnitStats = node.unit_stats_for_kind("sky_pavilion")
 				show_production("FoundKeep","Found Keep",pavilion.energy_cost,pavilion.iron_cost,node,pavilion.food_cost,pavilion.wood_cost,pavilion.unit_id)
 				card.get_node("FoundKeep").set_meta("detail","Charters a Sky-Pavilion (%s s prep, %d health, 1 housing) to land you have explored where a Keep could stand. It flies there and unfolds into an empty Keep with a Forester Maiden; if the site is blocked when it lands, it sets down %d Wood and %d Iron and the Maiden instead. Shot down, it drops nothing." % [_seconds(pavilion.build_seconds),pavilion.max_health,pavilion.wood_cost,pavilion.iron_cost])
-				hint_text = "Keep stores Food, Wood and Iron locally and trains Forester Maidens and Warhounds. Found forward Keeps anywhere from 50 Wood and 50 Iron on site (B → K)."
+				hint_text = "Keep stores Food, Wood and Iron locally and trains Forester Maidens and Warhounds; Expanded Storage adds to this Keep's store alone. Found forward Keeps anywhere from 50 Wood and 50 Iron on site (B → K)."
 		else:
 			commands.get_node("Title").text = "DEPOT · PRODUCTION"
 			_set_state("%s · territory %.0f · %+.1f E/s" % [team_label(node),node.rules.construction_radius,node.generation_rate()])
@@ -2125,10 +2126,10 @@ func show_research_building(node: Node3D) -> void:
 	if node.researching != null: show_button("CancelPlan","Cancel research")
 	for pair in [["Research",Research.MINING_TRAINS],["ResearchMines",Research.MINELAYING]]:
 		_research_tile(node,pair[0],pair[1])
-## Expanded Storage (docs/DEPOT_STORAGE.md) on a Depot of yours: queued like a truck and paid by this Depot when it
-## starts; done, it adds to this Depot's storage alone. Greyed out once researched here.
+## Expanded Storage (docs/DEPOT_STORAGE.md) on a Depot or Keep of yours: queued like a truck and paid by that building
+## when it starts (a Keep pays in Food); done, it adds to that building's storage alone. Greyed out once researched there.
 func _storage_tile(node: Node3D) -> void:
-	var entry: ResearchStats = node.rules.storage_research
+	var entry: ResearchStats = node.storage_entry()
 	if entry == null: return
 	var button: Button = card.get_node("DepotStorage")
 	if node.storage_researched:
@@ -2137,7 +2138,7 @@ func _storage_tile(node: Node3D) -> void:
 		set_tile(button,entry.display_name+" · researched","%s stores %s." % [node.name,grouped(node.storage_capacity)])
 		button.disabled = true
 		return
-	show_production("DepotStorage","Research %s (%s s)" % [entry.display_name,_seconds(entry.seconds)],entry.energy_cost,entry.iron_cost,node)
+	show_production("DepotStorage","Research %s (%s s)" % [entry.display_name,_seconds(entry.seconds)],entry.energy_cost,entry.iron_cost,node,entry.food_cost,0,&"",entry.coal_cost)
 	var blocker: String = node.storage_research_blocker()
 	button.disabled = not blocker.is_empty()
 	button.tooltip_text += "
