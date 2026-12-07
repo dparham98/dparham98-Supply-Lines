@@ -16,7 +16,8 @@ These changes come from the playtest of main at 8ee9b55 (2026-11-15).
 - **Portraits:**
   - Each one shows the unit's icon and a health bar: green, amber below 60%, red below 30%.
   - Its health as a number sits in the top-left corner (`HealthText`, since the playtest of 2026-11-17).
-  - They are grouped by type, in the order the types were first selected. The outlined unit is the primary: the first selected, or the first of the type Tab stepped to (`docs/HUD_HOTKEYS.md`).
+  - They are grouped by type. Spell casters come first (the Grail Sentinel), then cargo vehicles (Cargo vehicles, Hearth-Wains, trains), then the rest; within each, the order the types were first selected (asked for on 2026-12-06).
+  - The outlined unit is the primary, whose command card shows: the first of the first type, so a caster's card, else a cargo vehicle's, wins over the others; or the first of the type Tab stepped to (`docs/HUD_HOTKEYS.md`).
   - There are 33 authored slots (`Info/Portraits/P1`–`P33`, 11 by 3). A larger selection says how many more are not shown.
 - **Clicks:**
   - Click: only that unit.
@@ -37,5 +38,6 @@ These changes come from the playtest of main at 8ee9b55 (2026-11-15).
   - one portrait per unit, the count in the name, health and details hidden;
   - the outlined first portrait, icons, health colours and tooltips;
   - Shift-click removes a unit, and a click keeps only one.
+- `tests/card_priority_test.gd` (headless) checks that a Cargo vehicle takes the card from a Deforester and a Tank, and a Grail Sentinel from Marines and a Hearth-Wain, with the Hearth-Wain next; that their portraits come first and Tab steps on in that order; and that a type picked with Tab keeps the card.
 - `tests/selection_portraits_runtime_check.gd` (rendered) selects 26 mixed units and checks that the portraits fit inside the Info column. It saves `selection_portraits.png`.
 - `hud_layout_test` checks that the strip is gone and that Ctrl-click and Ctrl+Shift-click work on types. `hud_layout_runtime_check` narrows to the Tank with a real click on its portrait.

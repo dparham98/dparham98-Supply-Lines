@@ -237,17 +237,33 @@ func selected_units() -> Array[Node3D]:
 	for unit in get_tree().get_nodes_in_group("units"):
 		if unit.team == "player" and unit.is_selected: units.append(unit)
 	return units
-## The selection's unit types, in the order the portraits show them: the order each type was first selected.
+## A unit type's claim on the command card in a mixed selection (asked for on 2026-12-06): spell casters (units with
+## mana, the Grail Sentinel) first, then cargo vehicles (Cargo vehicles, Hearth-Wains, trains), then the rest.
+static func card_rank(unit: Node3D) -> int:
+	if unit.get("can_heal") == true: return 0
+	if unit.get("is_cargo_vehicle") == true: return 1
+	return 2
+## The selection's unit types, in the order the portraits show them and Tab steps through them: by card rank, and
+## within a rank the order each type was first selected.
 static func types_of(units: Array[Node3D]) -> Array[String]:
 	var types: Array[String] = []
+	var ranks := {}
 	for unit in units:
-		if not types.has(unit.scene_file_path): types.append(unit.scene_file_path)
-	return types
-## The primary unit of `units`: the first of `primary_type`, else the first.
+		if ranks.has(unit.scene_file_path): continue
+		types.append(unit.scene_file_path)
+		ranks[unit.scene_file_path] = card_rank(unit)
+	var ordered: Array[String] = []
+	for rank in range(3):
+		for type in types: if ranks[type] == rank: ordered.append(type)
+	return ordered
+## The primary unit of `units`, whose card the HUD shows: the first of `primary_type`, else the first of the
+## highest-ranked type.
 func primary_of(units: Array[Node3D]) -> Node3D:
 	if units.is_empty(): return null
+	var types := types_of(units)
+	var wanted: String = primary_type if types.has(primary_type) else types[0]
 	for unit in units:
-		if unit.scene_file_path == primary_type: return unit
+		if unit.scene_file_path == wanted: return unit
 	return units[0]
 ## Moves the primary to the next (or, with `step` -1, the previous) type in the selection. False when fewer than two
 ## types are selected.
