@@ -120,8 +120,9 @@ func run() -> void:
 	builder.command_construct(plan)
 	var builder_model = builder.get_node("Visuals/Model")
 	step([builder,plan,builder_model],1.0)
-	if not check(builder_model.current_clip() == &"Build", "The Forester should use her building stroke at the Farm plan"): return
-	if not wears(builder_model, ["Kerchief", "BuildingHammer"]): return
+	# Developing a Farm she tills with the broad field hoe, in her sun hat (art/forester-maiden-animations, 2026-12-06).
+	if not check(builder_model.current_clip() == &"Till", "The Forester should till the Farm plan with her hoe"): return
+	if not wears(builder_model, ["Sunhat", "FarmingTool"]): return
 	step([builder,plan],40.0)
 	var farms := get_nodes_in_group("farms")
 	if not check(farms.size() == 1,"The Farm should be built from the Keep's stock: '%s', state '%s'" % [builder.state,plan.state if is_instance_valid(plan) else "done"]): return

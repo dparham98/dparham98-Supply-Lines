@@ -192,104 +192,158 @@ def farmer_grip(name,start,end,radius=.0228):
 
 
 def farmtool():
-    silver=tint("Cultivator | planished faces","9aa7af",.78,.31)
-    cyan=tint("Cultivator | blue crystal","1cbbfc",.30,.26,1.45)
-    dark=tint("Cultivator | blue steel","566575",.72,.37)
+    """Classic broad field hoe for breaking and developing farm soil."""
+    silver=tint("Hoe | honed edge","cfd8de",.85,.22)
+    steel=tint("Hoe | forged steel","5b6770",.80,.36)
+    dark=tint("Hoe | wrought iron","3b434b",.74,.44)
     wood=tint("Work gear | oiled hickory","87613f",0,.50)
-    shaft("Cultivator | long hickory haft",[(-.02,.022),(.09,.024),(.20,.020),
-          (.31,.0205),(.54,.021),(.70,.020),(.85,.022),(.90,.024)],wood)
-    farmer_grip("Cultivator | upper grip",.187,.300)
-    farmer_grip("Cultivator | lower grip",.572,.713)
-    for a,b,r,finish in [(.051,.103,.026,"gold"),(.110,.125,.024,"iron"),
-                         (.305,.320,.023,"brass_dark"),(.534,.552,.023,"gold"),
-                         (.722,.730,.022,"brass_dark"),(.862,.90,.026,"gold")]:
-        collar("Cultivator | socket band",a,b,r,finish)
-    # The grip-to-grip steel channel contains a protected blue insert on both flanks.
-    shaft("Cultivator | protected power spine",[(.319,.021),(.328,.0224),(.526,.0226),(.538,.021)],dark)
-    for side in [-1,1]:
-        for name,rad,w0,finish in [("steel bezel",.0204,.0075,"steel"),("crystal window",.0212,.0042,cyan)]:
-            shape=[(.337,-w0*.4),(.346,-w0),(.513,-w0),(.521,-w0*.45),
-                   (.519,w0*.55),(.512,w0),(.344,w0),(.336,w0*.42)]
-            ring_mesh("Cultivator | "+name,[[workpoint(t,w,side*z) for t,w in shape]
-                    for z in (rad-.0015,rad)],finish,False,.00025)
-    # A diagonal cross-head lets all three curved tines read in the neutral carry.
-    cross=[(-.076,-.027),(-.062,-.044),(.046,-.035),(.077,-.015),
-           (.072,.024),(.047,.042),(-.055,.027),(-.076,.009)]
-    for name,scale,half,fin in [("iron socket",1,.037,dark),("gilt cheek",.84,.0392,"gold")]:
-        if name=="iron socket":
-            depths=[-half,half]
-            ring_mesh("Cultivator | "+name,[[workpoint(t*scale,w*scale,z) for t,w in cross] for z in depths],fin,False,.0025)
-        else:
-            for sign in [-1,1]:
-                ring_mesh("Cultivator | "+name,[[workpoint(t*scale,w*scale,sign*z) for t,w in cross]
-                       for z in (.0369,half)],fin,False,.00065)
-                for t in [-.042,.032]:
-                    pin("Cultivator | cheek peg",workpoint(t,-.003,sign*half),FRONT*sign,.004,.0024,"steel")
-    for tine in (-1,0,1):
-        # A forged rectangular root transitions to a curved, diamond-section point.
-        path=[]
-        for dt,dw,wide,deep in [(-.012,.007,.014,.012),(-.047,.024,.016,.013),
-            (-.079,.042,.016,.012),(-.110,.070,.014,.010),(-.134,.103,.0117,.0083),
-            (-.158,.135,.0083,.006),(-.180,.160,.0042,.0031),(-.190,.170,.00085,.0013)]:
-            fraction=max(0.,(dw-.007)/.163)
-            t=dt+tine*(.029+.016*fraction)
-            w=dw+tine*(.007+.006*fraction)
-            path.append((workpoint(t,w,tine*(.026+.017*fraction)),wide,deep))
-        rings=[]
-        for i,(p,width,depth) in enumerate(path):
-            tangent=(path[min(i+1,len(path)-1)][0]-path[max(0,i-1)][0]).normalized()
-            lateral=FRONT.cross(tangent).normalized()
-            face=tangent.cross(lateral).normalized()
-            section=[(-1,0),(-.70,-.70),(0,-1),(.71,-.67),(1,0),(.68,.65),(0,1),(-.71,.70)]
-            rings.append([p+lateral*x*width+face*f*depth for x,f in section])
-        obj=ring_mesh("Cultivator | forged tine "+str(tine+2),rings,silver,False,.0005)
-        obj.data.materials.append(mat("steel"));obj.data.materials.append(dark)
-        for poly in obj.data.polygons:
-            if len(poly.vertices)==4:
-                j=poly.vertices[0]%8
-                poly.material_index=1 if j in (0,3,4,7) else 0
-        for sign in [-1,1]:
-            pts=[]
-            for i in range(1,5):
-                p,width,depth=path[i]
-                pts.append(p+FRONT*depth*sign)
-            cord("Cultivator | blue tine inlay",pts,.00135,cyan,6)
+    shaft("Hoe | long hickory haft",[(-.02,.019),(.06,.022),(.18,.020),
+          (.32,.0205),(.56,.021),(.72,.020),(.88,.022),(.96,.0235)],wood)
+    farmer_grip("Hoe | upper grip",.187,.300)
+    farmer_grip("Hoe | lower grip",.572,.713)
+    for a,b,r,finish in [(-.022,.068,.0255,"gold"),(.070,.085,.0235,"iron"),
+                         (.915,.962,.0255,"gold")]:
+        collar("Hoe | ferrule",a,b,r,finish)
+    # Curved forged swan-neck tang sweeping cleanly from haft tip out into the broad blade.
+    neck_pts=[(-.020,.000),(-.036,.018),(-.044,.044),(-.038,.072),(-.018,.094),(.006,.110)]
+    neck_rows=[]
+    for t,w in neck_pts:
+        neck_rows.append([workpoint(t+dt,w+dw,f) for dt,dw,f in
+                          [(-.009,-.007,-.011),(.009,-.007,-.011),(.009,.007,-.011),(-.009,.007,-.011),
+                           (-.009,.007,.011),(.009,.007,.011),(.009,-.007,.011),(-.009,-.007,.011)]])
+    # Extrude clean rectangular tang loops along the curve
+    tang_rows=[]
+    for i,(t,w) in enumerate(neck_pts):
+        t0,w0=neck_pts[max(0,i-1)]
+        t1,w1=neck_pts[min(len(neck_pts)-1,i+1)]
+        tang=V((t1-t0,w1-w0)).normalized()
+        nrm=V((-tang.y,tang.x))
+        hw=.011 if i<4 else .016
+        ht=.0075
+        tang_rows.append([workpoint(t+nrm.x*u,w+nrm.y*u,f) for u,f in
+                          [(-ht,-hw),(ht,-hw),(ht,hw),(-ht,hw)]])
+    ring_mesh("Hoe | forged swan neck",tang_rows,dark,False,.0008)
+    # Broad flat-curved steel field hoe blade (0.20 m wide across FRONT, 0.145 m deep along WING).
+    # Slight cup toward the worker makes it instantly unmistakable as a soil-working hoe.
+    w_levels=[(.062,.072,.0042),(.092,.088,.0040),(.130,.098,.0036),(.172,.102,.0030),(.206,.100,.0013)]
+    blade_rows=[]
+    for w,half_f,half_t in w_levels:
+        cup=-.012*((w-.062)/.144)**1.5
+        t_c=.004+cup
+        ring=[]
+        # Front face (6 verts) + back face (6 verts)
+        fs=[-1.,-.6,-.2,.2,.6,1.]
+        for ff in fs:
+            arch=.006*(1.-ff*ff)
+            ring.append(workpoint(t_c-half_t-arch,w,ff*half_f))
+        for ff in reversed(fs):
+            arch=.006*(1.-ff*ff)
+            ring.append(workpoint(t_c+half_t-arch,w,ff*half_f))
+        blade_rows.append(ring)
+    blade=ring_mesh("Hoe | broad steel blade",blade_rows,steel,False,.0006)
+    blade.data.materials.append(silver)
+    for poly in blade.data.polygons:
+        c=sum((blade.data.vertices[v].co for v in poly.vertices),V())/len(poly.vertices)
+        # Bright honed silver bevel along the bottom digging edge
+        if (c-workpoint(0,.172,0)).dot(WING) > 0.0:
+            poly.material_index=1
+    # Forged central reinforcement rib + brass rivets where tang joins blade
+    rib_rows=[[workpoint(.004+dt,w,f) for dt,f in [(-.011,-.015),(.006,-.015),(.006,.015),(-.011,.015)]]
+              for w in (.074,.106,.142)]
+    ring_mesh("Hoe | blade spine rib",rib_rows,dark,False,.0007)
+    for w in (.088,.116):
+        pin("Hoe | brass rivet",workpoint(-.008,w,0),-AXIS,.0052,.0032,"gold")
+
+
+def mining_pick():
+    """Classic double-ended forged steel mining pickaxe/mattock for Iron and Coal."""
+    silver=tint("Pick | honed tip","cfd8de",.85,.22)
+    steel=tint("Pick | forged steel","4f5963",.80,.36)
+    dark=tint("Pick | wrought iron","323940",.74,.44)
+    wood=tint("Work gear | oiled hickory","87613f",0,.50)
+    shaft("Pick | hickory haft",[(-.045,.020),(.010,.0245),(.085,.0235),(.19,.0205),
+          (.34,.0205),(.56,.021),(.72,.0205),(.86,.0225),(.92,.0245)],wood)
+    farmer_grip("Pick | upper grip",.187,.300)
+    farmer_grip("Pick | lower grip",.572,.713)
+    for a,b,r,finish in [(.048,.094,.0265,"gold"),(.872,.922,.026,"gold")]:
+        collar("Pick | ferrule",a,b,r,finish)
+    # Forged central eye collar around the top of the haft (t around 0.01)
+    eye_rows=[[workpoint(t,w,f) for w,f in [(-.036,-.026),(.036,-.026),(.040,0.),(.036,.026),
+                                            (-.036,.026),(-.040,0.)]]
+              for t in (-.036,-.028,.044,.052)]
+    ring_mesh("Pick | forged eye",eye_rows,dark,False,.0012)
+    # Forward curved diamond-section mining pick spike (+WING: w = 0.03 .. 0.275)
+    pick_stations=[
+        (.032,.010,.022,.020), (.078,.014,.019,.017), (.132,.025,.015,.014),
+        (.188,.044,.011,.010), (.238,.070,.0065,.006), (.276,.096,.0018,.0018),
+    ]
+    pick_rows=[]
+    for w,t_off,rt,rf in pick_stations:
+        pick_rows.append([workpoint(.008+t_off+dt,w,df) for dt,df in
+                          [(-rt,0.),(0.,-rf),(rt,0.),(0.,rf)]])
+    spike=ring_mesh("Pick | curved pick spike",pick_rows,steel,False,.0007)
+    spike.data.materials.append(silver)
+    for poly in spike.data.polygons:
+        c=sum((spike.data.vertices[v].co for v in poly.vertices),V())/len(poly.vertices)
+        if (c-workpoint(0,.19,0)).dot(WING) > 0.0:
+            poly.material_index=1
+    # Rear mattock chisel/adze blade (-WING: w = -0.032 .. -0.205, flared wide across FRONT)
+    adze_stations=[
+        (-.032,.010,.021,.019), (-.078,.015,.016,.024), (-.132,.028,.010,.032),
+        (-.180,.048,.006,.038), (-.206,.064,.0016,.040),
+    ]
+    adze_rows=[]
+    for w,t_off,rt,rf in adze_stations:
+        adze_rows.append([workpoint(.008+t_off+dt,w,df) for dt,df in
+                          [(-rt,-rf),(rt,-rf),(rt,rf),(-rt,rf)]])
+    adze=ring_mesh("Pick | mattock chisel",adze_rows,steel,False,.0007)
+    adze.data.materials.append(silver)
+    for poly in adze.data.polygons:
+        c=sum((adze.data.vertices[v].co for v in poly.vertices),V())/len(poly.vertices)
+        if (c-workpoint(0,-.15,0)).dot(-WING) > 0.0:
+            poly.material_index=1
+    for s in (-1,1):
+        pin("Pick | cheek rivet",workpoint(.008,0.,s*.026),FRONT*s,.0055,.0025,"gold")
 
 
 def mallet():
+    """Classic forged-steel carpenter's framing claw hammer with Arthurian brass ferrule."""
+    silver=tint("Hammer | machined face","d0dae0",.88,.18)
+    steel=tint("Hammer | forged steel","4a545e",.82,.34)
     wood=tint("Work gear | oiled hickory","87613f",0,.50)
-    end=tint("Mallet | hornbeam end grain","b88d5d",0,.62)
-    shaft("Mallet | oval handle",[(-.025,.018),(.052,.021),(.115,.018),
-                                 (.212,.019),(.278,.0195),(.341,.021),(.359,.023)],wood)
-    farmer_grip("Mallet | finger grip",.190,.289,.0223)
-    collar("Mallet | handle heel",.338,.357,.0235,"brass_dark")
-    collar("Mallet | ferrule",.057,.075,.0227,"gold")
-    def section(w,rx,ry,cut):
-        points=[(-rx+cut,-ry),(rx-cut,-ry),(rx,-ry+cut),(rx,ry-cut),(rx-cut,ry),
-                (-rx+cut,ry),(-rx,ry-cut),(-rx,-ry+cut)]
-        return [workpoint(.014+x,w,y) for x,y in points]
-    stations=[(-.091,.035,.031),(-.086,.043,.036),(-.073,.043,.037),(-.032,.039,.034),
-              (.030,.040,.034),(.072,.043,.037),(.089,.043,.037),(.096,.037,.0315)]
-    obj=ring_mesh("Mallet | joiner's hornbeam head",[section(w,rx,ry,.007) for w,rx,ry in stations],
-                  wood,False,.0009)
-    obj.data.materials.append(end)
-    for poly in obj.data.polygons:
-        if len(poly.vertices)>4:poly.material_index=1
-    for w in (-.069,.070):
-        ring_mesh("Mallet | peened retaining hoop",
-                  [section(w+d,rx,ry,.0078) for d,rx,ry in [(-.0061,.042,.036),
-                   (-.005,.0442,.0385),(.005,.0442,.0385),(.0061,.042,.036)]],
-                  "iron",False,.0006)
-        for side in (-1,1):
-            pin("Mallet | band rivet",workpoint(.014,w,side*.0384),FRONT*side,.0033,.0018,"brass_dark")
-    for side in (-1,1):
-        pin("Mallet | haft pin",workpoint(.014,-.006,side*.0347),FRONT*side,.0044,.0022,"gold")
-    # Endgrain shows growth arcs on the flat, replaceable wooden blow faces.
-    for sense,w in [(-1,-.0911),(1,.0961)]:
-        for i,rad in enumerate([.012,.021,.030]):
-            path=[workpoint(.012+rad*cos(a*TAU/52),w+sense*.00012,
-                            .002+rad*.72*sin(a*TAU/52)) for a in range(53)]
-            cord("Mallet | growth line",path,.00038,"leather",5)
+    shaft("Hammer | hickory handle",[(-.025,.018),(.048,.0215),(.120,.0185),
+                                   (.210,.0195),(.300,.021),(.410,.023),(.460,.0245)],wood)
+    farmer_grip("Hammer | leather grip",.195,.335,.0225)
+    collar("Hammer | butt cap",.430,.460,.0252,"brass_dark")
+    collar("Hammer | brass neck",.045,.076,.024,"gold")
+    # Bold central eye block around handle top
+    eye_rows=[[workpoint(t,w,f) for w,f in [(-.032,-.024),(.032,-.024),(.032,.024),(-.032,.024)]]
+              for t in (-.030,.046)]
+    ring_mesh("Hammer | forged eye",eye_rows,steel,False,.0014)
+    # Bold striking poll & flared round machined face (+WING: w = 0.030 .. 0.140)
+    face_stations=[(.030,.022),(.058,.018),(.088,.0195),(.114,.027),(.136,.0285),(.142,.025)]
+    face_rows=[]
+    for w,r in face_stations:
+        face_rows.append([workpoint(.008+r*cos(TAU*k/16),w,r*sin(TAU*k/16)) for k in range(16)])
+    poll=ring_mesh("Hammer | striking head",face_rows,steel,True,.0006)
+    poll.data.materials.append(silver)
+    for poly in poll.data.polygons:
+        c=sum((poll.data.vertices[v].co for v in poly.vertices),V())/len(poly.vertices)
+        if (c-workpoint(0,.108,0)).dot(WING) > 0.0:
+            poly.material_index=1
+    # Bold curved twin rip-claws (-WING: w = -0.030 .. -0.132, sweeping back toward handle)
+    for s in (-1,1):
+        claw_stations=[
+            (-.030,.005,.018,.004,.022), (-.064,.016,.015,.005,.021),
+            (-.100,.040,.011,.006,.018), (-.132,.076,.0045,.007,.014),
+        ]
+        claw_rows=[]
+        for w,t_off,rt,f0,f1 in claw_stations:
+            claw_rows.append([workpoint(.008+t_off+dt,w,s*df) for dt,df in
+                              [(-rt,f0),(rt,f0),(rt,f1),(-rt,f1)]])
+        ring_mesh(f"Hammer | rip claw {s}",claw_rows,steel,False,.0006)
+    for s in (-1,1):
+        pin("Hammer | brass pin",workpoint(.008,0.,s*.0245),FRONT*s,.0058,.0026,"gold")
 
 
 def bark_finishes():
@@ -378,12 +432,98 @@ def timber():
             cord("Timber | square hitch",path,.00355,rope,8)
 
 
+def _box_mesh(name, center, size, finish, bevel_amt=.002):
+    cx,cy,cz=center
+    sx,sy,sz=size[0]*.5,size[1]*.5,size[2]*.5
+    rows=[
+        [V((cx-sx,cy-sy,cz-sz)),V((cx+sx,cy-sy,cz-sz)),V((cx+sx,cy+sy,cz-sz)),V((cx-sx,cy+sy,cz-sz))],
+        [V((cx-sx,cy-sy,cz+sz)),V((cx+sx,cy-sy,cz+sz)),V((cx+sx,cy+sy,cz+sz)),V((cx-sx,cy+sy,cz+sz))],
+    ]
+    return ring_mesh(name,rows,finish,False,bevel_amt)
+
+
+def _chunk_mesh(name, center, rx, ry, rz, seed, finish):
+    rng=np.random.default_rng(seed)
+    cx,cy,cz=center
+    rows=[]
+    lat_levels=[(-.95,.18),(-.55,.78),(0.,1.0),(.52,.82),(.96,.22)]
+    segs=7
+    for zf,rf in lat_levels:
+        row=[]
+        for k in range(segs):
+            a=TAU*k/segs+zf*.35
+            jit=.78+float(rng.random())*.44
+            row.append(V((cx+rx*rf*jit*cos(a),cy+ry*rf*jit*sin(a),cz+rz*zf*(.85+float(rng.random())*.30))))
+        rows.append(row)
+    return ring_mesh(name,rows,finish,False,.0012)
+
+
+def iron_load():
+    """Wood-and-brass riveted ore carrier crate packed with gleaming iron ore and forged bars."""
+    oak=tint("IronCrate | oiled oak","755233",0,.56)
+    ore=tint("IronCrate | raw iron ore","7d8d9b",.82,.38)
+    ingot=tint("IronCrate | forged iron ingot","b9c8d4",.92,.22)
+    cy,cz=-.282,1.115
+    # Open-top reinforced wooden ore tray matching the carry grip footprint
+    _box_mesh("IronLoad | crate base",(0,cy,cz-.052),(.38,.20,.020),oak,.002)
+    _box_mesh("IronLoad | front wall",(0,cy-.092,cz+.010),(.38,.018,.115),oak,.002)
+    _box_mesh("IronLoad | back wall",(0,cy+.092,cz+.010),(.38,.018,.115),oak,.002)
+    for s in (-1,1):
+        _box_mesh(f"IronLoad | side wall {s}",(s*.182,cy,cz+.010),(.018,.20,.115),oak,.002)
+        _box_mesh(f"IronLoad | brass strap {s}",(s*.184,cy,cz+.012),(.022,.206,.024),"gold",.001)
+        # Side handgrip rail right at the carrying grip zone
+        _box_mesh(f"IronLoad | grip bar {s}",(s*.198,cy-.015,cz-.035),(.016,.095,.018),"brass_dark",.002)
+    # Chunky metallic blue-grey iron ore rocks mounded above the rim
+    ore_specs=[
+        (-.10,cy-.02,cz+.075,.075,.060,.055,101), (.02,cy+.01,cz+.088,.082,.066,.062,102),
+        (.11,cy-.01,cz+.072,.070,.058,.052,103), (-.05,cy+.03,cz+.105,.068,.055,.052,104),
+        (.06,cy-.03,cz+.100,.065,.052,.048,105), (0.,cy-.01,cz+.125,.058,.048,.042,106),
+    ]
+    for i,(x,y,z,rx,ry,rz,sd) in enumerate(ore_specs):
+        _chunk_mesh(f"IronLoad | ore chunk {i+1}",(x,y,z),rx,ry,rz,sd,ore)
+    # Three bright forged silver-steel iron ingots angled clearly on top
+    for i,(x,y,z,yaw) in enumerate([(-.06,cy-.035,cz+.132,.18),(.055,cy-.025,cz+.136,-.22),(0.,cy+.028,cz+.145,.08)]):
+        bar=_box_mesh(f"IronLoad | ingot {i+1}",(0,0,0),(.125,.046,.028),ingot,.003)
+        bar.location=(x,y,z)
+        bar.rotation_euler=(.12,-.08,yaw)
+
+
+def coal_load():
+    """Riveted dark-steel coal hod heaped high with glossy black anthracite chunks."""
+    hod=tint("CoalHod | riveted dark steel","2e3339",.78,.42)
+    anthracite=tint("CoalHod | anthracite coal","0b0d10",.22,.26)
+    coal_hi=tint("CoalHod | glossy coal seam","181c22",.32,.18)
+    cy,cz=-.282,1.115
+    # Flared dark-steel coal trough with brass rim trim
+    rows=[
+        [V((-.175,cy-.088,cz-.058)),V((.175,cy-.088,cz-.058)),V((.175,cy+.088,cz-.058)),V((-.175,cy+.088,cz-.058))],
+        [V((-.205,cy-.108,cz+.062)),V((.205,cy-.108,cz+.062)),V((.205,cy+.108,cz+.062)),V((-.205,cy+.108,cz+.062))],
+    ]
+    ring_mesh("CoalLoad | steel hod body",rows,hod,False,.002)
+    _box_mesh("CoalLoad | rim front",(0,cy-.106,cz+.064),(.416,.014,.016),"gold",.001)
+    _box_mesh("CoalLoad | rim back",(0,cy+.106,cz+.064),(.416,.014,.016),"gold",.001)
+    for s in (-1,1):
+        _box_mesh(f"CoalLoad | rim side {s}",(s*.204,cy,cz+.064),(.014,.220,.016),"gold",.001)
+        _box_mesh(f"CoalLoad | grip {s}",(s*.208,cy-.015,cz-.028),(.018,.095,.018),"leather_dark",.002)
+    # High mound of angular jet-black coal lumps rising cleanly above the hod rim
+    coal_specs=[
+        (-.115,cy-.030,cz+.085,.072,.058,.055,201), (-.035,cy-.035,cz+.098,.076,.062,.060,202),
+        (.055,cy-.028,cz+.095,.074,.060,.058,203), (.125,cy-.015,cz+.082,.066,.056,.050,204),
+        (-.085,cy+.032,cz+.095,.070,.058,.055,205), (.015,cy+.030,cz+.105,.078,.064,.060,206),
+        (.100,cy+.035,cz+.088,.068,.056,.052,207), (-.045,cy+.000,cz+.132,.068,.056,.052,208),
+        (.048,cy+.004,cz+.128,.065,.054,.048,209), (.002,cy-.008,cz+.154,.056,.046,.042,210),
+    ]
+    for i,(x,y,z,rx,ry,rz,sd) in enumerate(coal_specs):
+        _chunk_mesh(f"CoalLoad | coal chunk {i+1}",(x,y,z),rx,ry,rz,sd,coal_hi if i%3==0 else anthracite)
+
+
 def build():
     from harvest_trug import build as harvest_trug
     result=[]
     for group,builder in [("Sunhat",straw_hat),("FarmingTool",farmtool),
-                          ("MaterialLoad",timber),("BuildingHammer",mallet),
-                          ("FoodBasket",harvest_trug)]:
+                          ("MiningPick",mining_pick),
+                          ("MaterialLoad",timber),("IronLoad",iron_load),("CoalLoad",coal_load),
+                          ("BuildingHammer",mallet),("FoodBasket",harvest_trug)]:
         before=set(bpy.context.scene.objects)
         builder()
         created=set(bpy.context.scene.objects)-before
