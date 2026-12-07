@@ -7,6 +7,7 @@ var network: Node
 var hud: CanvasLayer
 var manager: Node
 var camera: Camera3D
+const Bounds = preload("res://scripts/units/selection_bounds.gd")
 func _initialize() -> void: call_deferred("run")
 func check(ok: bool, message: String) -> bool:
 	if ok: return true
@@ -130,9 +131,16 @@ func run() -> void:
 	if not check(all.size() == 2 and not all.has(barracks[2]) and not barracks[2].get_node("Visuals/TeamMarker").visible,"Shift-click should remove that Barracks"): return
 	click(barracks[2],true)
 	if not check(game.building_selection().size() == 3,"Shift-click should add it again"): return
-	# Shift-click on a different type starts again with it.
+	# Shift-click adds a building of another type (docs/RALLY_POINTS.md): the card keeps the Barracks, the portraits show
+	# all four, and one rally reaches them all. Shift-click again takes it out.
 	click(depot,true)
-	if not check(game.building_selection() == [depot] and not barracks[0].get_node("Visuals/TeamMarker").visible,"Shift-click on another type selects only it"): return
+	all = game.building_selection()
+	if not check(all.size() == 4 and all.has(depot) and game.selected_building == barracks[1] and depot.get_node("Visuals/TeamMarker").visible,"Shift-click should add the Depot to the Barracks: %d" % all.size()): return
+	if not check(hud.portrait_units.size() == 4 and hud.commands.get_node("Title").text == "4 BUILDINGS SELECTED","Four portraits under one title: %d '%s'" % [hud.portrait_units.size(),hud.commands.get_node("Title").text]): return
+	game.set_rally(camera.unproject_position(depot.global_position+Vector3(-12,0,12)))
+	if not check(depot.rally_points.size() == 1 and barracks.all(func(b): return b.rally_points.size() == 1 and b.rally_points[0].point.distance_to(depot.rally_points[0].point) < 0.1),"One rally should reach the Barracks and the Depot"): return
+	click(depot,true)
+	if not check(game.building_selection().size() == 3 and not game.building_selection().has(depot),"Shift-click again should take the Depot out"): return
 	# A control group keeps several buildings.
 	click(barracks[0],false,true)
 	manager.save_group(4)
@@ -144,5 +152,14 @@ func run() -> void:
 	var keep: Node3D = hud.portrait_units[1]
 	hud.pick_portrait(1)
 	if not check(game.building_selection() == [keep] and game.selected_building == keep,"A portrait click keeps only that Barracks"): return
+	# A box with none of your units in it selects your buildings in it.
+	for unit in get_nodes_in_group("units"):
+		if unit.team == "player": unit.set_selected(false); unit.global_position += Vector3(0,0,400)
+	var box := Bounds.screen_rect(barracks[0],camera).merge(Bounds.screen_rect(barracks[2],camera)).grow(4)
+	manager.start_selection(box.position)
+	manager.end_selection(box.end)
+	hud._process(0)
+	all = game.building_selection()
+	if not check(all.has(barracks[0]) and all.has(barracks[2]) and manager.selected_unit_count() == 0,"A box over two Barracks should select them: %s" % [all]): return
 	print("INSPECT_SELECT_TEST_PASSED")
 	quit(0)

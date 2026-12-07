@@ -466,23 +466,31 @@ func give_order(unit: Node3D, entry: Dictionary, queued: bool, ping = null) -> v
 	else:
 		unit.order_queue.clear()
 		unit.run_order(entry)
-## Your selected building that takes a rally point, when no units are selected (docs/RALLY_POINTS.md).
+## Your first selected building that takes a rally point, when no units are selected (docs/RALLY_POINTS.md).
 func rally_building() -> Node3D:
-	if not is_instance_valid(selected_building) or selected_building.get("team") != "player" or not "rally_points" in selected_building: return null
 	for unit in get_tree().get_nodes_in_group("units"):
 		if unit.team == "player" and unit.is_selected: return null
-	return selected_building
+	var nodes := rallied_buildings()
+	return nodes[0] if not nodes.is_empty() else null
+## Every selected building of yours that takes a rally point: ones that make units, finished or still being built.
+func rallied_buildings() -> Array[Node3D]:
+	var nodes: Array[Node3D] = building_selection()
+	if is_instance_valid(selected_building) and not nodes.has(selected_building): nodes.push_front(selected_building)
+	return nodes.filter(func(node): return node.get("team") == "player" and Rally.takes(node))
+## The name a rally notice uses for `node`.
+func rally_name(node: Node3D) -> String:
+	return str(node.spec.title) if node.is_in_group("construction_plans") else str(node.name)
 ## Right-click on the ground or the minimap sets the rally point; on a resource or forest the workers gather
 ## there; on the building itself it is cleared. Shift adds a stop.
 func set_rally(screen, queued := false) -> void:
-	var building := rally_building()
-	# Every selected building of the type takes the same rally (docs/SELECTION_INSPECT.md).
-	var rallied: Array[Node3D] = building_selection().filter(func(node): return node.get("team") == "player" and "rally_points" in node)
-	if not rallied.has(building): rallied.append(building)
+	# Every selected building that makes units takes the same rally, whatever its type (docs/RALLY_POINTS.md).
+	var rallied := rallied_buildings()
+	if rallied.is_empty(): return
 	var clicked = pick_target(screen,"selectable_buildings",50) if not screen is MapPick else null
+	if clicked == null and not screen is MapPick: clicked = pick_target(screen,"construction_plans",50)
 	if clicked != null and rallied.has(clicked):
 		for node in rallied: node.rally_points.clear()
-		notify("Rally point cleared: new units stay by %s." % ("their buildings" if rallied.size() > 1 else building.name)); return
+		notify("Rally point cleared: new units stay by %s." % ("their buildings" if rallied.size() > 1 else rally_name(rallied[0]))); return
 	var point = ground_at(screen)
 	var cell = ground.get_tile_at_position(point) if point != null else null
 	if cell == null: notify("Right-click on the map to set a rally point."); return

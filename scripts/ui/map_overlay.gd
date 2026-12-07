@@ -264,11 +264,12 @@ func queue_lines() -> Array[Array]:
 		points.append_array(unit.waypoint_points())
 		if points.size() >= 2: lines.append(points)
 	return lines
-## Your selected building's rally path (docs/RALLY_POINTS.md).
-func rally_path() -> Array:
-	var building = game.selected_building
-	if not is_instance_valid(building) or building.get("team") != "player" or not "rally_points" in building or building.rally_points.is_empty(): return []
-	return Rally.path(building)
+## Your selected buildings' rally paths (docs/RALLY_POINTS.md), one per building that has one.
+func rally_paths() -> Array:
+	var paths: Array = []
+	for building in game.rallied_buildings():
+		if not building.rally_points.is_empty(): paths.append(Rally.path(building))
+	return paths
 func _on_delivered(target: Node3D, kind: StringName, amount: int) -> void:
 	if not shown(target): return
 	popups.append({node = target, text = "+%d %s" % [amount,str(kind)], color = RESOURCE_COLORS.get(kind,Color.WHITE), time = Time.get_ticks_msec()/1000.0})
@@ -376,16 +377,16 @@ func _draw() -> void:
 		for i in range(path.size()-1):
 			if camera.is_position_behind(path[i]) or camera.is_position_behind(path[i+1]): continue
 			draw_dashed_line(camera.unproject_position(path[i]),camera.unproject_position(path[i+1]),QUEUE_COLOR,2,8)
-	var rally := rally_path()
-	for i in range(rally.size()-1):
-		if camera.is_position_behind(rally[i]) or camera.is_position_behind(rally[i+1]): continue
-		draw_dashed_line(camera.unproject_position(rally[i]),camera.unproject_position(rally[i+1]),RALLY_COLOR,2,8)
-	for i in range(1,rally.size()):
-		if camera.is_position_behind(rally[i]): continue
-		var foot := camera.unproject_position(rally[i])
-		draw_ring(foot,Vector2(7,3.5),RALLY_COLOR,2)
-		draw_line(foot,foot+Vector2(0,-24),RALLY_COLOR,2)
-		draw_colored_polygon(PackedVector2Array([foot+Vector2(0,-24),foot+Vector2(13,-19),foot+Vector2(0,-14)]),RALLY_COLOR)
+	for rally in rally_paths():
+		for i in range(rally.size()-1):
+			if camera.is_position_behind(rally[i]) or camera.is_position_behind(rally[i+1]): continue
+			draw_dashed_line(camera.unproject_position(rally[i]),camera.unproject_position(rally[i+1]),RALLY_COLOR,2,8)
+		for i in range(1,rally.size()):
+			if camera.is_position_behind(rally[i]): continue
+			var foot := camera.unproject_position(rally[i])
+			draw_ring(foot,Vector2(7,3.5),RALLY_COLOR,2)
+			draw_line(foot,foot+Vector2(0,-24),RALLY_COLOR,2)
+			draw_colored_polygon(PackedVector2Array([foot+Vector2(0,-24),foot+Vector2(13,-19),foot+Vector2(0,-14)]),RALLY_COLOR)
 	for line in route_lines():
 		if camera.is_position_behind(line[0]) or camera.is_position_behind(line[1]): continue
 		var a := camera.unproject_position(line[0])

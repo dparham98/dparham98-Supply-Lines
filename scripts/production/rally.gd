@@ -4,6 +4,12 @@ extends RefCounted
 
 const MOST := 8
 
+## Whether `node` keeps rally points: a building that makes units, finished or still a construction plan. The
+## Temple of Science, Foundry and Forge only research, so they keep none.
+static func takes(node) -> bool:
+	if not is_instance_valid(node) or not "rally_points" in node: return false
+	return node.makes_units() if node.has_method("makes_units") else true
+
 ## Sets (or with `queued` adds) a rally stop at a ground point, or at a resource to gather from.
 static func add(building: Node3D, point: Vector3, target: Node3D, queued: bool) -> void:
 	var entry := {kind = "move", point = point}
@@ -24,9 +30,18 @@ static func send(building: Node3D, unit: Node3D) -> void:
 		else: unit.queue_order(entry)
 		first = false
 
+## Where a rally stop is: its resource while that stands, else its point.
+static func stop_point(stop: Dictionary) -> Vector3:
+	return stop.target.global_position if stop.kind == "gather" and is_instance_valid(stop.target) else stop.point
+
+## Where a new unit heads first, its building's first rally stop, or null without one. The unit leaves by the side
+## of the building facing it (ProductionExit).
+static func first_point(building: Node3D) -> Variant:
+	if not "rally_points" in building or building.rally_points.is_empty(): return null
+	return stop_point(building.rally_points[0])
+
 ## The rally path to draw: the building, then each stop.
 static func path(building: Node3D) -> Array:
 	var points: Array = [building.global_position]
-	for stop in building.rally_points:
-		points.append(stop.target.global_position if stop.kind == "gather" and is_instance_valid(stop.target) else stop.point)
+	for stop in building.rally_points: points.append(stop_point(stop))
 	return points

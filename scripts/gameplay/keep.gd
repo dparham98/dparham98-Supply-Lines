@@ -301,7 +301,8 @@ func _process(delta: float) -> void:
 		return
 	if progress >= seconds:
 		var layer: int = stats.mobility.layer if stats.mobility != null else MobilityRules.Layer.GROUND
-		var spawn := ProductionExit.find_cell(ground, global_position, footprint, layer)
+		# On the side facing its rally point, if it has one.
+		var spawn := ProductionExit.find_cell(ground, global_position, footprint, layer, Rally.first_point(self))
 		if spawn.x < 0:
 			$Progress.text = "Keep gate blocked · waiting"
 			return

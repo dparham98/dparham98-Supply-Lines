@@ -392,9 +392,17 @@ func same_buildings() -> Array[Node3D]:
 	if not is_instance_valid(shown): return nodes
 	nodes.append(shown)
 	if shown.get("team") != "player": return nodes
+	var site: bool = shown.is_in_group("construction_plans")
 	for node in game.building_selection():
-		if node != shown and node.get("team") == "player" and node.scene_file_path == shown.scene_file_path: nodes.append(node)
+		if node == shown or node.get("team") != "player" or node.scene_file_path != shown.scene_file_path: continue
+		# Construction sites share one scene: a site goes with sites of the same building.
+		if site and node.kind != shown.kind: continue
+		nodes.append(node)
 	return nodes
+## Every building and site you have selected, the shown one first, whatever their types (docs/RALLY_POINTS.md).
+func all_buildings() -> Array[Node3D]:
+	if not is_instance_valid(shown) or shown.get("team") != "player": return same_buildings()
+	return get_node("/root/SelectionManager").selected_buildings(game)
 ## Of those, the one whose production queue is shortest (the shown one on a tie): orders from the card go there,
 ## so several buildings share the work. Only buildings that can pay from a friendly Depot count.
 func least_busy() -> Node3D:
@@ -408,6 +416,7 @@ func selected_cargo() -> Node3D:
 	var node = selected_object()
 	return node if is_instance_valid(node) and node.is_in_group("units") and node.is_cargo_vehicle else null
 func object_name(node: Node3D) -> String:
+	if node.is_in_group("construction_plans"): return "%s site" % node.spec.title
 	if node.is_in_group("mines"): return "Coal Mine" if node.get("on_coal") == true else "Iron Mine"
 	if node.is_in_group("production_buildings"): return node.stats.display_name
 	if node.is_in_group("keeps"): return "Keep" if node.name == "Keep" else "%s · Keep" % node.name
@@ -451,8 +460,15 @@ func _process(_delta: float) -> void:
 		commands.get_node("Title").text = "%d FRIENDLY UNITS SELECTED" % units.size()
 		hint_text = "Right-click moves the group. Commands apply where each unit supports them; the card and stats show the outlined unit. Click a portrait to select only that unit, Shift-click to remove it. Ctrl-click keeps only that type, Ctrl+Shift-click removes that type. Tab and Shift+Tab step the card through the types."
 	var group: Array[Node3D] = []
-	if units.is_empty() and not global_build_open: group = same_buildings()
-	if group.size() > 1:
+	var buildings: Array[Node3D] = []
+	if units.is_empty() and not global_build_open:
+		group = same_buildings()
+		buildings = all_buildings()
+	if buildings.size() > group.size():
+		commands.get_node("Title").text = "%d BUILDINGS SELECTED" % buildings.size()
+		hint_text = "Right-click sets one rally point for every selected building that trains units, finished or still being built. The card shows the outlined building; its orders go to the selected buildings of its type. Click a portrait to keep only that building, Shift-click to remove it, Ctrl-click to keep only its type. Shift-click a building to add or remove it; a box with none of your units in it selects your buildings."
+		update_portraits(buildings)
+	elif group.size() > 1:
 		commands.get_node("Title").text = "%d %s SELECTED" % [group.size(),object_name(group[0]).to_upper()]
 		hint_text = "Production goes to the selected building with the shortest queue. Power, rally points and generator settings apply to all of them. Click a portrait to keep only that building, Shift-click to remove it. Double-click a building selects your others of its type on screen; Shift-click adds or removes one."
 		update_portraits(group)
@@ -898,7 +914,11 @@ func update_caption(node) -> void:
 	if upgraded: tips.append("Upgrades: %s" % Upgrades.summary(node))
 	var tip := "\n".join(tips)
 	if caption.tooltip_text != tip: caption.tooltip_text = tip
+## The icon a construction site shows, by plan kind, where it differs from the kind.
+const SITE_ICONS := {&"temple_of_science": "temple", &"iron_mine": "pithead", &"coal_mine": "pithead"}
 func icon_name(node: Node) -> String:
+	# A construction site shows the building it becomes.
+	if node.is_in_group("construction_plans"): return SITE_ICONS.get(node.kind,str(node.kind))
 	# A Keep is in the depots group too, but has its own model.
 	if node.is_in_group("keeps"): return "keep"
 	if node.is_in_group("depots"): return "depot"
@@ -1197,8 +1217,10 @@ func update_portraits(units: Array[Node3D]) -> void:
 				tint(button,"icon_hover_color",Color(1,0.86,0.58))
 				tint(button,"icon_pressed_color",Color(0.72,0.6,0.38))
 		var health: ProgressBar = button.get_node("Health")
-		health.max_value = unit.max_health
-		health.value = unit.health
+		# A construction site's bar shows how far it is built.
+		var site: bool = unit.is_in_group("construction_plans")
+		health.max_value = 100 if site else unit.max_health
+		health.value = unit.progress_percent() if site else unit.health
 		var ratio := float(unit.health)/maxf(unit.max_health,1)
 		var health_colour := Color(0.364,0.674,0.469) if ratio > 0.6 else (Color(1,0.72,0.2) if ratio > 0.3 else Color(0.95,0.3,0.25))
 		var health_fill: StyleBoxFlat = health.get_theme_stylebox("fill")
@@ -1299,8 +1321,9 @@ func pick_portrait(index: int) -> void:
 	var by_type := Input.is_key_pressed(KEY_CTRL)
 	var remove := Input.is_key_pressed(KEY_SHIFT)
 	if not picked.is_in_group("units"):
-		var kept: Array[Node3D] = same_buildings()
-		if remove: kept.erase(picked)
+		var kept: Array[Node3D] = all_buildings()
+		if by_type: kept = kept.filter(func(node): return (node.scene_file_path != picked.scene_file_path) == remove)
+		elif remove: kept.erase(picked)
 		else: kept = [picked]
 		get_node("/root/SelectionManager").selection_changed(kept[0] if not kept.is_empty() else null,kept)
 		return
