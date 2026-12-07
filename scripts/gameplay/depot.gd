@@ -165,12 +165,10 @@ func _process(delta: float) -> void:
 	if progress >= seconds:
 		if truck: _complete_truck(); return
 		if pending[0] == STORAGE_JOB: _complete_storage(); return
+		# A cargo vehicle leaves by the side facing the Depot's rally point, if it has one (docs/RALLY_POINTS.md).
 		var center = ground.get_tile_at_position(global_position)
 		var spawn := Vector2i(-1,-1)
-		for radius in range(6,16):
-			for offset in [Vector2i(0,radius),Vector2i(radius,0),Vector2i(-radius,0),Vector2i(0,-radius)]:
-				if ground.is_tile_valid(center+offset) and not ground.is_apron(center+offset): spawn = center+offset; break
-			if spawn.x >= 0: break
+		if center != null: spawn = ProductionExit.first_free(ground,center,6,func(cell: Vector2i) -> bool: return ground.is_tile_valid(cell) and not ground.is_apron(cell),Rally.first_point(self))
 		if pending[0] != "train" and spawn.x < 0: $Progress.text = "Exit blocked · waiting"; return
 		var train_stop := {}
 		if pending[0] == "train":
@@ -444,7 +442,7 @@ func _leave_wreck() -> void:
 
 func try_construction_infantry() -> bool:
 	if not construction_infantry_pending or construction_infantry_spawned or not SupplySource.plays(team) or health <= 0: return false
-	var spawn := ProductionExit.find_cell(ground,global_position,footprint)
+	var spawn := ProductionExit.find_cell(ground,global_position,footprint,0,Rally.first_point(self))
 	if spawn.x < 0: return false
 	var unit = infantry_scene.instantiate()
 	unit.team = team

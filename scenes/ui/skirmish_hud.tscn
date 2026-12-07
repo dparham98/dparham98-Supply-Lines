@@ -124,6 +124,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/icons/generator.svg" id="icon_generator"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/stimulus.svg" id="icon_stimulus"]
 [ext_resource type="PackedScene" path="res://scenes/ui/volume_settings.tscn" id="volume"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hotkey_settings.tscn" id="hotkeys"]
 [ext_resource type="Script" path="res://scripts/ui/faction_music.gd" id="music_script"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/cyborgs_theme.ogg" id="music_cyborgs_theme"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/cyborgs_theme_2.ogg" id="music_cyborgs_theme_2"]
@@ -7212,6 +7213,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_force_pass_scroll_events = false
 theme = ExtResource("ui_theme")
 script = ExtResource("pause_menu_script")
 [node name="Dim" type="ColorRect" parent="PauseMenu"]
@@ -7289,6 +7291,19 @@ text = "AUDIO"
 [node name="Volume" parent="PauseMenu/Center/Panel/Body" instance=ExtResource("volume")]
 unique_name_in_owner = true
 layout_mode = 2
+[node name="HotkeysGap" type="Control" parent="PauseMenu/Center/Panel/Body"]
+custom_minimum_size = Vector2(0,6)
+layout_mode = 2
+mouse_filter = 2
+[node name="Hotkeys" type="Button" parent="PauseMenu/Center/Panel/Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,40)
+layout_mode = 2
+tooltip_text = "Rebind the command, build and camera keys. Kept for next time."
+text = "Hotkeys…"
+[node name="HotkeySettings" parent="PauseMenu" instance=ExtResource("hotkeys")]
+unique_name_in_owner = true
+layout_mode = 1
 [node name="Narrator" type="AudioStreamPlayer" parent="."]
 process_mode = 1
 bus = &"Voice"

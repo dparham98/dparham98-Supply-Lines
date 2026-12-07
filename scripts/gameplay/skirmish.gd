@@ -329,6 +329,16 @@ func place_global_plan(point: Vector3, queued := false) -> Node3D:
 	# Rail stays armed so a line can be laid tile by tile; Esc or right-click finishes.
 	if global_plan_kind != &"rail": global_plan_kind = &""
 	return plan
+## The Iron Mine nearest `point`, within an ore field's reach of it, or null.
+func iron_mine_near(point: Vector3, reach := 16.0) -> Node3D:
+	var best: Node3D
+	for mine in get_tree().get_nodes_in_group("mines"):
+		if mine.get("on_coal") == true or mine.global_position.distance_to(point) > reach: continue
+		if best == null or mine.global_position.distance_to(point) < best.global_position.distance_to(point): best = mine
+	return best
+## The mine rules (docs/PERMANENT_IRON_MINES.md).
+func mine_rules() -> EngineeringRules:
+	return get_node("DepotNetwork").engineering_rules
 ## The other side's land mine under the pointer that the player's side has detected, if any (docs/MINES.md).
 func pick_enemy_mine(screen) -> Node3D:
 	var mine := pick_target(screen,"land_mines")
@@ -466,23 +476,31 @@ func give_order(unit: Node3D, entry: Dictionary, queued: bool, ping = null) -> v
 	else:
 		unit.order_queue.clear()
 		unit.run_order(entry)
-## Your selected building that takes a rally point, when no units are selected (docs/RALLY_POINTS.md).
+## Your first selected building that takes a rally point, when no units are selected (docs/RALLY_POINTS.md).
 func rally_building() -> Node3D:
-	if not is_instance_valid(selected_building) or selected_building.get("team") != "player" or not "rally_points" in selected_building: return null
 	for unit in get_tree().get_nodes_in_group("units"):
 		if unit.team == "player" and unit.is_selected: return null
-	return selected_building
+	var nodes := rallied_buildings()
+	return nodes[0] if not nodes.is_empty() else null
+## Every selected building of yours that takes a rally point: ones that make units, finished or still being built.
+func rallied_buildings() -> Array[Node3D]:
+	var nodes: Array[Node3D] = building_selection()
+	if is_instance_valid(selected_building) and not nodes.has(selected_building): nodes.push_front(selected_building)
+	return nodes.filter(func(node): return node.get("team") == "player" and Rally.takes(node))
+## The name a rally notice uses for `node`.
+func rally_name(node: Node3D) -> String:
+	return str(node.spec.title) if node.is_in_group("construction_plans") else str(node.name)
 ## Right-click on the ground or the minimap sets the rally point; on a resource or forest the workers gather
 ## there; on the building itself it is cleared. Shift adds a stop.
 func set_rally(screen, queued := false) -> void:
-	var building := rally_building()
-	# Every selected building of the type takes the same rally (docs/SELECTION_INSPECT.md).
-	var rallied: Array[Node3D] = building_selection().filter(func(node): return node.get("team") == "player" and "rally_points" in node)
-	if not rallied.has(building): rallied.append(building)
+	# Every selected building that makes units takes the same rally, whatever its type (docs/RALLY_POINTS.md).
+	var rallied := rallied_buildings()
+	if rallied.is_empty(): return
 	var clicked = pick_target(screen,"selectable_buildings",50) if not screen is MapPick else null
+	if clicked == null and not screen is MapPick: clicked = pick_target(screen,"construction_plans",50)
 	if clicked != null and rallied.has(clicked):
 		for node in rallied: node.rally_points.clear()
-		notify("Rally point cleared: new units stay by %s." % ("their buildings" if rallied.size() > 1 else building.name)); return
+		notify("Rally point cleared: new units stay by %s." % ("their buildings" if rallied.size() > 1 else rally_name(rallied[0]))); return
 	var point = ground_at(screen)
 	var cell = ground.get_tile_at_position(point) if point != null else null
 	if cell == null: notify("Right-click on the map to set a rally point."); return
@@ -707,7 +725,7 @@ func issue_card_order(screen, queued := false) -> void:
 		if target == null and not from_map: target = pick_enemy_mine(screen)
 		if target == null:
 			var building = pick_target(screen,"selectable_buildings",50)
-			if is_instance_valid(building) and (building.team not in ["player","neutral"] or (building.is_in_group("mines") and not (from_map and building.team == "player"))): target = building
+			if is_instance_valid(building) and not CombatResolver.lasting(building) and (building.team not in ["player","neutral"] or (building.is_in_group("mines") and not (from_map and building.team == "player"))): target = building
 		# Nothing hostile under the pointer: the Attack command fires on a friendly unit or building. From the
 		# minimap it attack-moves instead.
 		if target == null and not from_map: target = pick_friendly(screen)
@@ -717,8 +735,11 @@ func issue_card_order(screen, queued := false) -> void:
 			var point = ground_at(screen)
 			if point != null and ground.get_tile_at_position(point) != null:
 				var cell = ground.get_tile_at_position(point)
-				if ground.get_terrain(cell) in [5,7]: notify("Build an Iron Mine on this deposit before gathering iron."); return
-				if ground.get_terrain(cell) == 6 and ground.harvesting_rules.coal_needs_mine:
+				if ground.get_terrain(cell) in [5,7]:
+					# Iron is dug at a mine: a click on its field gathers at the field's Iron Mine.
+					target = iron_mine_near(point)
+					if target == null: notify("Iron is gathered at an Iron Mine: click the mine." if mine_rules().permanent_iron_mines else "Build an Iron Mine on this deposit before gathering iron."); return
+				elif ground.get_terrain(cell) == 6 and ground.harvesting_rules.coal_needs_mine:
 					target = ground.coal_mine_at(cell)
 					if target == null: notify("Build a Mine on this coal seam before gathering coal."); return
 				else: target = ground.coal_source(cell) if ground.get_terrain(cell) == 6 else ground.forest_source(cell)

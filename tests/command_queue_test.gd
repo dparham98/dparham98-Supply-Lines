@@ -93,12 +93,21 @@ func run() -> void:
 	gone.free()
 	if not check(run_until(worker,func(): return worker.move_goal == b,10),"Freed target was not skipped"): return
 	hud.stop_units()
-	# Gather never finishes, so orders queued behind it wait.
+	# Gather counts as done once a trip is delivered: the order queued behind it runs next, though the pile lasts.
 	var pile = game.get_node("Entities/Resources/TestingCoalPile")
+	var coal_before: int = game.depot.stockpile.amount(&"coal")
 	worker.queue_order({kind = "gather", target = pile})
 	worker.queue_order({kind = "move", point = a})
-	step(worker,8)
-	if not check(worker.order in ["gather","return"] and worker.order_queue.size() == 1,"Gather did not hold the queue"): return
+	var seen := {returned = false}
+	if not check(run_until(worker,func(): seen.returned = seen.returned or worker.order == "return"; return worker.order == "move",90),"The queued move did not start after a gather trip: '%s' (%s)" % [worker.order,worker.state]): return
+	if not check(seen.returned and worker.cargo == 0 and worker.move_goal == a and worker.order_queue.is_empty(),"The worker should deliver one load before the queued move"): return
+	if not check(game.depot.stockpile.amount(&"coal") > coal_before and pile.remaining > 0,"The load should reach the Depot, with coal left in the pile"): return
+	# With nothing queued behind it, gather keeps going while the source lasts.
+	hud.stop_units()
+	worker.queue_order({kind = "gather", target = pile})
+	seen.returned = false
+	run_until(worker,func(): seen.returned = seen.returned or worker.order == "return"; return seen.returned and worker.order == "gather",90)
+	if not check(seen.returned and worker.order == "gather","With an empty queue the worker should go back to the pile: '%s'" % worker.order): return
 	hud.stop_units(); worker.cargo = 0
 	# Card orders with Shift queue and stay armed for more targets.
 	game.pending_unit_command = "move"

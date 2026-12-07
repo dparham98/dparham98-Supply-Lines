@@ -1,5 +1,7 @@
 # Coal mines
 
+> **2026-12-03:** Iron Mines are now part of the map: none can be built or destroyed, and every iron field has one (docs/PERMANENT_IRON_MINES.md). What follows about building or destroying an Iron Mine holds only with `permanent_iron_mines` switched off. Coal Mines are unchanged.
+
 Coal lies in the ground and is taken through a mine built on its seam. The mine is the old pithead of [IRON_MINE_MODEL.md](IRON_MINE_MODEL.md): the same building, scene and script as an Iron Mine on an ore field. Agreed on 2026-11-16. Before this, Infantry dug coal straight out of a cell and each emptied cell became open ground.
 
 How a seam shows through the trees is in [COAL_LOOK.md](COAL_LOOK.md).

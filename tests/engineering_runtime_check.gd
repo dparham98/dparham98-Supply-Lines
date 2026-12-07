@@ -27,6 +27,8 @@ func run() -> void:
 	root.size = Vector2i(1280,900)
 	game = load("res://scenes/maps/engineering_exercise.tscn").instantiate()
 	root.add_child(game)
+	# This check builds or destroys Iron Mines, which the maps now hold for good (docs/PERMANENT_IRON_MINES.md).
+	game.get_node("DepotNetwork").engineering_rules.permanent_iron_mines = false
 	await process_frame
 	game.set_process(false)
 	hud = game.get_node("Interface")

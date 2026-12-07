@@ -8,6 +8,7 @@ Phase 1 of the HUD plan (hotkeys, queuing and HUD modernization), approved on 20
 - Godot only fires a shortcut for a button that is visible and enabled. A key therefore does exactly what clicking its button would do, and nothing when the button is hidden. That is why actions in different cards can share a key.
 - The HUD adds the key to the button label, for example `Stop [S]`. Tooltips also list it.
 - Typing in a text field, such as the route amount boxes, doesn't trigger shortcuts.
+- The player can rebind the keys from the main menu or the pause menu (docs/CUSTOM_HOTKEYS.md, 2026-12-03). The table below gives the defaults.
 
 ## Keys
 
@@ -25,7 +26,7 @@ The current keys, as set on 2026-11-15. `scripts/tools/setup_command_actions.gd`
 | Generator | R Pause/Resume · W Burn wood · C Burn coal · E Burn either · F Focus Depot |
 | Foundry / Forge (`docs/UPGRADES.md`) | Q, W, E, R: the next level of each upgrade line (Foundry: Infantry Weapons, Infantry Armour, Vehicle Weapons, Vehicle Armour; Forge: Arms, Mail) · X Cancel research |
 | Construction plan | X Cancel plan |
-| Build page (B) and Worksite page | D Depot · G Generator · H Hydro Dam (Build page only, on maps with dam channels; `docs/ROUND3_CYBORG_ECONOMY.md`) · B Barracks · T Tank Factory · S Temple · O Foundry (docs/UPGRADES.md) · A Iron Mine · C Coal Mine · R Rail · L Railhead (both sides, Build page only; `docs/ROUND3_TROOP_TRAINS.md`) · P Pin payer (Build page only) · Esc Back. Knights: K Keep · H Chapterhouse · F Farm · U House (docs/KNIGHTS_ECONOMY.md) · Y Dragon Yard, then R Rail (docs/KNIGHTS_RAIL.md) · D Road (King's Roads, `docs/KINGS_ROADS.md`; the Cyborg Depot tile, also D, is never on the same page) · O Forge (docs/UPGRADES.md) |
+| Build page (B) and Worksite page | D Depot · G Generator · H Hydro Dam (Build page only, on maps with dam channels; `docs/ROUND3_CYBORG_ECONOMY.md`) · B Barracks · T Tank Factory · S Temple · F Foundry (docs/UPGRADES.md; O until 2026-12-03) · C Coal Mine · R Rail · L Railhead (both sides, Build page only; `docs/ROUND3_TROOP_TRAINS.md`) · P Pin payer (Build page only) · Esc Back. Knights: K Keep · A Academy · F Farm · E House (docs/KNIGHTS_ECONOMY.md; H and U until 2026-12-03) · Y Dragon Yard, then R Rail (docs/KNIGHTS_RAIL.md) · D Road (King's Roads, `docs/KINGS_ROADS.md`; the Cyborg Depot tile, also D, is never on the same page) · O Forge (docs/UPGRADES.md). Iron Mines are part of the map and have no tile (docs/PERMANENT_IRON_MINES.md); the tile's action keeps I for when the rule is off |
 | Dragon Yard | D Azure Dragon · H Hearth-Wain (`docs/ROUND3_HEARTH_WAIN.md`) · T Train (docs/KNIGHTS_RAIL.md) |
 | Hearth-Wain | the Cargo truck's keys, with D Pitch Hearth / Pack up the Hearth and no Worksite (`docs/ROUND3_HEARTH_WAIN.md`) |
 | Chapterhouse, Dragon Yard, Forge | Z Stoke Brazier (`docs/ROUND3_KNIGHTS_COAL.md`) |
@@ -44,7 +45,7 @@ Camera: arrows pan (Shift for fast), wheel zooms, **O** overview, **Space** focu
 - **Portraits** of a multiple selection: click keeps one unit, Shift-click removes it, Ctrl-click keeps its type, Ctrl+Shift-click removes its type.
 - **Double-click** or **Ctrl-click** a unit to select every friendly unit of the same type that is on screen (Ctrl-click asked for on 2026-11-22). On a building, both select your buildings of its type on screen.
 - **Ctrl+Shift-click** a unit to add every friendly unit of its type on screen to the selection; that type becomes the primary.
-- **Tab** steps the primary through the types of a mixed selection, in portrait order, and **Shift+Tab** steps back (2026-11-22). The primary is the unit whose command card and stats show and whose portrait is outlined: the first selected unit of its type. Each new selection or recalled group starts from its first unit. With one type selected, or a command or placement armed, Tab does nothing. Tab is read before the HUD, so a focused button never takes it.
+- **Tab** steps the primary through the types of a mixed selection, in portrait order, and **Shift+Tab** steps back (2026-11-22). The primary is the unit whose command card and stats show and whose portrait is outlined: the first selected unit of its type. Each new selection or recalled group starts from its first type: a spell caster's, else a cargo vehicle's, else the first selected (docs/SELECTION_PORTRAITS.md). With one type selected, or a command or placement armed, Tab does nothing. Tab is read before the HUD, so a focused button never takes it.
 - **Ctrl+1–9** saves the selected units as a group. **1–9** recalls it. Pressing the same number again within 0.4 s centres the camera on the group. Dead units drop out of groups, and recalling an empty group leaves the selection alone.
 
 ## Not included

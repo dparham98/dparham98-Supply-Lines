@@ -22,6 +22,12 @@ var energy_paid := 0
 var stall_told := false
 ## How close a vehicle or worker must get to the plan's centre to use the site.
 var dropoff_range := 3.0
+## Rally points set while it is still being built (docs/RALLY_POINTS.md); the finished building takes them.
+var rally_points: Array[Dictionary] = []
+const Rally = preload("res://scripts/production/rally.gd")
+## Whether the building it becomes trains units (plan_spec's makes_units).
+func makes_units() -> bool:
+	return spec.get("makes_units",false)
 const TINT_WAITING := Color(1,0.72,0.12,0.65)
 const TINT_READY := Color(0.35,0.95,0.5,0.7)
 const TINT_BUILDING := Color(0.45,0.8,1,0.7)
@@ -299,8 +305,10 @@ func finish() -> Node3D:
 	network.game.notify("%s built." % spec.title,team)
 	queue_free()
 	return building
-## Control groups holding this plan hold the finished building instead (rail pieces leave the group).
+## Control groups holding this plan hold the finished building instead (rail pieces leave the group), and the
+## building takes the plan's rally points.
 func _hand_over(building: Node3D) -> void:
+	if not rally_points.is_empty() and Rally.takes(building): building.rally_points = rally_points.duplicate()
 	var manager = get_node_or_null("/root/SelectionManager")
 	if manager != null: manager.replace_member(self,building if kind != &"rail" else null)
 ## Instant completion paid in full from one covering stockpile: the rail rule, and the shortcut the

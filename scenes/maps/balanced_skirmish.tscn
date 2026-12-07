@@ -115,9 +115,27 @@ initial_coal = 60
 [node name="IronMine" parent="Entities/Buildings" instance=ExtResource("mine")]
 editor_description = "Starter mine on start A's iron field, so the first iron can be gathered before any can be spent."
 position = Vector3(-174,0,11)
+site_reserve = 10500
 [node name="IronMineB" parent="Entities/Buildings" instance=ExtResource("mine")]
 editor_description = "Starter mine on start B's iron field, mirroring start A's."
 position = Vector3(174,0,-11)
+site_reserve = 10500
+[node name="Mine01" parent="Entities/Buildings" instance=ExtResource("mine")]
+editor_description = "Iron Mine on an iron field, holding the whole field's iron: Iron Mines are part of the map (docs/PERMANENT_IRON_MINES.md)."
+position = Vector3(155.5,0,-115.5)
+site_reserve = 7500
+[node name="Mine02" parent="Entities/Buildings" instance=ExtResource("mine")]
+editor_description = "Iron Mine on an iron field, holding the whole field's iron: Iron Mines are part of the map (docs/PERMANENT_IRON_MINES.md)."
+position = Vector3(-195.5,0,-100.5)
+site_reserve = 7500
+[node name="Mine03" parent="Entities/Buildings" instance=ExtResource("mine")]
+editor_description = "Iron Mine on an iron field, holding the whole field's iron: Iron Mines are part of the map (docs/PERMANENT_IRON_MINES.md)."
+position = Vector3(197.5,0,101.5)
+site_reserve = 7500
+[node name="Mine04" parent="Entities/Buildings" instance=ExtResource("mine")]
+editor_description = "Iron Mine on an iron field, holding the whole field's iron: Iron Mines are part of the map (docs/PERMANENT_IRON_MINES.md)."
+position = Vector3(-153.5,0,116.5)
+site_reserve = 7500
 [node name="Resources" type="Node3D" parent="Entities"]
 [node name="Units" type="Node3D" parent="Entities"]
 [node name="Infantry" parent="Entities/Units" instance=ExtResource("infantry")]

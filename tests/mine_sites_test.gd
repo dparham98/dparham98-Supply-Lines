@@ -55,6 +55,8 @@ func run() -> void:
 	# ---- The trial map ----
 	var game: Node3D = load("res://scenes/maps/mine_site_exercise.tscn").instantiate()
 	root.add_child(game)
+	# This check builds or destroys Iron Mines, which the maps now hold for good (docs/PERMANENT_IRON_MINES.md).
+	game.get_node("DepotNetwork").engineering_rules.permanent_iron_mines = false
 	await process_frame
 	await process_frame
 	var ground = game.ground
