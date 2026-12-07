@@ -1,12 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/components/driven_death.gd" id="death"]
+[ext_resource type="Script" path="res://scripts/components/depot_destruction_vfx.gd" id="vfx"]
 [ext_resource type="PackedScene" path="res://assets/models/effects/depot_truck_death_fx.glb" id="model"]
 [ext_resource type="Material" path="res://assets/materials/tank_scorch.tres" id="scorch"]
-
-[sub_resource type="StandardMaterial3D" id="flash_hot"]
-shading_mode = 0
-albedo_color = Color(1,0.86,0.5,1)
 
 [node name="DepotTruckDeathFx" type="Node3D"]
 script = ExtResource("death")
@@ -15,20 +12,24 @@ parts_path = NodePath("Rig")
 clip = &"Death"
 flash_path = NodePath("Model/Flash")
 light_path = NodePath("Light")
-light_energy = 3.5
+light_energy = 4.0
 one_shot = true
 
 [node name="Model" parent="." instance=ExtResource("model")]
 transform = Transform3D(-0.6,0,0,0,0.6,0,0,0,-0.6,0,0,1.8)
 
 [node name="Flash" parent="Model"]
-material_override = SubResource("flash_hot")
+visible = false
+
+[node name="VolumetricVfx" type="Node3D" parent="."]
+script = ExtResource("vfx")
+preset = "truck"
 
 [node name="Light" type="OmniLight3D" parent="."]
 transform = Transform3D(1,0,0,0,1,0,0,0,1,0,3.2,-4.4)
 visible = false
-light_color = Color(1,0.58,0.26,1)
-omni_range = 11.0
+light_color = Color(1,0.56,0.22,1)
+omni_range = 13.0
 omni_attenuation = 1.0
 
 [editable path="Model"]

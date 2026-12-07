@@ -63,7 +63,7 @@ A destroyed Depot or Depot Truck is gone at once, so it cannot be selected or ta
   - `depot.glb` and `depot_truck.glb` hold clips assembled from three working files, so they are not re-exported to add a death. Instead, as with the Tank's deaths, each death is an effect file holding stand-ins named `Drive_<part>`, nested as the parts are.
   - Their rest pose is the part's own: the finished warehouse (frame 240) for the Depot, the closed truck (frame 1) for the truck. `scripts/components/driven_death.gd` copies their keyed transforms onto the real parts each frame, so a death starts exactly where the model stands.
   - `Drive_Scorch`'s scale is how burnt the model looks, through `assets/materials/tank_scorch.tres` over every mesh.
-  - Fire, smoke and debris are ordinary keyed meshes, as in the other death effects.
+  - Sharp flying sparks, tarp shreds, and thrown panels come from the death GLBs (`depot_death_fx.glb`, `depot_truck_death_fx.glb`), while fireballs, flickering flame tongues, billowing smoke columns, rising embers, and feathered ground scorch/oil marks are rendered by `scripts/components/depot_destruction_vfx.gd` (`VolumetricVfx`, driven deterministically from `driven_death.gd`'s animation clock using `assets/shaders/volumetric_smoke.gdshader`, `volumetric_fire.gdshader`, and `soft_scorch.gdshader`).
 - **Files:**
   - Effect scenes: `assets/models/effects/depot_death_fx.glb` and `depot_truck_death_fx.glb`, wrapped by `scenes/models/depot_death_fx.tscn` and `depot_truck_death_fx.tscn`.
   - Hooks: `death_scene` on `depot_rig.gd` and `vehicle_rig.gd`. The cargo truck has none, so it is unchanged.
