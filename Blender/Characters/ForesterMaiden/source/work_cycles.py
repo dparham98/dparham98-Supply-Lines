@@ -7,7 +7,7 @@ from mathutils import Matrix, Quaternion, Vector
 from arms_axe import AXIS, WING, centerline
 
 FPS = 24
-PERIODS = {"Walk": 28, "Chop": 42, "Gather": 72, "Carry": 32, "Build": 36, "Till": 48, "CarryFood": 32, "PickFruit": 24}
+PERIODS = {"Walk": 28, "Chop": 42, "Gather": 60, "Carry": 32, "Build": 48, "Till": 48, "CarryFood": 32, "PickFruit": 24}
 SPEEDS = {"Walk": 1.16, "Carry": .84, "CarryFood": .84}
 GRIPS = {"R": centerline(.235), "L": centerline(.648)}
 V = Vector
@@ -213,10 +213,17 @@ def object_grips(p,delta):
 
 def stride_body(phase,loaded):
     w=cos(phase)
-    return ((-.018*cos(phase-.44),-.012 if loaded else -.007,
-             (-.088 if loaded else -.092)-.019*cos(2*phase-.39),
-             3.0 if loaded else 1.8,-3.5*w,1.65*sin(phase)),
-            (6.2 if loaded else 2.7,5.5*w, -1.5*sin(phase)),(-3.5 if loaded else -2.3, -1.8*w),
+    s=sin(phase)
+    if loaded:
+        return ((-.022*cos(phase-.40),-.016,
+                 -.096-.024*cos(2*phase-.36),
+                 5.0,-4.6*w,2.4*s),
+                (8.5,6.4*w,-2.2*s),(-4.2,-2.2*w),
+                (3.0+3.6*sin(2*phase-.2),4.6*sin(phase-.4)))
+    return ((-.018*cos(phase-.44),-.007,
+             -.092-.019*cos(2*phase-.39),
+             1.8,-3.5*w,1.65*s),
+            (2.7,5.5*w,-1.5*s),(-2.3,-1.8*w),
             (2+2.9*sin(2*phase-.2),3.8*sin(phase-.4)))
 
 
@@ -239,6 +246,16 @@ def fixed_feet(mode):
     marks={"Chop":(.024,-.095,.082),"Build":(.017,-.060,.065),"Till":(.035,-.115,.10)}
     widen,right,left=marks[mode]
     return {s:(trans(((1 if s=="L" else -1)*widen,left if s=="L" else right,0)),)*2 for s in ("L","R")}
+
+
+def till_feet(t):
+    lunge,=sample(t,[(0,(0.,)),(14,(1.,)),(22,(1.,)),(34,(-.35,)),(48,(0.,))])
+    ankle_r=V((-.074, .004, .113))
+    ball_r=V((-.074, -.105, .010))
+    heel_lift=max(0., lunge)
+    right_foot=trans((-.038, .105, .022*heel_lift))@pivot(ball_r, rx(14*heel_lift))
+    left_foot=trans((.042, -.135-.055*max(0.,lunge), .010*(1-max(0.,lunge))))
+    return {"L":(left_foot, left_foot), "R":(right_foot, trans((-.038, .105, 0)))}
 
 
 # These are upper-grip, haft-axis and blade-edge landmarks. Both closed hands
@@ -283,7 +300,11 @@ def axe_work(p,name,t):
     w=2*pi*t/PERIODS[name]
     body(p,(x,y,z,pitch,yaw,roll),(bend, -yaw*.36,-roll*.3),
          (6-.44*pitch,-yaw*.28),(3*sin(w-.6)+.12*bend,4*cos(w-.48)))
-    stance(p,fixed_feet(name))
+    if name=="Till":
+        stance(p,till_feet(t))
+    else:
+        widen,right,left=(.024,-.095,.082)
+        stance(p,{s:(trans(((1 if s=="L" else -1)*widen,left if s=="L" else right,0)),)*2 for s in ("L","R")})
     path=sample(t,CHOP if name=="Chop" else TILL)
     d=oriented(GRIPS["R"],V(path[:3]),path[3:6],path[6:9])
     # Turn the haft across the torso at the working hand so the long butt
@@ -318,8 +339,9 @@ def loaded_hands(p,delta):
 
 
 def carry_delta(p,phase):
-    return (p.delta("chest")@trans((0,-.008,.099+.004*sin(2*phase-.52)))
-            @pivot(BUNDLE,rz(2*sin(phase-.6))@rx(-3+.9*sin(2*phase))))
+    # Heavy cradle against the chest/forearms with stride-lagged roll and heave.
+    return (p.delta("chest")@trans((-.006*sin(phase-.4),-.018,.082+.010*sin(2*phase-.65)))
+            @pivot(BUNDLE,rz(3.2*sin(phase-.55))@ry(2.6*sin(phase-.3))@rx(-7.5+1.8*sin(2*phase-.3))))
 
 
 def carry_food(p,phase, picking=False):
@@ -344,56 +366,51 @@ def blend_tuples(u,a,b):
     return tuple(v+(w-v)*u for v,w in zip(a,b))
 
 
+def clamp_reach(p, side, target, margin=.008):
+    shoulder = p.parent("upper_arm." + side).translation
+    offset = target - shoulder
+    u = p.bones["upper_arm." + side].length
+    l = p.bones["forearm." + side].length
+    min_r = abs(u - l) + .012
+    max_r = u + l - margin
+    if offset.length < 1e-5:
+        return shoulder + V((0, -min_r, 0))
+    if offset.length < min_r:
+        return shoulder + offset.normalized() * min_r
+    if offset.length > max_r:
+        return shoulder + offset.normalized() * max_r
+    return target
+
+
 def gather(p,t):
-    # The ground bundle remains planted while hands approach and withdraw.
-    # Its exposed billet faces up for pickup and rolls into the worker's palms.
-    crouch,=sample(t,[(0,(.02,)),(5,(.05,)),(14,(.60,)),(22,(1.,)),(26,(1.,)),
-                      (33,(.57,)),(41,(0.,)),(45,(0.,)),(53,(.54,)),(57,(1.,)),
-                      (62,(1.,)),(68,(.35,)),(72,(.02,))])
-    grip,=sample(t,[(0,(0.,)),(8,(.12,)),(16,(.48,)),(22,(1.,)),(59,(1.,)),
-                    (66,(.37,)),(72,(0.,))])
-    lift,=sample(t,[(0,(0.,)),(25,(0.,)),(33,(.44,)),(41,(1.,)),(45,(1.,)),
-                    (53,(.40,)),(58,(0.,)),(72,(0.,))])
-    if 25<=t<=58:
-        crouch=1-lift
-    stand=stride_body(0,True)
-    body(p,*stand)
-    high_delta=carry_delta(p,0)
-    crouched=((.012,-.12,-.565,50,-2,0),(43,3,0),(-31,1),(17,-2))
-    body(p,*(blend_tuples(crouch,a,b) for a,b in zip(stand,crouched)))
-    # Set the left boot alongside the pickup, then step back into the carrying
-    # stride once the load clears the ground. The right boot stays planted.
-    feet={s:footstep(p,s,0,"Carry") for s in ("R","L")}
-    plant,=sample(t,[(0,(1.,)),(28,(1.,)),(40,(0.,)),(46,(0.,)),(57,(1.,)),(72,(1.,))])
-    boot=trans((0,-.43*plant,.092*sin(pi*plant)))
-    feet["L"]=tuple(boot@d for d in feet["L"])
-    stance(p,feet,close_squat=True)
-    ground=align(BUNDLE,GROUND_CENTER,rx(-116))
-    # Rotate about the billet bundle's center, not the armature origin.
-    center=GROUND_CENTER.lerp(high_delta@BUNDLE,lift)
-    center.z+=.092*sin(pi*lift)
-    rot=ground.to_quaternion().slerp(high_delta.to_quaternion(),lift)
-    delta=align(BUNDLE,center,rot.to_matrix().to_4x4())
-    p.world["load"]=delta@p.rest["load"]
-    loaded=loaded_hands(p,delta)
+    # Athletic half-kneel gathering loose iron/coal/wood scraps with bare gloved hands.
+    # Two distinct scoop-and-tuck beats so it reads clearly at RTS zoom without phantom logs.
+    # t in 0..60
+    kneel,=sample(t,[(0,(.65,)),(8,(1.,)),(20,(1.,)),(28,(.55,)),(34,(.95,)),(48,(1.,)),(55,(.72,)),(60,(.65,))])
+    yaw,pitch=sample(t,[(0,(4.,36.)),(8,(12.,48.)),(17,(-4.,44.)),(26,(2.,30.)),
+                        (34,(-14.,48.)),(44,(4.,44.)),(53,(-2.,32.)),(60,(4.,36.))])
+    pelvis_z=-.40-.12*kneel
+    body(p,(.015,-.09-.04*kneel,pelvis_z,pitch,yaw,1.5),(28+14*kneel,-yaw*.35,0.),(-18-8*kneel,-yaw*.4),(4.,3.*sin(2*pi*t/60.)))
+    # Plant left boot forward, brace right toe behind in a grounded half-kneel.
+    left_foot=trans((.055,-.24,0.))
+    right_foot=trans((-.055,.17,.048))@pivot(V((-.074,-.105,.010)),rx(26))
+    right_toe=trans((-.055,.17,0.))
+    stance(p,{"L":(left_foot,left_foot),"R":(right_foot,right_toe)},close_squat=True)
+    # Left & right hands alternate scooping from ground/pile (~z=0.16..0.24) and tucking to waist (~z=0.62)
+    l_pts=sample(t,[(0,(.14,-.34,.52)),(7,(.22,-.46,.22)),(14,(.08,-.44,.19)),(23,(.12,-.28,.60)),
+                    (31,(.19,-.43,.24)),(39,(.06,-.42,.20)),(48,(.11,-.28,.60)),(60,(.14,-.34,.52))])
+    r_pts=sample(t,[(0,(-.14,-.34,.52)),(9,(-.20,-.46,.21)),(16,(-.07,-.43,.18)),(25,(-.12,-.28,.60)),
+                    (33,(-.23,-.46,.22)),(41,(-.08,-.42,.19)),(50,(-.12,-.28,.60)),(60,(-.14,-.34,.52))])
+    l_pitch,r_pitch=sample(t,[(0,(-20.,-20.)),(10,(-55.,-55.)),(24,(-15.,-15.)),(37,(-55.,-55.)),(50,(-15.,-15.)),(60,(-20.,-20.))])
     targets={}
-    chest=p.delta("chest")
-    for side,(wrist,hand) in loaded.items():
+    for side,pt,hp in (("L",l_pts,l_pitch),("R",r_pts,r_pitch)):
         s=1 if side=="L" else -1
-        free=chest@align(p.rest["hand."+side].translation,
-                         V((s*.21,-.11,1.035)),rx(-10)@rz(s*18))
-        free_wrist=(free@p.rest["hand."+side]).translation
-        point=free_wrist.lerp(wrist,grip)
-        if grip<.999:
-            shoulder=p.parent("upper_arm."+side).translation
-            offset=point-shoulder
-            reach=p.bones["upper_arm."+side].length+p.bones["forearm."+side].length-.012
-            if offset.length>reach:
-                point=shoulder+offset.normalized()*reach
-        targets[side]=(point,free.lerp(hand,grip))
-    arms(p,targets)
-    release,=sample(t,[(0,(.55,)),(18,(.83,)),(24,(0.,)),(58,(0.,)),(62,(.83,)),(72,(.55,))])
-    return {"R":release,"L":release}
+        target=clamp_reach(p,side,V(pt),.010)
+        hand_d=align(p.rest["hand."+side].translation,target,rx(hp)@rz(s*14))
+        targets[side]=(target,hand_d)
+    arms(p,targets,2.)
+    openness,=sample(t,[(0,(.25,)),(7,(.88,)),(15,(.08,)),(25,(.15,)),(32,(.88,)),(41,(.08,)),(51,(.20,)),(60,(.25,))])
+    return {"R":openness,"L":openness}
 
 
 def pick_fruit(p, frame):
@@ -419,24 +436,36 @@ def pick_fruit(p, frame):
 
 
 def build_work(p,t):
-    # The two taps have different lifts. The bracing hand stays a hand-span
-    # from the strike face and keeps the workpiece steady through both blows.
-    up,=sample(t,[(0,(.38,)),(6,(1.,)),(8,(.98,)),(12,(0.,)),(13,(0.,)),
-                  (16,(.41,)),(21,(.68,)),(23,(.67,)),(27,(0.,)),(28,(0.,)),
-                  (31,(.20,)),(36,(.38,))])
-    lean=1-up
-    body(p,(-.018-.013*lean,-.032-.019*lean,-.105-.019*lean,10+7*lean,-4+5*up,1.2),
-         (9+5*lean,-3+5*up,-2),(7-4*lean,-4),(2.2+4*up,1.3-2*lean))
-    stance(p,fixed_feet("Build"))
-    head=NAIL+V((-.081*up,.060*up,.313*up))
-    d=oriented(HAMMER_FACE,head,(.50-.12*up,.86-.26*up,-.82*up),(0,-.34*up,-1))
+    # Bold two-beat carpenter mallet cycle (48 frames = 2.0 s) with clear overhead windup,
+    # torso rotation, living weight shift, and an active bracing left hand.
+    # up: 0 = strike point, 1 = high shoulder windup
+    up,=sample(t,[(0,(.25,)),(10,(1.0,)),(12,(.96,)),(17,(0.,)),(20,(.06,)),
+                  (26,(.72,)),(28,(.70,)),(33,(0.,)),(36,(.04,)),(42,(.18,)),(48,(.25,))])
+    lean=1.-up
+    yaw=-15.*up+9.*lean
+    body(p,(-.015-.016*lean,-.045-.025*lean,-.095-.055*lean,11.+11.*lean,yaw,2.2-3.5*up),
+         (10.+10.*lean,-yaw*.42,-2.2),(8.-6.*lean,-yaw*.35),(3.+5.*up,2.-3.5*lean))
+    # Active stance: left boot stepped forward, right heel lifts slightly during high windup.
+    l_foot=trans((.052,-.125,0.))
+    r_lift=max(0.,up-.25)
+    r_foot=trans((-.062,.105,.022*r_lift))@pivot(V((-.074,-.105,.010)),rx(12.*r_lift))
+    stance(p,{"L":(l_foot,l_foot),"R":(r_foot,trans((-.062,.105,0.)))})
+    # Wide, readable mallet head arc: high in clear silhouette beside/above right shoulder down to work target
+    strike_pt=V((-.04,-.52,.78))
+    head=strike_pt+V((-.22*up,.08*up,.64*up))
+    axis=(.32,.88-.32*up,-.15-.80*up)
+    blade=(-.12*up,-.32*up,-1.)
+    d=oriented(HAMMER_FACE,head,axis,blade)
     p.world["hammer"]=d@p.rest["hammer"]
     grips=object_grips(p,d)
-    # Rotate the closed grasp to put the back of the open glove facing up.
-    left=align(p.rest["hand.L"].translation,V((.17,-.391,.963)),rx(15)@ry(-49)@rz(-13))
-    grips["L"]=((left@p.rest["hand.L"]).translation,left)
-    arms(p,grips,5*up)
-    return {"L":.88,"R":0.}
+    grips["R"]=(clamp_reach(p,"R",grips["R"][0],.006),grips["R"][1])
+    # Left bracing hand holds/steadies the workpiece in front of her, adjusting slightly between blows
+    brace_shift=sample(t,[(0,(0.,0.,0.)),(20,(.015,-.02,-.01)),(36,(-.01,-.015,0.)),(48,(0.,0.,0.))])
+    l_target=clamp_reach(p,"L",V((.14+brace_shift[0],-.41+brace_shift[1],.84+brace_shift[2])),.008)
+    left=align(p.rest["hand.L"].translation,l_target,rx(18)@ry(-42)@rz(-16))
+    grips["L"]=(l_target,left)
+    arms(p,grips,8.*up)
+    return {"L":.65,"R":0.}
 
 
 def set_digits(p,openness,frame):

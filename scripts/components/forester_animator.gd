@@ -58,17 +58,24 @@ func _is_constructing() -> bool:
 	if unit == null: return false
 	return str(unit.get("order")) == "construct"
 
+func _building_farm() -> bool:
+	if not _is_constructing(): return false
+	var unit := _owner_unit()
+	var target = unit.get("order_target") if unit != null else null
+	return is_instance_valid(target) and target.get("kind") == &"farm"
+
 ## A Farmer (unit_agent.gd, docs/KNIGHTS_ECONOMY.md) wears the sun hat while working and delivering grapes.
 func _is_farmer() -> bool:
 	var unit := _owner_unit()
 	return unit != null and unit.get("farmer") == true
 
-## Her hands at work (PR #136): the axe for standing timber, the hammer to build or repair, and bare hands for a
-## loose pile or any resource but wood.
+## Her hands at work (PR #136): the axe for standing timber, the cultivator while developing a Farm,
+## the hammer to build or repair, and bare hands for a loose pile or any resource but wood.
 func _working_clip() -> StringName:
 	var unit := _owner_unit()
 	if unit == null: return work_clip
 	if str(unit.get("state")).begins_with("Felling"): return &"Chop"
+	if _building_farm(): return &"Till"
 	if _is_constructing() or str(unit.get("order")) == "repair": return &"Build"
 	var source = unit.get("source")
 	if str(unit.get("order")) == "gather" and is_instance_valid(source) and not source.is_in_group("farms"):
@@ -114,8 +121,9 @@ func _update_kit(kind: StringName) -> void:
 	var loaded := _shows_load(kind)
 	var grapes := _shows_grapes(kind)
 	var activity := _working_clip() if kind == &"work" else &""
+	var building_farm := activity == &"Till"
 	var building := activity == &"Build"
-	var farming := _is_farmer()
+	var farming := _is_farmer() or building_farm
 	for key: StringName in _kit_meshes:
 		var mesh: MeshInstance3D = _kit_meshes[key]
 		if not is_instance_valid(mesh): continue
@@ -123,10 +131,9 @@ func _update_kit(kind: StringName) -> void:
 		match key:
 			&"Kerchief": mesh.visible = not farming
 			&"Sunhat": mesh.visible = farming
-			# The vineyard is picked by hand.
-			&"FarmingTool": mesh.visible = false
+			&"FarmingTool": mesh.visible = building_farm
 			&"MaterialLoad": mesh.visible = loaded and not grapes
-			&"FoodBasket": mesh.visible = farming or grapes or kind == &"pick"
+			&"FoodBasket": mesh.visible = _is_farmer() or grapes or kind == &"pick"
 			&"HarvestGrapes": mesh.visible = grapes
 			&"BuildingHammer": mesh.visible = building
 			&"WoodcuttingAxe": mesh.visible = not (loaded or building or farming) and activity != &"Gather"
