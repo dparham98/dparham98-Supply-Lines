@@ -2,7 +2,8 @@ extends SceneTree
 # Headless: many workers sent to fell together (docs/FELL.md, play-test of 2026-12-06). Sent to one spot, the few
 # that fit in the one-cell lane fell it and the rest wait for room instead of giving the trees up, so every worker
 # ends "Felled" with the spot cleared. Sent to a box, they spread over its trees. The order itself picks no trees:
-# each worker picks on its turn, a frame or two apart, so the frame of the order and the next stay light.
+# each worker picks on its turn, a frame apart, so the frame of the order and the next stay light. Workers that find
+# no room together look again on different turns, and a box once found empty is not searched again.
 const UnitAgent := preload("res://scripts/gameplay/unit_agent.gd")
 var game: Node3D
 var ground: Node3D
@@ -84,13 +85,26 @@ func run() -> void:
 		return count
 	var early := {}
 	var waited := [false]
+	# The workers that began to wait in one frame, when there were several: each should look again on a turn of
+	# its own.
+	var last := {}
+	var together := []
 	var watch := func():
+		var began := []
 		for worker in workers:
-			if worker.state == "Waiting to fell": waited[0] = true
+			if worker.state == "Waiting to fell":
+				waited[0] = true
+				if last.get(worker,"") != "Waiting to fell": began.append(worker._fell_delay)
+			last[worker] = worker.state
 			if worker.order != "fell" and patch.call() > 0 and not early.has(worker): early[worker] = worker.state
+		if began.size() > 1: together.append(began)
 	if not check(run_until_done(workers,240.0,watch),"The workers never finished the spot: %s" % [workers.map(func(w): return w.state)]): return
 	if not check(early.is_empty(),"%d workers stopped while the spot still stood: %s" % [early.size(),early.values()]): return
 	if not check(waited[0],"In a one-cell lane some workers should have waited for room"): return
+	for began in together:
+		var turns := {}
+		for delay in began: turns[delay] = true
+		if not check(turns.size() == mini(began.size(),UnitAgent.FELL_TURNS),"Workers that found no room together should look again on different turns: %s" % [began]): return
 	if not check(ended.values().all(func(state): return state == "Felled"),"Every worker should end Felled: %s" % [ended.values()]): return
 
 	# A box: the twenty spread over its trees rather than all making for the nearest, and clear it.
@@ -100,11 +114,14 @@ func run() -> void:
 	send(workers,box.position+box.size/2,box)
 	for step in range(UnitAgent.FELL_TURNS+1):
 		for worker in workers: worker._process(1.0/30)
-	if not check(workers.all(func(w): return is_instance_valid(w.source)),"Every worker should have picked within its turn"): return
+	# Each has picked: it has its tree, or found it crowded and waits for room.
+	if not check(workers.all(func(w): return is_instance_valid(w.source) or w.state == "Waiting to fell"),"Every worker should have picked within its turn: %s" % [workers.filter(func(w): return not is_instance_valid(w.source)).map(func(w): return w.state)]): return
 	var goals := {}
 	for worker in workers: goals[worker._fell_goal] = true
 	if not check(goals.size() >= 15,"Workers sent to a box should pick trees of their own: %d different trees for 20" % goals.size()): return
 	if not check(run_until_done(workers,300.0,func(): pass),"The workers never finished the box: %d trees left" % forest_in(box)): return
 	if not check(forest_in(box) == 0 and ended.values().all(func(state): return state == "Felled"),"The box should be clear and every worker Felled: %d left, %s" % [forest_in(box),ended.values()]): return
-	print("FELL_CROWD_TEST_PASSED")
+	# The first to find it empty kept that on the ground, so the rest stopped without looking through it.
+	if not check(ground.get_meta(&"fell_cleared",{}).has(box),"A box found empty should be kept as cleared"): return
+	print("FELL_CROWD_TEST_PASSED (%d times several workers began to wait in one frame)" % together.size())
 	quit(0)

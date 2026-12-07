@@ -305,16 +305,22 @@ var _fell_whole := false
 var _fell_goal := Vector2i(-1,-1)
 ## Cells given up on: no way to them even through the trees.
 var _fell_skip := {}
-## Workers sent to fell together pick their trees and look for their way in turn, a frame or two apart, rather
-## than all in the frame of the order (docs/FELL.md): FELL_TURNS turns, FELL_TURN_SECONDS apart. The turn counter
-## is kept on the ground node, shared by every unit on the map (a script static would hold the script, and the
-## resources it preloads, until exit).
-const FELL_TURNS := 8
-const FELL_TURN_SECONDS := 1.0/30
-## How long a worker with no room at its tree waits before it picks again.
+## Workers sent to fell together pick their trees and look for their way in turn, a frame apart at 60 frames a
+## second, rather than all in the frame of the order (docs/FELL.md): FELL_TURNS turns, FELL_TURN_SECONDS apart.
+## The turn counter is kept on the ground node, shared by every unit on the map (a script static would hold the
+## script, and the resources it preloads, until exit).
+const FELL_TURNS := 16
+const FELL_TURN_SECONDS := 1.0/60
+## How long a worker with no room at its tree waits before it picks again, plus its next turn, so workers that
+## found no room together do not all look again in one frame.
 const FELL_WAIT_SECONDS := 1.0
 ## Time left before the worker next picks a tree: its turn after the order, or a wait for room.
 var _fell_delay := 0.0
+## The next turn, counted round FELL_TURNS by every worker on the map.
+func _fell_turn() -> int:
+	var turn: int = (int(ground.get_meta(&"fell_turn",0))+1)%FELL_TURNS
+	ground.set_meta(&"fell_turn",turn)
+	return turn
 func command_fell(cell: Vector2i, area := Rect2i()) -> void:
 	if _farmer_refuses(): return
 	if not can_gather or is_depot_truck or is_cargo_vehicle or not ground.is_tile_in_bounds(cell): return
@@ -325,9 +331,7 @@ func command_fell(cell: Vector2i, area := Rect2i()) -> void:
 	_fell_area = area
 	_fell_whole = false
 	_fell_skip = {}
-	var turn: int = (int(ground.get_meta(&"fell_turn",0))+1)%FELL_TURNS
-	ground.set_meta(&"fell_turn",turn)
-	_fell_delay = turn*FELL_TURN_SECONDS
+	_fell_delay = _fell_turn()*FELL_TURN_SECONDS
 	# The tree is picked on the worker's turn, in _fell.
 	source = null
 	order_target = null
@@ -339,9 +343,13 @@ func command_fell(cell: Vector2i, area := Rect2i()) -> void:
 func _fell_target(here: Vector2i) -> Vector2i:
 	if not _fell_area.has_area() and not _fell_skip.has(_fell_origin):
 		if ground.forest_amount(_fell_origin) > 0 or not FellLane.lane(ground,here,_fell_origin,Rect2i(),_fell_whole).is_empty(): return _fell_origin
+	# Felled ground never grows back, so a box one worker found empty stays empty for the rest sent to it. (A
+	# one-cell box, as autocast gives, costs nothing to look through and is not kept.)
+	if _fell_area.has_area() and ground.get_meta(&"fell_cleared",{}).has(_fell_area): return Vector2i(-1,-1)
 	var reach: int = ground.harvesting_rules.fell_radius_cells
 	var box := _fell_area if _fell_area.has_area() else Rect2i(_fell_origin-Vector2i.ONE*reach,Vector2i.ONE*(reach*2+1))
 	var taken := _fell_taken()
+	var standing := false
 	var free := Vector2i(-1,-1)
 	var free_distance := INF
 	var best := Vector2i(-1,-1)
@@ -353,11 +361,17 @@ func _fell_target(here: Vector2i) -> Vector2i:
 	for radius in range(maxi(absi(near.x-here.x),absi(near.y-here.y)),far+1):
 		if radius*radius > free_distance: break
 		for cell in _ring(here,radius,box):
-			if _fell_skip.has(cell) or ground.forest_amount(cell) <= 0: continue
+			if ground.forest_amount(cell) <= 0: continue
+			standing = true
+			if _fell_skip.has(cell): continue
 			if not _fell_area.has_area() and _fell_origin.distance_squared_to(cell) > reach*reach: continue
 			var d := Vector2(cell-here).length_squared()
 			if _nearer(cell,d,best,best_distance): best_distance = d; best = cell
 			if not taken.has(cell) and _nearer(cell,d,free,free_distance): free_distance = d; free = cell
+	if not standing and _fell_area.get_area() > 1:
+		var cleared: Dictionary = ground.get_meta(&"fell_cleared",{})
+		cleared[_fell_area] = true
+		ground.set_meta(&"fell_cleared",cleared)
 	return free if free.x >= 0 else best
 ## Nearer, or as near and earlier in grid order (row by row), so the pick does not hang on the search order.
 static func _nearer(cell: Vector2i, d: float, best: Vector2i, best_distance: float) -> bool:
@@ -411,13 +425,19 @@ func _fell(delta: float) -> void:
 			return
 	if global_position.distance_to(source.global_position) > interaction_range:
 		if _retry <= 0:
+			# Stopped on the way by others (the walk sets "Waiting for route"): plan again on its turn, not in the
+			# same frame as the rest of the crowd stopped with it.
+			if state == "Waiting for route":
+				state = "To fell"
+				_fell_delay = _fell_turn()*FELL_TURN_SECONDS
+				return
 			state = "To fell"
 			if not _route_to_interaction(source,interaction_range):
 				# Others at work there: wait for room, and look again then, perhaps for a tree of its own.
 				if _fell_crowded(source):
 					state = "Waiting to fell"
 					source = null
-					_fell_delay = FELL_WAIT_SECONDS
+					_fell_delay = FELL_WAIT_SECONDS+_fell_turn()*FELL_TURN_SECONDS
 					return
 				# No walk to the lane's first tree: cut every tree on the line, and give the cell up if that fails too.
 				if _fell_whole: _fell_skip[_fell_goal] = true
@@ -741,6 +761,10 @@ func _route_to_standing(target: Node3D, radius: float, keep_off := Rect2i()) -> 
 	if path.is_empty():
 		_retry = 1.0
 		return false
+	# Already on the cell to stand on, but off its centre and just out of reach (it stopped part-way across the cell
+	# when something earlier came into reach): walk to the centre, which is in reach. Otherwise the same empty walk
+	# is planned again and again, and the unit stands there for good (docs/PATHING.md).
+	if path.size() == 1: _moving_to = path[0]
 	path.remove_at(0)
 	_route = path
 	return true

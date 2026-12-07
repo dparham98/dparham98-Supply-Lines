@@ -12,9 +12,10 @@ The playtest of 2026-11-17 asked for a way to clear trees with Infantry without 
 
 The play-test of 2026-12-06 found that a Fell order for many workers stalled the game for a moment, and that some of them stopped work while trees were left.
 
-- **Waiting for room:** a one-cell lane has room at its end for only a few workers. A worker that cannot walk to its tree while others on its side are felling or gathering within reach of it waits for room ("Waiting to fell"). It picks again a second later (`FELL_WAIT_SECONDS`), instead of giving the trees up. It gives a tree up, as above, only when nobody is at work there.
+- **Waiting for room:** a one-cell lane has room at its end for only a few workers. A worker that cannot walk to its tree while others on its side are felling or gathering within reach of it waits for room ("Waiting to fell"). It picks again a second later (`FELL_WAIT_SECONDS`) plus its next turn, instead of giving the trees up. It gives a tree up, as above, only when nobody is at work there.
 - **Spreading out:** in a box, and in the patch round a clicked spot, a worker takes the nearest tree that no other worker is felling or making for. When every tree is taken, it takes the nearest one.
-- **Taking turns:** the order itself picks no trees. Workers sent together pick their trees and look for their way in turn, over `FELL_TURNS` (8) turns `FELL_TURN_SECONDS` (1/30 s) apart. So 40 workers never search in one frame. The nearest tree is found ring by ring outward from the worker, not by reading the whole box.
+- **Taking turns:** the order itself picks no trees. Workers sent together pick their trees and look for their way in turn, over `FELL_TURNS` (16) turns `FELL_TURN_SECONDS` (1/60 s) apart: a turn a frame at 60 frames a second, so 80 workers pick 5 a frame. The nearest tree is found ring by ring outward from the worker, not by reading the whole box. The same turns spread out the workers that look again later: those that found no room together, and those stopped on their way by others ("Waiting for route"), each plan again on a turn of their own rather than all in one frame.
+- **A box found empty:** felled ground never grows back, so the first worker to find a box empty notes it on the ground (`fell_cleared`). The rest sent to it stop without looking through it, rather than all searching the whole box in the frame its last tree falls.
 - **Measured** on Two Lakes, before and after:
 
   | Order | Before | After |
