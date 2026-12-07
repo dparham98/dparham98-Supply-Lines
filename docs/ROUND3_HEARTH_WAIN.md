@@ -57,7 +57,15 @@ It burns no fuel.
 - **Status:** "HEARTH-WAIN · HP · Hearth pitched".
 - **Cargo line:** "F / W / I / C".
 - **Card:** the Cargo card with "Pitch Hearth" / "Pack up the Hearth" on D and no Worksite tile.
-- **Art:** its icon, portrait and Dragon Yard card are rendered from a placeholder model of boxes (`scenes/models/hearth_wain_model.tscn`, `render_hud_images.gd -- hearth_wain`). The canvas hood takes the team's colour.
+- **Art:** levitating twin-prow Wyrm-Chariot platform (`Blender/Vehicles/HearthWain/HearthWain.blend` → `assets/models/units/hearth_wain.glb`, driven by `scripts/components/hearth_wain_model.gd` on `scenes/models/hearth_wain_model.tscn`) with glowing cyan hover pontoons, gated walls of plated dragon armor, a hinged rear boarding gate, a deployable Hearth Core pylon, and 6 open-deck standing slots (`Slot_1`..`Slot_6`). Its icon, portrait, and Dragon Yard card come from `render_hud_images.gd -- hearth_wain`.
+
+## Open-Deck Levitating Transport & Moving Shot
+
+- **Capacity:** holds up to **6 foot units** (`TroopCars.eligible`: Marines, Grail Sentinels, Forester Maidens, Warhounds, Deforesters, Scouts, Grenadiers) visibly standing on its open deck in a 2 × 3 firing formation (`Slot_1`..`Slot_6`), separate from its 100-unit cargo hold.
+- **Boarding & Disembarking:** right-click a friendly platform with selected foot units (carrying no cargo) to board within 6 m; click **Disembark (U)** on the platform's card to drop all riders onto open ground anywhere (no station required).
+- **Moving Shot:** boarded units stay visible on the levitating deck, shielded behind the dragon-armor walls, and fire 360° moving shots at enemies in weapon range while the platform glides. Boarded Grail Sentinels also keep healing nearby friends and refill mana while pitched.
+- **Destruction:** if destroyed with riders aboard, riders are ejected onto surrounding free cells with 25% max HP crash damage (min 1 HP) and a 2 s slow (`0.6x`).
+- **Checks:** `tests/hearth_wain_transport_test.gd` covers model/slots/TeamPaint, 6-unit capacity and refusals, moving-shot combat while gliding, open-ground disembark, and destruction ejection.
 
 ## Forward Farms
 

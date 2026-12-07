@@ -14,8 +14,14 @@ static func eligible(unit: Node) -> bool:
 	var stats = unit.get("unit_stats")
 	if stats == null or stats.giant: return false
 	return unit.mobility_layer() == MobilityRules.Layer.GROUND
-## Why `unit` can't board `train` now, or "".
-static func refusal(unit: Node, train: Node) -> String:
-	if not eligible(unit): return "Only foot soldiers and workers ride a train."
-	if not is_instance_valid(train) or not train.is_in_group("rail_trains") or not train.has_method("board_refusal") or train.team != unit.team or train.health <= 0: return "Board a friendly train."
-	return train.board_refusal()
+## Whether `node` can take foot passengers (a rail train or a levitating Hearth-Wain platform).
+static func is_transport(node: Node) -> bool:
+	return is_instance_valid(node) and (node.is_in_group("rail_trains") or node.is_in_group("hearth_wains")) and node.has_method("board_refusal") and node.has_method("take_passenger")
+## Why `unit` can't board `transport` now, or "".
+static func refusal(unit: Node, transport: Node) -> String:
+	var train := is_instance_valid(transport) and transport.is_in_group("rail_trains")
+	if not eligible(unit):
+		return "Only foot soldiers and workers ride a train." if train else "Only foot soldiers and workers can board this platform."
+	if not is_transport(transport) or transport.team != unit.team or transport.health <= 0:
+		return "Board a friendly train." if train else "Board a friendly transport."
+	return transport.board_refusal()

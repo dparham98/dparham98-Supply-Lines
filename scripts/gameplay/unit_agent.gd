@@ -123,6 +123,9 @@ var order_target: Node3D
 var attack_forced := false
 ## Shift-queued orders (docs/COMMAND_QUEUE.md): {kind, target, point}. The next starts when the unit goes idle.
 var order_queue: Array[Dictionary] = []
+## Open-deck transport this unit is currently standing aboard (e.g. a levitating Hearth-Wain platform).
+var boarded_transport: Node3D = null
+var boarded_slot := -1
 ## What the worker gathers from. Giving it anything new drops the coal it was cutting a way to.
 var source: Node3D:
 	set(value):
@@ -465,7 +468,11 @@ func _animate(delta: float = 1.0/60) -> void:
 	if model == null: _animated_from = here; _animated_yaw = yaw; return
 	var kind: StringName = &"idle"
 	var value := 0.0
-	if _animated_from != Vector3.INF and here != _animated_from: kind = &"run"; value = move_speed
+	if is_instance_valid(boarded_transport):
+		if _aimed_frame == Engine.get_process_frames(): kind = &"aim"
+		elif order == "heal" and med_reserve > 0 and is_instance_valid(order_target) and here.distance_to(order_target.global_position) <= heal_range: kind = &"heal"
+		else: kind = &"idle"
+	elif _animated_from != Vector3.INF and here != _animated_from: kind = &"run"; value = move_speed
 	elif order == "heal" and med_reserve > 0 and is_instance_valid(order_target) and here.distance_to(order_target.global_position) <= heal_range: kind = &"heal"
 	elif _aimed_frame == Engine.get_process_frames(): kind = &"aim"
 	elif order == "gather" and state == "Picking fruit": kind = &"pick"; value = KnightHousing.rules().farm_pick_seconds
@@ -485,11 +492,17 @@ func _order_process(delta: float) -> void:
 		if _farm_resume <= 0.0: _farm_resume = 1.0; command_gather(farm)
 	_cooldown = maxf(0,_cooldown-delta)
 	_retry = maxf(0,_retry-delta)
+	_scan_wait -= delta
+	if is_instance_valid(boarded_transport):
+		_riding_transport(delta)
+		return
+	elif boarded_transport != null:
+		boarded_transport = null
+		boarded_slot = -1
 	# A big unit standing idle, or firing where it stands, keeps its room round it.
 	if body_cells() > 0 and _route.is_empty() and _moving_to.x < 0 and (order == "idle" or (order == "attack" and is_instance_valid(order_target) and in_attack_range(order_target))):
 		_body_wait -= delta
 		if _body_wait <= 0.0: _body_wait = BODY_RECHECK_SECONDS; _claim_body()
-	_scan_wait -= delta
 	_flee_left = maxf(0,_flee_left-delta)
 	if order == "attack" and (not is_instance_valid(order_target) or not _may_hit(order_target)):
 		_stop_route()
@@ -1124,6 +1137,7 @@ func _replan_pursuit() -> void:
 func _forced_on(target: Node3D) -> bool:
 	return attack_forced and order == "attack" and target == order_target
 func _may_hit(target: Node3D) -> bool:
+	if target.get("boarded_transport") != null: return false
 	return CombatResolver.can_attack(self,target,_forced_on(target)) and fires_at(target)
 ## Between the minimum range and the range of a weapon that fires at the target's class.
 func in_attack_range(target: Node3D) -> bool:
@@ -2052,12 +2066,40 @@ func _board_order() -> void:
 		_stop_route()
 		order = "idle"; order_target = null; state = refusal
 		return
-	var reach: float = train.rail_network.rules.board_reach
+	var reach: float = train.board_reach() if train.has_method("board_reach") else train.rail_network.rules.board_reach
 	if Vector2(global_position.x-train.global_position.x,global_position.z-train.global_position.z).length() > reach:
-		if _retry <= 0 and not _route_near(train,reach-1.0): order = "idle"; order_target = null; state = "Train unreachable"
+		if _retry <= 0 and not _route_near(train,reach-1.0): order = "idle"; order_target = null; state = "Transport unreachable"
 		return
 	_stop_route()
 	train.take_passenger(self)
+## Standing aboard an open-deck levitating transport: performs 360-degree moving shots over the
+## dragon-armor walls while the platform glides, and lets boarded Sentinels keep healing nearby allies.
+func _riding_transport(delta: float) -> void:
+	_flee_left = maxf(0.0, _flee_left - delta)
+	if can_heal:
+		MedicalWork.refill_tick(self, delta)
+	var engaged := false
+	if _attack_enabled and (unit_stats == null or not unit_stats.defensive_only):
+		var target := _acquire()
+		if is_instance_valid(target):
+			engaged = true
+			_shoot(target)
+	if can_heal and med_reserve > 0:
+		var hurt := MedicalWork.most_hurt(self)
+		if is_instance_valid(hurt):
+			order = "heal"
+			order_target = hurt
+			_heal(delta)
+			engaged = true
+		elif order == "heal":
+			order = "idle"
+			order_target = null
+	if not engaged:
+		var t_vis := boarded_transport.get_node_or_null("Visuals") as Node3D
+		if t_vis != null:
+			$Visuals.rotation.y = t_vis.rotation.y
+	state = ("Firing from %s" if engaged else "Aboard %s") % boarded_transport.name
+	_update_display()
 func mobility_layer() -> int:
 	return unit_stats.mobility.layer if unit_stats != null and unit_stats.mobility != null else MobilityRules.Layer.GROUND
 func selection_point() -> Vector3:
