@@ -27,7 +27,7 @@ Yield stays at 2 Food a beat, the handoff's settled figure: size sets how much l
 
 ## HUD
 
-- **Build page (Knights):** Farm (**F**) and House (**U**) beside Keep and Chapterhouse (docs/HUD_HOTKEYS.md). The placement preview turns red for a Farm outside your Keeps' range and every pitched Hearth-Wain's.
+- **Build page (Knights):** Farm (**F**) and House (**E**; U until 2026-12-03) beside Keep and Academy (**A**) (docs/HUD_HOTKEYS.md). The placement preview turns red for a Farm outside your Keeps' range and every pitched Hearth-Wain's.
 - **Keep panel:** "housing used / cap" on its status line. **Chapterhouse panel:** a Housing row.
 - **Farm panel:** who harvests it, Food per pick, Farmer 0 or 1, and "enemy on the field: no Food" while raided. **Farmer panel:** one Gather tile ("Work an empty Farm"); no Fell, Deliver or Drop. **House panel:** whether it is housed, and the side's housing.
 - A Forester moving between vines shows "Walking the vineyard" and stops to show "Picking fruit"; a Farmer waiting out a raid shows "Enemy on the Farm".

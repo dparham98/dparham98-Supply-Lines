@@ -116,7 +116,8 @@ func has_arthurian_faction() -> bool:
 	for unit in get_tree().get_nodes_in_group("units"):
 		if unit.get("team") == "player" and unit.get("unit_stats") != null and unit.unit_stats.unit_id in ARTHURIAN_UNIT_IDS: return true
 	return false
-## Build-page buildings only the Cyborgs see; Keep and Chapterhouse are the Knights'. Mines are for both.
+## Build-page buildings only the Cyborgs see; Keep and Chapterhouse are the Knights'. Mines are for both, though the
+## Iron Mine tile shows only while Iron Mines can be built (EngineeringRules.permanent_iron_mines).
 const CYBORG_BUILDINGS := [&"depot",&"generator",&"hydro_dam",&"barracks",&"tank_factory",&"temple_of_science",&"foundry",&"rail"]
 const KNIGHT_BUILDINGS := [&"keep",&"chapterhouse",&"farm",&"house",&"forge",&"dragon_yard"]
 ## True when the player builds as the Cyborgs: the match setup's faction, or, in a scene run straight from the
@@ -1620,9 +1621,14 @@ func _fill_contents() -> void:
 	name_label.text = object_name(node) if units.size() <= 1 else "%d units selected" % units.size()
 	if group.size() > 1: name_label.text = "%d × %s" % [group.size(),object_name(node)]
 	var health = MapOverlay.seen_health(node)
-	info.get_node("Health").max_value = node.max_health
-	info.get_node("Health").value = health
-	info.get_node("HealthText").text = "Health %d / %d" % [health,node.max_health]
+	if health == null:
+		# A permanent Iron Mine has no health (docs/PERMANENT_IRON_MINES.md).
+		_stage(info.get_node("Health"),false)
+		info.get_node("HealthText").text = "Part of the map"
+	else:
+		info.get_node("Health").max_value = node.max_health
+		info.get_node("Health").value = health
+		info.get_node("HealthText").text = "Health %d / %d" % [health,node.max_health]
 	set_icon(icon_name(node))
 	if node.is_in_group("depots"):
 		if node.is_in_group("keeps"):
@@ -1665,12 +1671,13 @@ func _fill_contents() -> void:
 				hint_text = "Production spends this Depot only. Train launch/load/unload needs friendly track within %.0f units. Build plans with B." % node.dropoff_range
 	elif node.is_in_group("mines"):
 		commands.get_node("Title").text = "SHARED MINE · IRON EXTRACTION"
-		_set_state("Shared · any side can gather, repair or destroy")
+		var lasting: bool = node.has_method("permanent") and node.permanent()
+		_set_state("Shared · any side can gather; part of the map, it cannot be destroyed" if lasting else "Shared · any side can gather, repair or destroy")
 		# As last seen, in the fog (docs/FOG_OF_WAR.md).
 		var left: int = MapOverlay.seen_remaining(node)
 		show_progress("Iron reserves","%s / %s" % [grouped(left),grouped(node.amount)],float(left)/maxi(1,node.amount))
 		info.get_node("Details").text = "Shared access · no capture"
-		hint_text = "Deforesters gather with right-click. Use its Repair card to repair this shared mine, or Attack to destroy it."
+		hint_text = "Deforesters gather with right-click. Iron Mines are part of the map: none can be built or destroyed." if lasting else "Deforesters gather with right-click. Use its Repair card to repair this shared mine, or Attack to destroy it."
 	elif node.is_in_group("research_buildings"): show_research_building(node)
 	elif node.is_in_group("production_buildings"):
 		commands.get_node("Title").text = node.stats.display_name.to_upper()+" · PRODUCTION"
@@ -2325,6 +2332,8 @@ func refresh_global_menu() -> void:
 	build_menu.get_node("Actions/Road").visible = arthurian
 	# Either side's Forward Railhead (docs/ROUND3_TROOP_TRAINS.md).
 	build_menu.get_node("Actions/Railhead").visible = not worksite_open
+	# Iron Mines stand on the map from the start and cannot be built (docs/PERMANENT_IRON_MINES.md).
+	build_menu.get_node("Actions/Mine").visible = not network.engineering_rules.permanent_iron_mines
 	for pair in [[&"depot","Depot"],[&"generator","Generator"],[&"barracks","Barracks"],[&"tank_factory","TankFactory"],[&"temple_of_science","Temple"],[&"foundry","Foundry"]]:
 		build_menu.get_node("Actions/"+pair[1]).visible = build_kind_offered(pair[0])
 	# The Hydro Dam is offered only on a map with dam channels, and trucks cannot unload on water.

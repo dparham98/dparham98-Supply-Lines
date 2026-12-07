@@ -39,6 +39,8 @@ func run() -> void:
 	root.size = Vector2i(1280,900)
 	game = load("res://scenes/maps/resource_skirmish.tscn").instantiate()
 	root.add_child(game)
+	# This check builds or destroys Iron Mines, which the maps now hold for good (docs/PERMANENT_IRON_MINES.md).
+	game.get_node("DepotNetwork").engineering_rules.permanent_iron_mines = false
 	for frame in range(3): await process_frame
 	network = game.get_node("DepotNetwork")
 	game.set_process(false)

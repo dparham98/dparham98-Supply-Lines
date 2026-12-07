@@ -66,6 +66,9 @@ func reserves() -> int:
 	var total := 0
 	for cell in cells: total += ground.iron_amount(cell)
 	return total
+## An Iron Mine that is part of the map: no damage reaches it (EngineeringRules.permanent_iron_mines).
+func permanent() -> bool:
+	return not on_coal and rules != null and rules.permanent_iron_mines
 func can_extract(_team: String) -> bool: return health > 0 and not is_queued_for_deletion()
 func extract(requested: int, extracting_team := "") -> int:
 	if not can_extract(extracting_team): return 0
@@ -79,7 +82,8 @@ func extract(requested: int, extracting_team := "") -> int:
 	update_label()
 	return taken
 func update_label() -> void:
-	$Label.text = "SHARED MINE · %s %d · %d/%d HP" % [resource_kind,remaining,health,max_health]
+	if permanent(): $Label.text = "SHARED MINE · %s %d" % [resource_kind,remaining]
+	else: $Label.text = "SHARED MINE · %s %d · %d/%d HP" % [resource_kind,remaining,health,max_health]
 func _process(delta: float) -> void:
 	remaining = reserves(); update_label()
 	_work_left = maxf(0.0,_work_left-delta)
@@ -115,6 +119,7 @@ func _leave_memory() -> void:
 	_wreck = model
 func _key() -> String: return "mine_%s" % get_instance_id()
 func take_damage(amount_: int) -> void:
+	if permanent(): return
 	health = maxi(0,health-maxi(0,amount_))
 	if health <= 0:
 		set_process(false)

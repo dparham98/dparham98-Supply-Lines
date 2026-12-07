@@ -222,8 +222,10 @@ func draw_readout(stockpile: ResourceStockpile, centre: Vector2, font: Font, kee
 		draw_string(font,Vector2(x,plate.position.y+15),part[1],HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color(0.96,0.94,0.83))
 		x += part[2]+8
 ## A shared mine shows its health and reserves as the player last saw them, which in the fog may be out of date
-## (docs/FOG_OF_WAR.md); anything else shows them as they are.
+## (docs/FOG_OF_WAR.md); anything else shows them as they are. A permanent Iron Mine has no health to show: null, as
+## for a thing without health (docs/PERMANENT_IRON_MINES.md).
 static func seen_health(node: Node) -> Variant:
+	if node.has_method("permanent") and node.permanent(): return null
 	return node.get("seen_health") if node.is_in_group("mines") else node.get("health")
 static func seen_remaining(node: Node) -> int:
 	return node.get("seen_remaining") if node.is_in_group("mines") else node.get("remaining")
@@ -566,7 +568,8 @@ func update_hover_card(mouse: Vector2) -> void:
 	elif is_plan(node):
 		line = ("Unpaid · %d E · %d I · %s" % [node.spec.energy,node.spec.iron,node.state]) if node.kind == &"rail" else "%s\n%s" % [node.site_text(),node.state]
 	else:
-		line = "%s · health %d / %d" % [str(node.get("team")).capitalize(),seen_health(node),node.max_health]
+		var health = seen_health(node)
+		line = "%s · health %d / %d" % [str(node.get("team")).capitalize(),health,node.max_health] if health != null else str(node.get("team")).capitalize()
 		if node.is_in_group("mines"): line += " · %d iron left" % seen_remaining(node)
 		var stockpile = node.get("stockpile")
 		if stockpile is ResourceStockpile and (node.is_in_group("depots") or node.get("is_cargo_vehicle") == true):

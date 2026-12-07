@@ -2,10 +2,13 @@ class_name CombatResolver
 extends RefCounted
 ## Damage snapshots prevent duplicate hits when a mine belongs to multiple groups.
 static func can_hit(attacker: Node3D, target: Node3D) -> bool:
-	return is_instance_valid(target) and target != attacker and target.has_method("take_damage") and target.get("health") != null and target.health > 0 and target.get("team") != null and (target.is_in_group("mines") or (target.team != attacker.team and target.team != "neutral"))
+	return is_instance_valid(target) and target != attacker and not lasting(target) and target.has_method("take_damage") and target.get("health") != null and target.health > 0 and target.get("team") != null and (target.is_in_group("mines") or (target.team != attacker.team and target.team != "neutral"))
+## An Iron Mine that is part of the map (docs/PERMANENT_IRON_MINES.md): nothing fires on it.
+static func lasting(target: Node3D) -> bool:
+	return target.has_method("permanent") and target.permanent()
 ## Forced fire (the Attack command on a friendly): anything alive that takes damage, whatever its team.
 static func can_force(attacker: Node3D, target: Node3D) -> bool:
-	return is_instance_valid(target) and target != attacker and target.has_method("take_damage") and target.get("health") != null and target.health > 0
+	return is_instance_valid(target) and target != attacker and not lasting(target) and target.has_method("take_damage") and target.get("health") != null and target.health > 0
 static func can_attack(attacker: Node3D, target: Node3D, forced := false) -> bool:
 	return can_force(attacker,target) if forced else can_hit(attacker,target)
 ## Target classes (item 8 of the balance handoff), as flags so a weapon can list the ones it fires at.

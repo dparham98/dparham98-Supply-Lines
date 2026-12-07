@@ -1,5 +1,7 @@
 # Iron Mine model
 
+> **2026-12-03:** Iron Mines are now part of the map: none can be built or destroyed, and every iron field has one (docs/PERMANENT_IRON_MINES.md). What follows about building or destroying an Iron Mine holds only with `permanent_iron_mines` switched off. Coal Mines are unchanged.
+
 The Iron Mine is `assets/models/buildings/iron_mine.glb`, wrapped by `scenes/models/iron_mine_model.tscn` and placed in `scenes/gameplay/iron_mine.tscn` in place of the old box-and-beam placeholder. It is a small pithead over a mine shaft: a riveted steel headframe with a winding wheel, a skip that hoists ore out of the shaft and tips it down a chute into an ore bin, a winch house with its drum, and a work lamp. The mine is shared infrastructure that any player's Infantry can mine, so it wears no faction colours: weathered steel, concrete, rust, planking and yellow-and-black hazard paint. There was no concept sheet; the design was agreed in conversation on 2026-11-12. The working file is `Blender/Buildings/IronMine/IronMine.blend`, built by the scripts in `Blender/Buildings/IronMine/build`, which reuse the Barracks' modelling and animation helpers. Costs, health, footprint, reserves and the sharing rules are unchanged.
 
 The mine is 1.9 x 1.9 m on its 2 x 2 footprint, and the winding wheel's top is at 3.85 m. The ore bin, the lamp and the skip's tipping side face the default camera (+Z in the game). About 6,700 triangles with flat materials only.
