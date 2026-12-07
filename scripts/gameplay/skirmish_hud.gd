@@ -19,6 +19,10 @@ var tile_costs := {}
 @onready var portraits = $Bottom/Body/Row/Info/Portraits
 ## A group's unit types over its portraits, and your hubs at the top left (docs/HUD_READOUTS.md).
 @onready var type_pills = $Bottom/Body/Row/Info/Types
+## The control group tabs above the console (docs/CONTROL_GROUP_BAR.md).
+@onready var group_bar: Control = $ControlGroups
+## Each group tab's last contents, so a tab is filled again only when its group or the selection changes.
+var _group_shown := {}
 @onready var hub_ribbon = $HubRibbon
 ## The selected building's queue as pictures under its progress bar (docs/PRODUCTION_QUEUE.md).
 @onready var queue_strip = $Bottom/Body/Row/Context/Production/Queue
@@ -178,6 +182,10 @@ func _ready() -> void:
 	$Bottom/Body/Header/GlobalBuild.pressed.connect(open_global_build)
 	for i in portraits.get_child_count():
 		portraits.get_child(i).pressed.connect(pick_portrait.bind(i))
+	for index in range(1,10):
+		var tab: Button = group_bar.get_node("Group%d" % index)
+		tab.pressed.connect(pick_group.bind(index))
+		tab.gui_input.connect(_on_group_tab_input.bind(index))
 	type_pills.pill_pressed.connect(pick_type)
 	hub_ribbon.pill_pressed.connect(select_hub)
 	queue_rows.row_pressed.connect(select_row)
@@ -373,6 +381,84 @@ func toggle_refuel() -> void:
 		if unit.fuel_active(): unit.auto_refuel = enable
 func selected_units() -> Array[Node3D]:
 	return get_node("/root/SelectionManager").selected_units()
+## A portrait-style button's picture of a unit or building: a render in its own colours, a little brighter on hover;
+## a glyph in the scene's gold.
+func show_image(button: Button, id: String) -> void:
+	var image := unit_image(id)
+	if button.icon == image: return
+	button.icon = image
+	if has_render(id):
+		tint(button,"icon_normal_color",Color.WHITE)
+		tint(button,"icon_hover_color",Color(1.15,1.15,1.15))
+		tint(button,"icon_pressed_color",Color(0.85,0.85,0.85))
+	else:
+		tint(button,"icon_normal_color",GLYPH_TINT)
+		tint(button,"icon_hover_color",Color(1,0.86,0.58))
+		tint(button,"icon_pressed_color",Color(0.72,0.6,0.38))
+## What is selected now, units or else buildings, as a control group would hold it.
+func current_selection() -> Array:
+	var units := selected_units()
+	if not units.is_empty(): return units
+	var buildings: Array = game.building_selection()
+	if buildings.is_empty() and is_instance_valid(game.selected_building) and game.selected_building.get("team") == "player": buildings = [game.selected_building]
+	return buildings
+## The control group tabs (docs/CONTROL_GROUP_BAR.md), like StarCraft II's: one per group key, showing its key, the
+## picture of its lead unit (the one whose card it opens on) and how many it holds; dim while empty, outlined while
+## it is the selection. Hidden while spectating.
+func update_control_groups() -> void:
+	group_bar.visible = not game.spectating
+	if not group_bar.visible: return
+	var manager = get_node("/root/SelectionManager")
+	var selection := current_selection()
+	for index in range(1,10):
+		var tab: Button = group_bar.get_node("Group%d" % index)
+		var key := group_key(index)
+		if tab.get_node("Key").text != key: tab.get_node("Key").text = key
+		var members: Array = manager.members_of(index)
+		var current: bool = not members.is_empty() and members.size() == selection.size() and members.all(func(member): return selection.has(member))
+		var shown_now := [members.hash(),current,key]
+		if _group_shown.get(index) == shown_now: continue
+		_group_shown[index] = shown_now
+		tab.get_node("Current").visible = current
+		tab.get_node("Count").text = str(members.size()) if not members.is_empty() else ""
+		tab.modulate.a = 1.0 if not members.is_empty() else 0.45
+		var assign := "Right-click: make your selection group %s (as Ctrl+%s does)." % [key,key]
+		if members.is_empty():
+			tab.icon = null
+			tab.tooltip_text = "Group %s is empty.
+%s" % [key,assign]
+			continue
+		var units: Array[Node3D] = []
+		for member in members: if member.is_in_group("units"): units.append(member)
+		# The lead is the first of the group's first type, the one whose card a recall opens on.
+		var types: Array[String] = manager.types_of(units)
+		var lead: Node3D = members[0] if units.is_empty() else units.filter(func(unit): return unit.scene_file_path == types[0])[0]
+		show_image(tab,icon_name(lead))
+		var parts: PackedStringArray = []
+		if units.is_empty(): parts.append("%d building%s" % [members.size(),"" if members.size() == 1 else "s"])
+		for type in types:
+			var alike: Array = units.filter(func(unit): return unit.scene_file_path == type)
+			parts.append("%d %s" % [alike.size(),object_name(alike[0])])
+		tab.tooltip_text = "Group %s: %s
+Click: select it; click again: centre on it.
+%s" % [key,", ".join(parts),assign]
+## The key a control group is on, as the Input Map has it.
+static func group_key(index: int) -> String:
+	for event in InputMap.action_get_events("control_group_%d" % index):
+		if event is InputEventKey: return OS.get_keycode_string(event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode)
+	return str(index)
+## A click on a group tab selects the group, as its key does; a second click soon after centres the camera on it.
+func pick_group(index: int) -> void:
+	if game.spectating: return
+	get_node("/root/SelectionManager").recall_group(index)
+## A right-click on a group tab makes the selection that group, as Ctrl with its key does. With nothing selected it
+## leaves the group as it is.
+func _on_group_tab_input(event: InputEvent, index: int) -> void:
+	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT): return
+	group_bar.get_node("Group%d" % index).accept_event()
+	if game.spectating or current_selection().is_empty(): return
+	get_node("/root/SelectionManager").save_group(index)
+	game.notify("Group %s set." % group_key(index))
 func selected_object() -> Node3D:
 	var units := selected_units()
 	# The primary unit (Tab steps it through the types, docs/HUD_HOTKEYS.md).
@@ -474,6 +560,7 @@ func _process(_delta: float) -> void:
 		update_portraits(group)
 	else: update_portraits(units)
 	_end_staging()
+	update_control_groups()
 	# A spectator only inspects (docs/MAIN_MENU.md): no commands, no Build page.
 	if game.spectating:
 		desired_buttons.clear()
@@ -1206,19 +1293,7 @@ func update_portraits(units: Array[Node3D]) -> void:
 		button.visible = i < portrait_units.size()
 		if not button.visible: continue
 		var unit: Node3D = portrait_units[i]
-		var id := icon_name(unit)
-		var image := unit_image(id)
-		if button.icon != image:
-			button.icon = image
-			# A render shows in its own colours, a little brighter on hover; a glyph keeps the scene's gold.
-			if has_render(id):
-				tint(button,"icon_normal_color",Color.WHITE)
-				tint(button,"icon_hover_color",Color(1.15,1.15,1.15))
-				tint(button,"icon_pressed_color",Color(0.85,0.85,0.85))
-			else:
-				tint(button,"icon_normal_color",GLYPH_TINT)
-				tint(button,"icon_hover_color",Color(1,0.86,0.58))
-				tint(button,"icon_pressed_color",Color(0.72,0.6,0.38))
+		show_image(button,icon_name(unit))
 		var health: ProgressBar = button.get_node("Health")
 		# A construction site's bar shows how far it is built.
 		var site: bool = unit.is_in_group("construction_plans")

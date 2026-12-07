@@ -198,8 +198,12 @@ func replace_member(old: Node, building: Node) -> void:
 		if at < 0: continue
 		if is_instance_valid(building) and not groups[index].has(building): groups[index][at] = building
 		else: groups[index].remove_at(at)
+## A control group's members still standing, without changing the group: for the HUD's group tabs
+## (docs/CONTROL_GROUP_BAR.md).
+func members_of(index: int) -> Array:
+	return groups.get(index,[]).filter(func(unit): return _in_group_ok(unit))
 func recall_group(index: int) -> void:
-	var members: Array = groups.get(index,[]).filter(func(unit): return _in_group_ok(unit))
+	var members: Array = members_of(index)
 	groups[index] = members
 	if members.is_empty(): return
 	selecting = false
