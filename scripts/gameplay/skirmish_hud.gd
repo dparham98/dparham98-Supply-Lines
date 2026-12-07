@@ -1844,8 +1844,11 @@ the one shown while it can, else another that can."
 			var train_at = KnightRail.train_keep(node)
 			show_production("KeepTrain","Train (%s s, burns coal)" % _seconds(r.train_build_seconds),0,r.train_iron_cost,train_at if train_at != null else node.assigned_depot,r.train_food_cost,r.train_wood_cost)
 			var train_refusal: String = KnightRail.yard_train_refusal(node)
-			if not train_refusal.is_empty(): explain(card.get_node("KeepTrain"),true,train_refusal)
-			else: card.get_node("KeepTrain").tooltip_text += "\nBuilt at %s and leaves on its track." % train_at.name
+			var train_tile: Button = card.get_node("KeepTrain")
+			# Set both ways: the tile shown before any track was laid must come back on once track is down.
+			train_tile.disabled = not train_refusal.is_empty()
+			if train_tile.disabled: explain(train_tile,true,train_refusal)
+			else: train_tile.tooltip_text += "\nBuilt at %s and leaves on its track." % train_at.name
 		hint_text = "Production pays from a friendly Depot (or Keep) whose range covers this building, picked for you: the one it has while that one can pay, otherwise the nearest covering one that can."
 		_brazier_tile(node)
 	elif node.is_in_group("energy_generators"):
