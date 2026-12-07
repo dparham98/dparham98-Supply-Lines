@@ -2,8 +2,13 @@ extends Node
 ## The player's settings, kept between runs in `user://settings.cfg` (docs/SETTINGS.md), as the `GameSettings`
 ## autoload. The main menu's Graphics settings panel sets the graphics ones, and MatchSetup applies them to each map it
 ## loads from the menu. A map run straight from the editor or a test keeps the picture it was saved with. The volumes
-## are set from the main menu and the pause menu, and take effect at once, everywhere.
+## are set from the main menu and the pause menu, and take effect at once, everywhere. So are the hotkeys
+## (docs/CUSTOM_HOTKEYS.md): a key the player rebinds replaces its action's key in the Input Map, so every tile and
+## camera control reading that action follows.
 const PATH := "user://settings.cfg"
+const HotkeyList = preload("res://scripts/ui/hotkey_list.gd")
+## Sent when a key is rebound or put back, for the HUD's key badges and the Hotkeys panel.
+signal hotkeys_changed
 ## Shadow quality, best first. Only the Sun casts shadows (scenes/maps/lighting.tscn). Each level sets:
 ## - **High:** the Sun as saved: four cascades, a 4096 px shadow map, soft edges.
 ## - **Medium:** two cascades, the same map and edges.
@@ -49,6 +54,8 @@ const VOLUME_BUSES: Array[String] = ["Master","Music","Voice"]
 const VOLUME_STEP := 5
 var values := {}
 var volumes := {}
+## The keys the player has rebound: Input Map action → physical keycode. An action at its default key isn't kept.
+var hotkeys := {}
 ## The shadow level, kept as its own variable for the code that reads it by name.
 var shadow_quality: String:
 	get: return choice("shadow_quality")
@@ -59,6 +66,8 @@ var path := PATH
 func _ready() -> void:
 	load_settings()
 	apply_volumes()
+	# A test runs as a script of its own (`-s`) and keeps the project's keys, whatever the player has rebound.
+	if Engine.get_main_loop().get_script() == null: apply_hotkeys()
 
 func choice(key: String) -> String:
 	return values.get(key,CHOICES[key][0])
@@ -66,6 +75,7 @@ func choice(key: String) -> String:
 func load_settings() -> void:
 	values = {}
 	volumes = {}
+	hotkeys = {}
 	var file := ConfigFile.new()
 	if file.load(path) != OK: return
 	for key in CHOICES:
@@ -74,13 +84,87 @@ func load_settings() -> void:
 	for bus in VOLUME_BUSES:
 		var level = file.get_value("audio",bus.to_lower(),100)
 		if level is int or level is float: volumes[bus] = snap_volume(level)
+	var listed := HotkeyList.names()
+	if file.has_section("input"):
+		for action in file.get_section_keys("input"):
+			var saved = file.get_value("input",action)
+			var key: int = OS.find_keycode_from_string(saved) if saved is String else int(saved) if saved is int else 0
+			if listed.has(StringName(action)) and bindable(key) and key != default_key(action): hotkeys[StringName(action)] = key
 
 func save_settings() -> void:
 	var file := ConfigFile.new()
 	file.load(path)
 	for key in CHOICES: file.set_value("graphics",key,choice(key))
 	for bus in VOLUME_BUSES: file.set_value("audio",bus.to_lower(),volume(bus))
+	# Rebound keys by name ("F", "Space"), or by number for a key whose name doesn't read back.
+	if file.has_section("input"): file.erase_section("input")
+	for action in hotkeys:
+		var key: int = hotkeys[action]
+		file.set_value("input",action,key_name(key) if OS.find_keycode_from_string(key_name(key)) == key else key)
 	file.save(path)
+
+## The key project.godot gives `action`: the physical keycode of its first key, 0 for an action without one.
+static func default_key(action: StringName) -> int:
+	var saved = ProjectSettings.get_setting("input/"+str(action))
+	if saved is Dictionary:
+		for event in saved.get("events",[]):
+			if event is InputEventKey: return event.physical_keycode if event.physical_keycode != 0 else event.keycode
+	return 0
+
+## Whether a key can be given to an action: any key but the ones the game reads itself (HotkeyList.RESERVED).
+static func bindable(key: int) -> bool:
+	return key != KEY_NONE and key != KEY_UNKNOWN and not HotkeyList.RESERVED.has(key)
+
+## A key's name as the HUD's badges show it.
+static func key_name(key: int) -> String:
+	return OS.get_keycode_string(key)
+
+## The key `action` is on: the player's, else its default.
+func hotkey(action: StringName) -> int:
+	return hotkeys.get(action,default_key(action))
+
+## Puts `action` on `key` (a physical keycode), sets it in the Input Map and saves it. False for an action the Hotkeys
+## panel doesn't list, a key the game keeps (HotkeyList.RESERVED), or the key it is on already.
+func set_hotkey(action: StringName, key: int) -> bool:
+	if not HotkeyList.names().has(action) or default_key(action) == 0 or not bindable(key) or key == hotkey(action): return false
+	if key == default_key(action): hotkeys.erase(action)
+	else: hotkeys[action] = key
+	_apply_hotkey(action)
+	save_settings()
+	hotkeys_changed.emit()
+	return true
+
+## Puts `action` back on its default key. False when it is there already.
+func reset_hotkey(action: StringName) -> bool:
+	return set_hotkey(action,default_key(action)) if hotkeys.has(action) else false
+
+## Puts every key back on its default, and saves.
+func reset_hotkeys() -> void:
+	if hotkeys.is_empty(): return
+	hotkeys = {}
+	apply_hotkeys()
+	save_settings()
+	hotkeys_changed.emit()
+
+## Sets every listed action's key in the Input Map: the player's, else the default.
+func apply_hotkeys() -> void:
+	for action in HotkeyList.names(): _apply_hotkey(action)
+
+## Swaps the action's first key for the one it should be on, keeping the event's other settings (its device).
+func _apply_hotkey(action: StringName) -> void:
+	if not InputMap.has_action(action): return
+	var key := hotkey(action)
+	for event in InputMap.action_get_events(action):
+		if not event is InputEventKey: continue
+		if event.physical_keycode == key: return
+		var moved: InputEventKey = event.duplicate()
+		moved.physical_keycode = key
+		moved.keycode = KEY_NONE
+		moved.key_label = KEY_NONE
+		moved.unicode = 0
+		InputMap.action_erase_event(action,event)
+		InputMap.action_add_event(action,moved)
+		return
 
 ## The volume of `bus`, per cent.
 func volume(bus: String) -> int:

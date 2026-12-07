@@ -37,6 +37,10 @@ func _ready() -> void:
 	%ShadowQuality.item_selected.connect(_on_shadow_quality)
 	%Preset.item_selected.connect(_on_preset)
 	for list in GRAPHICS: get_node("%"+list).item_selected.connect(_on_graphics.bind(GRAPHICS[list]))
+	# Hotkeys (docs/CUSTOM_HOTKEYS.md): saved as soon as they're set, and in force at once.
+	%HotkeysOpen.visible = settings != null
+	%HotkeysOpen.pressed.connect(open_hotkeys)
+	%HotkeySettings.closed.connect(close_hotkeys)
 	# The menu opens on the last match chosen.
 	if setup != null and setup.configured:
 		{"ai": %ModeAI, "sandbox": %ModeSandbox, "spectate": %ModeSpectate}[setup.mode].button_pressed = true
@@ -62,6 +66,13 @@ func close_graphics() -> void:
 	%GraphicsPanel.visible = false
 	$Center.visible = true
 	%GraphicsOpen.grab_focus()
+func open_hotkeys() -> void:
+	$Center.visible = false
+	%HotkeySettings.open()
+func close_hotkeys() -> void:
+	$Center.visible = true
+	refresh()
+	%HotkeysOpen.grab_focus()
 func _unhandled_input(event: InputEvent) -> void:
 	if %GraphicsPanel.visible and event.is_action_pressed("ui_cancel"):
 		close_graphics()
@@ -82,6 +93,9 @@ func refresh() -> void:
 		%Preset.select(settings.PRESETS.find(preset) if preset != "custom" else settings.PRESETS.size())
 		%Preset.set_item_disabled(settings.PRESETS.size(),true)
 		%GraphicsSummary.text = "Preset: "+%Preset.get_item_text(%Preset.selected)
+		var changed: int = settings.hotkeys.size()
+		%HotkeysOpen.tooltip_text = "Rebind the command, build and camera keys. Kept for next time.
+"+("Every key is on its default." if changed == 0 else "%d %s changed." % [changed,"key" if changed == 1 else "keys"])
 	%EnemyRow.visible = mode != "sandbox"
 	%PlayerSide.text = "West AI" if mode == "spectate" else "You"
 	%EnemySide.text = "East AI" if mode == "spectate" else "AI opponent"
