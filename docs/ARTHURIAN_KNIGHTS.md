@@ -13,7 +13,7 @@ same day it was moved onto its own branch from main and merged onto main's newer
 
 ## Visual identity
 
-**Arthurian Art Deco Sci-Fi:** Knights buildings and vehicles pair sovereign pearl-ivory monoliths, dark obsidian alloy, brushed-gold Chrysler-Deco fluting/sunburst arches, and faceted `Royal_Enamel` ziggurat armor roofs with illuminated `team_color_glow` Art Deco dragon-wing reliefs and vertical light flutes (no outwardly wooden medieval framing on new/redesigned buildings).
+**Arthurian Art Deco Sci-Fi:** Knights buildings and vehicles pair neutral pearl-ivory monoliths, dark obsidian-slate armor (`Obsidian_Roof`, `Obsidian_Dark`), and brushed-gold Chrysler-Deco fluting/sunburst arches with bold `team_color` enamel panels and illuminated `team_color_glow` Art Deco chevrons, dragon-wing reliefs, and light flutes (no outwardly wooden medieval framing on new/redesigned buildings). Neutral tech lighting uses warm Sovereign Gold/Amber (`Visor_Amber`), reserving cool blue strictly for Player team color so mirror matches never clash. **Motif hierarchy:** civic/command buildings (such as the Keep) use the **Upright Sword & Sunburst** plus illuminated Art Deco wing reliefs, while military war machines carry sculpted geometric **Dragon Heads**.
 
 ## Buildings
 

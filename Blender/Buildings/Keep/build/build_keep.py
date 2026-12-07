@@ -45,14 +45,12 @@ MATERIAL_SPECS = {
     "Satin_Silver":       ((0.68, 0.72, 0.76), 0.62, 0.30, None, 0.0),
     "Recessed_Steel":     ((0.055, 0.068, 0.092), 0.58, 0.34, None, 0.0),
     "Obsidian_Dark":      ((0.025, 0.032, 0.048), 0.45, 0.38, None, 0.0),
+    "Obsidian_Roof":      ((0.052, 0.058, 0.072), 0.42, 0.32, None, 0.0),
     "Heraldic_Brass":     ((0.76, 0.49, 0.12), 0.82, 0.24, None, 0.0),
-    "Royal_Enamel":       ((0.024, 0.068, 0.235), 0.44, 0.32, None, 0.0),
-    "Midnight_Enamel":    ((0.022, 0.046, 0.125), 0.52, 0.30, None, 0.0),
-    "team_color":         ((0.028, 0.088, 0.44), 0.12, 0.48, None, 0.0),
-    "team_color_shadow":  ((0.014, 0.040, 0.20), 0.08, 0.56, None, 0.0),
-    "team_color_glow":    ((0.05, 0.26, 0.92), 0.08, 0.20, (0.06, 0.34, 1.00), 1.65),
-    "Hover_Cyan":         ((0.12, 0.78, 0.98), 0.08, 0.16, (0.18, 0.86, 1.00), 2.1),
-    "Visor_Amber":        ((1.00, 0.72, 0.28), 0.12, 0.18, (1.00, 0.68, 0.22), 2.2),
+    "team_color":         ((0.028, 0.088, 0.44), 0.16, 0.42, None, 0.0),
+    "team_color_shadow":  ((0.014, 0.040, 0.20), 0.12, 0.52, None, 0.0),
+    "team_color_glow":    ((0.04, 0.22, 0.88), 0.10, 0.22, (0.05, 0.28, 0.98), 1.32),
+    "Visor_Amber":        ((1.00, 0.72, 0.28), 0.12, 0.18, (1.00, 0.68, 0.22), 1.95),
     "Amber_Glass":        ((0.72, 0.36, 0.10), 0.14, 0.18, (0.96, 0.46, 0.12), 0.85),
     "Keep_Interior_Dark": ((0.018, 0.022, 0.030), 0.12, 0.82, None, 0.0),
 }
@@ -521,7 +519,7 @@ def build_plinth(col, root, mats) -> bpy.types.Object:
     # Receiving Bay foundation pad (-X side, X >= -4.84)
     pb.add_span(-4.84, -3.55, -2.28, 2.28, 0.00, 0.20, "Obsidian_Dark", bevel=0.02)
     pb.add_span(-4.76, -3.58, -2.18, 2.18, 0.20, 0.29, "Ivory_Armor", bevel=0.015)
-    pb.add_span(-4.79, -4.71, -2.02, 2.02, 0.28, 0.32, "Hover_Cyan")
+    pb.add_span(-4.79, -4.71, -2.02, 2.02, 0.28, 0.32, "Visor_Amber")
 
     return pb.build(col, root, mats)
 
@@ -543,15 +541,15 @@ def build_corner_tower(col, root, mats, name: str, sx: float, sy: float) -> bpy.
     pb.add_frustum_poly(oct_pts(cx, cy, 0.94), oct_pts(cx, cy, 0.86), 1.30, 3.95, "Ivory_Armor")
     pb.add_prism(oct_pts(cx, cy, 0.91), 3.92, 4.06, "Heraldic_Brass")
 
-    # Tier 3: Setback Royal Enamel & Obsidian crown drum (4.06..5.35)
-    pb.add_frustum_poly(oct_pts(cx, cy, 0.83), oct_pts(cx, cy, 0.76), 4.06, 5.35, "Midnight_Enamel")
+    # Tier 3: Setback Neutral Obsidian & Team-Color crown drum (4.06..5.35)
+    pb.add_frustum_poly(oct_pts(cx, cy, 0.83), oct_pts(cx, cy, 0.76), 4.06, 5.35, "Obsidian_Roof")
     pb.add_prism(oct_pts(cx, cy, 0.81), 5.32, 5.46, "Heraldic_Brass")
 
-    # Tier 4: Chrysler-Deco stepped pearl-ivory & gold crown turret (5.46..6.42)
+    # Tier 4: Chrysler-Deco stepped pearl-ivory & team-colored crown turret (5.46..6.42)
     pb.add_frustum_poly(oct_pts(cx, cy, 0.72), oct_pts(cx, cy, 0.54), 5.46, 6.08, "Ivory_Trim")
-    pb.add_frustum_poly(oct_pts(cx, cy, 0.56), oct_pts(cx, cy, 0.34), 6.08, 6.38, "Royal_Enamel")
-    pb.add_cyl((cx, cy, 6.36), (cx, cy, 6.62), 0.24, 0.08, seg=8, mat="Heraldic_Brass")
-    pb.add_cyl((cx, cy, 6.58), (cx, cy, 6.76), 0.09, 0.02, seg=8, mat="team_color_glow")
+    pb.add_frustum_poly(oct_pts(cx, cy, 0.57), oct_pts(cx, cy, 0.34), 6.08, 6.40, "team_color")
+    pb.add_cyl((cx, cy, 6.38), (cx, cy, 6.62), 0.24, 0.08, seg=8, mat="Heraldic_Brass")
+    pb.add_cyl((cx, cy, 6.58), (cx, cy, 6.78), 0.11, 0.02, seg=8, mat="team_color_glow")
 
     # Vertical Art Deco brushed-gold fluted speed-ribs + recessed team_color_glow light channels
     # Place ribs along all 8 octagonal faces, accentuating outward-facing faces
@@ -707,7 +705,7 @@ def build_gatehouse(col, root, mats):
         (1.38, 2.86, 3.68, -4.44, -3.55, "Obsidian_Dark"),
         (1.66, 3.22, 4.30, -4.56, -3.55, "Heraldic_Brass"),
         (1.94, 3.64, 4.92, -4.64, -3.55, "Ivory_Armor"),
-        (2.14, 4.12, 5.58, -4.52, -3.55, "Royal_Enamel"),
+        (2.14, 4.12, 5.58, -4.52, -3.55, "Obsidian_Roof"),
     ]
     for half_w, z_side, z_peak, y0, y1, mat in arch_tiers:
         # Left & right angled chevron arch lintels meeting at a crisp Art Deco apex
@@ -718,7 +716,7 @@ def build_gatehouse(col, root, mats):
 
     # Solid triangular Art Deco pediment tympanum behind the stepped arches (Z = 3.15..5.65)
     tymp_uv = [(-1.88, 3.12), (1.88, 3.12), (1.55, 4.40), (0.0, 5.58), (-1.55, 4.40)]
-    gf.add_extruded_poly_frame(tymp_uv, V((0.0, -3.60, 0.0)), -X, Z, -Y, 0.0, 0.90, "Midnight_Enamel")
+    gf.add_extruded_poly_frame(tymp_uv, V((0.0, -3.60, 0.0)), -X, Z, -Y, 0.0, 0.90, "Obsidian_Dark")
     # Gilded Art Deco cathedral fanlight transom above the portcullis (Z = 3.04..3.82)
     gf.add_span(-1.26, 1.26, -4.44, -4.28, 3.00, 3.14, "Heraldic_Brass", bevel=0.01)
     for fx in (-0.96, -0.64, -0.32, 0.0, 0.32, 0.64, 0.96):
@@ -796,14 +794,15 @@ def build_gatehouse(col, root, mats):
 def build_receiving_bay(col, root, mats) -> tuple[bpy.types.Object, bpy.types.Object]:
     rb = PartBuilder("receiving_bay", (-4.18, 0.0, 0.0))
 
-    # Cantilevered sloped Royal Enamel & Brushed Gold Art Deco Canopy (Z = 2.68..3.15, X = -4.84..-3.62)
+    # Cantilevered sloped Neutral Obsidian-Slate & Brushed Gold Art Deco Canopy (Z = 2.68..3.15, X = -4.84..-3.62)
     rb.add_frustum_shell(
         [V((-4.84, -2.18, 2.62)), V((-3.62, -2.18, 3.06)), V((-3.62, 2.18, 3.06)), V((-4.84, 2.18, 2.62))],
         [V((-4.84, -2.18, 2.74)), V((-3.62, -2.18, 3.20)), V((-3.62, 2.18, 3.20)), V((-4.84, 2.18, 2.74))],
-        "Royal_Enamel",
+        "Obsidian_Roof",
     )
-    # Brushed-gold Art Deco fascia trim & stepped awning ribs
+    # Brushed-gold Art Deco fascia trim, illuminated team-color canopy bar & stepped awning ribs
     rb.add_span(-4.86, -4.74, -2.22, 2.22, 2.58, 2.78, "Heraldic_Brass", bevel=0.012)
+    rb.add_span(-4.88, -4.83, -1.78, 1.78, 2.64, 2.72, "team_color_glow")
     for y_rib in (-2.05, -1.02, 0.0, 1.02, 2.05):
         rb.add_beam(V((-4.84, y_rib, 2.74)), V((-3.62, y_rib, 3.22)), 0.12, 0.09, "Heraldic_Brass", side_hint=Y)
     # Sleek cantilevered diagonal support struts (no rustic timber posts!)
@@ -814,22 +813,22 @@ def build_receiving_bay(col, root, mats) -> tuple[bpy.types.Object, bpy.types.Ob
         rb.add_box((-4.66, sy * 2.06, 0.62), (0.24, 0.24, 0.68), "Obsidian_Dark", bevel=0.015)
         rb.add_box((-4.66, sy * 2.06, 0.98), (0.20, 0.20, 0.08), "Heraldic_Brass")
 
-    # High-Tech Arthurian Armored Supply Canisters & Crates (zero wooden boxes or grape baskets!)
-    def add_armored_crate(cx: float, cy: float, cz: float, sz: float, yaw_deg: float = 0.0, glow_mat: str = "Hover_Cyan") -> None:
+    # High-Tech Arthurian Armored Supply Canisters & Crates (neutral ivory/gold/amber — zero cyan clash!)
+    def add_armored_crate(cx: float, cy: float, cz: float, sz: float, yaw_deg: float = 0.0, glow_mat: str = "Visor_Amber") -> None:
         r = Matrix.Rotation(radians(yaw_deg), 4, "Z")
         rb.add_box((cx, cy, cz + sz * 0.5), (sz, sz, sz), "Ivory_Armor", rot=r, bevel=0.025)
         rb.add_box((cx, cy, cz + sz * 0.5), (sz + 0.02, sz * 0.24, sz * 0.94), "Recessed_Steel", rot=r)
         rb.add_box((cx, cy, cz + sz * 0.5), (sz * 0.24, sz + 0.02, sz * 0.94), "Heraldic_Brass", rot=r)
         rb.add_box((cx, cy, cz + sz * 0.72), (sz + 0.03, sz * 0.52, sz * 0.09), glow_mat, rot=r)
 
-    add_armored_crate(-4.20, -1.36, 0.29, 0.58, 4.0, "Hover_Cyan")
-    add_armored_crate(-4.22, -0.70, 0.29, 0.54, -7.0, "Visor_Amber")
-    add_armored_crate(-4.20, -1.08, 0.87, 0.44, 11.0, "Hover_Cyan")
+    add_armored_crate(-4.20, -1.36, 0.29, 0.58, 4.0, "Visor_Amber")
+    add_armored_crate(-4.22, -0.70, 0.29, 0.54, -7.0, "team_color_glow")
+    add_armored_crate(-4.20, -1.08, 0.87, 0.44, 11.0, "Visor_Amber")
 
     # Armored octagonal energy/grain cylinders on the north dock half
     for cx, cy, h, glow in (
         (-4.18, 0.92, 0.84, "Visor_Amber"),
-        (-4.32, 1.46, 0.76, "Hover_Cyan"),
+        (-4.32, 1.46, 0.76, "Visor_Amber"),
         (-3.98, 1.54, 0.68, "team_color_glow"),
     ):
         rb.add_cyl((cx, cy, 0.29), (cx, cy, 0.29 + h), 0.22, 0.20, seg=8, mat="Recessed_Steel")
@@ -858,29 +857,66 @@ def build_receiving_bay(col, root, mats) -> tuple[bpy.types.Object, bpy.types.Ob
 def build_roof_and_banners(col, root, mats) -> tuple[bpy.types.Object, list[bpy.types.Object]]:
     rf = PartBuilder("roof", (0.0, 0.0, 4.55))
 
-    # Tier 1: Lower Faceted Stepped Royal Enamel Mansard Slope (4.55..5.88)
-    rf.add_frustum_poly(chamfer_sq(0.0, 0.0, 3.84, 0.62), chamfer_sq(0.0, 0.0, 2.86, 0.56), 4.55, 5.88, "Royal_Enamel")
-    # Mid-roof Art Deco stepped setback collar: obsidian + glowing team-color clerestory louver + gold cornice!
-    rf.add_prism(chamfer_sq(0.0, 0.0, 2.94, 0.58), 5.86, 6.00, "Heraldic_Brass")
-    rf.add_prism(chamfer_sq(0.0, 0.0, 2.84, 0.56), 6.00, 6.18, "Obsidian_Dark")
-    # Illuminated team_color_glow Art Deco speed slits tucked around all 4 sides of the mid-roof setback
+    # Tier 1: Lower Faceted Stepped Neutral Obsidian-Slate Mansard Slope (4.55..5.88)
+    rf.add_frustum_poly(chamfer_sq(0.0, 0.0, 3.84, 0.62), chamfer_sq(0.0, 0.0, 2.86, 0.56), 4.55, 5.88, "Obsidian_Roof")
+    # Mid-roof Art Deco stepped setback collar: brushed gold + pearl ivory + bold glowing team-color clerestory band!
+    rf.add_prism(chamfer_sq(0.0, 0.0, 2.96, 0.58), 5.86, 6.00, "Heraldic_Brass")
+    rf.add_prism(chamfer_sq(0.0, 0.0, 2.86, 0.56), 6.00, 6.18, "Ivory_Trim")
     for side in (-1.0, 1.0):
-        for along in (-1.45, -0.50, 0.50, 1.45):
-            rf.add_box((along, side * 2.86, 6.09), (0.64, 0.06, 0.10), "team_color_glow")
-            rf.add_box((side * 2.86, along, 6.09), (0.06, 0.64, 0.10), "team_color_glow")
+        for along in (-1.50, -0.50, 0.50, 1.50):
+            rf.add_box((along, side * 2.88, 6.09), (0.72, 0.08, 0.12), "team_color_glow")
+            rf.add_box((side * 2.88, along, 6.09), (0.08, 0.72, 0.12), "team_color_glow")
 
-    # Tier 2: Upper Faceted Royal Enamel Ziggurat Slope ascending to the Balloon Sky-Dock (6.16..7.00)
-    rf.add_frustum_poly(chamfer_sq(0.0, 0.0, 2.86, 0.56), chamfer_sq(0.0, 0.0, 2.08, 0.58), 6.16, 7.00, "Royal_Enamel")
-    rf.add_prism(chamfer_sq(0.0, 0.0, 2.15, 0.60), 6.92, 7.04, "Heraldic_Brass")
+    # Tier 2: Upper Faceted Neutral Obsidian-Slate Ziggurat Slope ascending to Sky-Dock (6.16..7.00)
+    rf.add_frustum_poly(chamfer_sq(0.0, 0.0, 2.86, 0.56), chamfer_sq(0.0, 0.0, 2.08, 0.58), 6.16, 7.00, "Obsidian_Roof")
+    rf.add_prism(chamfer_sq(0.0, 0.0, 2.16, 0.60), 6.92, 7.04, "Heraldic_Brass")
+
+    # Bold Top-Down Team-Color Art Deco Chevron & Sunburst Inlays on ALL 4 Roof Slopes!
+    # Gives instant Player/Enemy ownership readability from high RTS camera zoom with zero color clash.
+    for rot_deg in (0.0, 90.0, 180.0, 270.0):
+        a = radians(rot_deg)
+        out_h = V((sin(a), -cos(a), 0.0))  # Cardinal outward horizontal dir (0 deg -> -Y front)
+        right = V((cos(a), sin(a), 0.0))
+
+        # Lower slope (r: 3.84 -> 2.86, z: 4.55 -> 5.88)
+        lo_up = (V((0.0, 0.0, 5.88 - 4.55)) - out_h * (3.84 - 2.86)).normalized()
+        lo_nrm = right.cross(lo_up).normalized()
+        if lo_nrm.dot(out_h) < 0:
+            lo_nrm = -lo_nrm
+        lo_center = out_h * 3.35 + Z * 5.215
+        # Recessed gold-bordered team_color enamel panel spanning the center of each lower slope
+        lo_frame = [(-1.42, -0.62), (1.42, -0.62), (1.16, 0.62), (-1.16, 0.62)]
+        lo_team = [(-1.30, -0.52), (1.30, -0.52), (1.06, 0.52), (-1.06, 0.52)]
+        rf.add_extruded_poly_frame(lo_frame, lo_center, right, lo_up, lo_nrm, -0.02, 0.055, "Heraldic_Brass")
+        rf.add_extruded_poly_frame(lo_team, lo_center, right, lo_up, lo_nrm, 0.02, 0.085, "team_color")
+        # Twin sweeping Art Deco illuminated team_color_glow chevrons converging upward!
+        for dv, hw in ((-0.16, 1.06), (0.18, 0.88)):
+            for sx in (-1.0, 1.0):
+                p_bot = lo_center + right * (sx * hw) + lo_up * (dv - 0.24) + lo_nrm * 0.095
+                p_top = lo_center + lo_up * (dv + 0.16) + lo_nrm * 0.095
+                rf.add_beam(p_bot, p_top, 0.095, 0.045, "team_color_glow", side_hint=lo_nrm)
+                rf.add_beam(p_bot + lo_up * 0.08, p_top + lo_up * 0.08, 0.048, 0.055, "Heraldic_Brass", side_hint=lo_nrm)
+
+        # Upper slope (r: 2.86 -> 2.08, z: 6.16 -> 7.00)
+        hi_up = (V((0.0, 0.0, 7.00 - 6.16)) - out_h * (2.86 - 2.08)).normalized()
+        hi_nrm = right.cross(hi_up).normalized()
+        if hi_nrm.dot(out_h) < 0:
+            hi_nrm = -hi_nrm
+        hi_center = out_h * 2.47 + Z * 6.58
+        hi_frame = [(-1.04, -0.42), (1.04, -0.42), (0.82, 0.42), (-0.82, 0.42)]
+        hi_team = [(-0.92, -0.34), (0.92, -0.34), (0.72, 0.34), (-0.72, 0.34)]
+        rf.add_extruded_poly_frame(hi_frame, hi_center, right, hi_up, hi_nrm, -0.02, 0.055, "Heraldic_Brass")
+        rf.add_extruded_poly_frame(hi_team, hi_center, right, hi_up, hi_nrm, 0.02, 0.085, "team_color")
+        for sx in (-1.0, 1.0):
+            p_bot = hi_center + right * (sx * 0.72) - hi_up * 0.20 + hi_nrm * 0.095
+            p_top = hi_center + hi_up * 0.18 + hi_nrm * 0.095
+            rf.add_beam(p_bot, p_top, 0.09, 0.045, "team_color_glow", side_hint=hi_nrm)
 
     # Sculpted Radial Brushed-Gold Art Deco Corner Buttress Ribs climbing both roof tiers!
     for sx in (-1.0, 1.0):
         for sy in (-1.0, 1.0):
-            # Lower tier bold gold diagonal spine
-            rf.add_beam(V((sx * 3.55, sy * 3.55, 4.58)), V((sx * 2.60, sy * 2.60, 5.95)), 0.22, 0.20, "Heraldic_Brass")
-            # Upper tier gold diagonal spine meeting the rooftop sky-dock rim
-            rf.add_beam(V((sx * 2.58, sy * 2.58, 6.15)), V((sx * 1.82, sy * 1.82, 7.02)), 0.20, 0.18, "Heraldic_Brass")
-            # Stepped pearl-ivory Deco shoulder crest midway up each diagonal
+            rf.add_beam(V((sx * 3.55, sy * 3.55, 4.58)), V((sx * 2.60, sy * 2.60, 5.95)), 0.24, 0.22, "Heraldic_Brass")
+            rf.add_beam(V((sx * 2.58, sy * 2.58, 6.15)), V((sx * 1.82, sy * 1.82, 7.02)), 0.22, 0.20, "Heraldic_Brass")
             rf.add_box(
                 (sx * 2.74, sy * 2.74, 6.02),
                 (0.46, 0.46, 0.34),
@@ -889,9 +925,9 @@ def build_roof_and_banners(col, root, mats) -> tuple[bpy.types.Object, list[bpy.
                 bevel=0.02,
             )
 
-    # Secondary architectural brushed-gold roof seams on all 4 cardinal slopes
+    # Secondary architectural brushed-gold roof seams framing the outer bays
     for side in (-1.0, 1.0):
-        for offset in (-1.15, 0.0, 1.15):
+        for offset in (-1.75, 1.75):
             rf.add_beam(V((offset, side * 3.82, 4.58)), V((offset * 0.74, side * 2.84, 5.88)), 0.09, 0.09, "Heraldic_Brass")
             rf.add_beam(V((side * 3.82, offset, 4.58)), V((side * 2.84, offset * 0.74, 5.88)), 0.09, 0.09, "Heraldic_Brass")
             rf.add_beam(V((offset * 0.74, side * 2.82, 6.18)), V((offset * 0.56, side * 2.06, 6.98)), 0.08, 0.08, "Heraldic_Brass")
@@ -939,12 +975,12 @@ def build_balloon_pad(col, root, mats) -> tuple[bpy.types.Object, list[bpy.types
     pad.add_prism(oct_pts(0.0, 0.0, 2.08), 7.12, 7.18, "Ivory_Armor")
     pad.add_prism(oct_pts(0.0, 0.0, 1.88), 7.18, 7.21, "Recessed_Steel")
 
-    # Concentric Illuminated Launch Bullseye (Gold + Aether-Cyan + Team Glow Octagonal Rim)
-    pad.add_oct_ring(0.0, 0.0, 1.86, 2.02, 7.18, 7.23, "team_color_glow", segs=8, rot_deg=22.5)
+    # Concentric Launch Bullseye: Bold Team-Color Octagonal Rim + Warm Sovereign Gold/Amber Tech Core
+    pad.add_oct_ring(0.0, 0.0, 1.84, 2.04, 7.18, 7.235, "team_color_glow", segs=8, rot_deg=22.5)
     pad.add_oct_ring(0.0, 0.0, 1.24, 1.38, 7.20, 7.25, "Heraldic_Brass", segs=16, rot_deg=0.0)
-    pad.add_oct_ring(0.0, 0.0, 0.88, 1.00, 7.20, 7.24, "Hover_Cyan", segs=16, rot_deg=0.0)
+    pad.add_oct_ring(0.0, 0.0, 0.88, 1.00, 7.20, 7.24, "Visor_Amber", segs=16, rot_deg=0.0)
     pad.add_cyl((0.0, 0.0, 7.20), (0.0, 0.0, 7.25), 0.44, 0.40, seg=16, mat="Heraldic_Brass")
-    pad.add_cyl((0.0, 0.0, 7.24), (0.0, 0.0, 7.27), 0.26, 0.24, seg=16, mat="Hover_Cyan")
+    pad.add_cyl((0.0, 0.0, 7.24), (0.0, 0.0, 7.27), 0.26, 0.24, seg=16, mat="Visor_Amber")
 
     # 8 Radial Art Deco Brushed-Gold Compass Ribs across the aerodrome floor
     for i in range(8):
@@ -986,11 +1022,11 @@ def build_balloon_pad(col, root, mats) -> tuple[bpy.types.Object, list[bpy.types
         cb.add_cyl(elbow - tan * 0.17, elbow + tan * 0.17, 0.115, 0.115, seg=10, mat="Obsidian_Dark")
         cb.add_cyl(elbow - tan * 0.185, elbow + tan * 0.185, 0.06, 0.06, seg=8, mat="Heraldic_Brass")
 
-        # Upper articulated grappling claw with bright ivory/gold spine & glowing cyan magnetic lock shoe
+        # Upper articulated grappling claw with bright ivory/gold spine & warm sovereign amber lock shoe
         cb.add_beam(elbow, tip + Z * 0.08, 0.17, 0.15, "Ivory_Trim", side_hint=tan, bevel=0.01)
         cb.add_beam(elbow + Z * 0.05, tip + Z * 0.13, 0.10, 0.08, "Heraldic_Brass", side_hint=tan)
         cb.add_beam(tip + Z * 0.14, tip - Z * 0.03, 0.12, 0.20, "Heraldic_Brass", side_hint=tan, bevel=0.008)
-        cb.add_beam(tip + Z * 0.04 - rad_out * 0.07, tip - Z * 0.04 - rad_out * 0.07, 0.08, 0.16, "Hover_Cyan", side_hint=tan)
+        cb.add_beam(tip + Z * 0.04 - rad_out * 0.07, tip - Z * 0.04 - rad_out * 0.07, 0.08, 0.16, "Visor_Amber", side_hint=tan)
         clamps.append(cb.build(col, pad_obj, mats))
 
     # 4 Cardinal Art Deco Spire Guidance Beacons at 270, 0, 90, 180 deg (max Z ~ 7.98 m << 9.5 m)

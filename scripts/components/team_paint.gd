@@ -22,12 +22,12 @@ static func glow_paint_for(team: String) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.resource_name = "team_color_glow_" + team
 	var c := base.albedo_color if base != null else Color(0.18,0.52,1.0)
-	mat.albedo_color = c
-	mat.roughness = 0.22
-	mat.metallic = 0.08
+	mat.albedo_color = c.darkened(0.12)
+	mat.roughness = 0.24
+	mat.metallic = 0.10
 	mat.emission_enabled = true
 	mat.emission = c
-	mat.emission_energy_multiplier = 1.65
+	mat.emission_energy_multiplier = 1.32
 	return mat
 static func material_names(model: Node) -> Array:
 	var names: Array = DEFAULT_MATERIALS.duplicate()
