@@ -6,9 +6,11 @@ from mathutils import Matrix
 
 BONES = {
     "Kerchief": "head", "Sunhat": "head", "WoodcuttingAxe": "tool",
-    "FarmingTool": "tool", "BuildingHammer": "hammer", "MaterialLoad": "load", "FoodBasket": "load", "HarvestGrapes": "load",
+    "FarmingTool": "tool", "MiningPick": "tool", "BuildingHammer": "hammer",
+    "MaterialLoad": "load", "IronLoad": "load", "CoalLoad": "load",
+    "FoodBasket": "load", "HarvestGrapes": "load",
 }
-HELD = {"Walk": 0, "Chop": 0, "Gather": 4, "Carry": 1, "Build": 2, "Till": 0, "CarryFood": 3, "PickFruit": 3}
+HELD = {"Walk": 0, "Chop": 0, "Mine": 5, "Gather": 4, "Carry": 1, "Build": 2, "Till": 0, "CarryFood": 3, "PickFruit": 3}
 CLOSED = .00001
 
 
@@ -25,7 +27,10 @@ def shown(part, clip):
     return {
         "Kerchief": not farm, "Sunhat": farm,
         "WoodcuttingAxe": not farm and held == 0, "FarmingTool": farm and held == 0,
-        "BuildingHammer": held == 2, "MaterialLoad": held == 1, "FoodBasket": held == 3, "HarvestGrapes": held == 3,
+        "MiningPick": held == 5,
+        "BuildingHammer": held == 2,
+        "MaterialLoad": held == 1, "IronLoad": held == 6, "CoalLoad": held == 7,
+        "FoodBasket": held == 3, "HarvestGrapes": held == 3,
     }[part]
 
 
@@ -34,7 +39,7 @@ def source_controls(rig, objects):
     # also dresses her for the farm while walking, carrying or standing still.
     for name in ("farm_assignment", "tilling", "held_kit", "inspect_all_gear"):
         rig[name] = 0.0
-        rig.id_properties_ui(name).update(min=0, max=4 if name == "held_kit" else 1)
+        rig.id_properties_ui(name).update(min=0, max=7 if name == "held_kit" else 1)
     for track in rig.animation_data.nla_tracks:
         for strip in track.strips:
             action = strip.action
@@ -48,7 +53,11 @@ def source_controls(rig, objects):
         "Kerchief": "farm or till", "Sunhat": "not (farm or till)",
         "WoodcuttingAxe": "farm or till or held > 0.5",
         "FarmingTool": "not (farm or till) or held > 0.5",
-        "MaterialLoad": "abs(held - 1) > 0.5", "BuildingHammer": "abs(held - 2) > 0.5",
+        "MiningPick": "abs(held - 5) > 0.5",
+        "MaterialLoad": "abs(held - 1) > 0.5",
+        "IronLoad": "abs(held - 6) > 0.5",
+        "CoalLoad": "abs(held - 7) > 0.5",
+        "BuildingHammer": "abs(held - 2) > 0.5",
         "FoodBasket": "abs(held - 3) > 0.5", "HarvestGrapes": "abs(held - 3) > 0.5",
     }
     for obj in objects:
