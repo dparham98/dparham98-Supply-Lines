@@ -109,10 +109,13 @@ var _aggro_spot := Vector3.ZERO
 ## Seconds until a hit calls its idle allies again.
 var _help_wait := 0.0
 const HELP_EVERY := 1.0
-## The flee and aggro numbers for a unit with no stats of its own (the Depot truck, the Cargo vehicle).
-static var _default_stats := UnitStats.new()
+## The flee and aggro numbers for a unit with no stats of its own (the Depot truck, the Cargo vehicle): the defaults.
+## Made per unit when first needed; a resource held in a static var can crash Godot as it quits.
+var _default_stats: UnitStats
 func _aggro_stats() -> UnitStats:
-	return unit_stats if unit_stats != null else _default_stats
+	if unit_stats != null: return unit_stats
+	if _default_stats == null: _default_stats = UnitStats.new()
+	return _default_stats
 @export var attack_damage := 16
 @export var shot_interval := 0.7
 ## What a shot looks like in flight; empty uses the map's plain tracer.
