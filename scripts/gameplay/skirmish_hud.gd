@@ -58,7 +58,7 @@ const SLOTS := {"Move": 0, "Stop": 1, "Attack": 2, "ToggleRefuel": 3, "Gather": 
 	"Mist": 4, "Slow": 5, "Stimulus": 6,
 	"Repair": 8, "Heal": 8, "Derail": 8, "Capture": 9, "LayMine": 9, "BuyMine": 10, "DeployTruck": 10, "Fell": 10, "CancelPlan": 15,
 	"DeployCargo": 2, "Load": 4, "Unload": 5, "Trips": 6, "Disembark": 9,
-	"PrintTruck": 0, "PrintCargo": 1, "PrintTrain": 2,
+	"PrintTruck": 0, "PrintCargo": 1, "PrintTrain": 2, "DepotStorage": 4,
 	"TrainForester": 0, "TrainWarhound": 1, "LaunchBalloon": 2, "FoundKeep": 3, "KeepTrain": 4,
 	"PrintInfantry": 0, "ProduceScout": 1, "ProduceGrenadier": 2, "ProduceTank": 3, "ProduceMotorcycle": 4, "ProduceDrone": 5, "ProduceUbermech": 6,
 	"ProduceRoundTableMarine": 0, "ProduceGrailSentinel": 1, "ProduceQuestingMarine": 2, "ProduceAzureDragon": 3, "ProduceHearthWain": 5,
@@ -292,6 +292,8 @@ func _ready() -> void:
 		# Each refusal is told by the Depot, with what is missing (docs/SHORTFALL_WARNINGS.md).
 		if network.owned_selected(): least_busy().request_truck())
 	card.get_node("PrintTrain").pressed.connect(queue_train)
+	# Expanded Storage (docs/DEPOT_STORAGE.md): queued at a selected Depot of yours that can take it.
+	card.get_node("DepotStorage").pressed.connect(research_storage)
 	# The Keep's coal train (docs/KNIGHTS_RAIL.md) is queued the same way, choosing a line when it has several.
 	card.get_node("KeepTrain").pressed.connect(queue_train)
 	# The Temple of Science's research (docs/TEMPLE_OF_SCIENCE.md) and the Mining Trains order it unlocks.
@@ -397,6 +399,14 @@ func same_buildings() -> Array[Node3D]:
 	return nodes
 ## Of those, the one whose production queue is shortest (the shown one on a tie): orders from the card go there,
 ## so several buildings share the work. Only buildings that can pay from a friendly Depot count.
+## Expanded Storage goes to the selected Depot with the shortest queue that can take it (the shown one on a tie); only
+## that Depot gains the room. With none that can, the shown one says why.
+func research_storage() -> void:
+	if not network.owned_selected() or not is_instance_valid(shown) or not shown.has_method("request_storage_research"): return
+	var best: Node3D = null
+	for node in same_buildings():
+		if node.storage_research_blocker().is_empty() and (best == null or node.queue < best.queue): best = node
+	(best if best != null else shown).request_storage_research()
 func least_busy() -> Node3D:
 	var best: Node3D = shown
 	for node in same_buildings():
@@ -969,12 +979,18 @@ func show_hub_queue(node: Node3D, verb: String) -> void:
 	var ratio: float = node.progress/denom
 	var waiting: bool = not node.waiting_for.is_empty()
 	var value := short_wait(node.waiting_for) if waiting else "%d%% · %s s left" % [roundi(ratio*100),_seconds(ceilf(maxf(0.0,denom-node.progress)))]
-	show_progress(("Waiting · " if waiting else verb)+DEPOT_PRODUCTS.get(node.pending[0],str(node.pending[0]).capitalize()),value,ratio)
+	show_progress(("Waiting · " if waiting else verb)+hub_job_name(node,node.pending[0]),value,ratio)
 	var jobs: Array = []
 	for kind in node.pending:
 		var id: String = "knights_train" if kind == "train" and node.is_in_group("keeps") else str(kind)
-		jobs.append([id,DEPOT_PRODUCTS.get(kind,str(kind).capitalize())])
+		# Expanded Storage (docs/DEPOT_STORAGE.md) shows the Depot it is for.
+		if kind == node.STORAGE_JOB: id = "depot"
+		jobs.append([id,hub_job_name(node,kind)])
 	show_queue(node,jobs,node.queue_limit,ratio)
+## A Depot's or Keep's queued job by name: a product, or Expanded Storage (docs/DEPOT_STORAGE.md).
+func hub_job_name(node: Node3D, kind: String) -> String:
+	if kind == node.STORAGE_JOB and node.rules.storage_research != null: return node.rules.storage_research.display_name
+	return DEPOT_PRODUCTS.get(kind,kind.capitalize())
 ## The queue strip under the progress bar (docs/PRODUCTION_QUEUE.md): `jobs` is each queued job's [picture id, name],
 ## head first. Only the head is paid for, once it starts; a job not paid for yet can be taken out with a click.
 ## `status` is the status pills after the slots (`work_status`).
@@ -1631,15 +1647,16 @@ func _fill_contents() -> void:
 			# Your own Depot's storage shows in the top-right panel instead.
 			if node.team != "player": show_storage("Loose storage",node.stockpile)
 			if node.queue > 0 and not node.pending.is_empty(): show_hub_queue(node,"Producing · ")
-			info.get_node("Details").text = "Queue %d / %d%s" % [node.queue,node.queue_limit," · capture %d%%" % roundi(node.capture_progress/node.rules.capture_seconds*100) if node.capture_progress > 0 else ""]
+			info.get_node("Details").text = "Queue %d / %d%s%s" % [node.queue,node.queue_limit," · Expanded Storage: stores %s" % grouped(node.storage_capacity) if node.storage_researched else ""," · capture %d%%" % roundi(node.capture_progress/node.rules.capture_seconds*100) if node.capture_progress > 0 else ""]
 			if node.team == "player":
 				show_button("MakeCrates","Make crates")
 				if node.can_cancel(): show_button("CancelPlan","Cancel production")
+				_storage_tile(node)
 				show_production("PrintTruck","Depot truck",node.rules.truck_energy_cost,node.rules.truck_iron_cost,node)
 				show_production("PrintCargo","Cargo vehicle",network.supply_rules.cargo_energy_cost,network.supply_rules.cargo_iron_cost,node)
 				var rails = game.get_node("RailNetwork").rules
 				show_production("PrintTrain","Train",rails.cargo_energy_cost,rails.cargo_iron_cost,node)
-				hint_text = "Production spends this Depot only. Train launch/load/unload needs friendly track within %.0f units. Build plans with B." % node.dropoff_range
+				hint_text = "Production and research spend this Depot only; Expanded Storage adds to this Depot's storage alone. Train launch/load/unload needs friendly track within %.0f units. Build plans with B." % node.dropoff_range
 	elif node.is_in_group("mines"):
 		commands.get_node("Title").text = "SHARED MINE · IRON EXTRACTION"
 		_set_state("Shared · any side can gather, repair or destroy")
@@ -1965,6 +1982,23 @@ func show_research_building(node: Node3D) -> void:
 	if node.researching != null: show_button("CancelPlan","Cancel research")
 	for pair in [["Research",Research.MINING_TRAINS],["ResearchMines",Research.MINELAYING]]:
 		_research_tile(node,pair[0],pair[1])
+## Expanded Storage (docs/DEPOT_STORAGE.md) on a Depot of yours: queued like a truck and paid by this Depot when it
+## starts; done, it adds to this Depot's storage alone. Greyed out once researched here.
+func _storage_tile(node: Node3D) -> void:
+	var entry: ResearchStats = node.rules.storage_research
+	if entry == null: return
+	var button: Button = card.get_node("DepotStorage")
+	if node.storage_researched:
+		desired_buttons.append("DepotStorage")
+		tint(button,"icon_normal_color",UNAFFORDABLE)
+		set_tile(button,entry.display_name+" · researched","%s stores %s." % [node.name,grouped(node.storage_capacity)])
+		button.disabled = true
+		return
+	show_production("DepotStorage","Research %s (%s s)" % [entry.display_name,_seconds(entry.seconds)],entry.energy_cost,entry.iron_cost,node)
+	var blocker: String = node.storage_research_blocker()
+	button.disabled = not blocker.is_empty()
+	button.tooltip_text += "
+"+(entry.summary if blocker.is_empty() else blocker)
 ## The Stoke Brazier tile (docs/ROUND3_KNIGHTS_COAL.md) on a building of yours that has one: on or off, and burning or not.
 func _brazier_tile(node: Node3D) -> void:
 	if node.team != "player" or not node.stats.can_stoke_brazier: return

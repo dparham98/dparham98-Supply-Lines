@@ -12,7 +12,7 @@ func _initialize() -> void:
 		# The Load and Make crates pages, and the Generator card's fuel tiles.
 		"resource_iron": KEY_A, "resource_energy": KEY_E, "resource_wood": KEY_W, "resource_coal": KEY_C,
 		# The Temple of Science's research and the train's Mine iron order (docs/TEMPLE_OF_SCIENCE.md).
-		"research_mining_trains": KEY_R, "research_minelaying": KEY_N, "command_lay_mine": KEY_E, "command_buy_mine": KEY_Q, "command_mine_iron": KEY_I,
+		"research_mining_trains": KEY_R, "research_minelaying": KEY_N, "research_depot_storage": KEY_S, "command_lay_mine": KEY_E, "command_buy_mine": KEY_Q, "command_mine_iron": KEY_I,
 		# The Foundry's and Forge's upgrade lines (docs/UPGRADES.md), one tile per line.
 		# The Grail Sentinel's Mist and Slow (docs/MIST_AND_SLOW.md).
 		"command_mist": KEY_Q, "command_slow": KEY_W, "command_stimulus": KEY_E, "command_stoke_brazier": KEY_Z,

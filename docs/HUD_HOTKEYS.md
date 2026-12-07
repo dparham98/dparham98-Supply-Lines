@@ -18,7 +18,7 @@ The current keys, as set on 2026-11-15. `scripts/tools/setup_command_actions.gd`
 | Infantry and combat units | M Move · S Stop · A Attack · G Gather · F Fell (`docs/FELL.md`) · V Deliver · X Drop materials · R Repair · C Capture · R Derail · E Lay mine · Q Buy mine (Derailer, `docs/DERAILER.md`, `docs/MINES.md`; changed 2026-11-25) · Q Mist, W Slow (Grail Sentinel, `docs/MIST_AND_SLOW.md`) · T Auto-refuel (vehicles) · right-click a friendly train at a station to board it (foot units, `docs/ROUND3_TROOP_TRAINS.md`) |
 | Cargo truck / Train | M Move · S Stop · T Auto-refuel · D Deploy/Pack supplies · E Load · V Unload · C Trips · W Worksite (not Trains) · U Disembark (Trains with riders, `docs/ROUND3_TROOP_TRAINS.md`) |
 | Depot truck | M Move · S Stop · T Auto-refuel · D Deploy |
-| Depot | D Depot truck · V Cargo vehicle · T Train · C Make crates · X Cancel production (the Generator settings are sliders on the Depot panel, docs/DEPOT_PANELS.md) |
+| Depot | D Depot truck · V Cargo vehicle · T Train · C Make crates · S Expanded Storage (docs/DEPOT_STORAGE.md) · X Cancel production (the Generator settings are sliders on the Depot panel, docs/DEPOT_PANELS.md) |
 | Keep | F Forester Maiden · W Warhound · L Launch balloon, which opens its manifest (docs/AIR_BALLOON.md) · P Found Keep (Sky-Pavilion, `docs/ROUND3_SKY_PAVILION.md`) · C Make crates · X Cancel production |
 | Production building | F Infantry · S Scout · G Grenadier · T Tank · C Derailer · D Drone · Q Übermech |
 | Temple of Science | R Mining Trains · N Minelaying (`docs/MINES.md`) · X Cancel research |
