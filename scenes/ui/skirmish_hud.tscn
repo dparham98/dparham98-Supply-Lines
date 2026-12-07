@@ -4193,7 +4193,7 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("slot_empty")
 [node name="Move" type="Button" parent="Bottom/Body/Row/Commands/Main"]
 theme_type_variation = &"CommandCard"
-tooltip_text = "Click a destination. Shift-click queues it."
+tooltip_text = "Click a destination, or a unit to follow it. Shift-click queues it."
 shortcut = SubResource("shortcut_command_move")
 layout_mode = 0
 custom_minimum_size = Vector2(46,46)

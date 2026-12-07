@@ -16,7 +16,7 @@ The current keys, as set on 2026-11-15. `scripts/tools/setup_command_actions.gd`
 
 | Card or page | Keys |
 | --- | --- |
-| Infantry and combat units | M Move · S Stop · A Attack · G Gather · F Fell (`docs/FELL.md`) · V Deliver · X Drop materials · R Repair · C Capture · R Derail · E Lay mine · Q Buy mine (Derailer, `docs/DERAILER.md`, `docs/MINES.md`; changed 2026-11-25) · Q Mist, W Slow (Grail Sentinel, `docs/MIST_AND_SLOW.md`) · T Auto-refuel (vehicles) · right-click a friendly train at a station to board it (foot units, `docs/ROUND3_TROOP_TRAINS.md`) |
+| Infantry and combat units | M Move (click a unit to follow it, `docs/FOLLOW.md`) · S Stop · A Attack · G Gather · F Fell (`docs/FELL.md`) · V Deliver · X Drop materials · R Repair · C Capture · R Derail · E Lay mine · Q Buy mine (Derailer, `docs/DERAILER.md`, `docs/MINES.md`; changed 2026-11-25) · Q Mist, W Slow (Grail Sentinel, `docs/MIST_AND_SLOW.md`) · T Auto-refuel (vehicles) · right-click a friendly train at a station to board it (foot units, `docs/ROUND3_TROOP_TRAINS.md`) |
 | Cargo truck / Train | M Move · S Stop · T Auto-refuel · D Deploy/Pack supplies · E Load · V Unload · C Trips · W Worksite (not Trains) · U Disembark (Trains with riders, `docs/ROUND3_TROOP_TRAINS.md`) |
 | Depot truck | M Move · S Stop · T Auto-refuel · D Deploy |
 | Depot | D Depot truck · V Cargo vehicle · T Train · C Make crates · S Expanded Storage (docs/DEPOT_STORAGE.md) · X Cancel production (the Generator settings are sliders on the Depot panel, docs/DEPOT_PANELS.md) |
@@ -34,7 +34,7 @@ The current keys, as set on 2026-11-15. `scripts/tools/setup_command_actions.gd`
 | Load page | A Iron · E Energy · W Wood · C Coal · F Food (Knights, and any train) · X Clear · Esc Cancel. Shift fills free slots. As the Keep's balloon manifest it has no Energy |
 | Make crates page | A Iron · E Energy · W Wood · C Coal · Esc Cancel. Shift makes five |
 
-Right-click the Fell card to switch autocast Fell (`docs/FELL.md`). With a building selected and no units, right-click sets its rally point (`docs/RALLY_POINTS.md`).
+Right-click one of your own units to make the selected units follow it (`docs/FOLLOW.md`). Right-click the Fell card to switch autocast Fell (`docs/FELL.md`). With a building selected and no units, right-click sets its rally point (`docs/RALLY_POINTS.md`).
 
 Camera: arrows pan (Shift for fast), wheel zooms, **O** overview, **Space** focus HQ, **Home** focus selection, hold **Alt** to show every health bar. There is no rotate key. Space is read before the HUD, so a HUD button that still has focus after a click never takes it as a press. A focused text field or dropdown, or an open popup or dialog, keeps Space instead. **F10** opens the playtest tools.
 
