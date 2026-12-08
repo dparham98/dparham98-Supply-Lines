@@ -454,7 +454,7 @@ func unload_crates(node: Node3D, point: Vector3) -> int:
 			var crate: Dictionary = crates.pop_front()
 			# An empty crate is not set down: emptied crates leave the map.
 			if crate.amount <= 0: continue
-			CrateYard.spawn(get_tree(),cell,crate.kind,crate.amount,team)
+			CrateYard.spawn(get_tree(),cell,crate.kind,crate.amount,team,CrateYard.faction_for(self))
 			count += 1
 	_sync_reserved()
 	return count
