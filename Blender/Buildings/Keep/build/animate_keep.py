@@ -386,8 +386,8 @@ def fx_mat(name: str, col, rough: float = 0.75, emis=None, strength: float = 0.0
 
 
 FX_DUST = fx_mat("dust", (0.45, 0.42, 0.36), 0.92)
-FX_ENAMEL = fx_mat("enamel", (0.48, 0.42, 0.35), 0.45)
-FX_TIMBER = fx_mat("timber", (0.31, 0.16, 0.065), 0.68)
+FX_ENAMEL = fx_mat("enamel", (0.78, 0.74, 0.66), 0.35)
+FX_TIMBER = fx_mat("timber", (0.68, 0.44, 0.12), 0.28)
 FX_FLASH = fx_mat("flash", (1.0, 0.62, 0.18), 0.3, (1.0, 0.58, 0.15), 2.8)
 FX_FLAME = fx_mat("flame", (0.95, 0.32, 0.05), 0.4, (1.0, 0.34, 0.04), 2.5)
 FX_SMOKE = fx_mat("smoke", (0.14, 0.14, 0.16), 0.95)
