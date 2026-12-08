@@ -86,6 +86,7 @@ Camera.tscn at the root is a small compatibility entry that instances the main w
 The rebuild and refresh controls use Godot's supported [Inspector tool buttons](https://docs.godotengine.org/en/4.6/tutorials/scripting/gdscript/gdscript_exports.html#export-tool-button).
 
 Combat values, moving fire and splash: [combat batch](docs/COMBAT_BATCH.md).
+How units answer a hit: an idle unit fights back at what it sees and runs from what it can't, and idle allies join in ([aggro](docs/AGGRO.md)).
 Big-battle performance, what was measured and what is still to do: [performance](docs/PERFORMANCE.md).
 
 Tank: the [Bastion](docs/BASTION_TANK.md), with a 10–30 m main gun and a roof gun for anything within 10 m.
@@ -96,6 +97,8 @@ Grass, desert, water and forest tiles: [ground tiles](docs/GROUND_TILES.md).
 Depot rails and explicit train supply routes: [rail batch and editor exercise](docs/RAIL_BATCH.md).
 
 Research: the [Temple of Science](docs/TEMPLE_OF_SCIENCE.md) researches Mining Trains, which lets your maglev trains dig iron at a mine joined by track and bring it to a Depot. Try it on **scenes/maps/temple_exercise.tscn**. A Depot researches [Expanded Storage](docs/DEPOT_STORAGE.md) for itself: 1,000 more storage at that Depot only.
+
+Orders: Move onto a unit, or right-click one of your own, and the selected units [follow](docs/FOLLOW.md) it until given another order.
 
 Latest economy plan and proposed balance: [economy plan](docs/ECONOMY_PLAN.md). [Depot production correction](docs/DEPOT_PRODUCTION_CORRECTION.md).
 

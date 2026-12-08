@@ -74,6 +74,10 @@ extends Resource
 @export var defensive_only := false
 @export_range(0, 30, 0.5) var flee_seconds: float = 5.0
 @export_range(0, 60, 0.5) var flee_distance: float = 16.0
+## Aggro (docs/AGGRO.md): how far from where it stood a unit chases a hostile that hit it before it gives up, and how
+## near idle allies must stand to join in when it is hit.
+@export_range(0, 200, 1) var aggro_leash: float = 24.0
+@export_range(0, 100, 0.5) var aggro_help_radius: float = 12.0
 ## The only units it attacks, by unit id; empty for anything (docs/ROUND3_PLAYTEST_FIXES.md). The Warhound hunts
 ## Forester Maidens and nothing else: no other unit, and no building.
 @export var prey: Array[StringName] = []

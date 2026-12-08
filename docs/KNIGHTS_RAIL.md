@@ -23,7 +23,7 @@ The same maglev track the Cyborgs lay (`docs/RAIL_PLANNING.md`), at the same pri
 
 ## Train
 
-Ordered from the Dragon Yard card's **Train** tile (T). It is built at, paid by and leaves from a friendly Keep whose range covers the yard and has friendly track in its loading area, the yard's own paying Keep first (`KnightRail.train_keep`). With none, the tile is greyed out and says to lay track into such a Keep first. The Keep's card has no Train tile.
+Ordered from the Dragon Yard card's **Train** tile (T). It is built at, paid by and leaves from a friendly Keep whose range covers the yard and has friendly track in its loading area, the yard's own paying Keep first (`KnightRail.train_keep`). With none, the tile is greyed out and says to lay track into such a Keep first; it comes back on as soon as that track is laid, with the yard still selected (`tests/knights_train_tile_test.gd`). The Keep's card has no Train tile.
 - **Cost:** 60 F / 40 W / 30 I. Cancel refunds it.
 - **Build time:** 30 s.
 - **Scene:** `scenes/gameplay/knights_train.tscn`, the Cyborg train with `coal_fuelled` on.

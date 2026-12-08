@@ -48,6 +48,8 @@ func _farmer_refuses() -> bool:
 	return true
 func queue_order(_entry: Dictionary) -> void: _farmer_refuses()
 func run_order(_entry: Dictionary) -> void: _farmer_refuses()
+## Hits don't turn it from its flight (docs/AGGRO.md).
+func reacts_to_aggro() -> bool: return false
 func _arrived() -> bool:
 	return Vector2(global_position.x-destination.x,global_position.z-destination.z).length() < 1.5
 func _process(delta: float) -> void:
