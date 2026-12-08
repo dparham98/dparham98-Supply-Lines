@@ -228,7 +228,7 @@ func _ready() -> void:
 	# Troop cars (docs/ROUND3_TROOP_TRAINS.md): every selected train at a station sets its riders down.
 	card.get_node("Disembark").pressed.connect(func():
 		for unit in selected_units():
-			if unit.is_in_group("rail_trains") and unit.has_method("disembark"): unit.disembark())
+			if (unit.is_in_group("rail_trains") or unit.is_in_group("hearth_wains")) and unit.has_method("disembark"): unit.disembark())
 	pick.get_node("Cancel").pressed.connect(func(): game.cancel_armed(); game.notify("Command cancelled."))
 	card.get_node("Trips").pressed.connect(func():
 		var vehicle = selected_cargo()
@@ -1951,14 +1951,19 @@ Flies only where its Keep sent it" % node.cargo_text()
 			elif node.has_method("can_mine"): show_mine_tile(node)
 			var riders = node.get("passengers")
 			if riders is Array and not riders.is_empty():
+				var free_drop: bool = node.has_method("can_disembark_anywhere") and node.can_disembark_anywhere()
 				show_button("Disembark","Disembark %d rider%s" % [riders.size(),"" if riders.size() == 1 else "s"])
-				card.get_node("Disembark").set_meta("detail","Sets every rider down on open ground round the train. Only while it is stopped at a friendly Depot, Keep or Railhead.")
-				explain(card.get_node("Disembark"),node.station() == null,"Stop at a friendly Depot, Keep or Railhead first.")
+				if free_drop:
+					card.get_node("Disembark").set_meta("detail","Sets every rider down on open ground round the levitating platform.")
+					explain(card.get_node("Disembark"),false,"")
+				else:
+					card.get_node("Disembark").set_meta("detail","Sets every rider down on open ground round the train. Only while it is stopped at a friendly Depot, Keep or Railhead.")
+					explain(card.get_node("Disembark"),node.station() == null,"Stop at a friendly Depot, Keep or Railhead first.")
 			hint_text = "Worksite places a building and fetches exactly its materials. Right-click a build site to fetch for it. Load sets a manifest of crates, then picks a Depot. Unload at a Depot to unpack, or on open ground to set crates down. Shift queues stops. Trips: %s." % TRIP_LABELS[node.trips]
 			if wain:
 				var r := KnightHousing.rules()
 				card.get_node("DeployCargo").set_meta("detail","Pitched (%s s), it is a Knights supply of %.0f m paid from its hold: plans, Academy and Forge costs, Stoke Braziers and drop-offs. Farms may stand and work in its range, and Grail Sentinels within %.0f m refill their mana from its Food: %d mana for %d Food." % [_seconds(node.mobile_rules.deploy_seconds),r.hearth_radius,r.hearth_medic_radius,r.hearth_medic_points,r.hearth_medic_food])
-				hint_text = "Pitch Hearth to make it a %.0f m Knights supply from its 100-unit hold: Forward Farms stand and work in its range, and Sentinels near it refill their mana from its Food. Load sets a manifest of crates, then picks a Keep. Packing it up leaves its Forward Farms dormant. Trips: %s." % [r.hearth_radius,TRIP_LABELS[node.trips]]
+				hint_text = "Levitating transport & field supply platform: right-click with up to 6 foot units to board and fire moving shots from the armored deck, or Pitch Hearth (D) for a %.0f m Knights supply hub. Trips: %s." % [r.hearth_radius,TRIP_LABELS[node.trips]]
 		elif node.is_depot_truck:
 			show_button("DeployTruck","Deploy")
 			hint_text = "Deploy on an empty Depot footprint. This vehicle does not carry transferable cargo."

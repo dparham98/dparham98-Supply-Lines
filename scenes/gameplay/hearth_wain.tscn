@@ -27,7 +27,7 @@ material = SubResource("r1")
 
 [sub_resource type="PlaneMesh" id="team_marker_mesh"]
 material = ExtResource("team_marker")
-size = Vector2(2.4, 5.4)
+size = Vector2(3.8, 5.8)
 
 [node name="HearthWain" type="Node3D"]
 script = ExtResource("agent")
@@ -51,7 +51,7 @@ model_scene = ExtResource("model")
 position = Vector3(0, 0.04, 0)
 cast_shadow = 0
 mesh = SubResource("team_marker_mesh")
-instance_shader_parameters/half_size = Vector2(1.2, 2.7)
+instance_shader_parameters/half_size = Vector2(1.9, 2.9)
 metadata/not_selectable = true
 material_override = ExtResource("ground_disc")
 
@@ -59,7 +59,7 @@ material_override = ExtResource("ground_disc")
 position = Vector3(0, 0.06, 0)
 cast_shadow = 0
 mesh = SubResource("team_marker_mesh")
-instance_shader_parameters/half_size = Vector2(1.2, 2.7)
+instance_shader_parameters/half_size = Vector2(1.9, 2.9)
 metadata/not_selectable = true
 
 [node name="Status" type="Label3D" parent="."]

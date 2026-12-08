@@ -568,8 +568,9 @@ func issue_order(screen, queued := false) -> void:
 		# A damaged unit of yours: Deforesters repair it, unless they are bringing cargo to it.
 		elif damaged and damaged != unit and unit.can_repair and not (unit.cargo > 0 and damaged == dropoff): give_order(unit,{kind = "repair", target = damaged},queued)
 		elif patient and patient != unit and unit.can_heal: give_order(unit,{kind = "heal", target = patient},queued)
-		# A friendly train: foot soldiers and workers with nothing carried board it (docs/ROUND3_TROOP_TRAINS.md).
-		elif is_instance_valid(mobile) and mobile.is_in_group("rail_trains") and mobile.team == unit.team and unit.cargo <= 0 and TroopCars.eligible(unit): give_order(unit,{kind = "board", target = mobile},queued)
+		# A friendly train or levitating Hearth-Wain platform: foot soldiers and workers with nothing carried board it
+		# (docs/ROUND3_TROOP_TRAINS.md, docs/ROUND3_HEARTH_WAIN.md).
+		elif is_instance_valid(mobile) and TroopCars.is_transport(mobile) and mobile.team == unit.team and unit.cargo <= 0 and TroopCars.eligible(unit): give_order(unit,{kind = "board", target = mobile},queued)
 		# A deployed supply vehicle is a stop to deliver to, not a unit to follow.
 		elif leader and leader != unit and leader != dropoff and not unit.is_in_group("rail_trains"):
 			give_order(unit,{kind = "follow", target = leader},queued)
