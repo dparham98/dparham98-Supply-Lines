@@ -195,9 +195,9 @@ The starts are saved in the playable scene: move them there, in the Godot editor
 
 After a bake the map's files change in the working copy. Run the checks
 (`tests/two_lakes_map_test.gd` asserts the shipped map: twenty sites, the mirror, the ways) and commit them as for
-any map change. A bake of an unchanged map leaves every file as it was except
-`scenes/maps/lakes_terrain_landmarks.tscn`, which the scenery tool saves with new node ids and the last digit of a few
-numbers changed; that change alone can be thrown away (`git checkout` the file). `scripts/tools/draw_lakes_layout.gd` draws Two Lakes from scratch: running it again replaces
+any map change. Baked from an unchanged map, the map data, the ground, the ground blend and the water come out
+byte for byte as they were; `scenes/maps/lakes_terrain_landmarks.tscn` comes back with new node ids and the last
+digit of a few numbers changed, which can be thrown away (`git checkout` the file), and the minimap is drawn afresh. `scripts/tools/draw_lakes_layout.gd` draws Two Lakes from scratch: running it again replaces
 whatever the editor saved.
 
 ## Files
