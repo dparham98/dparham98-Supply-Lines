@@ -659,6 +659,9 @@ func redo() -> void:
 ## Saves the layout, the paint, the mines and the dam channels. Returns whether it worked.
 func save() -> bool:
 	_cancel()
+	if baking.running:
+		_note("Wait for the bake to finish before saving: it is reading the map's files")
+		return false
 	var changes := doc.mine_changes()
 	var error := doc.save()
 	if not error.is_empty():
@@ -751,9 +754,11 @@ func _refresh_title() -> void:
 	for command in [Command.UNDO,Command.REDO]:
 		var popup: PopupMenu = _menu_of[command]
 		popup.set_item_disabled(popup.get_item_index(command),not (doc.can_undo() if command == Command.UNDO else doc.can_redo()))
+	%Save.disabled = baking.running
 	%Bake.disabled = baking.running
 	%TestMap.disabled = baking.running
 	var file: PopupMenu = _menu_of[Command.BAKE]
+	file.set_item_disabled(file.get_item_index(Command.SAVE),baking.running)
 	file.set_item_disabled(file.get_item_index(Command.BAKE),baking.running)
 	file.set_item_disabled(file.get_item_index(Command.TEST),baking.running)
 	_refresh_status()

@@ -188,13 +188,16 @@ The starts are saved in the playable scene: move them there, in the Godot editor
   (`scripts/editor/map_bake.gd`), as listed in [TWO_LAKES_MAP.md](TWO_LAKES_MAP.md): the map data, the ground blend,
   the Terrain3D ground (with the paint), the water, an import, the trees and shore dressing, the minimap, and a last
   import. It takes a few minutes; the Bake panel shows each step, and **Bake Log** what the tools printed. A broken
-  mine site stops it before anything is written. The editor cannot be left while a bake runs.
+  mine site stops it before anything is written. While a bake runs the map can be brushed but not saved, and
+  the editor cannot be left.
 - **Test Map** (Ctrl+F9) starts the baked map with no opponent (the main menu's sandbox). It asks for a bake first
   when there are changes the game would not see.
 
 After a bake the map's files change in the working copy. Run the checks
 (`tests/two_lakes_map_test.gd` asserts the shipped map: twenty sites, the mirror, the ways) and commit them as for
-any map change. `scripts/tools/draw_lakes_layout.gd` draws Two Lakes from scratch: running it again replaces
+any map change. A bake of an unchanged map leaves every file as it was except
+`scenes/maps/lakes_terrain_landmarks.tscn`, which the scenery tool saves with new node ids and the last digit of a few
+numbers changed; that change alone can be thrown away (`git checkout` the file). `scripts/tools/draw_lakes_layout.gd` draws Two Lakes from scratch: running it again replaces
 whatever the editor saved.
 
 ## Files

@@ -400,6 +400,10 @@ func editor_checks() -> bool:
 	press(KEY_Z,true)
 	press(KEY_Z,true)
 	if not check(editor.doc.dam_channels.size() == count and not editor.doc.modified,"Undo did not unwind the dam channel"): return false
+	# While a bake reads the map's files, saving waits.
+	editor.baking.running = true
+	if not check(not editor.save(),"The map was saved while a bake was running"): return false
+	editor.baking.running = false
 	# The tooltip shows a control's tip, its first line as a title.
 	var tip = editor.get_node("%Tip")
 	tip._show("Save (Ctrl+S)\nSaves the tiles, the paint, the mines and the dam channels, and a good deal more besides.")
