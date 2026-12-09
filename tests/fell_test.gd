@@ -1,7 +1,8 @@
 extends SceneTree
 # Headless: Fell (docs/FELL.md). Infantry ordered to fell a spot cut a roughly straight lane of trees to it and
 # the Forest cells within HarvestingRules.fell_radius_cells of it; ordered to fell a box, every Forest cell in it.
-# They keep no wood, never walk home, and stop when done. The card shows Fell with the F key.
+# They keep no wood, never walk home, and stop when done. The card shows Fell with the F key. A worker stopped off its
+# cell's centre, just out of reach of its next tree, walks to the centre rather than standing there for good.
 const FellLane := preload("res://scripts/terrain/fell_lane.gd")
 var game: Node3D
 var ground: Node3D
@@ -15,6 +16,10 @@ func step(nodes: Array, seconds: float, done: Callable) -> bool:
 			if is_instance_valid(node): node._process(1.0/60)
 		if done.call(): return true
 	return false
+## Steps `worker` through its turn after a Fell order, when it picks its tree: workers sent together pick in turn,
+## a frame or two apart (docs/FELL.md). True once it has one.
+func picked(worker: Node3D) -> bool:
+	return step([worker],1.0,func(): return is_instance_valid(worker.source))
 ## Forest cells with wood left within `reach` cells of `origin`.
 func patch(origin: Vector2i, reach: int) -> int:
 	var count := 0
@@ -69,7 +74,7 @@ func run() -> void:
 	if not check(worker.order != "fell" and not game.alerts.is_empty() and "already open" in game.alerts[0].text,"Fell on open ground should be refused with an alert: %s" % [game.alerts]): return
 	game.pending_unit_command = "fell"
 	game.issue_map_order(ground.tile_to_world(first),1.0,true)
-	if not check(worker.order == "fell" and worker.source.cell == first and game.pending_unit_command.is_empty(),"Fell on a forest should order the worker: %s, %s from %s, %s" % [first,worker.source.cell,ground.get_tile_at_position(worker.global_position),game.message]): return
+	if not check(worker.order == "fell" and game.pending_unit_command.is_empty() and picked(worker) and worker.source.cell == first,"Fell on a forest should order the worker: %s, %s from %s, %s" % [first,worker.source.cell if is_instance_valid(worker.source) else null,ground.get_tile_at_position(worker.global_position),game.message]): return
 	# A small patch, so the test is quick; the worker carries a part load it keeps.
 	rules.fell_radius_cells = 1
 	worker.cargo = 3; worker.cargo_kind = &"iron"
@@ -105,7 +110,7 @@ func run() -> void:
 	worker._claim(start_cell)
 	game.pending_unit_command = "fell"
 	game.issue_map_order(ground.tile_to_world(deep),1.0,true)
-	if not check(worker.order == "fell" and worker.source.cell != deep,"Felling a deep forest cell should start on the outer lane tree, not '%s'" % worker.state): return
+	if not check(worker.order == "fell" and picked(worker) and worker.source.cell != deep,"Felling a deep forest cell should start on the outer lane tree, not '%s'" % worker.state): return
 	if not check(step([worker],300.0,func(): return worker.order != "fell"),"Lane-felling never finished: state '%s'" % worker.state): return
 	if not check(ground.forest_amount(deep) == 0 and worker.state == "Felled" and depot.wood == wood_before,"Deep cell should be felled without carrying wood home"): return
 	# Coal seam: Fell clicked on a seam behind trees cuts the lane up to the seam's edge.
@@ -147,6 +152,32 @@ func run() -> void:
 	for z in range(area.position.y,area.end.y):
 		for x in range(area.position.x,area.end.x): if ground.forest_amount(Vector2i(x,z)) > 0: left += 1
 	if not check(left == 0 and worker.state == "Felled","The box should be clear: %d cells left, state '%s'" % [left,worker.state]): return
+	# Stopped off its cell's centre, just out of reach of the next tree, with that cell's centre in reach: it walks to
+	# the centre and fells the tree. (It used to plan the same empty walk, from its cell to its cell, forever.)
+	var side: float = ground.tile_size
+	var reach_cells := 4
+	var range_before: float = worker.interaction_range
+	worker.interaction_range = reach_cells*side
+	here_cell = ground.get_tile_at_position(worker.global_position)
+	var tree := Vector2i(-1,-1)
+	var stand := Vector2i(-1,-1)
+	for r in range(1,60):
+		for z in range(here_cell.y-r,here_cell.y+r+1):
+			for x in range(here_cell.x-r,here_cell.x+r+1):
+				var cell := Vector2i(x,z)
+				if tree.x >= 0 or maxi(absi(x-here_cell.x),absi(z-here_cell.y)) != r or ground.forest_amount(cell) <= 0: continue
+				for way in [Vector2i.RIGHT,Vector2i.LEFT,Vector2i.DOWN,Vector2i.UP]:
+					var open := true
+					for k in range(1,reach_cells+1): open = open and ground.can_traverse(cell+way*k,worker.mobility_layer(),worker._owner_key())
+					if open and tree.x < 0: tree = cell; stand = cell+way*reach_cells
+		if tree.x >= 0: break
+	if not check(tree.x >= 0,"No tree with open ground %d cells beside it" % reach_cells): return
+	worker._stop_route()
+	worker.global_position = ground.tile_to_world(stand)+(ground.tile_to_world(stand)-ground.tile_to_world(tree)).normalized()*side*0.3
+	worker.command_fell(tree,Rect2i(tree,Vector2i.ONE))
+	if not check(step([worker],30.0,func(): return worker.order != "fell"),"A worker just out of reach on its cell should walk in and fell: state '%s', %.2f m from the tree" % [worker.state,worker.global_position.distance_to(ground.tile_to_world(tree))]): return
+	if not check(ground.forest_amount(tree) == 0 and worker.state == "Felled","The tree beside it should be down: %d wood, state '%s'" % [ground.forest_amount(tree),worker.state]): return
+	worker.interaction_range = range_before
 	rules.fell_radius_cells = 1
 	print("FELL_TEST_PASSED")
 	quit(0)
