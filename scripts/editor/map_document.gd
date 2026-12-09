@@ -11,6 +11,12 @@ enum Kind { GRASS, WATER, DESERT, FOREST, MOUNTAIN, ORE, COAL, MINE_SITE }
 ## Brushes copy what they do to the other side of the map: left to right (as Two Lakes is drawn) or turned about
 ## its middle.
 enum Mirror { NONE, LEFT_RIGHT, TURNED }
+## A brush's outline: what counts as inside it.
+enum Shape { CIRCLE, SQUARE, DIAMOND }
+## The iron a site's mine holds (`site_reserve`), by the tiers Two Lakes uses (docs/TWO_LAKES_MAP.md).
+const TIERS: Array[int] = [2250,3500,5000,8000]
+const TIER_NAMES: Array[String] = ["Home","Expansion","Pass or gate","Crag"]
+const SITE_MINE_SCENE := "res://scenes/gameplay/site_mine.tscn"
 ## The maps the editor opens: a folder of map data with a Terrain3D ground, the terrain scene that draws it, the
 ## playable scene that holds its starts and mines, its light, and the Crossing setting of its bake (docs/TERRAIN3D.md).
 const MAPS: Array[Dictionary] = [{
@@ -24,6 +30,8 @@ signal cells_changed(area: Rect2i)
 ## `area` is in pixels of the ground.
 signal paint_changed(area: Rect2i)
 signal history_changed
+## The mines' iron or the dam channels changed.
+signal objects_changed
 
 var map: Dictionary = {}
 var cells := PackedByteArray()
@@ -33,10 +41,16 @@ var mirror := Mirror.NONE
 var modified := false
 var undo_stack: Array[Dictionary] = []
 var redo_stack: Array[Dictionary] = []
-## From the playable scene: {name, cell} for each start and each mine, and the terrain scene's dam channels.
+## From the playable scene as saved: {name, cell} for each start, {name, cell, iron} for each mine.
 var starts: Array[Dictionary] = []
 var mines: Array[Dictionary] = []
+## Where a Hydro Dam can be built (`dam_channels` on the terrain scene's Ground), in cells. Saved with the map.
 var dam_channels: Array[Rect2i] = []
+## The iron each site's mine holds, keyed by the site's north-west cell; -1 for the site's own 7,500. Saving puts a
+## mine on every site, with this iron, and takes away mines whose site is gone.
+var mine_iron := {}
+## The iron of the mine a newly cut site gets.
+var new_mine_iron := TIERS[1]
 var _stroke := ""
 var _stroke_before := PackedByteArray()
 var _stroke_area := Rect2i()
@@ -68,12 +82,27 @@ func open(entry: Dictionary) -> String:
 	_states = 0
 	modified = false
 	_read_scenes()
+	mine_iron.clear()
+	for site in site_rects():
+		mine_iron[site.position] = new_mine_iron
+		for mine in mines: if site.has_point(mine.cell): mine_iron[site.position] = mine.iron
 	history_changed.emit()
+	objects_changed.emit()
 	return ""
 
-## Whether the layout differs from the cells the game plays on and the ground was baked from: saved but not baked.
+## Whether what was saved has not been baked: the layout differs from the cells the game plays on, or the paint was
+## saved after the ground was last baked.
 func ground_stale() -> bool:
-	return cells != FileAccess.get_file_as_bytes(map.folder+"/terrain_cells.bin")
+	return cells != FileAccess.get_file_as_bytes(map.folder+"/terrain_cells.bin") or paint_newer()
+
+## Whether the saved paint is newer than the baked ground.
+func paint_newer() -> bool:
+	var paint_path: String = map.folder+"/paint.png"
+	if not FileAccess.file_exists(paint_path): return false
+	var baked: int = 0
+	for file in DirAccess.get_files_at(map.folder+"/terrain3d"):
+		if file.ends_with(".res"): baked = maxi(baked,FileAccess.get_modified_time(map.folder+"/terrain3d/"+file))
+	return FileAccess.get_modified_time(paint_path) > baked
 
 func kind_at(cell: Vector2i) -> int:
 	return int(cells[cell.y*SIZE+cell.x]) if Rect2i(0,0,SIZE,SIZE).has_point(cell) else -1
@@ -119,7 +148,8 @@ func can_redo() -> bool: return not redo_stack.is_empty() and _stroke.is_empty()
 func undo() -> void:
 	if not can_undo(): return
 	var step: Dictionary = undo_stack.pop_back()
-	_put(step.layer,step.area,step.before)
+	if step.layer == "objects": _restore_objects(step.before)
+	else: _put(step.layer,step.area,step.before)
 	redo_stack.append(step)
 	_state = step.from
 	modified = _state != _saved_state
@@ -128,7 +158,8 @@ func undo() -> void:
 func redo() -> void:
 	if not can_redo(): return
 	var step: Dictionary = redo_stack.pop_back()
-	_put(step.layer,step.area,step.after)
+	if step.layer == "objects": _restore_objects(step.after)
+	else: _put(step.layer,step.area,step.after)
 	undo_stack.append(step)
 	_state = step.to
 	modified = _state != _saved_state
@@ -150,11 +181,39 @@ func _put(layer: String, area: Rect2i, data: PackedByteArray) -> void:
 		paint = whole.get_data()
 		paint_changed.emit(area)
 
+# The mines' iron and the dam channels, as one value for the history.
+func _objects() -> Dictionary:
+	return {"mine_iron": mine_iron.duplicate(), "dam_channels": dam_channels.duplicate()}
+
+func _restore_objects(value: Dictionary) -> void:
+	mine_iron = value.mine_iron.duplicate()
+	dam_channels = value.dam_channels.duplicate()
+	objects_changed.emit()
+
+# Records a change to the mines' iron or the dam channels, made since `before` was taken, as one step.
+func _record_objects(before: Dictionary) -> void:
+	var after := _objects()
+	if after == before: return
+	_states += 1
+	undo_stack.append({"layer": "objects", "from": _state, "to": _states, "before": before, "after": after})
+	if undo_stack.size() > HISTORY: undo_stack.pop_front()
+	redo_stack.clear()
+	_state = _states
+	modified = _state != _saved_state
+	objects_changed.emit()
+	history_changed.emit()
+
 func _touched(area: Rect2i) -> void:
 	if not area.has_area(): return
 	_stroke_area = _stroke_area.merge(area) if _stroke_area.has_area() else area
 
 # --- Tiles --------------------------------------------------------------------------------------------------------
+
+## How far out a point lies in a brush of radius 1: 1 on its outline.
+static func reach(offset: Vector2, shape: int) -> float:
+	if shape == Shape.SQUARE: return maxf(absf(offset.x),absf(offset.y))
+	if shape == Shape.DIAMOND: return absf(offset.x)+absf(offset.y)
+	return offset.length()
 
 ## Where the mirror copies a point, in metres from the map's north-west corner, the point itself first.
 func mirrored(point: Vector2) -> Array[Vector2]:
@@ -166,7 +225,7 @@ func mirrored(point: Vector2) -> Array[Vector2]:
 ## Sets every cell under a brush `radius` metres across from its middle at `centre` (metres from the north-west
 ## corner) to `kind`. Mine sites are left alone: the Mine site tool places and removes them whole. Returns the
 ## cells changed.
-func brush_tiles(centre: Vector2, radius: float, square: bool, kind: int) -> Rect2i:
+func brush_tiles(centre: Vector2, radius: float, shape: int, kind: int) -> Rect2i:
 	var changed := Rect2i()
 	radius = maxf(radius,0.5)
 	for at in mirrored(centre):
@@ -175,7 +234,8 @@ func brush_tiles(centre: Vector2, radius: float, square: bool, kind: int) -> Rec
 		for z in range(low.y,high.y):
 			for x in range(low.x,high.x):
 				var offset := Vector2(x+0.5,z+0.5)-at
-				if (maxf(absf(offset.x),absf(offset.y)) if square else offset.length()) > radius: continue
+				# A hair over 1 still counts: cells on the outline are in the brush, whatever the rounding.
+				if reach(offset/radius,shape) > 1.0001: continue
 				var i := z*SIZE+x
 				if cells[i] == kind or cells[i] == Kind.MINE_SITE: continue
 				cells[i] = kind
@@ -246,6 +306,7 @@ func place_site(cell: Vector2i, facing: Vector2i) -> String:
 	if MapLayout.mine_site_errors(cells).size() > errors_before:
 		cells = before
 		return "That would spoil a mine site beside it"
+	for placing in blocks: mine_iron[placing[0].position] = new_mine_iron
 	_touched(changed)
 	cells_changed.emit(changed)
 	return ""
@@ -349,7 +410,7 @@ static func pixel_at(point: Vector2) -> Vector2:
 ## Brushes texture `texture` (a Terrain3DBaker.Tex) onto the ground, or wipes the paint off with -1, under a brush
 ## `radius` metres across from its middle at `centre`. `amount` is how much one dab lays down at the middle, and the
 ## brush is full strength out to `hardness` of its radius, fading to nothing at its edge. Returns the pixels changed.
-func brush_paint(centre: Vector2, radius: float, square: bool, texture: int, amount: float, hardness: float) -> Rect2i:
+func brush_paint(centre: Vector2, radius: float, shape: int, texture: int, amount: float, hardness: float) -> Rect2i:
 	var changed := Rect2i()
 	var reach := maxf(radius,0.5)*2.0
 	var first := pixel_at(centre)
@@ -361,12 +422,12 @@ func brush_paint(centre: Vector2, radius: float, square: bool, texture: int, amo
 		for pz in range(low.y,high.y):
 			for px in range(low.x,high.x):
 				var offset := (Vector2(px,pz)-middle)/reach
-				var away := maxf(absf(offset.x),absf(offset.y)) if square else offset.length()
+				var away := reach(offset,shape)
 				if away > 1.0: continue
 				# Where the mirrored brush overlaps the brush itself (on the mirror's line), the paint goes on once.
 				if middle != first:
 					var own := (Vector2(px,pz)-first)/reach
-					if (maxf(absf(own.x),absf(own.y)) if square else own.length()) <= 1.0: continue
+					if reach(own,shape) <= 1.0: continue
 				var strength := amount*(1.0-smoothstep(hardness,1.0,away) if hardness < 1.0 else 1.0)
 				if strength <= 0.0: continue
 				if _mix((pz*PIXELS+px)*4,texture,strength): touched = true
@@ -417,6 +478,158 @@ func _mix(i: int, texture: int, strength: float) -> bool:
 	for k in 4: paint[i+k] = bytes[k]
 	return true
 
+# --- Mines --------------------------------------------------------------------------------------------------------
+
+## The iron of the mine on the site under `cell`: -1 for the site's own 7,500, or -2 where there is no site.
+func mine_iron_at(cell: Vector2i) -> int:
+	var site := site_rect(cell)
+	return int(mine_iron.get(site.position,new_mine_iron)) if site.has_area() else -2
+
+## Sets the iron of the mine on the site under `cell`, and on its mirror. Returns false where there is no site.
+func set_mine_iron(cell: Vector2i, iron: int) -> bool:
+	if not site_rect(cell).has_area(): return false
+	var before := _objects()
+	for at in mirrored(Vector2(cell)+Vector2(0.5,0.5)):
+		var site := site_rect(Vector2i(at.floor()))
+		if site.has_area(): mine_iron[site.position] = iron
+	_record_objects(before)
+	return true
+
+## What saving does to the playable scene's mines: "mines" holds {site, iron, name} for every site, with "" for a
+## mine to add, and "drop" the names of the mines whose site is gone.
+func mine_plan() -> Dictionary:
+	var keep: Array[Dictionary] = []
+	var used := {}
+	for site in site_rects():
+		var name := ""
+		for mine in mines:
+			if site.has_point(mine.cell) and not used.has(mine.name):
+				name = mine.name
+				used[name] = true
+				break
+		keep.append({"site": site, "iron": int(mine_iron.get(site.position,new_mine_iron)), "name": name})
+	var drop: Array[String] = []
+	for mine in mines: if not used.has(mine.name): drop.append(mine.name)
+	return {"mines": keep, "drop": drop}
+
+# Each site mine in a scene's text: {name, from, to, body}, where from and to bound its whole block.
+static func _mine_blocks(text: String) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	var id := _site_mine_id(text)
+	if id.is_empty(): return found
+	var block := RegEx.new()
+	block.compile("(?m)^\\[node name=\"([^\"]+)\" parent=\"Entities/Buildings\" instance=ExtResource\\(\"%s\"\\)\\]\\n(?:(?!\\[)[^\\n]*\\n)*" % id)
+	for match in block.search_all(text):
+		found.append({"name": match.get_string(1), "from": match.get_start(), "to": match.get_end(), "body": match.get_string()})
+	return found
+
+# The id a scene gives the site mine's scene, or "".
+static func _site_mine_id(text: String) -> String:
+	var line := RegEx.new()
+	line.compile("\\[ext_resource [^\\]]*path=\"%s\"[^\\]]*\\]" % SITE_MINE_SCENE)
+	var found := line.search(text)
+	if found == null: return ""
+	var id := RegEx.new()
+	id.compile("id=\"([^\"]+)\"")
+	var named := id.search(found.get_string())
+	return named.get_string(1) if named != null else ""
+
+## A playable scene's text with its mines as `plan` (mine_plan) has them: mines whose site is gone taken out, every
+## kept mine's `site_reserve` set, and a new mine in the middle of each site that had none.
+static func with_mines(text: String, plan: Dictionary) -> String:
+	var id := _site_mine_id(text)
+	if id.is_empty(): return text
+	var iron := {}
+	for mine in plan.mines: if not mine.name.is_empty(): iron[mine.name] = mine.iron
+	var reserve := RegEx.new()
+	reserve.compile("(?m)^site_reserve = -?\\d+\\n")
+	var blocks := _mine_blocks(text)
+	var numbers := RegEx.new()
+	numbers.compile("^Mine(\\d+)$")
+	var highest := 0
+	for block in blocks:
+		var number := numbers.search(block.name)
+		if number != null: highest = maxi(highest,int(number.get_string(1)))
+	var insert_at: int = blocks[-1].to if not blocks.is_empty() else -1
+	# From the last block back, so the earlier blocks keep their places in the text.
+	for i in range(blocks.size()-1,-1,-1):
+		var block: Dictionary = blocks[i]
+		var body: String = block.body
+		if block.name in plan.drop: body = ""
+		elif iron.has(block.name):
+			body = reserve.sub(body,"",true)
+			if iron[block.name] >= 0: body += "site_reserve = %d\n" % iron[block.name]
+		if body != block.body:
+			text = text.substr(0,block.from)+body+text.substr(block.to)
+			if insert_at >= block.to: insert_at += body.length()-(block.to-block.from)
+	var added := ""
+	for mine in plan.mines:
+		if not mine.name.is_empty(): continue
+		highest += 1
+		var site: Rect2i = mine.site
+		var middle := Vector2(site.position+site.size/2)+Vector2(0.5-SIZE*0.5,0.5-SIZE*0.5)
+		added += "[node name=\"Mine%02d\" parent=\"Entities/Buildings\" instance=ExtResource(\"%s\")]\nposition = Vector3(%s,0,%s)\n" % [highest,id,_number(middle.x),_number(middle.y)]
+		if mine.iron >= 0: added += "site_reserve = %d\n" % mine.iron
+	if added.is_empty(): return text
+	if insert_at < 0:
+		# No mine yet: before the first unit, or at the end.
+		insert_at = text.find("parent=\"Entities/Units\"")
+		insert_at = text.rfind("\n[node",insert_at)+1 if insert_at >= 0 else text.length()
+	return text.substr(0,insert_at)+added+text.substr(insert_at)
+
+static func _number(value: float) -> String:
+	return str(int(value)) if is_equal_approx(value,roundf(value)) else "%.1f" % value
+
+# --- Dam channels -------------------------------------------------------------------------------------------------
+
+## Where the mirror copies a rectangle of cells, or an empty rectangle with no mirror.
+func mirrored_rect(rect: Rect2i) -> Rect2i:
+	if mirror == Mirror.LEFT_RIGHT: return Rect2i(SIZE-rect.end.x,rect.position.y,rect.size.x,rect.size.y)
+	if mirror == Mirror.TURNED: return Rect2i(SIZE-rect.end.x,SIZE-rect.end.y,rect.size.x,rect.size.y)
+	return Rect2i()
+
+## Adds a dam channel over `rect` (cells), and its mirror. Returns why it was refused, or "".
+func add_channel(rect: Rect2i) -> String:
+	rect = rect.intersection(Rect2i(0,0,SIZE,SIZE))
+	if rect.size.x < 2 or rect.size.y < 2: return "A dam channel needs to be at least 2 cells each way"
+	var adding: Array[Rect2i] = [rect]
+	var other := mirrored_rect(rect)
+	if other.has_area() and not other.intersects(rect): adding.append(other)
+	for channel in adding:
+		for existing in dam_channels:
+			if existing.intersects(channel): return "That overlaps another dam channel"
+	var before := _objects()
+	dam_channels.append_array(adding)
+	_record_objects(before)
+	return ""
+
+## The dam channel over `cell`, as its index, or -1.
+func channel_at(cell: Vector2i) -> int:
+	for i in range(dam_channels.size()):
+		if dam_channels[i].has_point(cell): return i
+	return -1
+
+## Takes away the dam channel over `cell`, and its mirror. Returns whether there was one.
+func remove_channel(cell: Vector2i) -> bool:
+	var index := channel_at(cell)
+	if index < 0: return false
+	var before := _objects()
+	var channel := dam_channels[index]
+	dam_channels.remove_at(index)
+	var other := dam_channels.find(mirrored_rect(channel))
+	if other >= 0: dam_channels.remove_at(other)
+	_record_objects(before)
+	return true
+
+## A terrain scene's text with `dam_channels` set to `channels`.
+static func with_channels(text: String, channels: Array[Rect2i]) -> String:
+	var line := RegEx.new()
+	line.compile("dam_channels = Array\\[Rect2i\\]\\(\\[[^\\]]*\\]\\)")
+	if line.search(text) == null: return text
+	var parts := PackedStringArray()
+	for channel in channels: parts.append("Rect2i(%d, %d, %d, %d)" % [channel.position.x,channel.position.y,channel.size.x,channel.size.y])
+	return line.sub(text,"dam_channels = Array[Rect2i]([%s])" % ", ".join(parts))
+
 # --- Problems -----------------------------------------------------------------------------------------------------
 
 # Starts and mines from the playable scene, and dam channels from the terrain scene, as saved there.
@@ -425,13 +638,19 @@ func _read_scenes() -> void:
 	mines.clear()
 	dam_channels.clear()
 	var scene := FileAccess.get_file_as_string(map.get("skirmish",""))
-	var node := RegEx.new()
-	node.compile("\\[node name=\"([^\"]+)\" (type=\"Marker3D\" parent=\"Sites\"|parent=\"Entities/Buildings\" instance=ExtResource\\(\"site_mine\"\\))\\][^\\[]*?position = Vector3\\(([-0-9.]+), *[-0-9.]+, *([-0-9.]+)\\)")
-	for found in node.search_all(scene):
-		var cell := Vector2i(floori(float(found.get_string(3))+SIZE*0.5),floori(float(found.get_string(4))+SIZE*0.5))
-		var entry := {"name": found.get_string(1), "cell": cell}
-		if found.get_string(2).begins_with("type"): starts.append(entry)
-		else: mines.append(entry)
+	var position := RegEx.new()
+	position.compile("position = Vector3\\(([-0-9.]+), *[-0-9.]+, *([-0-9.]+)\\)")
+	var reserve := RegEx.new()
+	reserve.compile("site_reserve = (-?\\d+)")
+	var marker := RegEx.new()
+	marker.compile("(?m)^\\[node name=\"([^\"]+)\" type=\"Marker3D\" parent=\"Sites\"\\]\\n(?:(?!\\[)[^\\n]*\\n)*")
+	for found in marker.search_all(scene):
+		var at := position.search(found.get_string())
+		if at != null: starts.append({"name": found.get_string(1), "cell": _cell_at(at)})
+	for block in _mine_blocks(scene):
+		var at := position.search(block.body)
+		var iron := reserve.search(block.body)
+		if at != null: mines.append({"name": block.name, "cell": _cell_at(at), "iron": int(iron.get_string(1)) if iron != null else -1})
 	var terrain := FileAccess.get_file_as_string(map.get("terrain",""))
 	var channels := RegEx.new()
 	channels.compile("dam_channels = Array\\[Rect2i\\]\\(\\[([^\\]]*)\\]\\)")
@@ -442,6 +661,9 @@ func _read_scenes() -> void:
 		for found in rect.search_all(list.get_string(1)):
 			dam_channels.append(Rect2i(int(found.get_string(1)),int(found.get_string(2)),int(found.get_string(3)),int(found.get_string(4))))
 
+static func _cell_at(found: RegExMatch) -> Vector2i:
+	return Vector2i(floori(float(found.get_string(1))+SIZE*0.5),floori(float(found.get_string(2))+SIZE*0.5))
+
 ## What would stop the map baking, or trip the game: [{text, cell}], the cell to look at.
 func problems() -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
@@ -450,13 +672,7 @@ func problems() -> Array[Dictionary]:
 	for line in MapLayout.mine_site_errors(cells):
 		var where := at.search(line)
 		found.append({"text": line+". The map can't be baked until it is.", "cell": Vector2i(int(where.get_string(1)),int(where.get_string(2))) if where != null else Vector2i(-1,-1)})
-	for mine in mines:
-		if kind_at(mine.cell) != Kind.MINE_SITE:
-			found.append({"text": "%s in the playable scene no longer stands on a mine site: the game would drop it. Put a site back, or move the mine." % mine.name, "cell": mine.cell})
 	for site in site_rects():
-		var held := false
-		for mine in mines: held = held or site.has_point(mine.cell)
-		if not held: found.append({"text": "Mine site at %d,%d has no mine in the playable scene. Mines can't be built, so add one there." % [site.position.x,site.position.y], "cell": site.get_center()})
 		if site_facing(site) == Vector2i(0,-1):
 			found.append({"text": "Mine site at %d,%d opens to the north. The game looks north, so its door would be hidden behind its rock." % [site.position.x,site.position.y], "cell": site.get_center()})
 	for channel in dam_channels:
@@ -465,12 +681,12 @@ func problems() -> Array[Dictionary]:
 			for x in range(channel.position.x,channel.end.x):
 				if kind_at(Vector2i(x,z)) != Kind.WATER: dry = x
 			if dry >= 0:
-				found.append({"text": "The dam channel at %d,%d is no longer all water: no dam can be built across it." % [channel.position.x,channel.position.y], "cell": channel.get_center()})
+				found.append({"text": "The dam channel at %d,%d is not all water: no dam can be built across it." % [channel.position.x,channel.position.y], "cell": channel.get_center()})
 				break
 	for start in starts:
 		var kind := kind_at(start.cell)
 		if kind != Kind.GRASS and kind != Kind.DESERT:
-			found.append({"text": "The start %s stands on %s, not open ground." % [start.name,MapLayout.NAMES[kind] if kind >= 0 else "nothing"], "cell": start.cell})
+			found.append({"text": "The start %s stands on %s, not open ground." % [start.name,MapLayout.NAMES[kind].to_lower() if kind >= 0 else "nothing"], "cell": start.cell})
 	return found
 
 ## Each kind's share of the map, as text.
@@ -480,12 +696,24 @@ func summary() -> String:
 	for kind in [Kind.GRASS,Kind.FOREST,Kind.DESERT,Kind.MOUNTAIN,Kind.WATER]:
 		parts.append("%s %d%%" % [MapLayout.NAMES[kind],roundi(counts[kind]*100.0/(SIZE*SIZE))])
 	parts.append("%d mine sites" % (counts[Kind.MINE_SITE]/(MapLayout.MINE_SITE_SIZE.x*MapLayout.MINE_SITE_SIZE.y)))
+	parts.append("%d dam channels" % dam_channels.size())
 	return ", ".join(parts)
+
+## What saving will do to the playable scene's mines, as text, or "".
+func mine_changes() -> String:
+	var plan := mine_plan()
+	var added := 0
+	for mine in plan.mines: if mine.name.is_empty(): added += 1
+	var parts := PackedStringArray()
+	if added > 0: parts.append("adds %d mine%s" % [added,"" if added == 1 else "s"])
+	if not plan.drop.is_empty(): parts.append("takes away %d mine%s" % [plan.drop.size(),"" if plan.drop.size() == 1 else "s"])
+	return "Saving "+" and ".join(parts)+"." if not parts.is_empty() else ""
 
 # --- Saving -------------------------------------------------------------------------------------------------------
 
-## Writes the layout, and the paint layer when there is paint (removing it when there is none). The game's own map
-## files come from these through a bake (MapBake). Returns what went wrong, or "".
+## Writes the layout and the paint layer (removing it when there is none) into the map's folder, the mines into the
+## playable scene and the dam channels into the terrain scene. The game's own map files come from the layout and
+## the paint through a bake (MapBake). Returns what went wrong, or "".
 func save() -> String:
 	var folder: String = map.folder
 	if MapLayout.save_indexed_png(cells,folder+"/layout.png") != OK: return "Could not write %s/layout.png" % folder
@@ -500,7 +728,25 @@ func save() -> String:
 	elif FileAccess.file_exists(folder+"/paint.png"):
 		DirAccess.remove_absolute(paint_path)
 		DirAccess.remove_absolute(paint_path+".import")
+	var plan := mine_plan()
+	var error := _rewrite(map.get("skirmish",""),func(text: String) -> String: return with_mines(text,plan))
+	if error.is_empty(): error = _rewrite(map.get("terrain",""),func(text: String) -> String: return with_channels(text,dam_channels))
+	if not error.is_empty(): return error
+	_read_scenes()
 	_saved_state = _state
 	modified = false
 	history_changed.emit()
+	objects_changed.emit()
+	return ""
+
+# Rewrites a scene's text through `change`, writing it only when it changed.
+func _rewrite(path: String, change: Callable) -> String:
+	if path.is_empty() or not FileAccess.file_exists(path): return ""
+	var text := FileAccess.get_file_as_string(path)
+	var changed: String = change.call(text)
+	if changed == text: return ""
+	var file := FileAccess.open(path,FileAccess.WRITE)
+	if file == null: return "Could not write %s" % path
+	file.store_string(changed)
+	file.close()
 	return ""

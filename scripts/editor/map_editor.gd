@@ -1,71 +1,138 @@
 extends Node3D
-## The map editor (docs/MAP_EDITOR.md): Two Lakes as the game draws it, with brushes for its tiles (the kinds of
-## ground the game plays on) and its textures (how the ground looks), undo, a mirror for the map's two sides, a
-## list of problems, and Save and bake, which builds everything the game reads. Open it from the main menu (in a run
-## from the Godot editor) or press F6 on scenes/editor/map_editor.tscn.
+## The map editor (docs/MAP_EDITOR.md), laid out after StarCraft II's terrain editor: Two Lakes as the game draws it,
+## a menu bar and a toolbar along the top, the Terrain Palette on the left (tools, brush and items), the minimap,
+## the map's problems and the bake on the right, and a status bar below. It has four layers: Tiles (the kinds of
+## ground the game plays on), Textures (how the ground looks), Mines (the iron in each mine site's mine) and Regions
+## (the dam channels), with undo, a mirror for the map's two sides, and Save and Bake, which builds everything the
+## game reads. Open it from the main menu (in a run from the Godot editor) or press F6 on
+## scenes/editor/map_editor.tscn.
 const MapDocument := preload("res://scripts/editor/map_document.gd")
 const MapLayout := preload("res://scripts/tools/map_layout.gd")
 const MapBake := preload("res://scripts/editor/map_bake.gd")
+const MapMarkers := preload("res://scripts/editor/map_markers.gd")
 const MENU := "res://scenes/ui/main_menu.tscn"
 const Kind := MapDocument.Kind
+const Shape := MapDocument.Shape
+enum Layer { TILES, TEXTURES, MINES, REGIONS }
+enum Tool { PAINT, FILL, ERASE, PICK }
+const LAYER_NAMES: Array[String] = ["Tiles", "Textures", "Mines", "Regions"]
+const SHAPE_NAMES: Array[String] = ["Circle", "Square", "Diamond"]
+const MIRROR_NAMES: Array[String] = ["No mirror", "Mirror left to right", "Mirror turned"]
 ## The tiles in the palette, in order; keys 1 to 7 pick them.
 const TILES: Array[int] = [Kind.GRASS, Kind.DESERT, Kind.FOREST, Kind.WATER, Kind.MOUNTAIN, Kind.COAL, Kind.MINE_SITE]
 const TILE_NAMES := {Kind.GRASS: "Grass", Kind.DESERT: "Desert", Kind.FOREST: "Forest", Kind.WATER: "Water",
 	Kind.MOUNTAIN: "Mountain", Kind.COAL: "Coal", Kind.MINE_SITE: "Mine site", Kind.ORE: "Ore"}
-## The textures, in the order of Terrain3DBaker.Tex.
+## The textures, in the order of Terrain3DBaker.Tex; the keys along the top row pick them.
 const TEXTURE_NAMES: Array[String] = ["Grass", "Flowering grass", "Forest floor", "Sand", "Stony sand",
 	"Cracked earth", "Cliff", "Scree", "Dirt", "Snow", "Coal", "Stone"]
+const ITEM_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_MINUS, KEY_EQUAL]
 const FACINGS: Array[Vector2i] = [Vector2i(0,1), Vector2i(-1,0), Vector2i(0,-1), Vector2i(1,0)]
 const FACING_NAMES: Array[String] = ["south", "west", "north", "east"]
 const MIN_RADIUS := 0.5
 const MAX_RADIUS := 40.0
 ## A texture brush held still keeps laying paint down, this often.
 const SPRAY_SECONDS := 0.06
+const CHANNEL_COLOUR := Color(0.35,0.85,1.0)
+const ERASE_COLOUR := Color(1.0,0.45,0.4)
+
+## What the menus do. Each has a menu entry in MENUS, most with a shortcut.
+enum Command { SAVE, BAKE, TEST, BAKE_LOG, EXIT, UNDO, REDO, MIRROR_NONE, MIRROR_LEFT_RIGHT, MIRROR_TURNED,
+	MIRROR_NEXT, DELETE_CHANNEL, SHOW_TILES, SHOW_GRID, SHOW_LABELS, LAYER_TILES, LAYER_TEXTURES, LAYER_MINES,
+	LAYER_REGIONS, LAYER_NEXT, TOOL_PAINT, TOOL_FILL, TOOL_ERASE, TOOL_PICK, SHAPE_CIRCLE, SHAPE_SQUARE,
+	SHAPE_DIAMOND, SHAPE_NEXT, BIGGER, SMALLER, STRONGER, WEAKER, TURN_SITE, SHORTCUTS, ABOUT }
+## The menu bar: for each menu, its entries as [command, text, key, "check" or "radio"]; [] is a separator. The
+## keys are the editor's shortcuts, and the Keyboard Shortcuts window lists them from here.
+const MENUS := {
+	"File": [[Command.SAVE, "Save", KEY_MASK_CTRL | KEY_S], [Command.BAKE, "Save and Bake", KEY_MASK_CTRL | KEY_B], [],
+		[Command.TEST, "Test Map", KEY_MASK_CTRL | KEY_F9], [Command.BAKE_LOG, "Bake Log", 0], [],
+		[Command.EXIT, "Exit to Main Menu", KEY_MASK_CTRL | KEY_Q]],
+	"Edit": [[Command.UNDO, "Undo", KEY_MASK_CTRL | KEY_Z], [Command.REDO, "Redo", KEY_MASK_CTRL | KEY_Y], [],
+		[Command.MIRROR_NONE, "No Mirror", 0, "radio"], [Command.MIRROR_LEFT_RIGHT, "Mirror Left to Right", 0, "radio"],
+		[Command.MIRROR_TURNED, "Mirror Turned", 0, "radio"], [Command.MIRROR_NEXT, "Next Mirror", KEY_M], [],
+		[Command.DELETE_CHANNEL, "Delete Dam Channel", KEY_DELETE]],
+	"View": [[Command.SHOW_TILES, "Tile Colours", KEY_P, "check"], [Command.SHOW_GRID, "Grid", KEY_G, "check"],
+		[Command.SHOW_LABELS, "Labels", KEY_L, "check"]],
+	"Terrain": [[Command.LAYER_TILES, "Tiles Layer", KEY_MASK_CTRL | KEY_1, "radio"],
+		[Command.LAYER_TEXTURES, "Textures Layer", KEY_MASK_CTRL | KEY_2, "radio"],
+		[Command.LAYER_MINES, "Mines Layer", KEY_MASK_CTRL | KEY_3, "radio"],
+		[Command.LAYER_REGIONS, "Regions Layer", KEY_MASK_CTRL | KEY_4, "radio"], [Command.LAYER_NEXT, "Next Layer", KEY_TAB], [],
+		[Command.TOOL_PAINT, "Paint", KEY_B, "radio"], [Command.TOOL_FILL, "Fill", KEY_F, "radio"],
+		[Command.TOOL_ERASE, "Erase", KEY_E, "radio"], [Command.TOOL_PICK, "Pick", KEY_I, "radio"], [],
+		[Command.SHAPE_CIRCLE, "Round Brush", 0, "radio"], [Command.SHAPE_SQUARE, "Square Brush", 0, "radio"],
+		[Command.SHAPE_DIAMOND, "Diamond Brush", 0, "radio"], [Command.SHAPE_NEXT, "Next Brush Shape", KEY_S],
+		[Command.BIGGER, "Bigger Brush", KEY_BRACKETRIGHT], [Command.SMALLER, "Smaller Brush", KEY_BRACKETLEFT],
+		[Command.STRONGER, "More Strength", KEY_MASK_SHIFT | KEY_BRACKETRIGHT],
+		[Command.WEAKER, "Less Strength", KEY_MASK_SHIFT | KEY_BRACKETLEFT], [],
+		[Command.TURN_SITE, "Turn Mine Site", KEY_R]],
+	"Help": [[Command.SHORTCUTS, "Keyboard Shortcuts", KEY_F1], [Command.ABOUT, "About the Map Editor", 0]],
+}
+## Shortcuts with no menu entry, for the Keyboard Shortcuts window.
+const OTHER_KEYS: Array = [["Pick up what is under the pointer", "Right-click"],
+	["Choose a tile, texture or mine", "1 to 9, 0, - and ="], ["Brush size", "Ctrl+wheel"],
+	["Brush strength", "Shift+wheel"], ["Redo", "Ctrl+Shift+Z"], ["Stop drawing a dam channel", "Escape"],
+	["Pan", "Arrow keys (Shift for faster), or drag with the middle button"], ["Zoom", "Wheel"],
+	["Whole map", "O"], ["Look somewhere", "Click or drag on the minimap"]]
 
 @onready var terrain: Terrain3D = $Terrain3D
 @onready var preview = $Preview
 @onready var forest = $Forest
 @onready var overlay: Decal = $Overlay
 @onready var cursor: Decal = $BrushCursor
+@onready var grid = $Grid
+@onready var markers = $Markers
 @onready var rig = $CameraRig
 @onready var baking = $Bake
-@onready var markers: Node3D = $Markers
 var doc := MapDocument.new()
 
-## "tiles" or "textures".
-var layer := "tiles"
+var layer: int = Layer.TILES
+var tool: int = Tool.PAINT
 var tile_kind: int = Kind.GRASS
-## A Terrain3DBaker.Tex, or -1 for the brush that wipes paint off.
+## A Terrain3DBaker.Tex.
 var texture := 0
-## "brush" or "fill"; the Mine site tile has its own stamp.
-var tool := "brush"
+## The mine tier the Mines layer gives a site's mine, as an index into MapDocument.TIERS.
+var tier := 1
+var shape: int = Shape.CIRCLE
+## The brush's radius, in metres.
 var radius := 4.0
-var square := false
+## How much of a texture one stroke lays on, from 0 to 1.
 var strength := 0.6
-var hardness := 0.5
+## How far in from its edge a texture brush fades, from 0 (evenly to the edge) to 1 (from the middle).
+var falloff := 0.5
 var facing := Vector2i(0,1)
+## The dam channel chosen on the Regions layer, as its index in the document, or -1.
+var chosen_channel := -1
 var painting := false
 ## Where the pointer is on the map, in metres from its north-west corner, or INF off it.
 var hover := Vector2.INF
+var _drag_from := Vector2i(-1,-1)
 var _last_dab := Vector2.INF
 var _since_dab := 0.0
 var _problems: Array[Dictionary] = []
 var _problems_due := true
 var _note_left := 0.0
-var _rings: Array[ImageTexture] = []
+var _cursor_textures := {}
+## Which menu holds each command.
+var _menu_of := {}
 
 func _ready() -> void:
-	_rings = [_ring(false),_ring(true)]
+	_build_menus()
 	_connect_ui()
+	%HelpText.text = _shortcuts_text()
 	doc.history_changed.connect(_refresh_title)
 	doc.cells_changed.connect(func(_area): _problems_due = true)
+	doc.objects_changed.connect(_on_objects_changed)
 	preview.status_changed.connect(func(_text): _refresh_status())
 	baking.progressed.connect(_on_bake_progress)
 	baking.finished.connect(_on_bake_finished)
+	grid.terrain = terrain
+	markers.terrain = terrain
 	open_map(MapDocument.MAPS[0])
 	_select_tile(Kind.GRASS)
 	# The game's camera is orthographic and stands far back: Terrain3D keeps its finest mesh where it looks.
 	terrain.set_clipmap_target(rig)
+
+func _exit_tree() -> void:
+	get_window().title = str(ProjectSettings.get_setting("application/config/name","Supply Lines"))
 
 ## Opens a map from MapDocument.MAPS.
 func open_map(entry: Dictionary) -> void:
@@ -82,152 +149,303 @@ func open_map(entry: Dictionary) -> void:
 	overlay.open(doc)
 	forest.open(doc)
 	preview.open(doc)
+	markers.open(doc)
 	%Minimap.texture = overlay.solid_picture
-	_place_markers()
+	chosen_channel = -1
 	_problems_due = true
+	_on_objects_changed()
 	_refresh_title()
 
+func _build_menus() -> void:
+	for title in MENUS:
+		var popup: PopupMenu = %Menu.get_node(title)
+		popup.clear()
+		for entry in MENUS[title]:
+			if entry.is_empty():
+				popup.add_separator()
+				continue
+			var command: int = entry[0]
+			var kind: String = entry[3] if entry.size() > 3 else ""
+			if entry[2] != 0:
+				var shortcut := _shortcut(entry[2])
+				shortcut.resource_name = entry[1]
+				# Holding a key that changes the brush repeats it.
+				var repeats: bool = command in [Command.BIGGER, Command.SMALLER, Command.STRONGER, Command.WEAKER]
+				if kind == "check": popup.add_check_shortcut(shortcut,command)
+				elif kind == "radio": popup.add_radio_check_shortcut(shortcut,command)
+				else: popup.add_shortcut(shortcut,command,false,repeats)
+			elif kind == "check": popup.add_check_item(entry[1],command)
+			elif kind == "radio": popup.add_radio_check_item(entry[1],command)
+			else: popup.add_item(entry[1],command)
+			_menu_of[command] = popup
+		popup.id_pressed.connect(run)
+
+static func _shortcut(code: int) -> Shortcut:
+	var key := InputEventKey.new()
+	key.keycode = (code & KEY_CODE_MASK) as Key
+	key.ctrl_pressed = code & KEY_MASK_CTRL != 0
+	key.shift_pressed = code & KEY_MASK_SHIFT != 0
+	key.alt_pressed = code & KEY_MASK_ALT != 0
+	var shortcut := Shortcut.new()
+	shortcut.events = [key]
+	return shortcut
+
 func _connect_ui() -> void:
-	%Save.pressed.connect(save)
-	%Bake.pressed.connect(save_and_bake)
-	%Play.pressed.connect(play)
-	%Undo.pressed.connect(undo)
-	%Redo.pressed.connect(redo)
-	%MainMenu.pressed.connect(leave)
+	%Save.pressed.connect(run.bind(Command.SAVE))
+	%Bake.pressed.connect(run.bind(Command.BAKE))
+	%TestMap.pressed.connect(run.bind(Command.TEST))
+	%Undo.pressed.connect(run.bind(Command.UNDO))
+	%Redo.pressed.connect(run.bind(Command.REDO))
+	%Help.pressed.connect(run.bind(Command.SHORTCUTS))
+	%Exit.pressed.connect(run.bind(Command.EXIT))
 	%LeaveDialog.confirmed.connect(func(): get_tree().change_scene_to_file(MENU))
 	%Mirror.item_selected.connect(_set_mirror)
-	%Overlay.toggled.connect(_set_overlay)
-	%TilesTab.pressed.connect(_set_layer.bind("tiles"))
-	%TexturesTab.pressed.connect(_set_layer.bind("textures"))
+	%ShowTiles.toggled.connect(_show.bind(Command.SHOW_TILES))
+	%ShowGrid.toggled.connect(_show.bind(Command.SHOW_GRID))
+	%ShowLabels.toggled.connect(_show.bind(Command.SHOW_LABELS))
+	for i in range(LAYER_NAMES.size()): get_node("%Layer"+LAYER_NAMES[i]).pressed.connect(_set_layer.bind(i))
+	for i in range(Tool.size()): get_node("%Tool"+Tool.keys()[i].capitalize()).pressed.connect(_set_tool.bind(i))
+	for i in range(SHAPE_NAMES.size()): get_node("%Shape"+SHAPE_NAMES[i]).pressed.connect(_set_shape.bind(i))
 	for button in %Tiles.get_children(): button.pressed.connect(_select_tile.bind(int(button.get_meta("kind"))))
 	for button in %Textures.get_children(): button.pressed.connect(_select_texture.bind(int(button.get_meta("texture"))))
-	%ToolBrush.pressed.connect(_set_tool.bind("brush"))
-	%ToolFill.pressed.connect(_set_tool.bind("fill"))
-	%ShapeCircle.pressed.connect(_set_square.bind(false))
-	%ShapeSquare.pressed.connect(_set_square.bind(true))
-	%Size.value_changed.connect(_set_setting.bind("radius"))
-	%Strength.value_changed.connect(_set_setting.bind("strength"))
-	%Hardness.value_changed.connect(_set_setting.bind("hardness"))
+	for i in range(MapDocument.TIERS.size()): %Tiers.get_child(i).pressed.connect(_select_tier.bind(i))
+	for setting in ["Size","Strength","Falloff"]:
+		get_node("%"+setting).value_changed.connect(_set_setting.bind(setting))
+		get_node("%"+setting+"Box").value_changed.connect(_set_setting.bind(setting))
 	for i in range(FACINGS.size()): get_node("%Facing"+str(i)).pressed.connect(_set_facing.bind(FACINGS[i]))
-	%Problems.item_activated.connect(_go_to_problem)
+	%SiteTier.item_selected.connect(func(index: int): doc.new_mine_iron = MapDocument.TIERS[index]; _sync_ui())
+	%Channels.item_selected.connect(_choose_channel.bind(true))
+	%DeleteChannel.pressed.connect(run.bind(Command.DELETE_CHANNEL))
 	%Problems.item_selected.connect(_go_to_problem)
-	%ShowLog.pressed.connect(_show_log)
+	%ShowLog.pressed.connect(run.bind(Command.BAKE_LOG))
 	%Canvas.gui_input.connect(_on_canvas_input)
-	%Canvas.mouse_exited.connect(func(): hover = Vector2.INF; _update_cursor())
+	%Canvas.mouse_exited.connect(func(): hover = Vector2.INF; _update_cursor(); _show_cursor_info())
 	%Minimap.gui_input.connect(_on_minimap_input)
-	%Minimap.draw.connect(_draw_minimap_view)
+	%Minimap.draw.connect(_draw_minimap)
+
+## Carries out a Command, from its menu entry, its shortcut or its toolbar button.
+func run(command: int) -> void:
+	match command:
+		Command.SAVE: save()
+		Command.BAKE: save_and_bake()
+		Command.TEST: play()
+		Command.BAKE_LOG:
+			%BakeLog.text = baking.output if not baking.output.is_empty() else "Nothing has been baked yet."
+			%LogDialog.popup_centered()
+		Command.EXIT: leave()
+		Command.UNDO: undo()
+		Command.REDO: redo()
+		Command.MIRROR_NONE, Command.MIRROR_LEFT_RIGHT, Command.MIRROR_TURNED: _set_mirror(command-Command.MIRROR_NONE)
+		Command.MIRROR_NEXT: _set_mirror((doc.mirror+1)%MIRROR_NAMES.size())
+		Command.DELETE_CHANNEL: _delete_channel()
+		Command.SHOW_TILES: _show(not overlay.visible,command)
+		Command.SHOW_GRID: _show(not grid.visible,command)
+		Command.SHOW_LABELS: _show(not markers.labels,command)
+		Command.LAYER_TILES, Command.LAYER_TEXTURES, Command.LAYER_MINES, Command.LAYER_REGIONS: _set_layer(command-Command.LAYER_TILES)
+		Command.LAYER_NEXT: _set_layer((layer+1)%LAYER_NAMES.size())
+		Command.TOOL_PAINT, Command.TOOL_FILL, Command.TOOL_ERASE, Command.TOOL_PICK: _set_tool(command-Command.TOOL_PAINT)
+		Command.SHAPE_CIRCLE, Command.SHAPE_SQUARE, Command.SHAPE_DIAMOND: _set_shape(command-Command.SHAPE_CIRCLE)
+		Command.SHAPE_NEXT: _set_shape((shape+1)%SHAPE_NAMES.size())
+		Command.BIGGER: _resize(1)
+		Command.SMALLER: _resize(-1)
+		Command.STRONGER: _strengthen(1)
+		Command.WEAKER: _strengthen(-1)
+		Command.TURN_SITE: _set_facing(FACINGS[(FACINGS.find(facing)+1)%FACINGS.size()])
+		Command.SHORTCUTS: %HelpDialog.popup_centered()
+		Command.ABOUT:
+			_message("About the Map Editor","Brush Two Lakes' tiles (what the game plays on) and textures (how the ground looks), give its mines their iron and draw its dam channels. Save and Bake builds everything the game reads; Test Map plays it. docs/MAP_EDITOR.md tells the whole of it.")
 
 # --- Palette ------------------------------------------------------------------------------------------------------
 
 func _set_mirror(index: int) -> void:
 	doc.mirror = index
+	_note(MIRROR_NAMES[index])
 	_sync_ui()
 
-func _set_overlay(on: bool) -> void:
-	overlay.visible = on
+func _show(on: bool, command: int) -> void:
+	match command:
+		Command.SHOW_TILES: overlay.visible = on
+		Command.SHOW_GRID:
+			grid.visible = on
+			grid.show_at(hover if on else Vector2.INF)
+		Command.SHOW_LABELS: markers.labels = on
 	_sync_ui()
 
-func _set_tool(new_tool: String) -> void:
-	if layer == "tiles" and tool != "site": tool = new_tool
+func _set_layer(new_layer: int) -> void:
+	_cancel()
+	layer = new_layer
+	if not tool_allowed(tool): tool = Tool.PAINT
+	if layer != Layer.REGIONS: chosen_channel = -1
 	_sync_ui()
 
-func _set_square(on: bool) -> void:
-	square = on
+## Whether `which` works on the layer: Fill only on Tiles, and the Mines layer only paints and picks.
+func tool_allowed(which: int) -> bool:
+	if which == Tool.FILL: return layer == Layer.TILES and tile_kind != Kind.MINE_SITE
+	if which == Tool.ERASE: return layer != Layer.MINES
+	return true
+
+func _set_tool(new_tool: int) -> void:
+	if not tool_allowed(new_tool):
+		if new_tool == Tool.FILL and layer == Layer.TILES: _note("Mine sites are stamped whole, not filled")
+		else: _note("%s doesn't work on the %s layer" % [Tool.keys()[new_tool].capitalize(),LAYER_NAMES[layer]])
+		_sync_ui()
+		return
+	_cancel()
+	tool = new_tool
+	_sync_ui()
+
+func _set_shape(new_shape: int) -> void:
+	shape = new_shape
 	_sync_ui()
 
 func _set_setting(value: float, setting: String) -> void:
-	set(setting,value)
+	match setting:
+		"Size": radius = clampf(value,MIN_RADIUS,MAX_RADIUS)
+		"Strength": strength = clampf(value/100.0,0.05,1.0)
+		"Falloff": falloff = clampf(value/100.0,0.0,1.0)
 	_sync_ui()
 
 func _set_facing(new_facing: Vector2i) -> void:
 	facing = new_facing
 	_sync_ui()
 
-func _show_log() -> void:
-	%BakeLog.text = baking.output if not baking.output.is_empty() else "Nothing has been baked yet."
-	%LogDialog.popup_centered()
+func _resize(direction: int) -> void:
+	radius = clampf(radius*(1.25 if direction > 0 else 0.8),MIN_RADIUS,MAX_RADIUS)
+	radius = roundf(radius*2.0)*0.5
+	_sync_ui()
 
-func _set_layer(new_layer: String) -> void:
-	layer = new_layer
-	if layer == "textures" and tool == "site": tool = "brush"
-	if layer == "tiles" and tile_kind == Kind.MINE_SITE: tool = "site"
+func _strengthen(direction: int) -> void:
+	strength = clampf(snappedf(strength+0.05*direction,0.05),0.05,1.0)
 	_sync_ui()
 
 func _select_tile(kind: int) -> void:
 	tile_kind = kind
-	layer = "tiles"
-	if kind == Kind.MINE_SITE: tool = "site"
-	elif tool == "site": tool = "brush"
+	if layer != Layer.TILES: _set_layer(Layer.TILES)
+	if not tool_allowed(tool): tool = Tool.PAINT
 	_sync_ui()
 
 func _select_texture(index: int) -> void:
 	texture = index
-	layer = "textures"
-	if tool != "brush": tool = "brush"
+	if layer != Layer.TEXTURES: _set_layer(Layer.TEXTURES)
+	if tool == Tool.ERASE: tool = Tool.PAINT
 	_sync_ui()
 
+func _select_tier(index: int) -> void:
+	tier = index
+	if layer != Layer.MINES: _set_layer(Layer.MINES)
+	_sync_ui()
+
+func _choose_channel(index: int, look := false) -> void:
+	chosen_channel = index if index < doc.dam_channels.size() else -1
+	if layer != Layer.REGIONS: _set_layer(Layer.REGIONS)
+	if look and chosen_channel >= 0:
+		var channel: Rect2i = doc.dam_channels[chosen_channel]
+		rig.focus_position(_world(Vector2(channel.position)+Vector2(channel.size)*0.5),90.0)
+	_sync_ui()
+
+func _delete_channel() -> void:
+	if chosen_channel < 0 or chosen_channel >= doc.dam_channels.size():
+		_note("Choose a dam channel on the Regions layer first")
+		return
+	doc.remove_channel(doc.dam_channels[chosen_channel].position)
+	chosen_channel = -1
+	_sync_ui()
+
+## Brings every control, menu entry and marker into line with the editor's state.
 func _sync_ui() -> void:
-	var tiles := layer == "tiles"
-	%TilesTab.button_pressed = tiles
-	%TexturesTab.button_pressed = not tiles
-	%Tiles.visible = tiles
-	%Textures.visible = not tiles
-	for button in %Tiles.get_children(): button.button_pressed = tiles and int(button.get_meta("kind")) == tile_kind
-	for button in %Textures.get_children(): button.button_pressed = not tiles and int(button.get_meta("texture")) == texture
-	%ToolRow.visible = tiles and tool != "site"
-	%ToolBrush.button_pressed = tool == "brush"
-	%ToolFill.button_pressed = tool == "fill"
-	%BrushBox.visible = tool == "brush"
-	%ShapeCircle.button_pressed = not square
-	%ShapeSquare.button_pressed = square
-	%Size.set_value_no_signal(radius)
-	%SizeValue.text = "%s m across" % _metres(radius*2.0)
-	%StrengthRow.visible = not tiles
-	%HardnessRow.visible = not tiles
-	%Strength.set_value_no_signal(strength)
-	%StrengthValue.text = "%d%%" % roundi(strength*100.0)
-	%Hardness.set_value_no_signal(hardness)
-	%HardnessValue.text = "%d%%" % roundi(hardness*100.0)
-	%SiteBox.visible = tool == "site"
-	for i in range(FACINGS.size()): get_node("%Facing"+str(i)).button_pressed = FACINGS[i] == facing
+	for i in range(LAYER_NAMES.size()):
+		get_node("%Layer"+LAYER_NAMES[i]).set_pressed_no_signal(layer == i)
+		_check(Command.LAYER_TILES+i,layer == i)
+	for i in range(Tool.size()):
+		var button: Button = get_node("%Tool"+Tool.keys()[i].capitalize())
+		button.set_pressed_no_signal(tool == i)
+		button.disabled = not tool_allowed(i)
+		_check(Command.TOOL_PAINT+i,tool == i)
+	var site_stamp := layer == Layer.TILES and tile_kind == Kind.MINE_SITE and tool == Tool.PAINT
+	%BrushBox.visible = (layer == Layer.TILES and tool == Tool.PAINT and not site_stamp) or (layer == Layer.TEXTURES and tool != Tool.PICK)
+	%StrengthRow.visible = layer == Layer.TEXTURES
+	%FalloffRow.visible = layer == Layer.TEXTURES
+	for i in range(SHAPE_NAMES.size()):
+		get_node("%Shape"+SHAPE_NAMES[i]).set_pressed_no_signal(shape == i)
+		_check(Command.SHAPE_CIRCLE+i,shape == i)
+	for setting in [["Size",radius],["Strength",strength*100.0],["Falloff",falloff*100.0]]:
+		get_node("%"+setting[0]).set_value_no_signal(setting[1])
+		get_node("%"+setting[0]+"Box").set_value_no_signal(setting[1])
+	%SiteBox.visible = site_stamp
+	for i in range(FACINGS.size()): get_node("%Facing"+str(i)).set_pressed_no_signal(FACINGS[i] == facing)
+	%SiteTier.select(maxi(MapDocument.TIERS.find(doc.new_mine_iron),0))
+	%ItemsTitle.text = ["TILES","TEXTURES","MINE IRON","DAM CHANNELS"][layer]
+	%Tiles.visible = layer == Layer.TILES
+	%Textures.visible = layer == Layer.TEXTURES
+	%Tiers.visible = layer == Layer.MINES
+	%ChannelsBox.visible = layer == Layer.REGIONS
+	for button in %Tiles.get_children(): button.set_pressed_no_signal(int(button.get_meta("kind")) == tile_kind)
+	for button in %Textures.get_children(): button.set_pressed_no_signal(int(button.get_meta("texture")) == texture)
+	for i in range(MapDocument.TIERS.size()): %Tiers.get_child(i).set_pressed_no_signal(i == tier)
+	if chosen_channel >= 0 and chosen_channel < %Channels.item_count: %Channels.select(chosen_channel)
+	else: %Channels.deselect_all()
+	%DeleteChannel.disabled = chosen_channel < 0
 	%Mirror.select(doc.mirror)
-	%Hint.text = _hint()
-	markers.get_node("Mines").visible = overlay.visible
+	for i in range(MIRROR_NAMES.size()): _check(Command.MIRROR_NONE+i,doc.mirror == i)
+	%ShowTiles.set_pressed_no_signal(overlay.visible)
+	%ShowGrid.set_pressed_no_signal(grid.visible)
+	%ShowLabels.set_pressed_no_signal(markers.labels)
+	_check(Command.SHOW_TILES,overlay.visible)
+	_check(Command.SHOW_GRID,grid.visible)
+	_check(Command.SHOW_LABELS,markers.labels)
+	markers.regions = layer == Layer.REGIONS
+	markers.chosen = chosen_channel
+	%Hint.text = hint()
 	_update_cursor()
+	_refresh_brush_info()
 
-func _metres(value: float) -> String:
-	return str(int(value)) if is_equal_approx(value,roundf(value)) else "%.1f" % value
+func _check(command: int, on: bool) -> void:
+	var popup: PopupMenu = _menu_of.get(command)
+	if popup != null: popup.set_item_checked(popup.get_item_index(command),on)
 
-func _hint() -> String:
-	if tool == "site":
-		return "Click to cut a mine site into the rock, looking %s (R turns it). It brings its own rock and clears the ground in front of it. Right-click a site to fill it in." % FACING_NAMES[FACINGS.find(facing)]
-	if tool == "fill":
-		return "Click to fill a connected patch of one kind of ground with %s. Mine sites are never filled. Right-click picks up the tile under the pointer." % TILE_NAMES[tile_kind]
-	if layer == "tiles":
-		return "Paint %s with the left button. Tiles are what the game plays on: where units walk, what blocks them and what can be gathered. Mine sites are left alone. Right-click picks up the tile under the pointer." % TILE_NAMES[tile_kind]
-	if texture < 0:
-		return "Wipe brushed textures off, back to the ground the bake works out from the tiles. Right-click picks up a texture."
-	return "Brush %s onto the ground with the left button; hold still to lay on more. Textures only change how the ground looks. Right-click picks up the texture under the pointer." % TEXTURE_NAMES[texture]
+## What the pointer does now, for the palette's foot.
+func hint() -> String:
+	var picks: String = ["the tile","the texture","the mine's iron","the dam channel"][layer]
+	if tool == Tool.PICK: return "Click to pick up %s under the pointer. Right-click does the same with any tool." % picks
+	match layer:
+		Layer.TILES:
+			if tool == Tool.ERASE: return "Click a mine site to fill it in with the rock round it. Other tiles are painted over with Paint (B)."
+			if tool == Tool.FILL: return "Click to fill a connected patch of one kind of ground with %s. Mine sites are never filled." % TILE_NAMES[tile_kind].to_lower()
+			if tile_kind == Kind.MINE_SITE: return "Click to cut a mine site into the rock, opening to the %s (R turns it). It brings its own rock and clears the ground in front of it; saving puts a mine in it. Erase (E) fills a site in." % FACING_NAMES[FACINGS.find(facing)]
+			return "Paint %s with the left button. Tiles are what the game plays on: where units walk, what stops them and what can be gathered. Mine sites are left alone. Right-click picks up the tile under the pointer." % TILE_NAMES[tile_kind].to_lower()
+		Layer.TEXTURES:
+			if tool == Tool.ERASE: return "Wipe brushed textures off, back to the ground the bake works out from the tiles."
+			return "Brush %s onto the ground; hold still to lay on more. Textures only change how the ground looks. Right-click picks up the texture under the pointer." % TEXTURE_NAMES[texture].to_lower()
+		Layer.MINES:
+			return "Click a mine site to give its mine %s iron (%s). Saving puts a mine on every site and takes away the mines whose site is gone. Right-click picks up a mine's iron." % [_thousands(MapDocument.TIERS[tier]),MapDocument.TIER_NAMES[tier].to_lower()]
+	if tool == Tool.ERASE: return "Click a dam channel to delete it, and its mirror."
+	return "Drag across water to draw a dam channel, where a Hydro Dam can be built. Channels need to be all water and can't overlap. Click a channel to choose it."
 
 # --- Pointer and brushes ------------------------------------------------------------------------------------------
 
 func _on_canvas_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		hover = _pick(event.position)
-		_update_cursor()
 		if painting and hover != Vector2.INF: _stroke_to(hover)
+		_update_cursor()
 		_show_cursor_info()
+		if grid.visible: grid.show_at(hover)
 	elif event is InputEventMouseButton:
-		if event.pressed and event.ctrl_pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
-			_resize(1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+		var wheel: bool = event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]
+		if wheel and event.pressed and (event.ctrl_pressed or event.shift_pressed):
+			var direction := 1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1
+			if event.ctrl_pressed: _resize(direction)
+			else: _strengthen(direction)
 			%Canvas.accept_event()
 		elif event.button_index == MOUSE_BUTTON_LEFT:
-			if event.pressed: _press()
+			if event.pressed:
+				get_viewport().gui_release_focus()
+				%Tip.dismiss()
+				_press()
 			else: _release()
 			%Canvas.accept_event()
 		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
-			if tool == "site": _remove_site()
-			else: _pick_up()
+			_pick_up()
 			%Canvas.accept_event()
 
 # The point of the ground under a place on the screen, in metres from the map's north-west corner.
@@ -246,48 +464,92 @@ func _pick(screen: Vector2) -> Vector2:
 func _press() -> void:
 	if hover == Vector2.INF: return
 	var cell := Vector2i(hover.floor())
-	if tool == "site":
-		doc.begin_stroke("cells")
-		var refused := doc.place_site(cell,facing)
-		doc.end_stroke()
-		if not refused.is_empty(): _note(refused)
+	if tool == Tool.PICK:
+		_pick_up()
 		return
-	if tool == "fill" and layer == "tiles":
-		doc.begin_stroke("cells")
-		doc.fill_tiles(cell,tile_kind)
-		doc.end_stroke()
-		return
-	doc.begin_stroke("cells" if layer == "tiles" else "paint")
+	match layer:
+		Layer.TILES:
+			if tool == Tool.ERASE: _remove_site(cell)
+			elif tool == Tool.FILL:
+				doc.begin_stroke("cells")
+				doc.fill_tiles(cell,tile_kind)
+				doc.end_stroke()
+			elif tile_kind == Kind.MINE_SITE:
+				doc.begin_stroke("cells")
+				var refused := doc.place_site(cell,facing)
+				doc.end_stroke()
+				if not refused.is_empty(): _note(refused)
+			else: _begin_painting("cells")
+		Layer.TEXTURES: _begin_painting("paint")
+		Layer.MINES:
+			if not doc.set_mine_iron(cell,MapDocument.TIERS[tier]): _note("Click a mine site to give its mine this much iron")
+		Layer.REGIONS:
+			var at := doc.channel_at(cell)
+			if tool == Tool.ERASE:
+				if at < 0: _note("No dam channel under the pointer")
+				else:
+					doc.remove_channel(cell)
+					chosen_channel = -1
+					_sync_ui()
+			elif at >= 0: _choose_channel(at)
+			else:
+				_drag_from = cell
+				_update_cursor()
+
+func _begin_painting(what: String) -> void:
+	doc.begin_stroke(what)
 	painting = true
 	_dab(hover)
 	_last_dab = hover
 
 func _release() -> void:
-	if not painting: return
-	painting = false
-	doc.end_stroke()
+	if painting:
+		painting = false
+		doc.end_stroke()
+	if _drag_from.x >= 0:
+		var rect := _drag_rect()
+		_drag_from = Vector2i(-1,-1)
+		var count := doc.dam_channels.size()
+		var refused := doc.add_channel(rect)
+		if not refused.is_empty(): _note(refused)
+		else: _choose_channel(count)
+		_update_cursor()
+
+# Stops a stroke or a dam channel being drawn, as before an undo.
+func _cancel() -> void:
+	if painting:
+		painting = false
+		doc.end_stroke()
+	_drag_from = Vector2i(-1,-1)
+
+# The cells between where a dam channel's drawing started and the pointer, both included.
+func _drag_rect() -> Rect2i:
+	var to := Vector2i(hover.floor()) if hover != Vector2.INF else _drag_from
+	var low := Vector2i(mini(_drag_from.x,to.x),mini(_drag_from.y,to.y))
+	var high := Vector2i(maxi(_drag_from.x,to.x),maxi(_drag_from.y,to.y))
+	return Rect2i(low,high-low+Vector2i.ONE)
 
 # Dabs along the way from the last dab, a set step apart, so a fast stroke leaves no gaps.
 func _stroke_to(point: Vector2) -> void:
-	var step := maxf(radius*(0.5 if layer == "tiles" else 0.3),0.35)
+	var step := maxf(radius*(0.5 if layer == Layer.TILES else 0.3),0.35)
 	var way := point-_last_dab
 	var count := floori(way.length()/step)
-	for i in range(1,count+1): _dab(_last_dab+way*(float(i)/count*(count*step/way.length())))
+	for i in range(1,count+1): _dab(_last_dab+way.normalized()*step*i)
 	if count > 0: _last_dab += way.normalized()*count*step
 
 func _dab(point: Vector2) -> void:
 	_since_dab = 0.0
-	if layer == "tiles":
-		doc.brush_tiles(point,radius,square,tile_kind)
+	if layer == Layer.TILES:
+		doc.brush_tiles(point,radius,shape,tile_kind)
 		return
 	# A stroke across a point lays down about `strength` of the texture: each dab a share of it.
 	var dabs := maxf(2.0*radius/maxf(radius*0.3,0.35),1.0)
 	var amount := 1.0 if strength >= 0.999 else 1.0-pow(1.0-strength,1.0/dabs)
-	doc.brush_paint(point,radius,square,texture,amount,hardness)
+	doc.brush_paint(point,radius,shape,-1 if tool == Tool.ERASE else texture,amount,1.0-falloff)
 
 func _process(delta: float) -> void:
 	_since_dab += delta
-	if painting and layer == "textures" and hover != Vector2.INF and _since_dab >= SPRAY_SECONDS: _dab(hover)
+	if painting and layer == Layer.TEXTURES and hover != Vector2.INF and _since_dab >= SPRAY_SECONDS: _dab(hover)
 	if _problems_due and not painting:
 		_problems_due = false
 		_refresh_problems()
@@ -296,29 +558,34 @@ func _process(delta: float) -> void:
 		if _note_left <= 0.0: _refresh_status()
 	%Minimap.queue_redraw()
 
-func _resize(direction: int) -> void:
-	radius = clampf(radius*(1.25 if direction > 0 else 0.8),MIN_RADIUS,MAX_RADIUS)
-	radius = roundf(radius*2.0)*0.5
-	_sync_ui()
-
-# Right-click: the tile or the texture under the pointer becomes the brush's.
+# Right-click, or the Pick tool: what is under the pointer becomes the brush's.
 func _pick_up() -> void:
 	if hover == Vector2.INF: return
-	if layer == "tiles":
-		var kind := doc.kind_at(Vector2i(hover.floor()))
-		if kind in TILES: _select_tile(kind)
-		return
-	var painted: Array = doc.paint_at(Vector2i(MapDocument.pixel_at(hover).round()))
-	if not painted.is_empty():
-		_select_texture(int(painted[0]))
-		return
-	var shown: Vector3 = terrain.data.get_texture_id(_world(hover))
-	_select_texture(int(shown.x if shown.z < 0.5 else shown.y))
+	var cell := Vector2i(hover.floor())
+	match layer:
+		Layer.TILES:
+			var kind := doc.kind_at(cell)
+			if kind in TILES: _select_tile(kind)
+		Layer.TEXTURES:
+			var painted: Array = doc.paint_at(Vector2i(MapDocument.pixel_at(hover).round()))
+			if not painted.is_empty():
+				_select_texture(int(painted[0]))
+				return
+			var shown: Vector3 = terrain.data.get_texture_id(_world(hover))
+			_select_texture(int(shown.x if shown.z < 0.5 else shown.y))
+		Layer.MINES:
+			var iron := doc.mine_iron_at(cell)
+			if iron == -2: _note("No mine site under the pointer")
+			elif MapDocument.TIERS.has(iron): _select_tier(MapDocument.TIERS.find(iron))
+			else: _note("This mine holds its site's own 7,500 iron, none of the tiers")
+		Layer.REGIONS:
+			var at := doc.channel_at(cell)
+			if at >= 0: _choose_channel(at)
+			else: _note("No dam channel under the pointer")
 
-func _remove_site() -> void:
-	if hover == Vector2.INF: return
+func _remove_site(cell: Vector2i) -> void:
 	doc.begin_stroke("cells")
-	if not doc.remove_site(Vector2i(hover.floor())).has_area(): _note("No mine site under the pointer")
+	if not doc.remove_site(cell).has_area(): _note("No mine site under the pointer")
 	doc.end_stroke()
 
 func _world(point: Vector2) -> Vector3:
@@ -327,52 +594,77 @@ func _world(point: Vector2) -> Vector3:
 func _update_cursor() -> void:
 	cursor.visible = hover != Vector2.INF and is_inside_tree()
 	if not cursor.visible: return
-	if tool == "site":
-		var block := MapDocument.site_block(Vector2i(hover.floor()),facing)
-		var centre := Vector2(block.position)+Vector2(block.size)*0.5
-		cursor.position = _world(centre)
-		cursor.size = Vector3(block.size.x,cursor.size.y,block.size.y)
-		cursor.texture_albedo = _rings[1]
-		cursor.modulate = MapLayout.PALETTE[Kind.MINE_SITE]
+	var cell := Vector2i(hover.floor())
+	var one := Rect2i(cell,Vector2i.ONE)
+	if layer == Layer.REGIONS:
+		if _drag_from.x >= 0: _cursor_rect(_drag_rect(),CHANNEL_COLOUR)
+		else:
+			var at := doc.channel_at(cell)
+			_cursor_rect(doc.dam_channels[at] if at >= 0 else one,ERASE_COLOUR if tool == Tool.ERASE and at >= 0 else CHANNEL_COLOUR)
+		return
+	if layer == Layer.MINES or (layer == Layer.TILES and tool == Tool.ERASE):
+		var site := doc.site_rect(cell)
+		var colour: Color = MapMarkers.TIER_COLOURS[tier] if layer == Layer.MINES else ERASE_COLOUR
+		# A cell round the site, so its frame shows outside the site's own colour.
+		_cursor_rect(site.grow(1) if site.has_area() else one,colour if site.has_area() else Color(1,1,1,0.6))
+		return
+	if tool == Tool.FILL or tool == Tool.PICK:
+		_cursor_rect(one,MapLayout.PALETTE[tile_kind].lightened(0.3) if layer == Layer.TILES and tool == Tool.FILL else Color.WHITE)
+		return
+	if layer == Layer.TILES and tile_kind == Kind.MINE_SITE:
+		_cursor_rect(MapDocument.site_block(cell,facing),MapLayout.PALETTE[Kind.MINE_SITE].lightened(0.2))
 		return
 	cursor.position = _world(hover)
-	var across := radius*2.0 if tool == "brush" else 1.0
-	cursor.size = Vector3(across,cursor.size.y,across)
-	cursor.texture_albedo = _rings[1 if square or tool == "fill" else 0]
-	cursor.modulate = MapLayout.PALETTE[tile_kind].lightened(0.25) if layer == "tiles" else Color(1,1,1)
+	cursor.size = Vector3(radius*2.0,cursor.size.y,radius*2.0)
+	cursor.texture_albedo = _cursor_texture(shape,1.0-falloff if layer == Layer.TEXTURES else -1.0)
+	if layer == Layer.TILES: cursor.modulate = MapLayout.PALETTE[tile_kind].lightened(0.3)
+	else: cursor.modulate = ERASE_COLOUR if tool == Tool.ERASE else Color.WHITE
 
-# The brush's outline, cast on the ground: a ring or a square frame, faintly filled.
-func _ring(frame: bool) -> ImageTexture:
+func _cursor_rect(rect: Rect2i, colour: Color) -> void:
+	cursor.position = _world(Vector2(rect.position)+Vector2(rect.size)*0.5)
+	cursor.size = Vector3(rect.size.x,cursor.size.y,rect.size.y)
+	cursor.texture_albedo = _cursor_texture(Shape.SQUARE,-1.0)
+	cursor.modulate = colour
+
+# The brush's outline in its shape, faintly filled, with a fainter line where a texture brush starts to fade.
+func _cursor_texture(which: int, inner: float) -> ImageTexture:
+	var key := "%d/%d" % [which,roundi(inner*20.0)]
+	if _cursor_textures.has(key): return _cursor_textures[key]
 	const SIDE := 128
 	var image := Image.create_empty(SIDE,SIDE,false,Image.FORMAT_RGBA8)
+	var line := 2.5/(SIDE*0.5)
 	for y in range(SIDE):
 		for x in range(SIDE):
-			var offset := (Vector2(x,y)+Vector2(0.5,0.5))/(SIDE*0.5)-Vector2.ONE
-			var away := maxf(absf(offset.x),absf(offset.y)) if frame else offset.length()
+			var away := MapDocument.reach((Vector2(x,y)+Vector2(0.5,0.5))/(SIDE*0.5)-Vector2.ONE,which)
 			var alpha := 0.0
-			if away <= 1.0: alpha = 0.95 if away > 0.92 else 0.14
+			if away <= 1.0:
+				alpha = 0.95 if away > 1.0-line else 0.13
+				if inner > 0.0 and inner < 0.97 and absf(away-inner) < line*0.6: alpha = 0.55
 			image.set_pixel(x,y,Color(1,1,1,alpha))
 	image.generate_mipmaps()
-	return ImageTexture.create_from_image(image)
+	var made := ImageTexture.create_from_image(image)
+	_cursor_textures[key] = made
+	return made
 
 # --- History, saving, baking --------------------------------------------------------------------------------------
 
 func undo() -> void:
-	_release()
+	_cancel()
 	doc.undo()
 
 func redo() -> void:
-	_release()
+	_cancel()
 	doc.redo()
 
-## Saves the layout and the paint. Returns whether it worked.
+## Saves the layout, the paint, the mines and the dam channels. Returns whether it worked.
 func save() -> bool:
-	_release()
+	_cancel()
+	var changes := doc.mine_changes()
 	var error := doc.save()
 	if not error.is_empty():
 		_message("The map was not saved",error)
 		return false
-	_note("Saved. Save and bake to play it.")
+	_note("Saved, with the mines' changes. Save and Bake to play it." if not changes.is_empty() else "Saved. Save and Bake to play it.")
 	return true
 
 ## Saves, then bakes everything the game reads from what was saved.
@@ -386,25 +678,31 @@ func save_and_bake() -> void:
 	_refresh_problems()
 	for problem in _problems:
 		if problem.text.begins_with("Mine site at") and problem.text.ends_with("until it is."):
-			_message("The map can't be baked yet","A mine site is broken: %s Use the Mine site tile to cut it again or fill it in." % problem.text)
+			_message("The map can't be baked yet","A mine site is broken: %s Use the Mine site tile to cut it again, or Erase to fill it in." % problem.text)
 			return
 	if not save(): return
 	baking.start(doc.map)
+	%BakeProgress.value = 0
+	%BakeProgress.visible = true
 	_refresh_title()
 
 func _on_bake_progress(step: int, steps: int, text: String) -> void:
-	%BakeState.text = "Baking %d/%d: %s…" % [step,steps,text]
+	%BakeState.text = "Step %d of %d: %s…" % [step,steps,text]
+	%BakeProgress.max_value = steps
+	%BakeProgress.value = step-1
+	%BakeProgress.visible = true
 	_refresh_title()
 
 func _on_bake_finished(ok: bool, message: String) -> void:
 	%BakeState.text = message
+	%BakeProgress.visible = false
 	_refresh_title()
 	if not ok: _message("The bake stopped",message)
 
 ## Plays the map in the sandbox: no opponent. It plays what was last baked.
 func play() -> void:
 	if doc.modified or baking.running or doc.ground_stale():
-		_message("Bake first","The game plays the map as it was last baked. Save and bake, then play it.")
+		_message("Bake first","The game plays the map as it was last baked. Save and Bake, then test it.")
 		return
 	var setup = get_node_or_null("/root/MatchSetup")
 	if setup == null or not setup.start("sandbox"):
@@ -417,45 +715,63 @@ func leave() -> void:
 	if doc.modified: %LeaveDialog.popup_centered()
 	else: get_tree().change_scene_to_file(MENU)
 
+# Keys with no menu entry: the palette's items by number, Ctrl+Shift+Z, and Escape.
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or event.echo: return
 	var key: Key = event.keycode
 	var handled := true
-	if event.ctrl_pressed:
-		if key == KEY_Z and event.shift_pressed: redo()
-		elif key == KEY_Z: undo()
-		elif key == KEY_Y: redo()
-		elif key == KEY_S: save()
-		elif key == KEY_B: save_and_bake()
-		else: handled = false
-	elif key >= KEY_1 and key < KEY_1+TILES.size(): _select_tile(TILES[key-KEY_1])
-	elif key == KEY_TAB: _set_layer("textures" if layer == "tiles" else "tiles")
-	elif key == KEY_B: _set_tool("brush")
-	elif key == KEY_F: _set_tool("fill")
-	elif key == KEY_BRACKETLEFT: _resize(-1)
-	elif key == KEY_BRACKETRIGHT: _resize(1)
-	elif key == KEY_G: %Overlay.button_pressed = not %Overlay.button_pressed
-	elif key == KEY_M: _set_mirror((doc.mirror+1)%3)
-	elif key == KEY_R: _set_facing(FACINGS[(FACINGS.find(facing)+1)%FACINGS.size()])
+	if event.ctrl_pressed and event.shift_pressed and key == KEY_Z: redo()
+	elif event.ctrl_pressed or event.alt_pressed or event.shift_pressed or event.meta_pressed: handled = false
+	elif key == KEY_ESCAPE and _drag_from.x >= 0:
+		_drag_from = Vector2i(-1,-1)
+		_update_cursor()
+	elif ITEM_KEYS.has(key):
+		var index := ITEM_KEYS.find(key)
+		match layer:
+			Layer.TILES: handled = index < TILES.size()
+			Layer.TEXTURES: handled = index < TEXTURE_NAMES.size()
+			Layer.MINES: handled = index < MapDocument.TIERS.size()
+			_: handled = false
+		if handled:
+			match layer:
+				Layer.TILES: _select_tile(TILES[index])
+				Layer.TEXTURES: _select_texture(index)
+				Layer.MINES: _select_tier(index)
 	else: handled = false
 	if handled: get_viewport().set_input_as_handled()
 
 # --- Readouts -----------------------------------------------------------------------------------------------------
 
 func _refresh_title() -> void:
-	%MapName.text = str(doc.map.get("name","")) + ("  •  unsaved" if doc.modified else "")
+	var title := str(doc.map.get("name",""))
+	%DocumentName.text = "%s  ·  %s%s" % [title,str(doc.map.get("skirmish","")).get_file(),"  ·  unsaved changes" if doc.modified else ""]
+	get_window().title = "%s%s - Map Editor - %s" % [title,"*" if doc.modified else "",str(ProjectSettings.get_setting("application/config/name","Supply Lines"))]
 	%Undo.disabled = not doc.can_undo()
 	%Redo.disabled = not doc.can_redo()
+	for command in [Command.UNDO,Command.REDO]:
+		var popup: PopupMenu = _menu_of[command]
+		popup.set_item_disabled(popup.get_item_index(command),not (doc.can_undo() if command == Command.UNDO else doc.can_redo()))
 	%Bake.disabled = baking.running
-	%Bake.text = "Baking…" if baking.running else "Save and bake"
-	%Play.disabled = baking.running
+	%TestMap.disabled = baking.running
+	var file: PopupMenu = _menu_of[Command.BAKE]
+	file.set_item_disabled(file.get_item_index(Command.BAKE),baking.running)
+	file.set_item_disabled(file.get_item_index(Command.TEST),baking.running)
 	_refresh_status()
 
 func _refresh_status() -> void:
 	if _note_left > 0.0: return
 	var busy: String = preview.status
-	if busy.is_empty() and doc.ground_stale(): busy = "Saved but not baked: the game still plays the map as last baked."
+	if busy.is_empty() and baking.running: busy = "Baking: the map's files are being written."
+	if busy.is_empty() and not doc.modified and doc.ground_stale(): busy = "Saved but not baked: the game still plays the map as it was last baked."
 	%Status.text = busy if not busy.is_empty() else doc.summary()
+
+func _refresh_brush_info() -> void:
+	var parts := PackedStringArray()
+	if %BrushBox.visible:
+		parts.append("%s, %s m across" % [SHAPE_NAMES[shape],_metres(radius*2.0)])
+		if layer == Layer.TEXTURES: parts.append("%d%% strength" % roundi(strength*100.0))
+	parts.append(MIRROR_NAMES[doc.mirror])
+	%BrushInfo.text = "   ·   ".join(parts)
 
 func _note(text: String) -> void:
 	%Status.text = text
@@ -463,26 +779,53 @@ func _note(text: String) -> void:
 
 func _show_cursor_info() -> void:
 	if hover == Vector2.INF:
-		%Cursor.text = ""
+		%Coords.text = ""
+		%TileInfo.text = ""
+		%TextureInfo.text = ""
 		return
 	var cell := Vector2i(hover.floor())
 	var kind := doc.kind_at(cell)
+	var height: float = terrain.data.get_height(_world(hover)) if terrain.data != null else 0.0
+	height = snappedf(height,0.1) if is_finite(height) else 0.0
+	%Coords.text = "X %.1f   Y %.1f   Z %.1f" % [hover.x,hover.y,height if not is_zero_approx(height) else 0.0]
 	if kind < 0:
-		%Cursor.text = "Off the map"
+		%TileInfo.text = "Off the map"
+		%TextureInfo.text = ""
+		return
+	%TileInfo.text = TILE_NAMES.get(kind,"?")
+	if layer == Layer.MINES:
+		var iron := doc.mine_iron_at(cell)
+		%TextureInfo.text = "" if iron == -2 else "Its mine: %s iron" % _thousands(iron if iron >= 0 else 7500)
+		return
+	if layer == Layer.REGIONS:
+		var at := doc.channel_at(cell)
+		%TextureInfo.text = "" if at < 0 else "Dam channel at %d, %d: %d × %d cells" % [doc.dam_channels[at].position.x,doc.dam_channels[at].position.y,doc.dam_channels[at].size.x,doc.dam_channels[at].size.y]
 		return
 	var shown: Vector3 = terrain.data.get_texture_id(_world(hover))
 	var looks := TEXTURE_NAMES[int(shown.x)] if shown.x >= 0 and shown.x < TEXTURE_NAMES.size() else ""
 	if shown.z > 0.15 and shown.y >= 0 and shown.y < TEXTURE_NAMES.size() and int(shown.y) != int(shown.x): looks += " and "+TEXTURE_NAMES[int(shown.y)].to_lower()
 	var painted: Array = doc.paint_at(Vector2i(MapDocument.pixel_at(hover).round()))
-	%Cursor.text = "%d, %d   %s   looks like %s%s" % [cell.x,cell.y,TILE_NAMES.get(kind,"?"),looks.to_lower(),"  (brushed)" if not painted.is_empty() else ""]
+	%TextureInfo.text = "Looks like %s%s" % [looks.to_lower(),", brushed" if not painted.is_empty() else ""]
+
+func _on_objects_changed() -> void:
+	if chosen_channel >= doc.dam_channels.size(): chosen_channel = -1
+	%Channels.clear()
+	for channel in doc.dam_channels:
+		%Channels.add_item("%d × %d cells at %d, %d" % [channel.size.x,channel.size.y,channel.position.x,channel.position.y])
+	%Changes.text = doc.mine_changes()
+	_problems_due = true
+	_sync_ui()
 
 func _refresh_problems() -> void:
 	_problems = doc.problems()
 	%Problems.clear()
-	for problem in _problems: %Problems.add_item(problem.text)
-	%ProblemsTitle.text = "PROBLEMS  (%d)" % _problems.size() if not _problems.is_empty() else "PROBLEMS"
+	for problem in _problems:
+		var index: int = %Problems.add_item(problem.text)
+		%Problems.set_item_tooltip(index,"Problem\n"+problem.text)
+	%ProblemsTitle.text = "Map Problems (%d)" % _problems.size() if not _problems.is_empty() else "Map Problems"
 	%NoProblems.visible = _problems.is_empty()
 	%Problems.visible = not _problems.is_empty()
+	%Changes.text = doc.mine_changes()
 
 func _go_to_problem(index: int) -> void:
 	if index < 0 or index >= _problems.size(): return
@@ -494,44 +837,54 @@ func _message(title: String, text: String) -> void:
 	%Message.dialog_text = text
 	%Message.popup_centered()
 
-# Names over the starts, and over the mines (with the overlay), from the playable scene.
-func _place_markers() -> void:
-	for group in markers.get_children():
-		for child in group.get_children(): child.free()
-	for start in doc.starts:
-		var words: String = start.name.capitalize().replace("Start","").strip_edges()
-		_marker(markers.get_node("Starts"),words.capitalize()+" start",start.cell,Color(1.0,0.92,0.7),0.11)
-	for mine in doc.mines: _marker(markers.get_node("Mines"),"Mine",mine.cell,Color(1.0,0.75,0.45),0.07)
+## The Keyboard Shortcuts window's text, from the menus and OTHER_KEYS.
+func _shortcuts_text() -> String:
+	var text := "[table=2]"
+	for title in MENUS:
+		text += "[cell][b]%s[/b][/cell][cell] [/cell]" % title
+		for entry in MENUS[title]:
+			if entry.size() > 2 and entry[2] != 0: text += "[cell]%s      [/cell][cell][color=#9ba2aa]%s[/color][/cell]" % [entry[1],_shortcut(entry[2]).get_as_text().replace("BracketLeft","[lb]").replace("BracketRight","[rb]")]
+		text += "[cell] [/cell][cell] [/cell]"
+	text += "[cell][b]Pointer and camera[/b][/cell][cell] [/cell]"
+	for entry in OTHER_KEYS: text += "[cell]%s      [/cell][cell][color=#9ba2aa]%s[/color][/cell]" % entry
+	return text+"[/table]"
 
-func _marker(group: Node3D, text: String, cell: Vector2i, colour: Color, size: float) -> void:
-	var label := Label3D.new()
-	label.text = text
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.no_depth_test = true
-	label.fixed_size = true
-	label.pixel_size = size*0.01
-	label.font_size = 48
-	label.outline_size = 12
-	label.modulate = colour
-	label.position = _world(Vector2(cell)+Vector2(0.5,0.5))+Vector3(0,4,0)
-	group.add_child(label)
+static func _metres(value: float) -> String:
+	return str(int(value)) if is_equal_approx(value,roundf(value)) else "%.1f" % value
+
+static func _thousands(value: int) -> String:
+	var text := str(value)
+	return text.substr(0,text.length()-3)+","+text.substr(text.length()-3) if text.length() > 3 else text
 
 # --- Minimap ------------------------------------------------------------------------------------------------------
 
 func _on_minimap_input(event: InputEvent) -> void:
 	var held: bool = event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT
 	if (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or held:
-		var size: Vector2 = %Minimap.size
-		var point: Vector2 = (event.position/size).clamp(Vector2.ZERO,Vector2.ONE)*MapDocument.SIZE
+		var point: Vector2 = (event.position/%Minimap.size).clamp(Vector2.ZERO,Vector2.ONE)*MapDocument.SIZE
 		rig.focus_position(_world(point))
 		%Minimap.accept_event()
 
-# The camera's view on the minimap: where the corners of the screen meet the ground.
-func _draw_minimap_view() -> void:
-	var screen := get_viewport().get_visible_rect().size
+# Over the tile colours: the dam channels, the starts, and the camera's view, where the corners of the part of the
+# window between the docks meet the ground, cut to the minimap.
+func _draw_minimap() -> void:
+	var minimap: TextureRect = %Minimap
+	var per_cell := minimap.size/float(MapDocument.SIZE)
+	for i in range(doc.dam_channels.size()):
+		var channel: Rect2i = doc.dam_channels[i]
+		minimap.draw_rect(Rect2(Vector2(channel.position)*per_cell,Vector2(channel.size)*per_cell),CHANNEL_COLOUR.lightened(0.5) if i == chosen_channel else CHANNEL_COLOUR,false,1.0)
+	for start in doc.starts:
+		var at := (Vector2(start.cell)+Vector2(0.5,0.5))*per_cell
+		minimap.draw_rect(Rect2(at-Vector2(3,3),Vector2(6,6)),Color.BLACK)
+		minimap.draw_rect(Rect2(at-Vector2(2,2),Vector2(4,4)),Color.WHITE)
+	var view: Rect2 = %View.get_global_rect()
 	var corners := PackedVector2Array()
-	for corner in [Vector2.ZERO,Vector2(screen.x,0),screen,Vector2(0,screen.y),Vector2.ZERO]:
+	for corner in [view.position,Vector2(view.end.x,view.position.y),view.end,Vector2(view.position.x,view.end.y)]:
 		var ground = rig.ground_point(corner)
 		if ground == null: return
-		corners.append((Vector2(ground.x,ground.z)+Vector2.ONE*MapDocument.SIZE*0.5)/MapDocument.SIZE*%Minimap.size)
-	%Minimap.draw_polyline(corners,Color(1,1,1,0.9),1.5)
+		corners.append((Vector2(ground.x,ground.z)+Vector2.ONE*MapDocument.SIZE*0.5)*per_cell)
+	var bounds := PackedVector2Array([Vector2.ZERO,Vector2(minimap.size.x,0),minimap.size,Vector2(0,minimap.size.y)])
+	for part in Geometry2D.intersect_polygons(corners,bounds):
+		var outline := part.duplicate()
+		outline.append(part[0])
+		minimap.draw_polyline(outline,Color(1,1,1,0.95),1.5)

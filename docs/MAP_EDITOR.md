@@ -1,7 +1,9 @@
 # Map editor
 
 Asked for on 2026-12-09: a map editor in the style of StarCraft II's, for the tiles Two Lakes is made of, with
-brushes for tiles and for textures.
+brushes for tiles and for textures. Its screen was then laid out after StarCraft II's terrain editor (the Galaxy
+Editor's Terrain module), for ease of use: menus and a toolbar along the top, the Terrain Palette on the left, the
+minimap on the right and a status bar along the foot, in a dark theme.
 
 ## Opening it
 
@@ -9,21 +11,36 @@ brushes for tiles and for textures.
   editor writes the project's own files and bakes with the editor's executable; an exported game can do neither.
 - Or open `scenes/editor/map_editor.tscn` and press **F6**.
 
-It opens Two Lakes from `assets/maps/lakes/layout.png` (the cells) and `assets/maps/lakes/paint.png` (brushed
-textures, when there are any), and shows the ground as the game draws it, in the map's own light.
+It opens Two Lakes from `assets/maps/lakes/layout.png` (the cells), `assets/maps/lakes/paint.png` (brushed
+textures, when there are any), the mines in `scenes/maps/lakes_skirmish.tscn` and the dam channels in
+`scenes/maps/lakes_terrain.tscn`, and shows the ground as the game draws it, in the map's own light.
+
+![The map editor, on the Textures layer, with the mirror on](images/map_editor.jpg)
 
 ## The screen
 
 | Part | What it holds |
 | --- | --- |
-| Top bar | The map's name (with "unsaved" after a change), Undo, Redo, the mirror, Tile colours, Save, Save and bake, Play and Main menu. |
-| Palette (left) | Tiles or Textures, the tools, the brush's settings and a line on what the left and right buttons will do. |
-| Map (right) | The minimap: the tiles in their layout colours, with the camera's view outlined. Click or drag on it to look there. |
-| Problems (right) | What is wrong with the map as it stands. Click one to look at it. |
-| Bake (right) | How the last bake went, and its log. |
-| Status bar | The cell under the pointer, its tile and the textures it shows; then what the editor is doing, or the map's make-up. |
+| Menu bar | **File** (Save, Save and Bake, Test Map, Bake Log, Exit), **Edit** (Undo, Redo, the mirror, Delete Dam Channel), **View** (Tile Colours, Grid, Labels), **Terrain** (the layers, the tools, the brush's shape, size and strength, Turn Mine Site) and **Help** (Keyboard Shortcuts). Every entry shows its shortcut. On the right: the map, its scene and "unsaved changes" after a change. |
+| Toolbar | Save, Save and Bake; Undo, Redo; **Test Map**; the four layers (Tiles, Textures, Mines, Regions); the mirror; Tile Colours, Grid and Labels; Keyboard Shortcuts and Exit. |
+| Terrain Palette (left) | The tools (Paint, Fill, Erase, Pick), the brush (shape, size, strength, falloff), the mine site stamp when it is chosen, the layer's items, and a line on what a click does. |
+| Minimap (right) | The tiles in their layout colours, the starts, the dam channels and the camera's view. Click or drag on it to look there. |
+| Map Problems (right) | What is wrong with the map as it stands, and what saving will do to the mines. Click a problem to look at it. |
+| Bake (right) | How the bake is going or went, with a bar while it runs, and its log. |
+| Status bar | X, Y and Z under the pointer (metres from the map's north-west corner, and the ground's height), its tile, what it looks like (or the mine's iron, or the dam channel); what the editor is doing, or the map's make-up; the brush and the mirror. |
 
-## Tiles
+The window's title carries the map's name, with a * while there are unsaved changes. Pointing at a control for a
+moment shows its tooltip: what it is, its shortcut, and a line on what it does. (The project turns Godot's own
+tooltips off, so the editor draws its own: `scripts/editor/editor_tip.gd`.)
+
+## Layers and tools
+
+Like StarCraft II's terrain layers, the editor works on one layer at a time: **Ctrl+1** to **Ctrl+4**, the toolbar,
+or **Tab** to go round them. The tools are **Paint** (B), **Fill** (F), **Erase** (E) and **Pick** (I); a tool that
+does nothing on a layer is greyed out. **Right-click** always picks up what is under the pointer, with any tool. The
+keys 1 to 9, 0, - and = choose the layer's items, in the palette's order.
+
+### Tiles
 
 Tiles are what the game plays on: where units walk, what stops them and what can be gathered. They are the colours
 of `layout.png` (`scripts/tools/map_layout.gd`), and only the seven Two Lakes uses are offered (it has no ore
@@ -37,60 +54,104 @@ fields).
 | 4 | Water | The lakes. Nothing crosses but on a dam. |
 | 5 | Mountain | Rock no unit crosses. |
 | 6 | Coal | A coal seam to dig. |
-| 7 | Mine site | The notch in the rock where an iron mine stands. |
+| 7 | Mine Site | The notch in the rock where an iron mine stands. |
 
-- **Brush (B):** paints the tile under a round or square brush, 1 m to 80 m across. Mine sites are left alone by
-  the brush and the fill, so a stray stroke cannot break one.
-- **Fill (F):** fills the connected patch of one kind of ground under the pointer, like a paint bucket.
-- **Mine site:** a stamp, not a brush. A click cuts a whole 4 × 3 site into the ground with the rock it needs behind
-  and beside it and two rows of open ground in front, so it is sound as `MapLayout.mine_site_errors` checks. The
-  site faces south, west, north or east (**R** turns it). Two Lakes has no site facing north: the game looks north,
-  so the mine's door would be hidden behind its rock, and the Problems list says so. Right-click a site to fill it
-  in with rock. A site that would overlap another or spoil one beside it is refused, with the reason in the status
-  bar.
-- **Right-click** with the brush or the fill picks up the tile under the pointer.
+- **Paint** brushes the tile on, under a round, square or diamond brush (**S** goes round the shapes) from 1 m to
+  80 m across (**[** and **]**, or Ctrl+wheel). Mine sites are left alone by the brush and the fill, so a stray
+  stroke cannot break one.
+- **Fill** fills the connected patch of one kind of ground under the pointer, like a paint bucket.
+- **Mine Site** is a stamp, not a brush. A click cuts a whole 4 × 3 site into the ground with the rock it needs
+  behind and beside it and two rows of open ground in front, so it is sound as `MapLayout.mine_site_errors` checks.
+  The site opens to the south, west, north or east (**R** turns it). Two Lakes has no site opening north: the game
+  looks north, so the mine's door would be hidden behind its rock, and Map Problems says so. **Its mine** sets the
+  iron of the mine the new site gets. A site that would overlap another or spoil one beside it is refused, with the
+  reason in the status bar.
+- **Erase** on the Tiles layer fills a mine site in with rock; it takes the site's mine away when saved.
 
-## Textures
+### Textures
 
 Textures change only how the ground looks. The bake still works out every point's textures from the tiles (grass in
 drifts, sand and cracked earth in the desert, scree at the foot of rock and so on; [TERRAIN3D.md](TERRAIN3D.md));
-brushed paint is laid over that. The twelve are Terrain3D's: Grass, Flowering grass, Forest floor, Sand, Stony sand,
-Cracked earth, Cliff, Scree, Dirt, Snow, Coal and Stone.
+brushed paint is laid over that. The palette shows the twelve Terrain3D textures as pictures: Grass, Flowering
+Grass, Forest Floor, Sand, Stony Sand, Cracked Earth, Cliff, Scree, Dirt, Snow, Coal and Stone (keys 1 to 9, 0, -
+and =).
 
-- **Strength:** how much one stroke lays on. Hold the brush still to lay on more.
-- **Softness:** how sharp the brush's edge is: low fades from the middle out, high is even to the edge.
-- **Wipe paint** takes brushed paint off, back to what the bake works out.
-- **Right-click** picks up the texture under the pointer.
+- **Strength** (Shift+[ and Shift+], or Shift+wheel): how much one stroke lays on. Hold the brush still to lay on
+  more.
+- **Falloff**: how far in from its edge the brush fades: none paints evenly to the edge, all fades from the middle.
+  The brush's outline shows a fainter line where the fade begins.
+- **Erase** wipes brushed paint off, back to what the bake works out.
 - Each point holds at most two brushed textures: a third brushed over them replaces the weaker. Paint covers the
   ground's own colour in proportion, keeping a quarter of its light and shade. It is laid at the ground's
   half-metre resolution.
 
-Tab switches between Tiles and Textures.
+### Mines
+
+Every mine site holds one iron mine (`scenes/gameplay/site_mine.tscn`) in the playable scene, and the mine's iron
+(`site_reserve`) is its tier ([TWO_LAKES_MAP.md](TWO_LAKES_MAP.md)):
+
+| Key | Tier | Iron |
+| --- | --- | --- |
+| 1 | Home | 2,250 |
+| 2 | Expansion | 3,500 |
+| 3 | Pass or gate | 5,000 |
+| 4 | Crag | 8,000 |
+
+On the Mines layer a click on a site gives its mine the chosen tier (and the mirrored site's mine too, with the
+mirror on); right-click picks a mine's tier up. With **Labels** on, each site shows its mine's iron in the tier's
+colour. Saving brings the playable scene's mines into line with the sites: a new site gets a new `MineNN` in its
+middle, a mine whose site was filled in is taken away, and every mine's `site_reserve` is written. Map Problems says
+beforehand what saving will add and take away. A mine with no `site_reserve` holds its site's own 7,500 and shows as
+such until a tier is given to it.
+
+### Regions
+
+The Regions layer holds the dam channels: the stretches of water across which a Hydro Dam can be built
+(`dam_channels` on the terrain scene's `Ground`). They are drawn on the ground in blue, and listed in the palette.
+
+- **Paint**: drag across the water to draw a channel (at least 2 cells each way; Escape stops). Channels cannot
+  overlap. Clicking a channel chooses it.
+- **Erase**, or **Delete** with one chosen: takes a channel away, with its mirror.
+- **Pick**, or a click in the list: chooses a channel; the list's click also looks at it.
+
+A channel that is not all water is a problem: no dam could be built across it. Saving writes the channels into
+`scenes/maps/lakes_terrain.tscn`.
 
 ## Mirror
 
 Two Lakes is mirrored left to right, so both starts have the same to hand ([TWO_LAKES_MAP.md](TWO_LAKES_MAP.md)).
-The mirror (**M**) makes every stroke on the other side too: **Mirror left to right** reflects it across the middle
-line, as Two Lakes is drawn; **Mirror turned** copies it half a turn round the map's centre. Mine sites, fills and
-paint are mirrored the same way.
+The mirror (**M**, or the toolbar) makes every change on the other side too: **Mirror Left to Right** reflects it
+across the middle line, as Two Lakes is drawn; **Mirror Turned** copies it half a turn round the map's centre. Tiles,
+fills, mine sites, mines' iron, paint and dam channels are all mirrored.
 
 ## Moving round
 
 The camera is the game's: the wheel zooms to the pointer, the middle button drags the ground, the arrows pan (Shift
-faster), Q and E turn, and O shows the whole map. Ctrl+wheel, or [ and ], sizes the brush.
+faster), and O shows the whole map. The minimap moves the view too. **G** shows the grid of cells round the pointer,
+**P** the tile colours over the ground, and **L** the labels (starts, mines' iron and dam channels).
+
+**F1** (Help > Keyboard Shortcuts) lists every shortcut; the menus are where they are set
+(`MENUS` in `scripts/editor/map_editor.gd`).
 
 | Keys | Does |
 | --- | --- |
-| 1 to 7 | A tile |
-| Tab | Tiles or Textures |
-| B, F | Brush, Fill |
+| Ctrl+1 to Ctrl+4, Tab | The Tiles, Textures, Mines and Regions layers; the next layer |
+| B, F, E, I | Paint, Fill, Erase, Pick |
+| 1 to 9, 0, -, = | The layer's items |
+| Right-click | Pick up what is under the pointer |
+| S | The brush's shape: round, square, diamond |
 | [ ] or Ctrl+wheel | Brush size |
+| Shift+[ Shift+] or Shift+wheel | Brush strength |
 | R | Turn the mine site |
 | M | Mirror |
-| G | Tile colours over the ground |
-| Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y | Undo, Redo (100 strokes; a stroke is one press of the button) |
+| P, G, L | Tile colours, grid, labels |
+| Delete | Delete the chosen dam channel |
+| Ctrl+Z; Ctrl+Y or Ctrl+Shift+Z | Undo; Redo (100 steps; a stroke is one press of the button) |
 | Ctrl+S | Save |
-| Ctrl+B | Save and bake |
+| Ctrl+B | Save and Bake |
+| Ctrl+F9 | Test Map |
+| Ctrl+Q | Exit to the main menu |
+| F1 | Keyboard Shortcuts |
 
 ## The live view
 
@@ -104,29 +165,32 @@ stand-in for the water.
 When the editor opens a map that was saved but not baked, it first brings the whole ground up to date with the
 saved tiles and paint (a minute or two), so what you see is what you saved.
 
-## Problems
+## Map Problems
 
-The list is checked again after each stroke:
+The list is checked again after each change:
 
 - a mine site that is broken (the map cannot be baked until it is cut again or filled in);
-- a mine site facing north;
-- a mine site with no mine in `scenes/maps/lakes_skirmish.tscn`, or a mine there that no longer stands on a site;
-- a dam channel (`dam_channels` on the terrain scene's `Ground`) that is no longer all water;
+- a mine site opening north;
+- a dam channel that is not all water;
 - a start marker that no longer stands on open ground.
 
-The editor changes only the map's tiles and paint. Mines, starts and dam channels are saved in the scenes: move or
-add them there, in the Godot editor, after changing the map.
+Below the list, what saving will do to the mines ("Saving adds 2 mines and takes away 2 mines.").
 
-## Saving, baking and playing
+The starts are saved in the playable scene: move them there, in the Godot editor, after changing the map.
+
+## Saving, baking and testing
 
 - **Save** (Ctrl+S) writes `layout.png` and `paint.png` into the map's folder (`paint.png` is removed when no paint
-  is left). The game still plays the map as last baked.
-- **Save and bake** (Ctrl+B) saves, then runs the map tools one after the other, each in a Godot process of its own
+  is left), the mines into `scenes/maps/lakes_skirmish.tscn` and the dam channels into
+  `scenes/maps/lakes_terrain.tscn`. A scene is written only when something in it changed. The game still plays the
+  map as last baked.
+- **Save and Bake** (Ctrl+B) saves, then runs the map tools one after the other, each in a Godot process of its own
   (`scripts/editor/map_bake.gd`), as listed in [TWO_LAKES_MAP.md](TWO_LAKES_MAP.md): the map data, the ground blend,
   the Terrain3D ground (with the paint), the water, an import, the trees and shore dressing, the minimap, and a last
-  import. It takes a few minutes; the Bake panel shows each step, and **Show the bake's log** what the tools
-  printed. A broken mine site stops it before anything is written.
-- **Play** starts the baked map with no opponent (the main menu's sandbox).
+  import. It takes a few minutes; the Bake panel shows each step, and **Bake Log** what the tools printed. A broken
+  mine site stops it before anything is written. The editor cannot be left while a bake runs.
+- **Test Map** (Ctrl+F9) starts the baked map with no opponent (the main menu's sandbox). It asks for a bake first
+  when there are changes the game would not see.
 
 After a bake the map's files change in the working copy. Run the checks
 (`tests/two_lakes_map_test.gd` asserts the shipped map: twenty sites, the mirror, the ways) and commit them as for
@@ -137,15 +201,18 @@ whatever the editor saved.
 
 | File | What it is |
 | --- | --- |
-| `scenes/editor/map_editor.tscn` | The editor: the ground, the tile colours, the brush's outline, the camera and the panels. |
-| `scripts/editor/map_editor.gd` | The palette, the pointer and keys, the readouts. |
-| `scripts/editor/map_document.gd` | The map being edited: cells, paint, brushes, mine sites, the mirror, history, problems and saving. `MAPS` lists the maps it can open. |
+| `scenes/editor/map_editor.tscn` | The editor: the ground, the tile colours, the brush's outline, the grid, the markers, the camera, and the screen's menus, toolbar, docks and dialogs. |
+| `assets/ui/editor/editor_theme.tres` | The editor's dark theme: slate panels, light grey text, blue for what is chosen. |
+| `assets/ui/editor/icons/` | The toolbar's and palette's icons: white line drawings, 24 px, tinted by the theme. |
+| `scripts/editor/map_editor.gd` | The menus and their shortcuts (`MENUS`), the layers, tools and palette, the pointer and keys, the readouts. |
+| `scripts/editor/map_document.gd` | The map being edited: cells, paint, brushes and their shapes, mine sites and their mines' iron, dam channels, the mirror, history, problems and saving. `MAPS` lists the maps it can open. |
 | `scripts/editor/terrain_preview.gd` | Brings the Terrain3D ground up to date, a patch at a time. |
 | `scripts/editor/forest_preview.gd`, `tile_overlay.gd` | The trees, and the tile colours cast over the ground. |
-| `scripts/editor/map_bake.gd` | Save and bake: the tools, in order. |
+| `scripts/editor/map_markers.gd`, `cursor_grid.gd`, `editor_tip.gd` | The labels and dam channels on the ground, the grid round the pointer, and the tooltips. |
+| `scripts/editor/map_bake.gd` | Save and Bake: the tools, in order. |
 | `scripts/tools/terrain3d_baker.gd` | The Terrain3D bake, whole or a patch at a time, with the paint. `build_terrain3d_map.gd` runs it for the whole map. |
 | `assets/maps/<map>/paint.png` | The brushed textures: 2048 px, one to each Terrain3D pixel. Red and green are the two textures, blue the second's share, alpha how much paint lies there. Read by the bake as it is (`importer="skip"`). |
-| `tests/map_editor_test.gd` | Headless: brushes, the mirror, sites, undo and saving (to `user://`), a patch of the ground baked again gives the shipped ground exactly, and the editor opens, brushes water and sinks the ground. |
+| `tests/map_editor_test.gd` | Headless: brushes and their shapes, the mirror, sites, mines' iron, dam channels, undo and saving (to a copy in `user://`), a patch of the ground baked again gives the shipped ground exactly, and the editor opens, answers its menus' shortcuts, brushes water and sinks the ground, sets a mine's iron and draws a dam channel. |
 
 ## Limits
 
@@ -154,5 +221,6 @@ whatever the editor saved.
 - The trees in the live view stand where the bake plants them, but are not the same trees; reeds, lily pads and shore
   rocks come only with a bake.
 - The water is a flat stand-in until a bake shapes it to the new shore.
-- Mines, starts and dam channels are not moved with the ground (see Problems).
+- The starts are not moved with the ground (see Map Problems).
+- The camera does not turn: the game's camera always looks north.
 - Baking needs the Godot editor's executable and, for the minimap, a window.

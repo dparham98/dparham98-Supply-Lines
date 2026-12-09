@@ -34,7 +34,7 @@ shows. Spectating, the rows are the West AI and the East AI.
   Lakes, the mines and the East start are unchanged.
 - **Food:** a Knights player makes Food from Farms (docs/KNIGHTS_ECONOMY.md).
 
-**Map editor:** beside Quit, in a run from the Godot editor only: opens the map editor on Two Lakes ([MAP_EDITOR.md](MAP_EDITOR.md)). Its Main menu button comes back here.
+**Map editor:** beside Quit, in a run from the Godot editor only: opens the map editor on Two Lakes ([MAP_EDITOR.md](MAP_EDITOR.md)). Its Exit button (or File > Exit to Main Menu) comes back here.
 
 **Graphics:** the Shadows choice (High, Medium, Low or Off) is saved at once and set on the map's Sun when a match
 loads (docs/SETTINGS.md).
