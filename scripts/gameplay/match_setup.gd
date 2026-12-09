@@ -30,6 +30,9 @@ var mode := "ai"
 var map_id := "two_lakes"
 ## Each side's faction, set on the game and shown in the pause menu.
 var factions := {"player": &"cyborgs", "enemy": &"cyborgs"}
+## What the main menu showed when the match was started (its screen, the ladder's faction, the lobby's slots), so it
+## opens the same way when the match is left. The menu writes and reads it; nothing else does.
+var menu_state := {}
 ## The number of AI opponents the menu shows for the mode: 1, 0, or both sides played by AI.
 func ai_opponents() -> int:
 	return 0 if mode == "sandbox" else 1

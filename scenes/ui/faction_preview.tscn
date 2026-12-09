@@ -1,0 +1,119 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://scripts/ui/faction_preview.gd" id="preview_script"]
+[ext_resource type="PackedScene" path="res://scenes/models/infantry_model.tscn" id="deforester"]
+[ext_resource type="PackedScene" path="res://scenes/models/round_table_marine_model.tscn" id="marine"]
+[sub_resource type="Environment" id="stage_environment"]
+ambient_light_source = 2
+ambient_light_color = Color(0.56,0.58,0.64,1)
+ambient_light_energy = 0.55
+reflected_light_source = 1
+tonemap_mode = 4
+tonemap_white = 4.0
+adjustment_enabled = true
+adjustment_contrast = 1.06
+[sub_resource type="StandardMaterial3D" id="pedestal_metal"]
+albedo_color = Color(0.11,0.1,0.095,1)
+metallic = 0.75
+roughness = 0.42
+[sub_resource type="StandardMaterial3D" id="pedestal_brass"]
+albedo_color = Color(0.78,0.58,0.3,1)
+metallic = 0.95
+roughness = 0.3
+[sub_resource type="StandardMaterial3D" id="glow_cyborgs"]
+shading_mode = 0
+albedo_color = Color(1,0.34,0.22,1)
+[sub_resource type="StandardMaterial3D" id="glow_knights"]
+shading_mode = 0
+albedo_color = Color(0.4,0.64,1,1)
+[sub_resource type="CylinderMesh" id="pedestal_mesh"]
+material = SubResource("pedestal_metal")
+top_radius = 0.92
+bottom_radius = 1.0
+height = 0.2
+radial_segments = 48
+rings = 1
+[sub_resource type="TorusMesh" id="trim_mesh"]
+material = SubResource("pedestal_brass")
+inner_radius = 0.88
+outer_radius = 0.96
+rings = 48
+ring_segments = 8
+[sub_resource type="TorusMesh" id="glow_cyborgs_mesh"]
+material = SubResource("glow_cyborgs")
+inner_radius = 0.66
+outer_radius = 0.7
+rings = 48
+ring_segments = 6
+[sub_resource type="TorusMesh" id="glow_knights_mesh"]
+material = SubResource("glow_knights")
+inner_radius = 0.66
+outer_radius = 0.7
+rings = 48
+ring_segments = 6
+[node name="FactionPreview" type="SubViewportContainer"]
+editor_description = "A faction's unit on a pedestal (docs/MAIN_MENU.md): the Cyborgs' Deforester or the Knights' Round Table Marine, for the side being set up in the menu. Both models are saved here; faction_preview.gd only shows one, colours the ring and rim light, and plays a flourish now and then. Random and an unknown opponent cycle the two as dark silhouettes. Drag to turn."
+custom_minimum_size = Vector2(240,300)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+tooltip_text = "Drag to turn."
+stretch = true
+script = ExtResource("preview_script")
+[node name="Viewport" type="SubViewport" parent="."]
+own_world_3d = true
+transparent_bg = true
+handle_input_locally = false
+msaa_3d = 2
+size = Vector2i(460,560)
+render_target_update_mode = 3
+[node name="Environment" type="WorldEnvironment" parent="Viewport"]
+environment = SubResource("stage_environment")
+[node name="Key" type="DirectionalLight3D" parent="Viewport"]
+transform = Transform3D(0.7863, 0.3453, -0.5123, -0.0, 0.8292, 0.5589, 0.6178, -0.4395, 0.652, -2.2, 3.2, 2.8)
+light_color = Color(1,0.93,0.82,1)
+light_energy = 1.35
+shadow_enabled = true
+shadow_blur = 1.5
+directional_shadow_mode = 0
+directional_shadow_max_distance = 12.0
+[node name="Rim" type="OmniLight3D" parent="Viewport"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 2.5, -1.7)
+light_color = Color(1,0.34,0.22,1)
+light_energy = 3.0
+omni_range = 5.0
+[node name="Fill" type="OmniLight3D" parent="Viewport"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 1.1, 2.6)
+light_color = Color(0.78,0.84,1,1)
+light_energy = 0.7
+omni_range = 9.0
+[node name="Camera" type="Camera3D" parent="Viewport"]
+transform = Transform3D(1.0, 0.0, -0.0, -0.0, 0.9971, 0.0767, 0.0, -0.0767, 0.9971, 0, 1.3, 5.2)
+fov = 30.0
+[node name="Stage" type="Node3D" parent="Viewport"]
+[node name="Pedestal" type="MeshInstance3D" parent="Viewport/Stage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+mesh = SubResource("pedestal_mesh")
+[node name="Trim" type="MeshInstance3D" parent="Viewport/Stage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+cast_shadow = 0
+mesh = SubResource("trim_mesh")
+[node name="GlowCyborgs" type="MeshInstance3D" parent="Viewport/Stage"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.01, 0)
+cast_shadow = 0
+mesh = SubResource("glow_cyborgs_mesh")
+[node name="GlowKnights" type="MeshInstance3D" parent="Viewport/Stage"]
+unique_name_in_owner = true
+visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.01, 0)
+cast_shadow = 0
+mesh = SubResource("glow_knights_mesh")
+[node name="Turntable" type="Node3D" parent="Viewport/Stage"]
+unique_name_in_owner = true
+transform = Transform3D(-0.9063, 0, -0.4226, 0, 1, 0, 0.4226, 0, -0.9063, 0, 0, 0)
+[node name="Deforester" parent="Viewport/Stage/Turntable" instance=ExtResource("deforester")]
+[node name="Marine" parent="Viewport/Stage/Turntable" instance=ExtResource("marine")]
+visible = false

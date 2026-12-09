@@ -1,0 +1,85 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://scripts/ui/deco_frame.gd" id="frame_script"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud_frame.png" id="cyborg_frame"]
+[ext_resource type="Texture2D" path="res://assets/ui/knights_hud_frame.png" id="knights_frame"]
+[node name="DecoFrame" type="Control"]
+editor_description = "The game's art-deco frame round a menu panel (docs/MAIN_MENU.md): the Cyborgs' hud_frame.png, or the Knights' when `style` is arthurian_knights. Each half is a NinePatchRect, so the corners and the emblem keep their shape at any size and only the plain bars stretch. It takes no clicks."
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("frame_script")
+[node name="Cyborgs" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+[node name="Left" type="NinePatchRect" parent="Cyborgs"]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 0.5
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("cyborg_frame")
+draw_center = false
+region_rect = Rect2(0,0,220,147)
+patch_margin_left = 55
+patch_margin_top = 45
+patch_margin_right = 105
+patch_margin_bottom = 47
+[node name="Right" type="NinePatchRect" parent="Cyborgs"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("cyborg_frame")
+draw_center = false
+region_rect = Rect2(220,0,220,147)
+patch_margin_left = 105
+patch_margin_top = 45
+patch_margin_right = 55
+patch_margin_bottom = 47
+[node name="Knights" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+[node name="Left" type="NinePatchRect" parent="Knights"]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 0.5
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("knights_frame")
+draw_center = false
+region_rect = Rect2(0,0,220,147)
+patch_margin_left = 55
+patch_margin_top = 45
+patch_margin_right = 105
+patch_margin_bottom = 47
+[node name="Right" type="NinePatchRect" parent="Knights"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("knights_frame")
+draw_center = false
+region_rect = Rect2(220,0,220,147)
+patch_margin_left = 105
+patch_margin_top = 45
+patch_margin_right = 55
+patch_margin_bottom = 47

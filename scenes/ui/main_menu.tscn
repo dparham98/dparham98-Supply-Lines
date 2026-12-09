@@ -4,7 +4,15 @@
 [ext_resource type="Texture2D" path="res://assets/maps/source_map.png" id="map"]
 [ext_resource type="PackedScene" path="res://scenes/ui/volume_settings.tscn" id="volume"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hotkey_settings.tscn" id="hotkeys"]
+[ext_resource type="PackedScene" path="res://scenes/ui/faction_card.tscn" id="card"]
+[ext_resource type="PackedScene" path="res://scenes/ui/deco_frame.tscn" id="frame"]
+[ext_resource type="Script" path="res://scripts/ui/menu_tile.gd" id="tile_script"]
+[ext_resource type="Texture2D" path="res://assets/ui/renders/ubermech.png" id="art_vs_ai"]
+[ext_resource type="Texture2D" path="res://assets/ui/renders/azure_dragon.png" id="art_ladder"]
+[ext_resource type="Texture2D" path="res://assets/ui/renders/train.png" id="art_custom"]
+[ext_resource type="Texture2D" path="res://assets/ui/renders/generator.png" id="art_options"]
 [sub_resource type="ButtonGroup" id="modes"]
+[sub_resource type="ButtonGroup" id="ladder_factions"]
 [sub_resource type="StyleBoxFlat" id="menu_panel"]
 content_margin_left = 36.0
 content_margin_top = 28.0
@@ -22,8 +30,141 @@ corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 shadow_color = Color(0,0,0,0.55)
 shadow_size = 16
+[sub_resource type="StyleBoxFlat" id="panel"]
+content_margin_left = 28.0
+content_margin_top = 22.0
+content_margin_right = 28.0
+content_margin_bottom = 22.0
+bg_color = Color(0.06,0.052,0.045,0.93)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.45,0.36,0.22,1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+[sub_resource type="StyleBoxFlat" id="tile_backing"]
+bg_color = Color(0.05,0.044,0.038,0.94)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+[sub_resource type="StyleBoxEmpty" id="tile_plain"]
+[sub_resource type="StyleBoxFlat" id="tile_focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1,0.86,0.55,0.9)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+expand_margin_left = 6.0
+expand_margin_top = 6.0
+expand_margin_right = 6.0
+expand_margin_bottom = 6.0
+[sub_resource type="StyleBoxFlat" id="key_badge"]
+content_margin_left = 6.0
+content_margin_top = 1.0
+content_margin_right = 6.0
+content_margin_bottom = 1.0
+bg_color = Color(0.05,0.055,0.047,1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.7,0.58,0.38,1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+[sub_resource type="StyleBoxFlat" id="list_panel"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.094,0.097,0.08,1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.451,0.42,0.349,1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+[sub_resource type="StyleBoxFlat" id="list_focus"]
+draw_center = false
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.855,0.69,0.4,1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+[sub_resource type="StyleBoxFlat" id="list_selected"]
+content_margin_left = 6.0
+content_margin_right = 6.0
+bg_color = Color(0.36,0.09,0.09,1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.855,0.69,0.4,1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+[sub_resource type="FontVariation" id="display_font"]
+spacing_glyph = 3
+variation_embolden = 0.6
+[sub_resource type="FontVariation" id="title_font"]
+spacing_glyph = 10
+variation_embolden = 0.9
+[sub_resource type="Gradient" id="vignette_gradient"]
+offsets = PackedFloat32Array(0,0.5,1)
+colors = PackedColorArray(0,0,0,0,0,0,0,0.25,0,0,0,0.9)
+[sub_resource type="GradientTexture2D" id="vignette"]
+gradient = SubResource("vignette_gradient")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5,0.45)
+fill_to = Vector2(1.05,1.05)
+[sub_resource type="Gradient" id="glow_gradient"]
+offsets = PackedFloat32Array(0,1)
+colors = PackedColorArray(1,0.58,0.22,0.42,1,0.58,0.22,0)
+[sub_resource type="GradientTexture2D" id="tile_glow"]
+gradient = SubResource("glow_gradient")
+width = 256
+height = 128
+fill = 1
+fill_from = Vector2(0.2,0.5)
+fill_to = Vector2(0.78,0.5)
+[sub_resource type="InputEventKey" id="key_v"]
+keycode = 86
+[sub_resource type="Shortcut" id="shortcut_v"]
+events = [SubResource("key_v")]
+[sub_resource type="InputEventKey" id="key_l"]
+keycode = 76
+[sub_resource type="Shortcut" id="shortcut_l"]
+events = [SubResource("key_l")]
+[sub_resource type="InputEventKey" id="key_c"]
+keycode = 67
+[sub_resource type="Shortcut" id="shortcut_c"]
+events = [SubResource("key_c")]
+[sub_resource type="InputEventKey" id="key_o"]
+keycode = 79
+[sub_resource type="Shortcut" id="shortcut_o"]
+events = [SubResource("key_o")]
 [node name="MainMenu" type="Control"]
-editor_description = "The main menu (docs/MAIN_MENU.md): the game opens here. Choose the match and the factions; Start match loads Two Lakes through MatchSetup."
+editor_description = "The main menu (docs/MAIN_MENU.md): the game opens here, on a front screen after StarCraft's, whose tiles open VS AI, the ranked ladder, custom games and the options. Each screen is a child of Center; main_menu.gd shows one at a time and Back (Esc) returns. The ladder and custom games are previews until the online service exists."
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -49,7 +190,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-modulate = Color(0.42,0.38,0.33,1)
+modulate = Color(0.3,0.27,0.23,1)
 texture = ExtResource("map")
 expand_mode = 1
 stretch_mode = 6
@@ -61,8 +202,8 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.03,0.025,0.02,0.45)
-[node name="Center" type="CenterContainer" parent="."]
+color = Color(0.03,0.025,0.02,0.5)
+[node name="Vignette" type="TextureRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -70,188 +211,1556 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-[node name="Panel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(560,0)
-layout_mode = 2
-theme_override_styles/panel = SubResource("menu_panel")
-[node name="Body" type="VBoxContainer" parent="Center/Panel"]
-layout_mode = 2
-theme_override_constants/separation = 10
-[node name="Title" type="Label" parent="Center/Panel/Body"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_font_sizes/font_size = 40
-text = "SUPPLY LINES"
-horizontal_alignment = 1
-[node name="Subtitle" type="Label" parent="Center/Panel/Body"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
-text = "Skirmish on Two Lakes"
-horizontal_alignment = 1
-[node name="Gap1" type="Control" parent="Center/Panel/Body"]
-custom_minimum_size = Vector2(0,8)
-layout_mode = 2
+texture = SubResource("vignette")
+expand_mode = 1
+[node name="Center" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
-[node name="MatchHeading" type="Label" parent="Center/Panel/Body"]
+[node name="Front" type="Control" parent="Center"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+[node name="Masthead" type="VBoxContainer" parent="Center/Front"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 70.0
+offset_bottom = 230.0
+grow_horizontal = 2
+theme_override_constants/separation = 4
+mouse_filter = 2
+[node name="Title" type="Label" parent="Center/Front/Masthead"]
 layout_mode = 2
+theme_override_colors/font_outline_color = Color(0.08,0.04,0.02,1)
+theme_override_constants/outline_size = 10
+theme_override_colors/font_shadow_color = Color(0,0,0,0.6)
+theme_override_constants/shadow_offset_y = 4
+theme_override_fonts/font = SubResource("title_font")
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 84
+text = "SUPPLY LINES"
+[node name="Tagline" type="Label" parent="Center/Front/Masthead"]
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.85,0.69,0.4,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 15
+text = "CYBORGS   ·   ARTHURIAN KNIGHTS"
+[node name="Tiles" type="GridContainer" parent="Center/Front"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -616.0
+offset_top = -176.0
+offset_right = 616.0
+offset_bottom = 276.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/h_separation = 32
+theme_override_constants/v_separation = 32
+columns = 2
+[node name="VsAITile" type="Button" parent="Center/Front/Tiles"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(600,210)
+theme_override_styles/normal = SubResource("tile_plain")
+theme_override_styles/hover = SubResource("tile_plain")
+theme_override_styles/pressed = SubResource("tile_plain")
+theme_override_styles/disabled = SubResource("tile_plain")
+theme_override_styles/focus = SubResource("tile_focus")
+shortcut = SubResource("shortcut_v")
+script = ExtResource("tile_script")
+[node name="Backing" type="Panel" parent="Center/Front/Tiles/VsAITile"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 12.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = -12.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("tile_backing")
+[node name="Glow" type="TextureRect" parent="Center/Front/Tiles/VsAITile"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = -16.0
+mouse_filter = 2
+modulate = Color(1,1,1,0)
+texture = SubResource("tile_glow")
+expand_mode = 1
+[node name="Art" type="TextureRect" parent="Center/Front/Tiles/VsAITile"]
+layout_mode = 1
+offset_left = 34.0
+offset_top = 25.0
+offset_right = 204.0
+offset_bottom = 195.0
+mouse_filter = 2
+texture = ExtResource("art_vs_ai")
+expand_mode = 1
+stretch_mode = 5
+[node name="Title" type="Label" parent="Center/Front/Tiles/VsAITile"]
+layout_mode = 1
+offset_left = 222.0
+offset_top = 52.0
+offset_right = 560.0
+offset_bottom = 92.0
+mouse_filter = 2
+modulate = Color(0.95,0.7,0.3,1)
+theme_override_colors/font_outline_color = Color(0,0,0,0.8)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 30
+text = "VS AI"
+[node name="Blurb" type="Label" parent="Center/Front/Tiles/VsAITile"]
+layout_mode = 1
+offset_left = 222.0
+offset_top = 96.0
+offset_right = 556.0
+offset_bottom = 166.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+text = "Skirmish against the computer, play a sandbox with no opponent, or watch two AIs fight."
+[node name="Key" type="Label" parent="Center/Front/Tiles/VsAITile"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -66.0
+offset_top = 54.0
+offset_right = -42.0
+offset_bottom = 76.0
+grow_horizontal = 0
+mouse_filter = 2
 theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
 theme_override_font_sizes/font_size = 13
-text = "MATCH"
-[node name="Modes" type="VBoxContainer" parent="Center/Panel/Body"]
-layout_mode = 2
-theme_override_constants/separation = 6
-[node name="ModeAI" type="Button" parent="Center/Panel/Body/Modes"]
+theme_override_styles/normal = SubResource("key_badge")
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "V"
+[node name="Frame" parent="Center/Front/Tiles/VsAITile" instance=ExtResource("frame")]
+layout_mode = 1
+[node name="LadderTile" type="Button" parent="Center/Front/Tiles"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0,40)
 layout_mode = 2
+custom_minimum_size = Vector2(600,210)
+theme_override_styles/normal = SubResource("tile_plain")
+theme_override_styles/hover = SubResource("tile_plain")
+theme_override_styles/pressed = SubResource("tile_plain")
+theme_override_styles/disabled = SubResource("tile_plain")
+theme_override_styles/focus = SubResource("tile_focus")
+shortcut = SubResource("shortcut_l")
+script = ExtResource("tile_script")
+[node name="Backing" type="Panel" parent="Center/Front/Tiles/LadderTile"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 12.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = -12.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("tile_backing")
+[node name="Glow" type="TextureRect" parent="Center/Front/Tiles/LadderTile"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = -16.0
+mouse_filter = 2
+modulate = Color(1,1,1,0)
+texture = SubResource("tile_glow")
+expand_mode = 1
+[node name="Art" type="TextureRect" parent="Center/Front/Tiles/LadderTile"]
+layout_mode = 1
+offset_left = 34.0
+offset_top = 25.0
+offset_right = 204.0
+offset_bottom = 195.0
+mouse_filter = 2
+texture = ExtResource("art_ladder")
+expand_mode = 1
+stretch_mode = 5
+[node name="Title" type="Label" parent="Center/Front/Tiles/LadderTile"]
+layout_mode = 1
+offset_left = 222.0
+offset_top = 52.0
+offset_right = 560.0
+offset_bottom = 92.0
+mouse_filter = 2
+modulate = Color(0.95,0.7,0.3,1)
+theme_override_colors/font_outline_color = Color(0,0,0,0.8)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 30
+text = "RANKED LADDER"
+[node name="Blurb" type="Label" parent="Center/Front/Tiles/LadderTile"]
+layout_mode = 1
+offset_left = 222.0
+offset_top = 96.0
+offset_right = 556.0
+offset_bottom = 166.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+text = "Queue for a ranked 1 v 1 with your faction's unit at your side. A preview until the ladder is online."
+[node name="Key" type="Label" parent="Center/Front/Tiles/LadderTile"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -66.0
+offset_top = 54.0
+offset_right = -42.0
+offset_bottom = 76.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("key_badge")
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "L"
+[node name="Frame" parent="Center/Front/Tiles/LadderTile" instance=ExtResource("frame")]
+layout_mode = 1
+[node name="CustomTile" type="Button" parent="Center/Front/Tiles"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(600,210)
+theme_override_styles/normal = SubResource("tile_plain")
+theme_override_styles/hover = SubResource("tile_plain")
+theme_override_styles/pressed = SubResource("tile_plain")
+theme_override_styles/disabled = SubResource("tile_plain")
+theme_override_styles/focus = SubResource("tile_focus")
+shortcut = SubResource("shortcut_c")
+script = ExtResource("tile_script")
+[node name="Backing" type="Panel" parent="Center/Front/Tiles/CustomTile"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 12.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = -12.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("tile_backing")
+[node name="Glow" type="TextureRect" parent="Center/Front/Tiles/CustomTile"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = -16.0
+mouse_filter = 2
+modulate = Color(1,1,1,0)
+texture = SubResource("tile_glow")
+expand_mode = 1
+[node name="Art" type="TextureRect" parent="Center/Front/Tiles/CustomTile"]
+layout_mode = 1
+offset_left = 34.0
+offset_top = 25.0
+offset_right = 204.0
+offset_bottom = 195.0
+mouse_filter = 2
+texture = ExtResource("art_custom")
+expand_mode = 1
+stretch_mode = 5
+[node name="Title" type="Label" parent="Center/Front/Tiles/CustomTile"]
+layout_mode = 1
+offset_left = 222.0
+offset_top = 52.0
+offset_right = 560.0
+offset_bottom = 92.0
+mouse_filter = 2
+modulate = Color(0.95,0.7,0.3,1)
+theme_override_colors/font_outline_color = Color(0,0,0,0.8)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 30
+text = "CUSTOM GAMES"
+[node name="Blurb" type="Label" parent="Center/Front/Tiles/CustomTile"]
+layout_mode = 1
+offset_left = 222.0
+offset_top = 96.0
+offset_right = 556.0
+offset_bottom = 166.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+text = "Find a lobby to join, or host your own: name it, pick the map and fill the slots."
+[node name="Key" type="Label" parent="Center/Front/Tiles/CustomTile"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -66.0
+offset_top = 54.0
+offset_right = -42.0
+offset_bottom = 76.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("key_badge")
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "C"
+[node name="Frame" parent="Center/Front/Tiles/CustomTile" instance=ExtResource("frame")]
+layout_mode = 1
+[node name="OptionsTile" type="Button" parent="Center/Front/Tiles"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(600,210)
+theme_override_styles/normal = SubResource("tile_plain")
+theme_override_styles/hover = SubResource("tile_plain")
+theme_override_styles/pressed = SubResource("tile_plain")
+theme_override_styles/disabled = SubResource("tile_plain")
+theme_override_styles/focus = SubResource("tile_focus")
+shortcut = SubResource("shortcut_o")
+script = ExtResource("tile_script")
+[node name="Backing" type="Panel" parent="Center/Front/Tiles/OptionsTile"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 12.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = -12.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("tile_backing")
+[node name="Glow" type="TextureRect" parent="Center/Front/Tiles/OptionsTile"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = -16.0
+mouse_filter = 2
+modulate = Color(1,1,1,0)
+texture = SubResource("tile_glow")
+expand_mode = 1
+[node name="Art" type="TextureRect" parent="Center/Front/Tiles/OptionsTile"]
+layout_mode = 1
+offset_left = 34.0
+offset_top = 25.0
+offset_right = 204.0
+offset_bottom = 195.0
+mouse_filter = 2
+texture = ExtResource("art_options")
+expand_mode = 1
+stretch_mode = 5
+[node name="Title" type="Label" parent="Center/Front/Tiles/OptionsTile"]
+layout_mode = 1
+offset_left = 222.0
+offset_top = 52.0
+offset_right = 560.0
+offset_bottom = 92.0
+mouse_filter = 2
+modulate = Color(0.95,0.7,0.3,1)
+theme_override_colors/font_outline_color = Color(0,0,0,0.8)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 30
+text = "OPTIONS"
+[node name="Blurb" type="Label" parent="Center/Front/Tiles/OptionsTile"]
+layout_mode = 1
+offset_left = 222.0
+offset_top = 96.0
+offset_right = 556.0
+offset_bottom = 166.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+text = "Graphics, audio and hotkeys, kept for next time."
+[node name="Key" type="Label" parent="Center/Front/Tiles/OptionsTile"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -66.0
+offset_top = 54.0
+offset_right = -42.0
+offset_bottom = 76.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("key_badge")
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "O"
+[node name="Frame" parent="Center/Front/Tiles/OptionsTile" instance=ExtResource("frame")]
+layout_mode = 1
+[node name="Footer" type="HBoxContainer" parent="Center/Front"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 80.0
+offset_top = -88.0
+offset_right = -80.0
+offset_bottom = -40.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 16
+[node name="Quit" type="Button" parent="Center/Front/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(160,48)
+tooltip_text = "Close the game."
+text = "Exit"
+[node name="Spacer" type="Control" parent="Center/Front/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+[node name="OnlineStatus" type="Label" parent="Center/Front/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 13
+text = "Online services: not connected yet. The ladder and custom games are previews."
+[node name="Skirmish" type="Control" parent="Center"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+[node name="Header" type="VBoxContainer" parent="Center/Skirmish"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 80.0
+offset_top = 40.0
+offset_right = -80.0
+offset_bottom = 128.0
+grow_horizontal = 2
+theme_override_constants/separation = 2
+mouse_filter = 2
+[node name="Title" type="Label" parent="Center/Skirmish/Header"]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0,0,0,0.85)
+theme_override_constants/outline_size = 6
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 38
+text = "VS AI"
+[node name="Subtitle" type="Label" parent="Center/Skirmish/Header"]
+layout_mode = 2
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 15
+text = "Skirmish on Two Lakes against the computer, alone, or as a spectator."
+[node name="Rule" type="ColorRect" parent="Center/Skirmish"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 80.0
+offset_top = 136.0
+offset_right = -80.0
+offset_bottom = 137.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0.72,0.52,0.26,0.55)
+[node name="Body" type="HBoxContainer" parent="Center/Skirmish"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 80.0
+offset_top = 160.0
+offset_right = -80.0
+offset_bottom = -108.0
+mouse_filter = 2
+theme_override_constants/separation = 28
+[node name="SkirmishCard" parent="Center/Skirmish/Body" instance=ExtResource("card")]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(440,0)
+[node name="Settings" type="PanelContainer" parent="Center/Skirmish/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("panel")
+[node name="Columns" type="HBoxContainer" parent="Center/Skirmish/Body/Settings"]
+theme_override_constants/separation = 36
+[node name="Body" type="VBoxContainer" parent="Center/Skirmish/Body/Settings/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+[node name="MatchHeading" type="Label" parent="Center/Skirmish/Body/Settings/Columns/Body"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 13
+text = "MATCH"
+[node name="Modes" type="VBoxContainer" parent="Center/Skirmish/Body/Settings/Columns/Body"]
+theme_override_constants/separation = 6
+[node name="ModeAI" type="Button" parent="Center/Skirmish/Body/Settings/Columns/Body/Modes"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0,40)
 toggle_mode = true
 button_pressed = true
 button_group = SubResource("modes")
+alignment = 0
 text = "Play against 1 AI"
-alignment = 0
-[node name="ModeSandbox" type="Button" parent="Center/Panel/Body/Modes"]
+[node name="ModeSandbox" type="Button" parent="Center/Skirmish/Body/Settings/Columns/Body/Modes"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0,40)
 layout_mode = 2
+custom_minimum_size = Vector2(0,40)
 toggle_mode = true
 button_group = SubResource("modes")
+alignment = 0
 text = "Play with no opponent (sandbox)"
-alignment = 0
-[node name="ModeSpectate" type="Button" parent="Center/Panel/Body/Modes"]
+[node name="ModeSpectate" type="Button" parent="Center/Skirmish/Body/Settings/Columns/Body/Modes"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0,40)
 layout_mode = 2
+custom_minimum_size = Vector2(0,40)
 toggle_mode = true
 button_group = SubResource("modes")
-text = "Spectate: AI against AI"
 alignment = 0
-[node name="ModeNote" type="Label" parent="Center/Panel/Body"]
+text = "Spectate: AI against AI"
+[node name="ModeNote" type="Label" parent="Center/Skirmish/Body/Settings/Columns/Body"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(488,40)
 layout_mode = 2
+custom_minimum_size = Vector2(0,40)
+autowrap_mode = 3
 theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
 theme_override_font_sizes/font_size = 13
 text = ""
-autowrap_mode = 3
-[node name="Gap2" type="Control" parent="Center/Panel/Body"]
-custom_minimum_size = Vector2(0,4)
+[node name="Gap1" type="Control" parent="Center/Skirmish/Body/Settings/Columns/Body"]
 layout_mode = 2
+custom_minimum_size = Vector2(0,4)
 mouse_filter = 2
-[node name="FactionHeading" type="Label" parent="Center/Panel/Body"]
+[node name="FactionHeading" type="Label" parent="Center/Skirmish/Body/Settings/Columns/Body"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("display_font")
 theme_override_font_sizes/font_size = 13
 text = "FACTIONS"
-[node name="Factions" type="VBoxContainer" parent="Center/Panel/Body"]
-layout_mode = 2
+[node name="Factions" type="VBoxContainer" parent="Center/Skirmish/Body/Settings/Columns/Body"]
 theme_override_constants/separation = 6
-[node name="PlayerRow" type="HBoxContainer" parent="Center/Panel/Body/Factions"]
+[node name="PlayerRow" type="HBoxContainer" parent="Center/Skirmish/Body/Settings/Columns/Body/Factions"]
 unique_name_in_owner = true
-layout_mode = 2
 theme_override_constants/separation = 12
-[node name="PlayerSide" type="Label" parent="Center/Panel/Body/Factions/PlayerRow"]
+[node name="PlayerSide" type="Label" parent="Center/Skirmish/Body/Settings/Columns/Body/Factions/PlayerRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(130,0)
 layout_mode = 2
+custom_minimum_size = Vector2(160,0)
 text = "You"
-[node name="PlayerFaction" type="OptionButton" parent="Center/Panel/Body/Factions/PlayerRow"]
+[node name="PlayerFaction" type="OptionButton" parent="Center/Skirmish/Body/Settings/Columns/Body/Factions/PlayerRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0,36)
 layout_mode = 2
+custom_minimum_size = Vector2(0,36)
 size_flags_horizontal = 3
-tooltip_text = "The faction for the West start. Only the Cyborgs can be played yet."
+tooltip_text = "The faction for the West start."
 selected = 0
 item_count = 2
 popup/item_0/text = "Cyborgs"
 popup/item_0/id = 0
 popup/item_1/text = "Arthurian Knights"
 popup/item_1/id = 1
-[node name="EnemyRow" type="HBoxContainer" parent="Center/Panel/Body/Factions"]
+[node name="EnemyRow" type="HBoxContainer" parent="Center/Skirmish/Body/Settings/Columns/Body/Factions"]
 unique_name_in_owner = true
-layout_mode = 2
 theme_override_constants/separation = 12
-[node name="EnemySide" type="Label" parent="Center/Panel/Body/Factions/EnemyRow"]
+[node name="EnemySide" type="Label" parent="Center/Skirmish/Body/Settings/Columns/Body/Factions/EnemyRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(130,0)
 layout_mode = 2
+custom_minimum_size = Vector2(160,0)
 text = "AI opponent"
-[node name="EnemyFaction" type="OptionButton" parent="Center/Panel/Body/Factions/EnemyRow"]
+[node name="EnemyFaction" type="OptionButton" parent="Center/Skirmish/Body/Settings/Columns/Body/Factions/EnemyRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0,36)
 layout_mode = 2
+custom_minimum_size = Vector2(0,36)
 size_flags_horizontal = 3
-tooltip_text = "The faction for the East start. Only the Cyborgs can be played yet."
+tooltip_text = "The faction for the East start."
 selected = 0
 item_count = 2
 popup/item_0/text = "Cyborgs"
 popup/item_0/id = 0
-popup/item_1/text = "Arthurian Knights · You only"
+popup/item_1/text = "Arthurian Knights"
 popup/item_1/id = 1
-popup/item_1/disabled = true
-[node name="Gap4" type="Control" parent="Center/Panel/Body"]
-custom_minimum_size = Vector2(0,4)
+[node name="Divider" type="ColorRect" parent="Center/Skirmish/Body/Settings/Columns"]
 layout_mode = 2
+custom_minimum_size = Vector2(1,0)
 mouse_filter = 2
-[node name="GraphicsHeading" type="Label" parent="Center/Panel/Body"]
+color = Color(0.72,0.52,0.26,0.3)
+[node name="MapInfo" type="VBoxContainer" parent="Center/Skirmish/Body/Settings/Columns"]
+layout_mode = 2
+custom_minimum_size = Vector2(300,0)
+theme_override_constants/separation = 10
+[node name="MapHeading" type="Label" parent="Center/Skirmish/Body/Settings/Columns/MapInfo"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("display_font")
 theme_override_font_sizes/font_size = 13
-text = "SETTINGS"
-[node name="GraphicsRow" type="HBoxContainer" parent="Center/Panel/Body"]
+text = "MAP"
+[node name="MapThumb" type="TextureRect" parent="Center/Skirmish/Body/Settings/Columns/MapInfo"]
 layout_mode = 2
+custom_minimum_size = Vector2(300,300)
+mouse_filter = 2
+texture = ExtResource("map")
+expand_mode = 1
+stretch_mode = 6
+[node name="MapName" type="Label" parent="Center/Skirmish/Body/Settings/Columns/MapInfo"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 18
+text = "Two Lakes"
+[node name="MapBlurb" type="Label" parent="Center/Skirmish/Body/Settings/Columns/MapInfo"]
+layout_mode = 2
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 13
+text = "Six starts round two lakes, with iron, wood and coal between them. You take the West start; the opponent the East."
+[node name="Footer" type="HBoxContainer" parent="Center/Skirmish"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 80.0
+offset_top = -88.0
+offset_right = -80.0
+offset_bottom = -40.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 16
+[node name="SkirmishBack" type="Button" parent="Center/Skirmish/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(160,48)
+tooltip_text = "Back to the main menu (Esc)."
+text = "Back"
+[node name="Spacer" type="Control" parent="Center/Skirmish/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+[node name="Start" type="Button" parent="Center/Skirmish/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(260,48)
+theme_override_font_sizes/font_size = 17
+text = "Start match"
+[node name="Ladder" type="Control" parent="Center"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+[node name="Header" type="VBoxContainer" parent="Center/Ladder"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 80.0
+offset_top = 40.0
+offset_right = -80.0
+offset_bottom = 128.0
+grow_horizontal = 2
+theme_override_constants/separation = 2
+mouse_filter = 2
+[node name="Title" type="Label" parent="Center/Ladder/Header"]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0,0,0,0.85)
+theme_override_constants/outline_size = 6
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 38
+text = "RANKED LADDER"
+[node name="Subtitle" type="Label" parent="Center/Ladder/Header"]
+layout_mode = 2
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 15
+text = "1 v 1 on Two Lakes. A preview: no ladder server is connected yet, so a search runs but never finds an opponent."
+[node name="Rule" type="ColorRect" parent="Center/Ladder"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 80.0
+offset_top = 136.0
+offset_right = -80.0
+offset_bottom = 137.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0.72,0.52,0.26,0.55)
+[node name="Body" type="HBoxContainer" parent="Center/Ladder"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 80.0
+offset_top = 160.0
+offset_right = -80.0
+offset_bottom = -108.0
+mouse_filter = 2
+theme_override_constants/separation = 24
+[node name="You" type="VBoxContainer" parent="Center/Ladder/Body"]
+layout_mode = 2
+custom_minimum_size = Vector2(440,0)
 theme_override_constants/separation = 12
-[node name="GraphicsSummary" type="Label" parent="Center/Panel/Body/GraphicsRow"]
+[node name="LadderYou" parent="Center/Ladder/Body/You" instance=ExtResource("card")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+[node name="Picker" type="HBoxContainer" parent="Center/Ladder/Body/You"]
+theme_override_constants/separation = 8
+[node name="LadderCyborgs" type="Button" parent="Center/Ladder/Body/You/Picker"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0,44)
+tooltip_text = "Queue as the Cyborgs: your unit is the Deforester."
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+button_group = SubResource("ladder_factions")
+text = "Cyborgs"
+[node name="LadderKnights" type="Button" parent="Center/Ladder/Body/You/Picker"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0,44)
+tooltip_text = "Queue as the Arthurian Knights: your unit is the Round Table Marine."
+size_flags_horizontal = 3
+toggle_mode = true
+button_group = SubResource("ladder_factions")
+text = "Knights"
+[node name="LadderRandom" type="Button" parent="Center/Ladder/Body/You/Picker"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0,44)
+tooltip_text = "Queue as a faction picked at random when the match starts."
+size_flags_horizontal = 3
+toggle_mode = true
+button_group = SubResource("ladder_factions")
+text = "Random"
+[node name="Middle" type="VBoxContainer" parent="Center/Ladder/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 10
+[node name="Versus" type="Label" parent="Center/Ladder/Body/Middle"]
+layout_mode = 2
+theme_override_fonts/font = SubResource("title_font")
+theme_override_colors/font_outline_color = Color(0.08,0.04,0.02,1)
+theme_override_constants/outline_size = 10
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 88
+text = "VS"
+[node name="QueueTime" type="Label" parent="Center/Ladder/Body/Middle"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 40
+text = "0:00"
+[node name="QueueStatus" type="Label" parent="Center/Ladder/Body/Middle"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0,48)
+horizontal_alignment = 1
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 16
+text = "Pick a faction, then Find match."
+[node name="Rule" type="ColorRect" parent="Center/Ladder/Body/Middle"]
+layout_mode = 2
+custom_minimum_size = Vector2(0,1)
+mouse_filter = 2
+color = Color(0.72,0.52,0.26,0.4)
+[node name="QueueMode" type="Label" parent="Center/Ladder/Body/Middle"]
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 13
+text = "Ranked 1 v 1"
+[node name="MapPool" type="Label" parent="Center/Ladder/Body/Middle"]
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 13
+text = "Map pool: Two Lakes"
+[node name="QueueNote" type="Label" parent="Center/Ladder/Body/Middle"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 13
+text = "Practice vs AI plays the computer now, as your queued faction."
+[node name="Them" type="VBoxContainer" parent="Center/Ladder/Body"]
+layout_mode = 2
+custom_minimum_size = Vector2(440,0)
+theme_override_constants/separation = 12
+[node name="LadderOpponent" parent="Center/Ladder/Body/Them" instance=ExtResource("card")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+side = "OPPONENT"
+faction = &"unknown"
+facing_degrees = -25.0
+[node name="OpponentNote" type="Label" parent="Center/Ladder/Body/Them"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0,44)
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 14
+text = "Find match to start searching."
+[node name="Footer" type="HBoxContainer" parent="Center/Ladder"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 80.0
+offset_top = -88.0
+offset_right = -80.0
+offset_bottom = -40.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 16
+[node name="LadderBack" type="Button" parent="Center/Ladder/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(160,48)
+tooltip_text = "Back to the main menu (Esc). Leaving stops the search."
+text = "Back"
+[node name="Spacer" type="Control" parent="Center/Ladder/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+[node name="LadderPractice" type="Button" parent="Center/Ladder/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(220,48)
+tooltip_text = "Start a match on Two Lakes against the computer now, as your queued faction. The computer's faction is a surprise, as on the ladder."
+text = "Practice vs AI"
+[node name="FindMatch" type="Button" parent="Center/Ladder/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(260,48)
+theme_override_font_sizes/font_size = 17
+text = "Find match"
+[node name="Custom" type="Control" parent="Center"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+[node name="Header" type="VBoxContainer" parent="Center/Custom"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 80.0
+offset_top = 40.0
+offset_right = -80.0
+offset_bottom = 128.0
+grow_horizontal = 2
+theme_override_constants/separation = 2
+mouse_filter = 2
+[node name="Title" type="Label" parent="Center/Custom/Header"]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0,0,0,0.85)
+theme_override_constants/outline_size = 6
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 38
+text = "CUSTOM GAMES"
+[node name="Subtitle" type="Label" parent="Center/Custom/Header"]
+layout_mode = 2
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 15
+text = "Join a lobby someone is hosting, or host your own."
+[node name="Rule" type="ColorRect" parent="Center/Custom"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 80.0
+offset_top = 136.0
+offset_right = -80.0
+offset_bottom = 137.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0.72,0.52,0.26,0.55)
+[node name="Body" type="HBoxContainer" parent="Center/Custom"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 80.0
+offset_top = 160.0
+offset_right = -80.0
+offset_bottom = -108.0
+mouse_filter = 2
+theme_override_constants/separation = 24
+[node name="List" type="PanelContainer" parent="Center/Custom/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("panel")
+[node name="Body" type="VBoxContainer" parent="Center/Custom/Body/List"]
+theme_override_constants/separation = 8
+[node name="Columns" type="HBoxContainer" parent="Center/Custom/Body/List/Body"]
+theme_override_constants/separation = 12
+[node name="GameColumn" type="Label" parent="Center/Custom/Body/List/Body/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 13
+text = "GAME"
+[node name="HostColumn" type="Label" parent="Center/Custom/Body/List/Body/Columns"]
+layout_mode = 2
+custom_minimum_size = Vector2(200,0)
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 13
+text = "HOST"
+[node name="MapColumn" type="Label" parent="Center/Custom/Body/List/Body/Columns"]
+layout_mode = 2
+custom_minimum_size = Vector2(180,0)
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 13
+text = "MAP"
+[node name="PlayersColumn" type="Label" parent="Center/Custom/Body/List/Body/Columns"]
+layout_mode = 2
+custom_minimum_size = Vector2(90,0)
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 13
+text = "PLAYERS"
+[node name="Rule" type="ColorRect" parent="Center/Custom/Body/List/Body"]
+layout_mode = 2
+custom_minimum_size = Vector2(0,1)
+mouse_filter = 2
+color = Color(0.72,0.52,0.26,0.4)
+[node name="Area" type="Control" parent="Center/Custom/Body/List/Body"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+[node name="Lobbies" type="Tree" parent="Center/Custom/Body/List/Body/Area"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("list_panel")
+theme_override_styles/focus = SubResource("list_focus")
+theme_override_styles/selected = SubResource("list_selected")
+theme_override_styles/selected_focus = SubResource("list_selected")
+columns = 4
+hide_root = true
+select_mode = 1
+[node name="LobbiesEmpty" type="CenterContainer" parent="Center/Custom/Body/List/Body/Area"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+[node name="Body" type="VBoxContainer" parent="Center/Custom/Body/List/Body/Area/LobbiesEmpty"]
+layout_mode = 2
+custom_minimum_size = Vector2(520,0)
+theme_override_constants/separation = 12
+[node name="EmptyTitle" type="Label" parent="Center/Custom/Body/List/Body/Area/LobbiesEmpty/Body"]
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 22
+text = "No lobbies to join"
+[node name="EmptyBody" type="Label" parent="Center/Custom/Body/List/Body/Area/LobbiesEmpty/Body"]
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 14
+text = "Custom games aren't online yet, so no one's lobby can be listed here. Host a lobby to set up a match against the computer now."
+[node name="Action" type="CenterContainer" parent="Center/Custom/Body/List/Body/Area/LobbiesEmpty/Body"]
+layout_mode = 2
+[node name="CreateFromEmpty" type="Button" parent="Center/Custom/Body/List/Body/Area/LobbiesEmpty/Body/Action"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(200,44)
+text = "Create game"
+[node name="Detail" type="PanelContainer" parent="Center/Custom/Body"]
+layout_mode = 2
+custom_minimum_size = Vector2(380,0)
+theme_override_styles/panel = SubResource("panel")
+[node name="Body" type="VBoxContainer" parent="Center/Custom/Body/Detail"]
+theme_override_constants/separation = 10
+[node name="DetailHeading" type="Label" parent="Center/Custom/Body/Detail/Body"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 13
+text = "LOBBY"
+[node name="DetailMap" type="TextureRect" parent="Center/Custom/Body/Detail/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0,300)
+mouse_filter = 2
+modulate = Color(0.55,0.52,0.48,1)
+texture = ExtResource("map")
+expand_mode = 1
+stretch_mode = 6
+[node name="DetailName" type="Label" parent="Center/Custom/Body/Detail/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 18
+text = "No lobby selected"
+[node name="DetailBody" type="Label" parent="Center/Custom/Body/Detail/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 13
+text = "Select a lobby to see its map, host and players."
+[node name="Footer" type="HBoxContainer" parent="Center/Custom"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 80.0
+offset_top = -88.0
+offset_right = -80.0
+offset_bottom = -40.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 16
+[node name="CustomBack" type="Button" parent="Center/Custom/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(160,48)
+tooltip_text = "Back to the main menu (Esc)."
+text = "Back"
+[node name="Spacer" type="Control" parent="Center/Custom/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+[node name="JoinGame" type="Button" parent="Center/Custom/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(200,48)
+tooltip_text = "Joining needs the online service, which isn't connected yet."
+disabled = true
+text = "Join game"
+[node name="CreateGame" type="Button" parent="Center/Custom/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(260,48)
+tooltip_text = "Host a lobby: name it, pick the map and fill the slots."
+theme_override_font_sizes/font_size = 17
+text = "Create game"
+[node name="Lobby" type="Control" parent="Center"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+[node name="Header" type="VBoxContainer" parent="Center/Lobby"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 80.0
+offset_top = 40.0
+offset_right = -80.0
+offset_bottom = 128.0
+grow_horizontal = 2
+theme_override_constants/separation = 2
+mouse_filter = 2
+[node name="Title" type="Label" parent="Center/Lobby/Header"]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0,0,0,0.85)
+theme_override_constants/outline_size = 6
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 38
+text = "CREATE GAME"
+[node name="Subtitle" type="Label" parent="Center/Lobby/Header"]
+layout_mode = 2
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 15
+text = "Name the game, pick the map and fill the slots. Until custom games are online, only you and the computer can play in it."
+[node name="Rule" type="ColorRect" parent="Center/Lobby"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 80.0
+offset_top = 136.0
+offset_right = -80.0
+offset_bottom = 137.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0.72,0.52,0.26,0.55)
+[node name="Body" type="HBoxContainer" parent="Center/Lobby"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 80.0
+offset_top = 160.0
+offset_right = -80.0
+offset_bottom = -108.0
+mouse_filter = 2
+theme_override_constants/separation = 24
+[node name="Setup" type="PanelContainer" parent="Center/Lobby/Body"]
+layout_mode = 2
+custom_minimum_size = Vector2(470,0)
+theme_override_styles/panel = SubResource("panel")
+[node name="Body" type="VBoxContainer" parent="Center/Lobby/Body/Setup"]
+theme_override_constants/separation = 10
+[node name="NameHeading" type="Label" parent="Center/Lobby/Body/Setup/Body"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 13
+text = "GAME NAME"
+[node name="GameName" type="LineEdit" parent="Center/Lobby/Body/Setup/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0,40)
+tooltip_text = "The name other players would see in the lobby list."
+text = "Supply Lines skirmish"
+max_length = 40
+select_all_on_focus = true
+[node name="Gap1" type="Control" parent="Center/Lobby/Body/Setup/Body"]
+layout_mode = 2
+custom_minimum_size = Vector2(0,4)
+mouse_filter = 2
+[node name="MapHeading" type="Label" parent="Center/Lobby/Body/Setup/Body"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 13
+text = "MAP"
+[node name="LobbyMaps" type="ItemList" parent="Center/Lobby/Body/Setup/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_styles/panel = SubResource("list_panel")
+theme_override_styles/focus = SubResource("list_focus")
+theme_override_styles/selected = SubResource("list_selected")
+theme_override_styles/selected_focus = SubResource("list_selected")
+theme_override_colors/font_color = Color(0.85,0.82,0.72,1)
+theme_override_colors/font_selected_color = Color(1,1,1,1)
+auto_height = true
+item_count = 1
+item_0/text = "Two Lakes  ·  6 starts"
+[node name="LobbyMap" type="TextureRect" parent="Center/Lobby/Body/Setup/Body"]
+layout_mode = 2
+custom_minimum_size = Vector2(0,230)
+size_flags_vertical = 3
+mouse_filter = 2
+texture = ExtResource("map")
+expand_mode = 1
+stretch_mode = 6
+[node name="LobbyMapInfo" type="Label" parent="Center/Lobby/Body/Setup/Body"]
+layout_mode = 2
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 13
+text = "Two Lakes: the lobby plays the West start against the East."
+[node name="Slots" type="PanelContainer" parent="Center/Lobby/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 0
+theme_override_styles/panel = SubResource("panel")
+[node name="Body" type="VBoxContainer" parent="Center/Lobby/Body/Slots"]
+theme_override_constants/separation = 12
+[node name="SlotsHeading" type="Label" parent="Center/Lobby/Body/Slots/Body"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 13
+text = "PLAYERS"
+[node name="SlotColumns" type="HBoxContainer" parent="Center/Lobby/Body/Slots/Body"]
+theme_override_constants/separation = 12
+[node name="NumberColumn" type="Label" parent="Center/Lobby/Body/Slots/Body/SlotColumns"]
+layout_mode = 2
+custom_minimum_size = Vector2(28,0)
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 13
+text = "#"
+[node name="StartColumn" type="Label" parent="Center/Lobby/Body/Slots/Body/SlotColumns"]
+layout_mode = 2
+custom_minimum_size = Vector2(64,0)
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 13
+text = "START"
+[node name="PlayerColumn" type="Label" parent="Center/Lobby/Body/Slots/Body/SlotColumns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 13
+text = "PLAYER"
+[node name="FactionColumn" type="Label" parent="Center/Lobby/Body/Slots/Body/SlotColumns"]
+layout_mode = 2
+custom_minimum_size = Vector2(190,0)
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 13
+text = "FACTION"
+[node name="Rule" type="ColorRect" parent="Center/Lobby/Body/Slots/Body"]
+layout_mode = 2
+custom_minimum_size = Vector2(0,1)
+mouse_filter = 2
+color = Color(0.72,0.52,0.26,0.4)
+[node name="HostSlot" type="HBoxContainer" parent="Center/Lobby/Body/Slots/Body"]
+custom_minimum_size = Vector2(0,40)
+theme_override_constants/separation = 12
+[node name="Number" type="Label" parent="Center/Lobby/Body/Slots/Body/HostSlot"]
+layout_mode = 2
+custom_minimum_size = Vector2(28,0)
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 15
+text = "1"
+[node name="Start" type="Label" parent="Center/Lobby/Body/Slots/Body/HostSlot"]
+layout_mode = 2
+custom_minimum_size = Vector2(64,0)
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 15
+text = "West"
+[node name="Player" type="Label" parent="Center/Lobby/Body/Slots/Body/HostSlot"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 15
+text = "You (host)"
+[node name="HostFaction" type="OptionButton" parent="Center/Lobby/Body/Slots/Body/HostSlot"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(190,38)
+tooltip_text = "Your faction."
+selected = 0
+item_count = 2
+popup/item_0/text = "Cyborgs"
+popup/item_0/id = 0
+popup/item_1/text = "Arthurian Knights"
+popup/item_1/id = 1
+[node name="OtherSlot" type="HBoxContainer" parent="Center/Lobby/Body/Slots/Body"]
+custom_minimum_size = Vector2(0,40)
+theme_override_constants/separation = 12
+[node name="Number" type="Label" parent="Center/Lobby/Body/Slots/Body/OtherSlot"]
+layout_mode = 2
+custom_minimum_size = Vector2(28,0)
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 15
+text = "2"
+[node name="Start" type="Label" parent="Center/Lobby/Body/Slots/Body/OtherSlot"]
+layout_mode = 2
+custom_minimum_size = Vector2(64,0)
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 15
+text = "East"
+[node name="SlotType" type="OptionButton" parent="Center/Lobby/Body/Slots/Body/OtherSlot"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0,38)
+size_flags_horizontal = 3
+tooltip_text = "Computer: an AI plays the East start. Open: wait for a player to join. Closed: nobody plays it."
+selected = 0
+item_count = 3
+popup/item_0/text = "Computer"
+popup/item_0/id = 0
+popup/item_1/text = "Open"
+popup/item_1/id = 1
+popup/item_2/text = "Closed"
+popup/item_2/id = 2
+[node name="SlotFaction" type="OptionButton" parent="Center/Lobby/Body/Slots/Body/OtherSlot"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(190,38)
+tooltip_text = "The computer's faction."
+selected = 0
+item_count = 2
+popup/item_0/text = "Cyborgs"
+popup/item_0/id = 0
+popup/item_1/text = "Arthurian Knights"
+popup/item_1/id = 1
+[node name="SlotWaiting" type="Label" parent="Center/Lobby/Body/Slots/Body/OtherSlot"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(190,0)
+visible = false
+size_flags_vertical = 4
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 14
+text = ""
+[node name="Gap" type="Control" parent="Center/Lobby/Body/Slots/Body"]
+layout_mode = 2
+custom_minimum_size = Vector2(0,4)
+mouse_filter = 2
+[node name="SlotNote" type="Label" parent="Center/Lobby/Body/Slots/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0,60)
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 14
+text = ""
+[node name="LobbyCard" parent="Center/Lobby/Body" instance=ExtResource("card")]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(380,0)
+[node name="Footer" type="HBoxContainer" parent="Center/Lobby"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 80.0
+offset_top = -88.0
+offset_right = -80.0
+offset_bottom = -40.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 16
+[node name="LobbyBack" type="Button" parent="Center/Lobby/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(160,48)
+tooltip_text = "Close the lobby and go back to the list of games (Esc)."
+text = "Cancel"
+[node name="Spacer" type="Control" parent="Center/Lobby/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+[node name="LobbyStart" type="Button" parent="Center/Lobby/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(260,48)
+theme_override_font_sizes/font_size = 17
+text = "Start game"
+[node name="Options" type="Control" parent="Center"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+[node name="Header" type="VBoxContainer" parent="Center/Options"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 80.0
+offset_top = 40.0
+offset_right = -80.0
+offset_bottom = 128.0
+grow_horizontal = 2
+theme_override_constants/separation = 2
+mouse_filter = 2
+[node name="Title" type="Label" parent="Center/Options/Header"]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0,0,0,0.85)
+theme_override_constants/outline_size = 6
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 38
+text = "OPTIONS"
+[node name="Subtitle" type="Label" parent="Center/Options/Header"]
+layout_mode = 2
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 15
+text = "Graphics, audio and hotkeys. Every choice is saved at once and kept for next time."
+[node name="Rule" type="ColorRect" parent="Center/Options"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 80.0
+offset_top = 136.0
+offset_right = -80.0
+offset_bottom = 137.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0.72,0.52,0.26,0.55)
+[node name="Body" type="PanelContainer" parent="Center/Options"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -380.0
+offset_top = 176.0
+offset_right = 380.0
+offset_bottom = 176.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("panel")
+[node name="Body" type="VBoxContainer" parent="Center/Options/Body"]
+theme_override_constants/separation = 10
+[node name="GraphicsHeading" type="Label" parent="Center/Options/Body/Body"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 13
+text = "GRAPHICS"
+[node name="GraphicsRow" type="HBoxContainer" parent="Center/Options/Body/Body"]
+theme_override_constants/separation = 12
+[node name="GraphicsSummary" type="Label" parent="Center/Options/Body/Body/GraphicsRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
 text = ""
-[node name="GraphicsOpen" type="Button" parent="Center/Panel/Body/GraphicsRow"]
+[node name="GraphicsOpen" type="Button" parent="Center/Options/Body/Body/GraphicsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(150,36)
 layout_mode = 2
+custom_minimum_size = Vector2(180,40)
 tooltip_text = "Shadows, edge smoothing, render scale and the other choices that trade looks for speed."
 text = "Graphics…"
-[node name="HotkeysOpen" type="Button" parent="Center/Panel/Body/GraphicsRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(150,36)
+[node name="Gap1" type="Control" parent="Center/Options/Body/Body"]
 layout_mode = 2
-tooltip_text = "Rebind the command, build and camera keys. Kept for next time."
-text = "Hotkeys…"
-[node name="Gap5" type="Control" parent="Center/Panel/Body"]
-custom_minimum_size = Vector2(0,4)
-layout_mode = 2
+custom_minimum_size = Vector2(0,6)
 mouse_filter = 2
-[node name="AudioHeading" type="Label" parent="Center/Panel/Body"]
+[node name="HotkeysHeading" type="Label" parent="Center/Options/Body/Body"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("display_font")
 theme_override_font_sizes/font_size = 13
-text = "AUDIO"
-[node name="Volume" parent="Center/Panel/Body" instance=ExtResource("volume")]
-unique_name_in_owner = true
-layout_mode = 2
-[node name="Gap3" type="Control" parent="Center/Panel/Body"]
-custom_minimum_size = Vector2(0,10)
-layout_mode = 2
-mouse_filter = 2
-[node name="Actions" type="HBoxContainer" parent="Center/Panel/Body"]
-layout_mode = 2
+text = "HOTKEYS"
+[node name="HotkeysRow" type="HBoxContainer" parent="Center/Options/Body/Body"]
 theme_override_constants/separation = 12
-[node name="Quit" type="Button" parent="Center/Panel/Body/Actions"]
+[node name="HotkeysSummary" type="Label" parent="Center/Options/Body/Body/HotkeysRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120,44)
-layout_mode = 2
-text = "Quit"
-[node name="Spacer" type="Control" parent="Center/Panel/Body/Actions"]
 layout_mode = 2
 size_flags_horizontal = 3
-mouse_filter = 2
-[node name="Start" type="Button" parent="Center/Panel/Body/Actions"]
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+text = ""
+[node name="HotkeysOpen" type="Button" parent="Center/Options/Body/Body/HotkeysRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(220,44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
-text = "Start match"
+custom_minimum_size = Vector2(180,40)
+tooltip_text = "Rebind the command, build and camera keys. Kept for next time."
+text = "Hotkeys…"
+[node name="Gap2" type="Control" parent="Center/Options/Body/Body"]
+layout_mode = 2
+custom_minimum_size = Vector2(0,6)
+mouse_filter = 2
+[node name="AudioHeading" type="Label" parent="Center/Options/Body/Body"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 13
+text = "AUDIO"
+[node name="Volume" parent="Center/Options/Body/Body" instance=ExtResource("volume")]
+unique_name_in_owner = true
+layout_mode = 2
+[node name="Footer" type="HBoxContainer" parent="Center/Options"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 80.0
+offset_top = -88.0
+offset_right = -80.0
+offset_bottom = -40.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 16
+[node name="OptionsBack" type="Button" parent="Center/Options/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(160,48)
+tooltip_text = "Back to the main menu (Esc)."
+text = "Back"
 [node name="GraphicsPanel" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 visible = false
