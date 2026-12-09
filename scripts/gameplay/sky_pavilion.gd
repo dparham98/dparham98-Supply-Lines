@@ -28,7 +28,7 @@ func _land() -> void:
 		var cell = ground.get_tile_at_position(global_position)
 		for i in range(WOOD_CRATES+IRON_CRATES):
 			var free = CrateYard.free_cell(get_tree(),global_position,0,8)
-			if free != null: CrateYard.spawn(get_tree(),free,&"wood" if i < WOOD_CRATES else &"iron",ResourceStockpile.CRATE,team)
+			if free != null: CrateYard.spawn(get_tree(),free,&"wood" if i < WOOD_CRATES else &"iron",ResourceStockpile.CRATE,team,&"arthurian_knights")
 		spot = ground.nearest_actor_cell(cell if cell != null else Vector2i.ZERO,MobilityRules.Layer.GROUND,"")
 		game.notify("The Sky-Pavilion's site was blocked: it set down %d Wood and %d Iron and a Forester Maiden." % [WOOD_CRATES*ResourceStockpile.CRATE,IRON_CRATES*ResourceStockpile.CRATE],team)
 	remove_from_group("units")

@@ -2,7 +2,7 @@
 
 The last part of item 7 of the Round 3 balance handoff (2026-11-25), for the Knights. The rest of item 7 is in `docs/ROUND3_SKY_PAVILION.md` and `docs/ROUND3_TROOP_TRAINS.md`. The owner said to go ahead on 2026-11-29 ("continue with the round 3 proposals").
 
-A King's Road is a 3 m cobbled road the Knights lay over open land. Their own ground units go faster on it, and their routes take it.
+A King's Road is a 3 m Sovereign Marquetry timber-parquet road the Knights lay over open land. Their own ground units go faster on it, and their routes take it.
 
 ## Laying a road
 
@@ -75,8 +75,9 @@ The Hearth-Wain's 7.5 m/s is `road_speed` in `assets/units/hearth_wain.tres`. 0,
   - Its `click()` and `follow()` drive the Road tool.
   - `build(from, to, team)` lays a road without the HUD, for tests and other players.
   - Laid roads are kept under `Laid`, and the plan under `Preview`.
-- **`scenes/gameplay/road_segment.tscn`** is one straight run: a 3 m strip with a round joint at each end, so runs meet at any angle without a gap.
-  - The stone, `assets/materials/roads/kings_road.tres`, is cellular noise laid in world space, so overlapping pieces match.
+- **`scenes/gameplay/road_segment.tscn`** is one straight run: a 3 m Sovereign Marquetry timber-parquet strip with a circular 16-ray Art Deco sunburst roundel at each end, so runs meet at any angle without a gap or z-fighting.
+  - `assets/materials/roads/kings_road.tres` (`assets/shaders/kings_road_strip.gdshader`) draws 45° bleached ivory-ash and warm honey-oak chevron planks bounded by charred-ebony curb rails, brushed-brass joinery pins, and a recessed team-colored luminous centerline conduit. `RoadSegment.set_span()` sets per-instance `span_length` so chevrons stay unstretched at any run length.
+  - `assets/materials/roads/kings_road_joint.tres` (`assets/shaders/kings_road_joint.gdshader`) draws the world-compass-aligned 16-ray wooden sunburst medallion and central domed team-color cabochon slightly above the strip. `RoadSegment.set_team()` tints the centerline and cabochons from `TeamPaint.paint_for(team)`.
   - The plan uses the same piece, showing only its strip, tinted green or red.
 - **`TerrainGrid`** (`scripts/terrain/terrain_grid.gd`):
   - A road cell's `road` feature holds its team.

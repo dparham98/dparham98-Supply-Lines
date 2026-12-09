@@ -4,8 +4,8 @@ extends "res://scripts/components/character_animator.gd"
 ## A Farmer's assignment selects her outfit; her activity and cargo select the tool or load (PR #136). A Farmer
 ## picks grapes by hand and carries them in the willow basket (PR #169).
 
-const KIT := [&"Kerchief", &"Sunhat", &"WoodcuttingAxe", &"FarmingTool", &"MaterialLoad", &"FoodBasket", &"HarvestGrapes", &"BuildingHammer"]
-const WORK_CLIPS := [&"Walk", &"Chop", &"Gather", &"Carry", &"CarryFood", &"PickFruit", &"Build", &"Till"]
+const KIT := [&"Kerchief", &"Sunhat", &"WoodcuttingAxe", &"FarmingTool", &"MiningPick", &"MaterialLoad", &"IronLoad", &"CoalLoad", &"FoodBasket", &"HarvestGrapes", &"BuildingHammer"]
+const WORK_CLIPS := [&"Walk", &"Chop", &"Mine", &"Gather", &"Carry", &"CarryFood", &"PickFruit", &"Build", &"Till"]
 ## The speed the Carry and CarryFood clips are authored at (Blender/Characters/ForesterMaiden/README.md).
 const CARRY_REFERENCE_SPEED := 0.84
 static var _clean_libraries: Dictionary = {}
@@ -58,21 +58,35 @@ func _is_constructing() -> bool:
 	if unit == null: return false
 	return str(unit.get("order")) == "construct"
 
+func _building_farm() -> bool:
+	if not _is_constructing(): return false
+	var unit := _owner_unit()
+	var target = unit.get("order_target") if unit != null else null
+	return is_instance_valid(target) and target.get("kind") == &"farm"
+
 ## A Farmer (unit_agent.gd, docs/KNIGHTS_ECONOMY.md) wears the sun hat while working and delivering grapes.
 func _is_farmer() -> bool:
 	var unit := _owner_unit()
 	return unit != null and unit.get("farmer") == true
 
-## Her hands at work (PR #136): the axe for standing timber, the hammer to build or repair, and bare hands for a
-## loose pile or any resource but wood.
+## Her hands at work: the axe for standing timber, the hoe while developing a Farm,
+## the framing hammer to build or repair, the mining pickaxe on Iron/Coal deposits,
+## and bare hands for loose material piles or crates.
 func _working_clip() -> StringName:
 	var unit := _owner_unit()
 	if unit == null: return work_clip
 	if str(unit.get("state")).begins_with("Felling"): return &"Chop"
+	if _building_farm(): return &"Till"
 	if _is_constructing() or str(unit.get("order")) == "repair": return &"Build"
 	var source = unit.get("source")
 	if str(unit.get("order")) == "gather" and is_instance_valid(source) and not source.is_in_group("farms"):
-		if source.is_in_group("material_piles") or source.get("resource_kind") != &"wood": return &"Gather"
+		if source.is_in_group("material_piles") or source.is_in_group("supply_crates"):
+			return &"Gather"
+		var res_kind = source.get("resource_kind")
+		if res_kind == &"iron" or res_kind == &"coal":
+			return &"Mine"
+		if res_kind != &"wood":
+			return &"Gather"
 	return work_clip
 
 ## Whether she shows her load: she finishes gathering before taking it into her arms, and puts it by to build,
@@ -102,7 +116,7 @@ func _clip_for(kind: StringName) -> StringName:
 func _pace(kind: StringName, clip: StringName) -> float:
 	if clip in [&"Carry", &"CarryFood"]:
 		return clampf(_value / CARRY_REFERENCE_SPEED, 0.5, 2.0) if kind == &"run" else 0.0
-	if clip in [&"Till", &"Gather", &"PickFruit"] and _value > 0.0:
+	if clip in [&"Till", &"Mine", &"Gather", &"PickFruit"] and _value > 0.0:
 		return player.get_animation(clip).length / _value
 	return super._pace(kind, clip)
 
@@ -111,11 +125,18 @@ func _process(delta: float) -> void:
 	_update_kit(motion())
 
 func _update_kit(kind: StringName) -> void:
+	var unit := _owner_unit()
+	var cargo_kind: StringName = unit.get("cargo_kind") if unit != null and unit.get("cargo_kind") is StringName else &""
 	var loaded := _shows_load(kind)
 	var grapes := _shows_grapes(kind)
 	var activity := _working_clip() if kind == &"work" else &""
+	var building_farm := activity == &"Till"
+	var mining := activity == &"Mine"
 	var building := activity == &"Build"
-	var farming := _is_farmer()
+	var farming := _is_farmer() or building_farm
+	var show_iron := loaded and not grapes and cargo_kind == &"iron"
+	var show_coal := loaded and not grapes and cargo_kind == &"coal"
+	var show_wood := loaded and not grapes and not show_iron and not show_coal
 	for key: StringName in _kit_meshes:
 		var mesh: MeshInstance3D = _kit_meshes[key]
 		if not is_instance_valid(mesh): continue
@@ -123,10 +144,12 @@ func _update_kit(kind: StringName) -> void:
 		match key:
 			&"Kerchief": mesh.visible = not farming
 			&"Sunhat": mesh.visible = farming
-			# The vineyard is picked by hand.
-			&"FarmingTool": mesh.visible = false
-			&"MaterialLoad": mesh.visible = loaded and not grapes
-			&"FoodBasket": mesh.visible = farming or grapes or kind == &"pick"
+			&"FarmingTool": mesh.visible = building_farm
+			&"MiningPick": mesh.visible = mining
+			&"MaterialLoad": mesh.visible = show_wood
+			&"IronLoad": mesh.visible = show_iron
+			&"CoalLoad": mesh.visible = show_coal
+			&"FoodBasket": mesh.visible = _is_farmer() or grapes or kind == &"pick"
 			&"HarvestGrapes": mesh.visible = grapes
 			&"BuildingHammer": mesh.visible = building
-			&"WoodcuttingAxe": mesh.visible = not (loaded or building or farming) and activity != &"Gather"
+			&"WoodcuttingAxe": mesh.visible = not (loaded or building or farming or mining) and activity != &"Gather"

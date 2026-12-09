@@ -48,6 +48,8 @@ func _farmer_refuses() -> bool:
 	return true
 func queue_order(_entry: Dictionary) -> void: _farmer_refuses()
 func run_order(_entry: Dictionary) -> void: _farmer_refuses()
+## Hits don't turn it from its flight (docs/AGGRO.md).
+func reacts_to_aggro() -> bool: return false
 func _arrived() -> bool:
 	return Vector2(global_position.x-destination.x,global_position.z-destination.z).length() < 1.5
 func _process(delta: float) -> void:
@@ -79,7 +81,7 @@ func _land() -> void:
 		if left <= 0: continue
 		var cell = CrateYard.free_cell(get_tree(),global_position,0,8)
 		if cell == null: continue
-		CrateYard.spawn(get_tree(),cell,crate.kind,left,team)
+		CrateYard.spawn(get_tree(),cell,crate.kind,left,team,&"arthurian_knights")
 		set_down += 1
 	if keep != null: game.notify("Air Balloon unloaded %d into %s%s." % [stored,keep.name," and set down %d crates" % set_down if set_down > 0 else ""],team)
 	else: game.notify("Air Balloon set down %d crates: %s." % [set_down,cargo_text()],team)

@@ -1,5 +1,7 @@
 # Shared buildable mines and universal forestry
 
+> **2026-12-03:** Iron Mines are now part of the map: none can be built or destroyed, and every iron field has one (docs/PERMANENT_IRON_MINES.md). What follows about building or destroying an Iron Mine holds only with `permanent_iron_mines` switched off. Coal Mines are unchanged.
+
 Second economy stage implemented. Latest shared-mine and every-forest-tile instructions supersede the previous ownership/capture mine prototype and marked-stand-only forestry.
 
 ## Iron mines

@@ -6,6 +6,7 @@ const LASER := &"Shoot"
 const VOLLEY := &"PodVolley"
 const BEAM_EFFECT := preload("res://scenes/gameplay/ubermech_laser.tscn")
 const ROUND_EFFECT := preload("res://scenes/gameplay/ubermech_pod_round.tscn")
+const LAUNCH_FX := preload("res://scenes/gameplay/ubermech_pod_launch_fx.tscn")
 const PORT_ORDER := [&"Pod01", &"Pod04", &"Pod05", &"Pod02", &"Pod03", &"Pod06"]
 const PORT_FRAMES := [12, 17, 22, 27, 32, 37]
 const FPS := 30.0
@@ -17,6 +18,7 @@ var _salvo_map: Node3D
 var _salvo_end: Vector3
 var _salvo_team: String
 var _next_port: int
+var _fx_layer: Node3D
 
 
 func _ready() -> void:
@@ -32,6 +34,11 @@ func _ready() -> void:
 		_measure_gun()
 		_aim_lines[clip] = [_gun_axis, _gun_origin, _gun_dir]
 	_select_weapon(LASER)
+	_fx_layer = Node3D.new()
+	_fx_layer.name = "PodFxLayer"
+	_fx_layer.top_level = true
+	_fx_layer.set_meta(&"not_selectable", true)
+	add_child(_fx_layer)
 
 
 ## The unit names the weapon of its next shot (unit_agent.weapon_for): 0 the laser, 1 the pod volley. Without
@@ -83,7 +90,30 @@ func show_weapon_shot(game: Node3D, end: Vector3, team: String) -> Node3D:
 	_salvo_end = end
 	_salvo_team = team
 	_next_port = 1
-	return game.show_shot(start, end, team, ROUND_EFFECT)
+	return _fire_pod_port(game, 0, end, team)
+
+
+func _fire_pod_port(game: Node3D, port_index: int, end: Vector3, team: String) -> Node3D:
+	var joint := skeleton.find_bone(PORT_ORDER[port_index])
+	var tip: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(joint)
+	var origin := tip.origin
+	var axis := tip.basis.y.normalized()
+	var shot: Node3D = game.show_shot(origin, end, team, ROUND_EFFECT)
+	if shot != null and shot.has_method("configure_barrage"):
+		shot.configure_barrage(origin, end, axis, port_index, _fx_layer)
+	_spawn_launch_fx(game, origin, axis)
+	return shot
+
+
+func _spawn_launch_fx(game: Node3D, origin: Vector3, axis: Vector3) -> void:
+	if not is_instance_valid(_fx_layer) or not _fx_layer.is_inside_tree():
+		return
+	if game != null and game.has_method("in_view") and not game.in_view(origin):
+		return
+	var fx: Node3D = LAUNCH_FX.instantiate()
+	_fx_layer.add_child(fx)
+	if fx.has_method("launch"):
+		fx.launch(origin, axis)
 
 
 func _process(delta: float) -> void:
@@ -93,9 +123,7 @@ func _process(delta: float) -> void:
 		else:
 			var elapsed := player.current_animation_position if player.is_playing() else player.get_animation(VOLLEY).length
 			while _next_port < PORT_ORDER.size() and elapsed + 0.00001 >= PORT_FRAMES[_next_port] / FPS:
-				var joint := skeleton.find_bone(PORT_ORDER[_next_port])
-				var origin := skeleton.to_global(skeleton.get_bone_global_pose(joint).origin)
-				_salvo_map.show_shot(origin, _salvo_end, _salvo_team, ROUND_EFFECT)
+				_fire_pod_port(_salvo_map, _next_port, _salvo_end, _salvo_team)
 				_next_port += 1
 			if _next_port == PORT_ORDER.size():
 				_salvo_map = null

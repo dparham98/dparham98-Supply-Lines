@@ -165,7 +165,7 @@ def bake_part(src, name, rig, col, originals):
     set_deform(obj, rig, factors)
     arm = obj.modifiers[0]
     arm.show_viewport = False
-    compress_mesh(obj, {"Armor":.26, "Head":.065, "Sword":.60, "Cloth":1}[name])
+    compress_mesh(obj, {"Armor":.26, "Head":.065, "Sword":.60, "Cloth":1, "RoundTableGear":1}[name])
     arm.show_viewport = True
     return obj, soles
 
@@ -387,7 +387,9 @@ def install(col, rig, marine_path):
     donor = {o.data.name.split(".")[0]:o for o in added if o.type=="MESH" and o.find_armature() == avatar}
     grips = fit_marine(avatar)
     add_upper_bone(rig)
-    for name in ("Armor","Cloth","Head","Sword"):
+    for name in ("Armor","Cloth","RoundTableGear","Head","Sword"):
+        if name not in donor:
+            continue
         piece, contact = bake_part(donor[name],name,rig,col,originals)
         if name == "Armor":
             soles = contact

@@ -218,8 +218,14 @@ func launch_balloon_fx() -> void:
 	if model != null and model.has_method("play_launch_balloon"):
 		model.play_launch_balloon()
 
-## What a job costs, by resource: a unit's price, or the train's (docs/PRODUCTION_QUEUE.md).
+## Expanded Storage at a Keep (docs/DEPOT_STORAGE.md, asked for on 2026-12-06): paid by this Keep in Food and Iron.
+func storage_entry() -> ResearchStats:
+	return rules.keep_storage_research
+## What a job costs, by resource: a unit's price, the train's or Expanded Storage's (docs/PRODUCTION_QUEUE.md).
 func job_cost(kind: String) -> Dictionary:
+	if kind == STORAGE_JOB:
+		var entry := storage_entry()
+		return Shortfall.price(entry.energy_cost,entry.iron_cost,entry.food_cost,0,entry.coal_cost) if entry != null else {}
 	if kind == "train":
 		var r := KnightHousing.rules()
 		return Shortfall.price(0,r.train_iron_cost,r.train_food_cost,r.train_wood_cost)
@@ -234,6 +240,7 @@ func _forget_job(index: int) -> void:
 func current_seconds() -> float:
 	if pending.is_empty(): return print_seconds
 	if pending[0] == "train": return KnightHousing.rules().train_build_seconds
+	if pending[0] == STORAGE_JOB: return storage_entry().seconds
 	return unit_stats_for_kind(pending[0]).build_seconds
 
 func _drop_current() -> void:
@@ -248,21 +255,9 @@ func _drop_current() -> void:
 	head_paid = false
 	waiting_for = ""
 	if kind == "train" and not train_lines.is_empty(): train_lines.pop_front()
-	if not paid:
-		var idle := get_node_or_null("Visuals/Model")
-		if idle != null and idle.has_method("show_idle"): idle.show_idle()
-		return
-	if kind == "train":
-		var r := KnightHousing.rules()
-		stockpile.deposit(&"food",r.train_food_cost)
-		stockpile.deposit(&"wood",r.train_wood_cost)
-		stockpile.deposit(&"iron",r.train_iron_cost)
-		return
-	var stats := unit_stats_for_kind(kind)
-	if stats.food_cost > 0: stockpile.deposit(&"food", stats.food_cost)
-	if stats.iron_cost > 0: stockpile.deposit(&"iron", stats.iron_cost)
-	if stats.wood_cost > 0: stockpile.deposit(&"wood", stats.wood_cost)
-	if stats.energy_cost > 0: stockpile.deposit(&"energy", stats.energy_cost)
+	if paid:
+		var cost := job_cost(kind)
+		for each in cost: stockpile.deposit(each,cost[each])
 	var model := get_node_or_null("Visuals/Model")
 	if model != null and model.has_method("show_idle"): model.show_idle()
 
@@ -285,6 +280,9 @@ func _process(delta: float) -> void:
 	if kind == "train":
 		_train_tick(delta,model)
 		return
+	if kind == STORAGE_JOB:
+		_storage_tick(delta)
+		return
 	var stats := unit_stats_for_kind(kind)
 	var seconds := maxf(0.1, stats.build_seconds)
 	progress = minf(seconds, progress + delta)
@@ -301,7 +299,8 @@ func _process(delta: float) -> void:
 		return
 	if progress >= seconds:
 		var layer: int = stats.mobility.layer if stats.mobility != null else MobilityRules.Layer.GROUND
-		var spawn := ProductionExit.find_cell(ground, global_position, footprint, layer)
+		# On the side facing its rally point, if it has one.
+		var spawn := ProductionExit.find_cell(ground, global_position, footprint, layer, Rally.first_point(self))
 		if spawn.x < 0:
 			$Progress.text = "Keep gate blocked · waiting"
 			return
@@ -317,6 +316,12 @@ func _process(delta: float) -> void:
 		if model != null and model.has_method("unit_left"): model.unit_left()
 		if kind == "forester_maiden": game.units_printed += 1
 		game.notify("%s ready at %s." % [stats.display_name, name], team)
+## Researches Expanded Storage, as a Depot does: done, this Keep stores `storage_upgrade` more.
+func _storage_tick(delta: float) -> void:
+	var seconds := maxf(0.1,current_seconds())
+	progress = minf(seconds,progress+delta)
+	$Progress.text = "Researching %s · %d%%" % [storage_entry().display_name,roundi(progress/seconds*100)]
+	if progress >= seconds: _complete_storage()
 ## Builds the queued train on friendly track in the loading area, as a Depot does.
 func _train_tick(delta: float, model: Node) -> void:
 	var seconds := maxf(0.1,KnightHousing.rules().train_build_seconds)

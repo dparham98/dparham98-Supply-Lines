@@ -102,6 +102,20 @@ var _flee_from: Node3D
 var _flee_left := 0.0
 var _flee_resume: Dictionary = {}
 var _flee_planned := false
+## Aggro (docs/AGGRO.md): the hostile it turned on by itself when hit, and where it stood then; it chases no further
+## than `unit_stats.aggro_leash` from there. Null when the attack order was given.
+var _aggro_target: Node3D
+var _aggro_spot := Vector3.ZERO
+## Seconds until a hit calls its idle allies again.
+var _help_wait := 0.0
+const HELP_EVERY := 1.0
+## The flee and aggro numbers for a unit with no stats of its own (the Depot truck, the Cargo vehicle): the defaults.
+## Made per unit when first needed; a resource held in a static var can crash Godot as it quits.
+var _default_stats: UnitStats
+func _aggro_stats() -> UnitStats:
+	if unit_stats != null: return unit_stats
+	if _default_stats == null: _default_stats = UnitStats.new()
+	return _default_stats
 @export var attack_damage := 16
 @export var shot_interval := 0.7
 ## What a shot looks like in flight; empty uses the map's plain tracer.
@@ -123,6 +137,9 @@ var order_target: Node3D
 var attack_forced := false
 ## Shift-queued orders (docs/COMMAND_QUEUE.md): {kind, target, point}. The next starts when the unit goes idle.
 var order_queue: Array[Dictionary] = []
+## Open-deck transport this unit is currently standing aboard (e.g. a levitating Hearth-Wain platform).
+var boarded_transport: Node3D = null
+var boarded_slot := -1
 ## What the worker gathers from. Giving it anything new drops the coal it was cutting a way to.
 var source: Node3D:
 	set(value):
@@ -227,6 +244,46 @@ func command_move(point: Vector3) -> void:
 	source = null
 	move_goal = point
 	state = "Moving"
+## Follow (docs/FOLLOW.md): Move onto a unit, or right-click one of your own, and this unit keeps within FOLLOW_REACH
+## of it wherever it goes, defending itself while it waits, until that unit is lost (dead, aboard a train, or an
+## enemy out of sight) or another order is given. With orders queued behind it, it goes on to them once it catches up.
+const FOLLOW_REACH := 3.0
+## How far the followed unit may move from where this one last aimed before it plans its way again.
+const FOLLOW_REPLAN := 2.0
+var _follow_aim := Vector3.INF
+func command_follow(target: Node3D) -> void:
+	if _farmer_refuses(): return
+	if target == self or is_in_group("rail_trains") or not _follow_valid(target): return
+	_stop_route()
+	order = "follow"
+	order_target = target
+	source = null
+	_follow_aim = Vector3.INF
+	state = "Following %s" % target.name
+## Whether `target` can still be followed: a unit alive on the map, of this side or seen by it.
+func _follow_valid(target) -> bool:
+	if not is_instance_valid(target) or not target.is_inside_tree() or target.is_queued_for_deletion(): return false
+	if not target.is_in_group("units") or float(target.get("health")) <= 0.0: return false
+	return target.get("team") == team or team_sees(target)
+func _follow_near() -> bool:
+	return Vector2(global_position.x-order_target.global_position.x,global_position.z-order_target.global_position.z).length() <= FOLLOW_REACH
+func _follow_order() -> void:
+	if _follow_near():
+		if not order_queue.is_empty(): order = "idle"; order_target = null; state = "Caught up"; return
+		state = "Following %s" % order_target.name
+		# It waits by the unit and defends itself there, as an idle unit does.
+		var enemy = _acquire() if unit_stats == null or not unit_stats.defensive_only else null
+		if enemy: _shoot(enemy)
+		return
+	if _retry <= 0:
+		state = "Following %s" % order_target.name
+		if not _aim_follow(): state = "Can't reach %s" % order_target.name
+## On the way: plans again when the followed unit has moved FOLLOW_REPLAN from where this one aimed.
+func _refollow() -> void:
+	if _retry <= 0 and _follow_aim.distance_to(order_target.global_position) > FOLLOW_REPLAN: _aim_follow()
+func _aim_follow() -> bool:
+	_follow_aim = order_target.global_position
+	return _route_toward(order_target)
 ## A Farmer (docs/KNIGHTS_ECONOMY.md): a Forester sent to a Farm, for good. It works only that Farm; when the Farm is
 ## lost it may take over an empty Farm and nothing else. It never builds, fells or fights.
 var farmer := false
@@ -385,6 +442,7 @@ func command_attack(node: Node3D, forced := false) -> void:
 		command_move(node.global_position)
 		return
 	attack_forced = forced
+	_aggro_target = null
 	if carrying() and is_instance_valid(game): game.notify("A Deforester carrying cargo can't fire: drop it (X) first.")
 	_stop_route()
 	order = "attack"
@@ -465,7 +523,11 @@ func _animate(delta: float = 1.0/60) -> void:
 	if model == null: _animated_from = here; _animated_yaw = yaw; return
 	var kind: StringName = &"idle"
 	var value := 0.0
-	if _animated_from != Vector3.INF and here != _animated_from: kind = &"run"; value = move_speed
+	if is_instance_valid(boarded_transport):
+		if _aimed_frame == Engine.get_process_frames(): kind = &"aim"
+		elif order == "heal" and med_reserve > 0 and is_instance_valid(order_target) and here.distance_to(order_target.global_position) <= heal_range: kind = &"heal"
+		else: kind = &"idle"
+	elif _animated_from != Vector3.INF and here != _animated_from: kind = &"run"; value = move_speed
 	elif order == "heal" and med_reserve > 0 and is_instance_valid(order_target) and here.distance_to(order_target.global_position) <= heal_range: kind = &"heal"
 	elif _aimed_frame == Engine.get_process_frames(): kind = &"aim"
 	elif order == "gather" and state == "Picking fruit": kind = &"pick"; value = KnightHousing.rules().farm_pick_seconds
@@ -485,16 +547,31 @@ func _order_process(delta: float) -> void:
 		if _farm_resume <= 0.0: _farm_resume = 1.0; command_gather(farm)
 	_cooldown = maxf(0,_cooldown-delta)
 	_retry = maxf(0,_retry-delta)
+	_scan_wait -= delta
+	if is_instance_valid(boarded_transport):
+		_riding_transport(delta)
+		return
+	elif boarded_transport != null:
+		boarded_transport = null
+		boarded_slot = -1
 	# A big unit standing idle, or firing where it stands, keeps its room round it.
 	if body_cells() > 0 and _route.is_empty() and _moving_to.x < 0 and (order == "idle" or (order == "attack" and is_instance_valid(order_target) and in_attack_range(order_target))):
 		_body_wait -= delta
 		if _body_wait <= 0.0: _body_wait = BODY_RECHECK_SECONDS; _claim_body()
-	_scan_wait -= delta
 	_flee_left = maxf(0,_flee_left-delta)
+	_help_wait = maxf(0,_help_wait-delta)
 	if order == "attack" and (not is_instance_valid(order_target) or not _may_hit(order_target)):
 		_stop_route()
 		order = "idle"
 		state = "Attack target lost"
+		_aggro_target = null
+		_update_display()
+		return
+	if order == "attack" and _aggro_target != null and order_target == _aggro_target and _gives_up_chase():
+		_stop_route()
+		order = "idle"
+		state = "Gave up the chase"
+		_aggro_target = null
 		_update_display()
 		return
 	# A freed target cannot be passed to the typed checks below, so drop the order first.
@@ -504,6 +581,13 @@ func _order_process(delta: float) -> void:
 		var resume := order == "heal" and _heal_resume != Vector3.INF
 		order = "idle"; order_target = null
 		if resume: _heal_done(state)
+		_update_display()
+		return
+	# Follow (docs/FOLLOW.md): the order ends when the unit it follows is lost.
+	if order == "follow" and not _follow_valid(order_target):
+		_stop_route()
+		order = "idle"; order_target = null
+		state = "Follow ended · unit lost"
 		_update_display()
 		return
 	if order == "repair" and (not EngineeringWork.repairable(order_target,team) or not SupplySource.available(repair_payer,team)):
@@ -538,11 +622,13 @@ func _order_process(delta: float) -> void:
 			_update_display()
 			return
 	if not _route.is_empty() or _moving_to.x >= 0:
-		if is_instance_valid(order_target) and ((order == "attack" and in_attack_range(order_target) and team_sees(order_target) and not _closing_in()) or (order == "repair" and global_position.distance_to(order_target.global_position) <= engineering_rules.repair_range) or (order == "heal" and global_position.distance_to(order_target.global_position) <= heal_range) or (order == "board" and order_target.is_in_group("rail_trains") and global_position.distance_to(order_target.global_position) <= order_target.rail_network.rules.board_reach)):
+		if order == "follow" and _follow_near(): _stop_route()
+		elif is_instance_valid(order_target) and ((order == "attack" and in_attack_range(order_target) and team_sees(order_target) and not _closing_in()) or (order == "repair" and global_position.distance_to(order_target.global_position) <= engineering_rules.repair_range) or (order == "heal" and global_position.distance_to(order_target.global_position) <= heal_range) or (order == "board" and order_target.is_in_group("rail_trains") and global_position.distance_to(order_target.global_position) <= order_target.rail_network.rules.board_reach)):
 			_stop_route()
 		else:
 			_walk(delta)
-			if order == "attack" and _melee_pursuer() and is_instance_valid(order_target):
+			if order == "follow": _refollow()
+			elif order == "attack" and _melee_pursuer() and is_instance_valid(order_target):
 				# A melee pursuer strikes its target as it closes and keeps re-planning toward it.
 				if in_attack_range(order_target) and team_sees(order_target) and not carrying(): _shoot(order_target)
 				_replan_pursuit()
@@ -577,6 +663,7 @@ func _order_process(delta: float) -> void:
 		"flee": _flee_order()
 		"derail": _derail_order(delta)
 		"board": _board_order()
+		"follow": _follow_order()
 		"lay_mine": _lay_mine_order(delta)
 		"mist", "slow", "stimulus": _spell_order()
 		_:
@@ -611,6 +698,7 @@ func run_order(entry: Dictionary) -> void:
 		"construct": command_construct(entry.target)
 		"derail": command_derail(entry.target)
 		"board": command_board(entry.target)
+		"follow": command_follow(entry.target)
 		"lay_mine": command_lay_mine(entry.point)
 		"mist": command_spell("mist",entry.point)
 		"slow": command_spell("slow",entry.point)
@@ -627,7 +715,7 @@ func _start_next_order() -> void:
 	# Skip entries whose target is gone or that the unit refuses, such as an unreachable attack.
 	while order == "idle" and not order_queue.is_empty():
 		var entry: Dictionary = order_queue.pop_front()
-		if entry.kind in ["attack","gather","repair","heal","capture","construct","fetch","load","unload","derail","board"] and not is_instance_valid(entry.get("target")) and not (entry.kind in ["load","unload"] and entry.get("point") != null): continue
+		if entry.kind in ["attack","gather","repair","heal","capture","construct","fetch","load","unload","derail","board","follow"] and not is_instance_valid(entry.get("target")) and not (entry.kind in ["load","unload"] and entry.get("point") != null): continue
 		run_order(entry)
 		# A vehicle deploying its supplies stays put: what is queued after waits until it packs up.
 		if entry.kind == "deploy_supplies": return
@@ -891,6 +979,10 @@ func _source_left() -> bool:
 		var next: Node3D = source.next_source(global_position)
 		if next != null: source = next; order_target = next
 	return source.remaining > 0
+## After a delivery: back to the source while it lasts, unless orders are queued behind the gather. A gather counts
+## as done once a trip is delivered, so Shift-queued orders run after it (docs/COMMAND_QUEUE.md, 2026-12-03).
+func _gather_on() -> bool:
+	return order_queue.is_empty() and _source_left()
 ## Starts a trip home with a load. A worker whose drop-off the player did not choose picks the nearest one
 ## afresh each trip, so moving it to another resource does not leave it walking back to the old stockpile.
 func _head_home() -> void:
@@ -911,8 +1003,10 @@ func _gather(delta: float) -> void:
 		else: order = "idle"; state = str(source.resource_kind).capitalize()+" depleted" if is_instance_valid(source) else "Source unavailable"
 		return
 	if source.get("raided") == true:
-		# The enemy stands on the field: a Farmer waits by it, and takes home what it carries.
+		# The enemy stands on the field: a Farmer waits by it, and takes home what it carries. With orders queued
+		# behind the gather it goes on to them instead of waiting.
 		if cargo > 0: _head_home()
+		elif not order_queue.is_empty(): order = "idle"
 		else: state = "Enemy on the Farm"
 		return
 	if not source.can_extract(team):
@@ -1030,7 +1124,7 @@ func _deliver_to_crate(crate: Node3D) -> void:
 			for other in CrateYard.crates_near(get_tree(),crate.global_position,CrateYard.CLUSTER_RADIUS,team):
 				if other.accepts(cargo_kind): return_depot = other; return
 			state = "Crate full · carrying remainder"; return
-	order = "gather" if _source_left() else "idle"
+	order = "gather" if _gather_on() else "idle"
 	if order == "idle": state = "Delivered to crate"
 func _return_cargo() -> void:
 	var depot = return_depot
@@ -1066,7 +1160,7 @@ func _return_cargo() -> void:
 		elif cargo_kind == &"iron": game.ore_delivered += accepted
 		cargo -= accepted
 		if cargo > 0: state = "Stockpile full · carrying remainder"; return
-	order = "gather" if _source_left() else "idle"
+	order = "gather" if _gather_on() else "idle"
 func _attack_order() -> void:
 	if not _attack_enabled:
 		order = "idle"
@@ -1122,6 +1216,7 @@ func _replan_pursuit() -> void:
 func _forced_on(target: Node3D) -> bool:
 	return attack_forced and order == "attack" and target == order_target
 func _may_hit(target: Node3D) -> bool:
+	if target.get("boarded_transport") != null: return false
 	return CombatResolver.can_attack(self,target,_forced_on(target)) and fires_at(target)
 ## Between the minimum range and the range of a weapon that fires at the target's class.
 func in_attack_range(target: Node3D) -> bool:
@@ -1314,12 +1409,81 @@ func _in_moving_arc(target: Node3D, facing: float) -> bool:
 	if unit_stats == null or unit_stats.moving_fire_arc >= 360.0: return true
 	var to: Vector3 = target.global_position-global_position
 	return absf(angle_difference(facing,atan2(-to.x,-to.z))) <= deg_to_rad(unit_stats.moving_fire_arc*0.5)
-## A hostile hit it (CombatResolver): a defensive unit on any order but an attack runs (docs/ROUND3_PLAYTEST_FIXES.md).
+## Hit by `attacker` (docs/AGGRO.md, asked for on 2026-12-06: "approximately like StarCraft"). A unit standing idle
+## fights back when its side sees what hit it and it can hit it: it chases no further than `unit_stats.aggro_leash`
+## from where it stood, and gives up when it loses sight of it. Else it runs, as a defensive unit does, and turns to
+## fight once it sees the attacker. Idle allies within `aggro_help_radius` that can fight it join in. On attack-move
+## it turns on an attacker it sees and then goes on; on any other order it keeps to it. A defensive unit (the Forester
+## Maiden) runs on any order but an attack.
 func provoked_by(attacker: Node3D) -> void:
-	if unit_stats == null or not unit_stats.defensive_only or not is_instance_valid(attacker) or attacker.get("team") in [null,team,"neutral"]: return
-	if _dead or order in ["attack","attack_move"]: return
+	if _dead or not is_instance_valid(attacker) or attacker.get("team") in [null,team,"neutral"]: return
+	if unit_stats != null and unit_stats.defensive_only:
+		if order in ["attack","attack_move"]: return
+		_run_from(attacker)
+		return
+	_call_for_help(attacker)
+	if not reacts_to_aggro() or out_of_fuel: return
+	match order:
+		"idle":
+			if not order_queue.is_empty() or _fighting(): return
+			if _answers(attacker): _engage(attacker)
+			else: _run_from(attacker)
+		"flee":
+			if _answers(attacker): _engage(attacker)
+			else: _run_from(attacker)
+		"attack_move":
+			if _fighting() or not _answers(attacker): return
+			order_queue.push_front({kind = "attack_move", point = move_goal})
+			_engage(attacker)
+## Whether hits move it at all (docs/AGGRO.md). A train keeps to its rails; vehicles at work say so in their scripts.
+func reacts_to_aggro() -> bool:
+	return not is_in_group("rail_trains")
+## Whether its side sees `attacker` by sight: its units' and buildings' own, not only the flash of the shot that hit
+## (docs/FOG_OF_WAR.md). A map with no fog sees everything not hidden.
+func sees_attacker(attacker: Node3D) -> bool:
+	if not team_sees(attacker): return false
+	var fog := _fog_node()
+	return fog == null or not fog.has_method("in_sight") or fog.in_sight(team,attacker.global_position)
+## Whether it can fight `attacker` back: armed for it, hands free, and its side sees it, by sight, or in range by the
+## flash of its shot.
+func _answers(attacker: Node3D) -> bool:
+	if not _attack_enabled or is_depot_truck or is_cargo_vehicle or carrying() or not _may_hit(attacker): return false
+	return sees_attacker(attacker) or (team_sees(attacker) and in_attack_range(attacker))
+## Already firing, standing idle, at something in range.
+func _fighting() -> bool:
+	return _had_sight and is_instance_valid(_sighted) and _sighted.get("health") != null and _sighted.health > 0 and in_attack_range(_sighted) and team_sees(_sighted)
+## Turns on `attacker` by itself; the leash counts from here.
+func _engage(attacker: Node3D) -> void:
+	command_attack(attacker)
+	if order != "attack" or order_target != attacker: return
+	_aggro_target = attacker
+	_aggro_spot = global_position
+	state = "Fighting back"
+## A chase it began by itself ends when its side loses sight of the target, or once it is past its leash with the
+## target out of range.
+func _gives_up_chase() -> bool:
+	if not team_sees(order_target): return true
+	var gone := global_position-_aggro_spot
+	gone.y = 0.0
+	return gone.length() > _aggro_stats().aggro_leash and not in_attack_range(order_target)
+## A hit calls idle allies near it to fight `attacker`, at most once every `HELP_EVERY` seconds.
+func _call_for_help(attacker: Node3D) -> void:
+	var radius: float = _aggro_stats().aggro_help_radius
+	if _help_wait > 0.0 or radius <= 0.0 or not is_instance_valid(game) or not game.has_method("units_near"): return
+	_help_wait = HELP_EVERY
+	for ally in game.units_near(global_position,radius):
+		if ally == self or not is_instance_valid(ally) or ally.get("team") != team or not ally.has_method("answer_call"): continue
+		if ally.global_position.distance_to(global_position) <= radius: ally.answer_call(attacker)
+## An ally near it was hit by `attacker`: standing idle, it joins in if it can fight it.
+func answer_call(attacker: Node3D) -> void:
+	if _dead or _aggro_stats().defensive_only or not is_instance_valid(attacker) or not reacts_to_aggro() or out_of_fuel: return
+	if order != "idle" or not order_queue.is_empty() or _fighting() or not _answers(attacker): return
+	_engage(attacker)
+## Runs from `attacker` (docs/ROUND3_PLAYTEST_FIXES.md): to the Keep or pitched Hearth-Wain whose range it stands in,
+## else straight away. Hit again on the run, it runs on.
+func _run_from(attacker: Node3D) -> void:
 	_flee_from = attacker
-	_flee_left = unit_stats.flee_seconds
+	_flee_left = _aggro_stats().flee_seconds
 	if order == "flee":
 		# Hit again where it stopped: it runs on, away from this attacker.
 		if _route.is_empty() and _moving_to.x < 0: _flee_planned = false
@@ -1336,7 +1500,7 @@ func _resume_entry() -> Dictionary:
 		"gather": return {kind = "gather", target = source} if is_instance_valid(source) else {}
 		"return": return {kind = "return", target = return_depot}
 		"fell": return {kind = "fell", cell = _fell_origin, area = _fell_area}
-		"construct", "repair", "board": return {kind = order, target = order_target} if is_instance_valid(order_target) else {}
+		"construct", "repair", "board", "follow": return {kind = order, target = order_target} if is_instance_valid(order_target) else {}
 		"move": return {kind = "move", point = move_goal}
 	return {}
 ## Where a running unit makes for: the Keep or pitched Hearth-Wain whose range it stands in, nearest first.
@@ -1360,7 +1524,7 @@ func _flee_order() -> void:
 	var away := global_position-(_flee_from.global_position if is_instance_valid(_flee_from) else global_position-global_transform.basis.z)
 	away.y = 0.0
 	if away.length_squared() < 0.01: away = global_transform.basis.z
-	if _route_to_point(global_position+away.normalized()*unit_stats.flee_distance): state = "Fleeing"
+	if _route_to_point(global_position+away.normalized()*_aggro_stats().flee_distance): state = "Fleeing"
 	else: state = "Cornered"
 ## Done running: back to the work it left, else idle.
 func _flee_done() -> void:
@@ -1723,6 +1887,8 @@ func command_construct(plan: Node3D) -> void:
 	_stop_route()
 	source = null
 	_site_blocked = false
+	_end_fetch()
+	_fetch_skipped.clear()
 	order = "construct"
 	order_target = plan
 	_work_timer = 0
@@ -1737,6 +1903,10 @@ func _construct(delta: float) -> void:
 	if is_instance_valid(source) and source.remaining > 0:
 		_clear_tree(delta,"Felling a way to the build site")
 		return
+	# Fetching what the site lacks (docs/SITE_CONSTRUCTION.md, Builders fetch materials).
+	if _fetch_from != null:
+		if is_instance_valid(_fetch_from): _fetch_step(); return
+		_end_fetch()
 	# Builders stand within reach but off the footprint: one standing on it keeps the site from being clear.
 	var keep_off: Rect2i = order_target.footprint()
 	var here = ground.get_tile_at_position(global_position)
@@ -1748,6 +1918,8 @@ func _construct(delta: float) -> void:
 	if on_site or not in_reach:
 		_work_timer = 0
 		if _retry <= 0:
+			# On the way to a site that lacks what it needs, it fetches that first.
+			if not on_site and _start_fetch(): return
 			state = "Stepping off the build site" if on_site else "To build site"
 			if not _route_to_site(keep_off): state = "No room beside the build site" if on_site else "Build site unreachable"
 		return
@@ -1761,10 +1933,122 @@ func _construct(delta: float) -> void:
 		if not state.begins_with("Constructing") and not state.begins_with("Waiting") and state != "Materials delivered to site": state = "Constructing"
 		return
 	_work_timer = 0
+	# Out of a material: fetch it, or wait for what other builders are bringing. Only when none is coming does the site
+	# stall and say so (ConstructionPlan.work).
+	var material: StringName = order_target.next_material()
+	if not material.is_empty() and order_target.on_site(material) < mini(harvest_amount,order_target.needed(material)):
+		if _start_fetch(): return
+		if incoming_to(order_target,material) > 0:
+			state = "Waiting for %s on its way" % material
+			return
 	var waited: String = order_target.work(self,harvest_amount)
 	if waited == "Built" or order_target.finished: order = "idle"; state = "Construction complete"
 	elif waited.is_empty(): state = "Constructing"
 	else: state = waited
+## Builders fetch what their site lacks (docs/SITE_CONSTRUCTION.md, Builders fetch materials; asked for on 2026-12-06).
+## A builder whose site has run out of a material, or that is on its way to such a site, goes for it: to the crate or
+## loose pile nearest on the way within FETCH_NEARBY of the site, else to whichever is nearest on the way of the side's
+## Depots, Keeps and deployed Cargo vehicles holding it, or a crate or pile farther off. It carries what the site still
+## lacks beyond what its other builders carry or are fetching, up to carry_capacity, and builds as before once there.
+const FETCH_NEARBY := 30.0
+var _fetch_from: Node3D
+var _fetch_kind: StringName
+var _fetch_amount := 0
+## Places it could not reach while building this site: not tried again for it.
+var _fetch_skipped := {}
+func _end_fetch() -> void:
+	_fetch_from = null
+	_fetch_amount = 0
+## Sets off for what the site lacks. False when it carries the material already, nothing is missing that others are
+## not bringing, or there is nowhere to fetch it from.
+func _start_fetch() -> bool:
+	var plan := order_target
+	if not is_instance_valid(plan) or plan.finished or not plan.has_method("shortfall"): return false
+	var material: StringName = plan.next_material()
+	if material.is_empty() or (cargo > 0 and cargo_kind == material): return false
+	var wanted: int = plan.shortfall(material)-incoming_to(plan,material)
+	if wanted <= 0: return false
+	# A load of another resource can only be left at a stockpile, on the way.
+	var from := _fetch_source(plan,material,cargo > 0)
+	if from == null: return false
+	_fetch_from = from
+	_fetch_kind = material
+	_fetch_amount = mini(mini(wanted,carry_capacity),_store_holds(from,material))
+	_retry = 0
+	state = "Fetching %s from %s" % [material,from.name]
+	return true
+## What `plan`'s other builders carry or are fetching of `material`.
+func incoming_to(plan: Node3D, material: StringName) -> int:
+	var total := 0
+	for unit in get_tree().get_nodes_in_group("units"):
+		if unit == self or unit.get("order") != "construct" or unit.get("order_target") != plan: continue
+		if int(unit.get("cargo")) > 0 and unit.get("cargo_kind") == material: total += int(unit.get("cargo"))
+		if is_instance_valid(unit.get("_fetch_from")) and unit.get("_fetch_kind") == material: total += int(unit.get("_fetch_amount"))
+	return total
+static func _is_stockpile(node: Node3D) -> bool:
+	return node.is_in_group("depots") or node.is_in_group("mobile_supplies")
+func _store_holds(node: Node3D, material: StringName) -> int:
+	if _is_stockpile(node): return node.stockpile.amount(material) if SupplySource.available(node,team) else 0
+	if node.is_queued_for_deletion() or node.resource_kind != material: return 0
+	return node.remaining
+## A crate of this side or a loose pile holding `material`, off every build site's footprint.
+func _loose_store(node: Node3D, material: StringName) -> bool:
+	if not is_instance_valid(node) or _fetch_skipped.has(node.get_instance_id()) or _store_holds(node,material) <= 0: return false
+	if node.is_in_group("supply_crates") and node.team != team: return false
+	for plan in get_tree().get_nodes_in_group("construction_plans"):
+		if plan.inside(node.global_position): return false
+	return true
+## Where to fetch `material` for `plan` from (see FETCH_NEARBY), or null. `stock_only`: only a stockpile.
+func _fetch_source(plan: Node3D, material: StringName, stock_only: bool) -> Node3D:
+	var site: Vector3 = plan.global_position
+	var trip := func(node: Node3D) -> float: return global_position.distance_to(node.global_position)+node.global_position.distance_to(site)
+	var best: Node3D = null
+	var best_trip := INF
+	var loose: Array[Node3D] = []
+	if not stock_only:
+		for group in ["supply_crates","material_piles"]:
+			for node in get_tree().get_nodes_in_group(group):
+				if _loose_store(node,material): loose.append(node)
+	# Crates and piles near the site come first.
+	for node in loose:
+		if node.global_position.distance_to(site) <= FETCH_NEARBY and trip.call(node) < best_trip: best = node; best_trip = trip.call(node)
+	if best != null: return best
+	for group in ["depots","mobile_supplies"]:
+		for node in get_tree().get_nodes_in_group(group):
+			if _fetch_skipped.has(node.get_instance_id()) or _store_holds(node,material) <= 0: continue
+			if trip.call(node) < best_trip: best = node; best_trip = trip.call(node)
+	for node in loose:
+		if trip.call(node) < best_trip: best = node; best_trip = trip.call(node)
+	return best
+## Walks to the place it fetches from and takes the load; a load of another resource goes into a stockpile first.
+func _fetch_step() -> void:
+	var from := _fetch_from
+	var stock := _is_stockpile(from)
+	if _store_holds(from,_fetch_kind) <= 0: _end_fetch(); _retry = 0; return
+	var reach: float = from.dropoff_range if "dropoff_range" in from else interaction_range
+	if global_position.distance_to(from.global_position) > reach:
+		if _retry <= 0:
+			state = "Fetching %s from %s" % [_fetch_kind,from.name]
+			if not _route_to_interaction(from,reach):
+				_fetch_skipped[from.get_instance_id()] = true
+				state = "%s unreachable" % from.name
+				_end_fetch()
+		return
+	if not _route.is_empty() or _moving_to.x >= 0: _stop_route()
+	if cargo > 0 and cargo_kind != _fetch_kind:
+		if stock: cargo -= from.stockpile.deposit(cargo_kind,cargo)
+		if cargo > 0:
+			state = "Carrying %s · no room to leave it at %s" % [cargo_kind,from.name]
+			_fetch_skipped[from.get_instance_id()] = true
+			_end_fetch(); return
+	var want := mini(_fetch_amount,carry_capacity-cargo)
+	var got: int = from.stockpile.withdraw(_fetch_kind,want) if stock else from.extract(want,team)
+	if got > 0:
+		cargo_kind = _fetch_kind
+		cargo += got
+		state = "Bringing %s to the site" % cargo_kind
+	_end_fetch()
+	_retry = 0
 func command_capture(target: Node3D) -> void:
 	if _farmer_refuses(): return
 	if not can_capture_depots or is_depot_truck or is_cargo_vehicle or not is_instance_valid(target) or not target.is_in_group("capturable_buildings"): return
@@ -1930,12 +2214,40 @@ func _board_order() -> void:
 		_stop_route()
 		order = "idle"; order_target = null; state = refusal
 		return
-	var reach: float = train.rail_network.rules.board_reach
+	var reach: float = train.board_reach() if train.has_method("board_reach") else train.rail_network.rules.board_reach
 	if Vector2(global_position.x-train.global_position.x,global_position.z-train.global_position.z).length() > reach:
-		if _retry <= 0 and not _route_near(train,reach-1.0): order = "idle"; order_target = null; state = "Train unreachable"
+		if _retry <= 0 and not _route_near(train,reach-1.0): order = "idle"; order_target = null; state = "Transport unreachable"
 		return
 	_stop_route()
 	train.take_passenger(self)
+## Standing aboard an open-deck levitating transport: performs 360-degree moving shots over the
+## dragon-armor walls while the platform glides, and lets boarded Sentinels keep healing nearby allies.
+func _riding_transport(delta: float) -> void:
+	_flee_left = maxf(0.0, _flee_left - delta)
+	if can_heal:
+		MedicalWork.refill_tick(self, delta)
+	var engaged := false
+	if _attack_enabled and (unit_stats == null or not unit_stats.defensive_only):
+		var target := _acquire()
+		if is_instance_valid(target):
+			engaged = true
+			_shoot(target)
+	if can_heal and med_reserve > 0:
+		var hurt := MedicalWork.most_hurt(self)
+		if is_instance_valid(hurt):
+			order = "heal"
+			order_target = hurt
+			_heal(delta)
+			engaged = true
+		elif order == "heal":
+			order = "idle"
+			order_target = null
+	if not engaged:
+		var t_vis := boarded_transport.get_node_or_null("Visuals") as Node3D
+		if t_vis != null:
+			$Visuals.rotation.y = t_vis.rotation.y
+	state = ("Firing from %s" if engaged else "Aboard %s") % boarded_transport.name
+	_update_display()
 func mobility_layer() -> int:
 	return unit_stats.mobility.layer if unit_stats != null and unit_stats.mobility != null else MobilityRules.Layer.GROUND
 func selection_point() -> Vector3:

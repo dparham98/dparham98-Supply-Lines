@@ -66,6 +66,23 @@ Asked for on 2026-11-18: build new track from existing track, with the existing 
 
 Track laid off the search lattice, for example authored by hand in a map, can't be joined. The click then says so.
 
+### Lines in step
+
+Asked for on 2026-12-06: pick two lines of track and join them. Picking two lines often found no path, even with open ground between them.
+
+- **Why:** the moves keep a line in one of four lattice classes.
+  - A straight moves two steps, so x and z each stay even or odd.
+  - A curve moves five steps ahead and five aside, so it flips both as the heading turns to the other axis.
+  - So a line and its branches keep one class (`class_of` in `rail_router.gd`: x and z, each flipped while heading along x).
+  - No track can join lines of different classes. Before this, track between two buildings started in whichever class gave the shortest track, so two lines were in step only about one time in four.
+- **Now:** track between two buildings keeps to one class (`CLASS`), for the player and the AI alike.
+  - A start of another class costs 12 m more (`OFF_CLASS_COST`).
+  - So a line leaves the class only where keeping it would take that much more track, as through a narrow gap. Such a line, or track laid by hand, can still be out of step with the rest.
+- **Joining track:** a search to a line starts only in the classes of that line's joins.
+  - When none can, the click says the two are "laid out of step with each other", and no search runs.
+  - Two lines picked where both have joins in step get the track between them, as with any other pick. It joins at a free end or a fork on each.
+  - Lines from one Depot can still fence each other off; then there is no open path, as before.
+
 ## Trains reverse at forks
 
 A fork's branch only leads one way along the line: a train off the branch comes out through the fork's entry. To go the other way, a train runs on past the entry until it is clear of the fork, stops, and backs into the other lane. It does the same coming the other way, from the straight exit onto the branch, so every part of a line can be reached whichever way its forks face.
@@ -152,6 +169,7 @@ So a 100 m line costs 0.1 E/s idle and 0.3 E/s with two trains running. This is 
 - **Connecting:** `target_at`, `pick_at`, `pick_target`, `suggest_route`, `drop_route` and `route_status` in `scripts/rails/rail_network.gd`.
 - **Joining track:**
   - `RailAnchor` (`scripts/rails/rail_anchor.gd`);
+  - lines in step: `class_of`, `CLASS`, `OFF_CLASS_COST` and `ring_starts(…, prefer_class)` in `rail_router.gd`; `route_out_of_step` in `rail_network.gd`;
   - `join_candidates`, `_straight_run`, `_joins_fit` and `_set_plan` in `rail_network.gd`;
   - `route`, `ring_starts` and `lattice_point` in `rail_router.gd`.
 - **Reversing:** `_room_past`, `_runs_past` and `travel` in `rail_network.gd`; `line` builds the legs, and `Train._walk` follows `then`. Following the cursor is `follow_cursor`, `near_plan` and `drag_route`; `skirmish.gd` sets `RailNetwork.cursor` from mouse motion and lays the track on a click (`lay_route`). The path search is `scripts/rails/rail_router.gd`.
@@ -187,5 +205,10 @@ So a 100 m line costs 0.1 E/s idle and 0.3 E/s with two trains running. This is 
   - the line still runs end to end, and trains can run both ways between the line and the branch;
   - a train drives from the Depot to the end of the branch and back, reversing at the fork where it faces away;
   - track beyond the line's free end carries on from it, on the same line.
+- **`tests/rail_link_lines_test.gd`** (headless, Two Lakes) checks:
+  - every move keeps the lattice class;
+  - a line from the Depot and a line between two build sites 40 m beside it are both of the planner's class;
+  - a click on each suggests the track between them, and once laid the two lines and the link are one line;
+  - a line of another class, laid by hand, is turned down at once with the out-of-step message.
 - **`tests/rail_join_runtime_check.gd`** (rendered) saves the planned fork and branch (`rail_join_plan`) and the laid one (`rail_join_laid`).
 - **`tests/train_line_test.gd`** queues trains at a Depot with one line, then two: it checks the click on a line, the refusal off the lines, and that each train is printed on its chosen line.

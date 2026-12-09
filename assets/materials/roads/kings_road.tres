@@ -1,38 +1,13 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
 
-[sub_resource type="FastNoiseLite" id="setts"]
-noise_type = 2
-seed = 7
-frequency = 0.065
-cellular_jitter = 0.8
-cellular_return_type = 4
-
-[sub_resource type="Gradient" id="stone"]
-offsets = PackedFloat32Array(0, 0.07, 0.16, 0.45, 1)
-colors = PackedColorArray(0.16, 0.14, 0.12, 1, 0.3, 0.27, 0.23, 1, 0.55, 0.5, 0.43, 1, 0.66, 0.61, 0.52, 1, 0.76, 0.71, 0.61, 1)
-
-[sub_resource type="NoiseTexture2D" id="albedo"]
-width = 256
-height = 256
-seamless = true
-color_ramp = SubResource("stone")
-noise = SubResource("setts")
-
-[sub_resource type="NoiseTexture2D" id="relief"]
-width = 256
-height = 256
-seamless = true
-as_normal_map = true
-bump_strength = 8.0
-noise = SubResource("setts")
+[ext_resource type="Shader" path="res://assets/shaders/kings_road_strip.gdshader" id="1"]
 
 [resource]
-albedo_color = Color(0.96, 0.92, 0.86, 1)
-albedo_texture = SubResource("albedo")
-roughness = 0.92
-normal_enabled = true
-normal_scale = 0.8
-normal_texture = SubResource("relief")
-uv1_scale = Vector3(0.1, 0.1, 0.1)
-uv1_triplanar = true
-uv1_world_triplanar = true
+render_priority = 0
+shader = ExtResource("1")
+shader_parameter/ivory_ash_color = Color(0.86, 0.78, 0.63, 1)
+shader_parameter/honey_oak_color = Color(0.73, 0.49, 0.25, 1)
+shader_parameter/seam_color = Color(0.2, 0.13, 0.07, 1)
+shader_parameter/charred_ebony_color = Color(0.1, 0.09, 0.09, 1)
+shader_parameter/brass_color = Color(0.83, 0.66, 0.31, 1)
+shader_parameter/glow_energy = 1.25

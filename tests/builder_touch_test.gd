@@ -43,6 +43,9 @@ func run() -> void:
 		if plan != null: break
 	if not check(plan != null,"No open Barracks site near the Depot"): return
 	plan.set_process(false)
+	# Its iron already on site: builders sent to an empty site fetch it first (docs/SITE_CONSTRUCTION.md, Builders fetch
+	# materials), and this test is about how they reach the site.
+	plan.receive(&"iron",plan.needed(&"iron"))
 	var rect: Rect2i = plan.footprint()
 	# From a corner, coming diagonally, and from the middle of a side.
 	var approaches := {

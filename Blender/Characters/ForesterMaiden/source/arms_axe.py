@@ -189,20 +189,25 @@ def axe():
             ring_mesh("Axe | binding keeper", [haft_ring(t,r+.0015,n=20),
                       haft_ring(t+.0045,r+.0015,n=20)],"brass_dark",False,.00035)
 
-    # Consecutive stations describe the honed arc and the backed return edge.
-    # A broad steel field separates the bright edge from the narrow crystal inlay.
+    # Classic bearded woodcutting felling axe: solid forged steel head tapering cleanly
+    # from the eye socket out to a broad, curved honed silver cutting bit (no hollow cutout).
     stations=[
-        ((-.111,.051),(-.066,.034)), ((-.112,.080),(-.045,.011)),
-        ((-.104,.114),(-.013,.009)), ((-.086,.146),(.018,.014)),
-        ((-.059,.176),(.041,.037)), ((-.027,.202),(.047,.083)),
-        ((.014,.225),(.068,.131)), ((.059,.240),(.092,.170)),
-        ((.112,.250),(.124,.216)), ((.148,.254),(.147,.250)),
+        ((-.068,.032),(-.052,.018)),
+        ((-.082,.082),(-.044,.024)),
+        ((-.088,.145),(-.028,.026)),
+        ((-.082,.198),(-.008,.026)),
+        ((-.040,.212),(.016,.024)),
+        ((.018,.216),(.036,.022)),
+        ((.072,.206),(.052,.024)),
+        ((.116,.182),(.060,.032)),
+        ((.138,.142),(.058,.044)),
+        ((.126,.092),(.054,.048)),
     ]
-    fractions=(0,.125,.225,.66,1)
-    depth=(.0018,.0085,.0120,.0140,.0100)
+    fractions=(0,.16,.34,.72,1)
+    depth=(.0018,.0095,.0145,.0185,.0220)
     rows=[]
     for i,(cut,poll) in enumerate(stations):
-        tip=.22 if i==len(stations)-1 else (.66 if i==len(stations)-2 else 1)
+        tip=.62 if i in (0,len(stations)-1) else 1.0
         rows.append([workpiece(cut[0]+(poll[0]-cut[0])*u,cut[1]+(poll[1]-cut[1])*u,d*tip)
                      for u,d in zip(fractions,depth)])
     front=[v for row in rows for v in row]
@@ -220,51 +225,30 @@ def axe():
     rim+=list(range(n-2,n-6,-1))+[5*i for i in range(len(rows)-2,0,-1)]
     faces += [(a,b,b+n,a+n) for a,b in zip(rim,rim[1:]+rim[:1])]
     slots += [1]*len(rim)
-    blade=mesh("Axe | crescent felling blade",front+back,faces,bright,False)
+    blade=mesh("Axe | bearded felling blade",front+back,faces,bright,False)
     blade.data.materials.append(mat("steel")); blade.data.materials.append(face)
     for poly,slot in zip(blade.data.polygons,slots): poly.material_index=slot
-    bevel(blade,.0009)
+    bevel(blade,.0012)
 
-    for side in (-1,1):
-        f=side*FRONT
-        # An inset channel follows the lower beard. It is deliberately interrupted.
-        for q,(first,last) in enumerate([(2,4),(5,8)]):
-            for inner in (False,True):
-                strip=[]
-                for j in range(first,last+1):
-                    cut,poll=stations[j]
-                    center=.315 if j<5 else .33
-                    half=(.023 if inner else .042)*(1 if j not in [first,last] else .59)
-                    h=.0130+(.0013 if inner else .0005)
-                    strip.append([workpiece(cut[0]+(poll[0]-cut[0])*x,cut[1]+(poll[1]-cut[1])*x,side*h)
-                                  for x in (center-half,center+half)])
-                closed_sheet(f"Axe | {'crystal' if inner else 'inlay seat'} {q+1} {side}",strip,f*.001,
-                             cyan if inner else "iron",.00022)
-    shape=[(-.062,-.041),(.040,-.047),(.061,-.030),(.061,.019),(.024,.052),(-.020,.057),
-           (-.053,.033),(-.068,.007)]
+    shape=[(-.058,-.046),(.044,-.048),(.058,-.026),(.058,.034),(.026,.050),(-.024,.050),
+           (-.054,.032),(-.062,-.012)]
     def plaque(name,outline,sidedepth,material,base=0):
-        # Convex-sided socket cast in one piece around the haft.
+        # Solid forged eye socket cast around the ash haft.
         rings=[[workpiece(t,w,z) for t,w in outline] for z in (base,sidedepth)]
-        return ring_mesh(name,rings,material,False,min(.0011,.22*abs(sidedepth-base)))
-    plaque("Axe | forged eye",shape,.024, "iron",-.024)
-    cap=[(-.077,-.050),(-.065,-.063),(.036,-.062),(.058,-.052),(.051,-.036),(-.053,-.037)]
-    plaque("Axe | burnished poll cap",cap,.0282,"steel",-.0282)
+        return ring_mesh(name,rings,material,False,min(.0014,.22*abs(sidedepth-base)))
+    plaque("Axe | forged eye",shape,.0245,"iron",-.0245)
+    cap=[(-.064,-.054),(-.052,-.068),(.038,-.068),(.054,-.054),(.048,-.036),(-.052,-.036)]
+    plaque("Axe | burnished poll cap",cap,.0265,"steel",-.0265)
     for s in (-1,1):
-        side_shape=[(t*.94,w*.91) for t,w in shape]
-        plaque("Axe | gilt cheek "+str(s),side_shape,s*.0268,"gold",s*.0235)
-        shield=[(-.040,-.014),(.025,-.017),(.037,.006),(.004,.033),(-.027,.020)]
-        plaque("Axe | inset escutcheon "+str(s),shield,s*.0284,"iron",s*.0267)
-        lunette=[(-.051,-.029),(-.040,-.036),(.029,-.036),(.044,-.029),(.030,-.020),(-.041,-.020)]
-        plaque("Axe | crystal bezel "+str(s),lunette,s*.0289,"iron",s*.0261)
-        stone=[(-.044,-.029),(-.038,-.0325),(.027,-.0325),(.035,-.029),(.027,-.025),(-.037,-.025)]
-        plaque("Axe | eye crystal "+str(s),stone,s*.02935,cyan,s*.0287)
-        # A simple star in brass relief on the cheek, sized for the close-up.
-        marks=[(-.004+( .011 if i%2==0 else .0035)*cos(i*pi/6),
-                 .006+(.011 if i%2==0 else .0035)*sin(i*pi/6)) for i in range(12)]
-        plaque("Axe | cheek sun "+str(s),marks,s*.0294,"gold",s*.0282)
-        for j,(t,w) in enumerate([(-.048,-.023),(.039,-.018),(-.022,.041)]):
-            washer=[(t+.0036*cos(k*TAU/12),w+.0036*sin(k*TAU/12)) for k in range(12)]
-            plaque(f"Axe | cheek rivet {s} {j}",washer,s*.0282,"steel",s*.0264)
+        side_shape=[(t*.90,w*.86) for t,w in shape]
+        plaque("Axe | gilt cheek "+str(s),side_shape,s*.0268,"gold",s*.0238)
+        # Subtle Arthurian brass star emblem on the forged eye cheek.
+        marks=[(-.002+(.012 if i%2==0 else .0042)*cos(i*pi/6),
+                 .002+(.012 if i%2==0 else .0042)*sin(i*pi/6)) for i in range(12)]
+        plaque("Axe | cheek sun "+str(s),marks,s*.0285,"gold",s*.0265)
+        for j,(t,w) in enumerate([(-.040,-.024),(.034,-.022),(-.010,.032)]):
+            washer=[(t+.0038*cos(k*TAU/12),w+.0038*sin(k*TAU/12)) for k in range(12)]
+            plaque(f"Axe | cheek rivet {s} {j}",washer,s*.0278,"steel",s*.0262)
     ring_mesh("Axe | exposed end grain",[haft_ring(-.053,.014,n=16),
               haft_ring(-.043,.018,n=16)],ash,False,.00055)
 

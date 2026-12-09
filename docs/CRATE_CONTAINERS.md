@@ -9,7 +9,7 @@ These replace the crate reservation described in `CRATE_SHIPMENTS.md`. The user 
 - **A crate is a map object** (`scenes/gameplay/supply_crate.tscn`, `scripts/economy/supply_crate.gd`):
   - It holds up to 25 units of one resource, or nothing (an empty crate).
   - It sits on one open land tile, at most one crate per tile, and doesn't block movement.
-  - Its resource shows as a coloured band on the model, and as a fill bar on the map overlay.
+  - Its visual shell matches its faction (`assets/models/props/supply_crate.glb` diesel-industrial military crate for Cyborgs, `assets/models/props/supply_crate_knights.glb` Arthurian Art Deco Sci-Fi reliquary crate for Knights, authored in `Blender/Props/SupplyCrates/SupplyCrates.blend`), tinted per owner via `TeamPaint` (`team_color` / `team_color_glow`), with its resource shown on integrated recessed `"resource_indicator"` gauges and top rings as well as the map overlay fill bar.
 - **Crates aren't Depot storage.** A Depot's storage, legend and bar count loose stock only.
   - Production, construction, repair, generators and refuelling never use crates.
   - The old in-storage reservation (`pack`, `crated`, `take_crate` and the lighter bar shades) is gone from `ResourceStockpile`.

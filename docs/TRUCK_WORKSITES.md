@@ -5,7 +5,7 @@ A Cargo truck can now set up a building site and supply it in one step, and fetc
 ## Worksite (W)
 
 - **Worksite** is a Cargo truck command card tile. Trains don't have it.
-- It opens the build page for the selected trucks: Depot (D), Generator (G), Barracks (B), Tank Factory (T) and Iron Mine (I). Rail and Pin are not on this page.
+- It opens the build page for the selected trucks: Depot (D), Generator (G), Barracks (B), Tank Factory (T) and Iron Mine (I). Since 2026-12-03 Iron Mines are part of the map, so the page has no Iron Mine tile (docs/PERMANENT_IRON_MINES.md). Rail and Pin are not on this page.
 - Placing a building lays its plan and gives every selected truck a Fetch order for it.
 - **Shift** keeps placing and queues each truck's fetches in order.
 - Esc stops placing. Back returns to the truck's card.

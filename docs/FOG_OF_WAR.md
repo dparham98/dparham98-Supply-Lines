@@ -1,5 +1,7 @@
 # Fog of war
 
+> **2026-12-03:** Iron Mines are now part of the map: none can be built or destroyed, and every iron field has one (docs/PERMANENT_IRON_MINES.md). What follows about building or destroying an Iron Mine holds only with `permanent_iron_mines` switched off. Coal Mines are unchanged.
+
 Asked for on 2026-11-19, together with an enemy AI player, which is to follow the same rules. The user chose dim fog with no black shroud: the whole map always shows, dimmed outside your sight.
 
 ![The edge of the West start's sight on Two Lakes, with an enemy Tank just inside it](images/fog_enemy.png)
@@ -24,6 +26,7 @@ Asked for on 2026-11-19, together with an enemy AI player, which is to follow th
 - **Updates** run every 0.2 s on cells 2 m across.
 - **Combat needs sight.** A unit fires only at what its side sees (`docs/SEE_TO_SHOOT.md`). The Grenadier and Questing Marine shoot further than they see, so they need a spotter.
 - **Muzzle flash.** A unit that fires shows to the other side for 1.2 s in a 3 m disc where it stood (`muzzle_reveal_seconds`, `muzzle_reveal_radius`; `reveal_shot`).
+  - The flash doesn't count as sight when a hit unit decides whether to fight back or run ([AGGRO.md](AGGRO.md)). `in_sight(team, point)` answers from a copy of the side's sight taken before the flashes are stamped.
 
 ## How it works
 

@@ -158,15 +158,27 @@ def create_palette():
         emission=(1.0, 0.44, 0.03), emission_strength=3.4, alpha=0.62
     )
 
-    # Arthurian Marine Barding & Tack materials
-    mats["Ivory_Armor"] = make_material("Ivory_Armor", (0.83, 0.81, 0.72), roughness=0.40, metallic=0.32)
-    mats["Satin_Silver"] = make_material("Satin_Silver", (0.69, 0.72, 0.73), roughness=0.38, metallic=0.55)
-    mats["Recessed_Steel"] = make_material("Recessed_Steel", (0.24, 0.27, 0.30), roughness=0.44, metallic=0.62)
-    mats["Heraldic_Brass"] = make_material("Heraldic_Brass", (0.78, 0.51, 0.14), roughness=0.32, metallic=0.68)
-    mats["team_color"] = make_material("team_color", (0.022, 0.068, 0.36), roughness=0.58, metallic=0.08)
-    mats["team_color_shadow"] = make_material("team_color_shadow", (0.011, 0.028, 0.16), roughness=0.68, metallic=0.04)
-    mats["Harness_Leather"] = make_material("Harness_Leather", (0.14, 0.070, 0.030), roughness=0.54, metallic=0.0)
-    mats["Saddle_Leather_Dark"] = make_material("Saddle_Leather_Dark", (0.075, 0.036, 0.016), roughness=0.60, metallic=0.0)
+    # Arthurian Art Deco Sci-Fi Barding & Tack materials (Option B: neutral ivory/obsidian/gold + team_color_glow)
+    mats["Ivory_Armor"] = make_material("Ivory_Armor", (0.81, 0.77, 0.70), roughness=0.30, metallic=0.18)
+    mats["Ivory_Trim"] = make_material("Ivory_Trim", (0.89, 0.86, 0.79), roughness=0.25, metallic=0.22)
+    mats["Obsidian_Armor"] = make_material("Obsidian_Armor", (0.052, 0.058, 0.074), roughness=0.32, metallic=0.45)
+    mats["Obsidian_Dark"] = make_material("Obsidian_Dark", (0.024, 0.030, 0.044), roughness=0.36, metallic=0.48)
+    mats["Satin_Silver"] = make_material("Satin_Silver", (0.69, 0.72, 0.75), roughness=0.32, metallic=0.60)
+    mats["Recessed_Steel"] = make_material("Recessed_Steel", (0.068, 0.078, 0.098), roughness=0.36, metallic=0.58)
+    mats["Heraldic_Brass"] = make_material("Heraldic_Brass", (0.78, 0.51, 0.13), roughness=0.24, metallic=0.80)
+    mats["team_color"] = make_material("team_color", (0.028, 0.088, 0.44), roughness=0.42, metallic=0.16)
+    mats["team_color_shadow"] = make_material("team_color_shadow", (0.014, 0.040, 0.20), roughness=0.52, metallic=0.12)
+    mats["team_color_glow"] = make_material(
+        "team_color_glow", (0.04, 0.22, 0.88), roughness=0.22, metallic=0.10,
+        emission=(0.05, 0.28, 0.98), emission_strength=1.32
+    )
+    mats["Visor_Amber"] = make_material(
+        "Visor_Amber", (1.00, 0.72, 0.28), roughness=0.18, metallic=0.12,
+        emission=(1.00, 0.68, 0.22), emission_strength=1.95
+    )
+    # Sleek obsidian-alloy tack straps (shared by mounted_knight.py saddle tree & reins!)
+    mats["Harness_Leather"] = make_material("Harness_Leather", (0.045, 0.052, 0.068), roughness=0.36, metallic=0.42)
+    mats["Saddle_Leather_Dark"] = make_material("Saddle_Leather_Dark", (0.028, 0.034, 0.048), roughness=0.34, metallic=0.46)
     return mats
 
 
@@ -721,6 +733,46 @@ def build_dragon_head(collection, root):
             ])
         mats.extend(["Dragon_Bright_Azure"] * 4)
 
+    # Sculpted Arthurian Art Deco Chamfron (sleek gold/obsidian/ivory brow-crown & snout keel)
+    chamfron_grid = []
+    for dy, hw, z_top, z_edge in [
+        (-0.50, 0.046, 0.096, 0.074),
+        (-0.36, 0.076, 0.112, 0.082),
+        (-0.22, 0.116, 0.132, 0.094),
+        (-0.10, 0.138, 0.158, 0.112),
+        (+0.02, 0.112, 0.166, 0.134),
+    ]:
+        row = []
+        for u in (-1.0, -0.5, 0.0, 0.5, 1.0):
+            au = abs(u)
+            z_cur = lerp(z_top, z_edge, au ** 1.35) + (0.014 if au < 0.05 else 0.0)
+            row.append(head_base + Vector((u * hw, dy, z_cur)) * S)
+        chamfron_grid.append(row)
+    add_thick_plate(
+        verts, faces, mats, chamfron_grid, thickness=0.016 * S,
+        mat_face="Obsidian_Armor", mat_rim="Heraldic_Brass", mat_back="Obsidian_Dark",
+        outward_ref=head_base + Vector((0.0, -0.22, -0.10)) * S
+    )
+    # Raised brushed-gold Art Deco center keel + illuminated team_color_glow forehead diamond
+    for dy0, dy1, z0, z1, hw, mat_k in [
+        (-0.48, -0.26, 0.108, 0.128, 0.016, "Heraldic_Brass"),
+        (-0.26, -0.08, 0.128, 0.168, 0.026, "Ivory_Trim"),
+        (-0.21, -0.11, 0.146, 0.172, 0.018, "team_color_glow"),
+    ]:
+        kb = len(verts)
+        verts.extend([
+            head_base + Vector((-hw, dy0, z0)) * S,
+            head_base + Vector(( hw, dy0, z0)) * S,
+            head_base + Vector(( hw * 1.1, dy1, z1)) * S,
+            head_base + Vector((-hw * 1.1, dy1, z1)) * S,
+            head_base + Vector((0.0, 0.5 * (dy0 + dy1), 0.5 * (z0 + z1) + 0.018)) * S,
+        ])
+        faces.extend([
+            (kb + 0, kb + 1, kb + 4), (kb + 1, kb + 2, kb + 4),
+            (kb + 2, kb + 3, kb + 4), (kb + 3, kb + 0, kb + 4),
+        ])
+        mats.extend([mat_k] * 4)
+
     create_mesh_obj("Dragon_Head_Details", collection, root, verts, faces, mats, smooth=False)
     build_head_horns(collection, root, head_base)
 
@@ -1011,21 +1063,21 @@ def build_limbs(collection, root):
 # ---------------------------------------------------------------------------
 
 def wing_landmarks(side):
-    """Fold the elbow back behind the neck-base rider, bring the wrist outward, and sweep digits along the flanks."""
+    """Sculpt proud, sweeping predatory wings arched gracefully behind the neck-base rider with generous membrane span."""
     def point(x, y, z):
         return Vector((side * x, y, z))
 
-    shoulder = point(0.24, -0.05, 2.26)
-    elbow = point(0.88, +0.28, 2.28)
-    wrist = point(0.92, -0.26, 2.74)
+    shoulder = point(0.24, -0.02, 2.26)
+    elbow = point(0.86, +0.44, 2.24)
+    wrist = point(1.04, -0.10, 3.04)
     fingers = [
-        [wrist, point(1.14, 0.45, 2.24), point(1.05, 1.48, 2.04), point(0.55, 2.52, 1.78)],
-        [wrist, point(1.20, 0.35, 2.10), point(1.26, 1.30, 1.86), point(1.02, 2.22, 1.56)],
-        [wrist, point(1.21, 0.22, 2.02), point(1.28, 1.04, 1.71), point(1.16, 1.88, 1.40)],
-        [wrist, point(1.18, 0.10, 1.92), point(1.28, 0.80, 1.59), point(1.26, 1.54, 1.32)],
+        [wrist, point(1.36, 0.64, 2.66), point(1.38, 1.78, 2.34), point(0.92, 2.94, 1.96)],
+        [wrist, point(1.42, 0.50, 2.46), point(1.56, 1.56, 2.08), point(1.32, 2.58, 1.66)],
+        [wrist, point(1.40, 0.34, 2.30), point(1.52, 1.24, 1.88), point(1.42, 2.16, 1.46)],
+        [wrist, point(1.32, 0.16, 2.14), point(1.42, 0.92, 1.72), point(1.40, 1.72, 1.34)],
     ]
     body_anchor = [
-        shoulder, point(0.30, -0.02, 2.26), point(0.38, 0.08, 2.21), point(0.44, 0.18, 2.15)
+        shoulder, point(0.32, 0.08, 2.24), point(0.40, 0.34, 2.14), point(0.44, 0.62, 1.98)
     ]
     return shoulder, elbow, wrist, fingers, body_anchor
 
@@ -1065,17 +1117,79 @@ def build_wings(collection, root):
                               [tip - 0.035 * S * tangent, tip + 0.065 * S * tangent, tip + 0.13 * S * tangent + hook],
                               ((0.021 if index == 1 else 0.016) * S, 0.002 * S), ring_sides=6, gold_split=0.45)
 
-        build_curved_horn(collection, root, f"Dragon_Wing_Thumb_Claw_{tag}",
-                          [wrist + Vector((-side * 0.025, 0.03, -0.04)) * S,
-                           wrist + Vector((side * 0.02, -0.035, 0.075)) * S,
-                           wrist + Vector((side * 0.035, -0.12, 0.085)) * S,
-                           wrist + Vector((side * 0.028, -0.165, 0.025)) * S],
-                          (0.045 * S, 0.003 * S), ring_sides=8, gold_split=0.39)
-        knuckle, _ = catmull_rom(fingers[0], 0.36)
-        build_curved_horn(collection, root, f"Dragon_Wing_Edge_Spur_{tag}",
-                          [knuckle, knuckle + Vector((side * 0.017, 0.045, 0.022)) * S,
-                           knuckle + Vector((side * 0.022, 0.095, 0.020)) * S],
-                          (0.022 * S, 0.002 * S), ring_sides=6, gold_split=0.5)
+        # Wing Thumb Claw + Integrated Art Deco Brushed-Gold & Obsidian Wrist Bracer (rigidly bound to wing_forearm)
+        fore_dir = (wrist - elbow).normalized()
+        fr_r, fr_u, _ = frame_from_tangent(fore_dir)
+        wc_v, wc_f, wc_m = [], [], []
+        # Curved thumb claw
+        claw_pts = [
+            wrist + Vector((-side * 0.025, 0.03, -0.04)) * S,
+            wrist + Vector((side * 0.02, -0.035, 0.075)) * S,
+            wrist + Vector((side * 0.035, -0.13, 0.090)) * S,
+            wrist + Vector((side * 0.028, -0.18, 0.025)) * S,
+        ]
+        n_cl = 12
+        cl_rings = []
+        for i in range(n_cl):
+            tc = i / (n_cl - 1)
+            cp, ctan = catmull_rom(claw_pts, tc)
+            cr, cu, _ = frame_from_tangent(ctan)
+            rad = lerp(0.046 * S, 0.003 * S, tc ** 0.78)
+            cl_rings.append([cp + rad * (cr * cos(tau * k / 8) + cu * sin(tau * k / 8)) for k in range(8)])
+        cb_base = len(wc_v)
+        for r_pts in cl_rings:
+            wc_v.extend(r_pts)
+        for i in range(n_cl - 1):
+            cm = "Heraldic_Brass" if i / (n_cl - 1) < 0.42 else "Dragon_Horn_Ivory"
+            for j in range(8):
+                nj = (j + 1) % 8
+                wc_f.append((cb_base + i * 8 + j, cb_base + i * 8 + nj, cb_base + (i + 1) * 8 + nj, cb_base + (i + 1) * 8 + j))
+                wc_m.append(cm)
+        # Sculpted Art Deco Wrist Bracer Sleeve hugging forearm near wrist (brushed gold + obsidian + team_color_glow!)
+        bracer_rings = []
+        for t_b, rad_b in [
+            (-0.28, 0.074), (-0.23, 0.088), (-0.13, 0.090), (-0.07, 0.096), (-0.01, 0.082)
+        ]:
+            c_b = wrist + fore_dir * (t_b * S)
+            bracer_rings.append([c_b + (rad_b * S) * (fr_r * cos(tau * k / 8) + fr_u * sin(tau * k / 8)) for k in range(8)])
+        bb_base = len(wc_v)
+        for r_pts in bracer_rings:
+            wc_v.extend(r_pts)
+        bracer_band_mats = ["Heraldic_Brass", "Obsidian_Armor", "team_color_glow", "Heraldic_Brass"]
+        for i in range(len(bracer_rings) - 1):
+            for j in range(8):
+                nj = (j + 1) % 8
+                wc_f.append((bb_base + i * 8 + j, bb_base + i * 8 + nj, bb_base + (i + 1) * 8 + nj, bb_base + (i + 1) * 8 + j))
+                wc_m.append(bracer_band_mats[i])
+        create_mesh_obj(f"Dragon_Wing_Thumb_Claw_{tag}", collection, root, wc_v, wc_f, wc_m, smooth=False)
+
+        # Leading-Edge Art Deco Pinion Armor Fin + Spur along finger 1 (rigidly bound to wing_finger_1)
+        knuckle, k_tan = catmull_rom(fingers[0], 0.34)
+        es_v, es_f, es_m = [], [], []
+        for u0, u1, h_fin, mat_fin in [
+            (0.06, 0.24, 0.052, "Heraldic_Brass"),
+            (0.24, 0.42, 0.044, "Obsidian_Armor"),
+            (0.14, 0.34, 0.062, "team_color_glow"),
+        ]:
+            p0, t0 = catmull_rom(fingers[0], u0)
+            p1, t1 = catmull_rom(fingers[0], u1)
+            up_f = Vector((side * 0.28, 0.0, 0.96)).normalized()
+            side_f = t0.cross(up_f).normalized() * (0.018 * S)
+            fb = len(es_v)
+            es_v.extend([
+                p0 - side_f, p0 + side_f, p1 + side_f, p1 - side_f,
+                p0 + up_f * (h_fin * S) - side_f * 0.4,
+                p0 + up_f * (h_fin * S) + side_f * 0.4,
+                p1 + up_f * (h_fin * 0.65 * S) + side_f * 0.4,
+                p1 + up_f * (h_fin * 0.65 * S) - side_f * 0.4,
+            ])
+            es_f.extend([
+                (fb + 0, fb + 1, fb + 5, fb + 4), (fb + 1, fb + 2, fb + 6, fb + 5),
+                (fb + 2, fb + 3, fb + 7, fb + 6), (fb + 3, fb + 0, fb + 4, fb + 7),
+                (fb + 4, fb + 5, fb + 6, fb + 7),
+            ])
+            es_m.extend([mat_fin] * 5)
+        create_mesh_obj(f"Dragon_Wing_Edge_Spur_{tag}", collection, root, es_v, es_f, es_m, smooth=False)
 
         vertices, faces, colors = [], [], []
         rows, cols = 16, 8  # Shared with the skin-binding code.
@@ -1259,15 +1373,16 @@ def add_arthurian_emblem(verts, faces, mats, center, right_vec, up_vec, out_vec,
 
 
 def build_chest_barding_and_shield(collection, root):
-    """Build the peytral chest barding, separate L/R shoulder pauldrons, and front heraldic shield."""
+    """Build Arthurian Art Deco Sci-Fi stepped peytral chest barding, cascading winged pauldrons, and winged chevron crest."""
     S = DRAGON_SCALE
     verts, faces, mats = [], [], []
     chest_core = Vector((0.0, -0.58, 1.66))
 
-    for tier, (z_top, z_bot, y_front, r_width, y_wrap, drop) in enumerate([
-        (1.92, 1.62, -1.18, 0.36, 0.44, 0.22),
-        (1.66, 1.40, -1.06, 0.40, 0.48, 0.19),
-        (1.42, 1.22, -0.92, 0.39, 0.44, 0.14),
+    # 3 stepped Art Deco peytral tiers alternating Pearl-Ivory, Obsidian-Slate, and Brushed Sovereign Gold
+    for tier, (z_top, z_bot, y_front, r_width, y_wrap, drop, f_mat, r_mat) in enumerate([
+        (1.94, 1.64, -1.19, 0.37, 0.44, 0.24, "Obsidian_Armor", "Heraldic_Brass"),
+        (1.68, 1.40, -1.07, 0.41, 0.48, 0.21, "Ivory_Armor",    "Heraldic_Brass"),
+        (1.42, 1.20, -0.93, 0.40, 0.44, 0.16, "Obsidian_Armor", "Heraldic_Brass"),
     ]):
         rows_pts = []
         n_rows, n_cols = 7, 17
@@ -1276,84 +1391,127 @@ def build_chest_barding_and_shield(collection, root):
             row = []
             for c in range(n_cols):
                 u = -1.0 + 2.0 * c / (n_cols - 1)
-                x = u * r_width * lerp(0.96, 1.04, v)
-                y = y_front + (u * u) * y_wrap + v * 0.11 + tier * 0.022
-                z = lerp(z_top, z_bot, v) - drop * (1.0 - abs(u)) ** 1.4
+                x = u * r_width * lerp(0.96, 1.05, v)
+                # Crisp Art Deco faceted keel along center chest
+                keel = -0.028 * (1.0 - abs(u)) ** 1.8
+                y = y_front + (u * u) * y_wrap + v * 0.11 + tier * 0.022 + keel
+                z = lerp(z_top, z_bot, v) - drop * (1.0 - abs(u)) ** 1.35
                 row.append(Vector((x, y, z)))
             rows_pts.append(row)
-        b_rows = (0,) if tier == 0 else ()
         add_thick_plate(
             verts, faces, mats, rows_pts, thickness=0.026 * S,
-            mat_face="Ivory_Armor", mat_rim="Heraldic_Brass" if tier == 0 else "Ivory_Armor",
-            outward_ref=chest_core, border_rows=b_rows, border_cols=(0, -1)
+            mat_face=f_mat, mat_rim=r_mat, mat_back="Obsidian_Dark",
+            outward_ref=chest_core, border_rows=(0, -1), border_cols=(0, -1)
         )
+
+    # Vertical Art Deco brushed-gold chest speed-flutes + warm amber core vent pips
+    for side in (-1.0, 1.0):
+        for u_flute, mat_fl in [(0.34, "Heraldic_Brass"), (0.58, "team_color_glow"), (0.78, "Heraldic_Brass")]:
+            fl_grid = []
+            for r in range(5):
+                v = r / 4.0
+                row = []
+                for du in (-0.04, 0.04):
+                    uu = side * (u_flute + du)
+                    x = uu * 0.40
+                    y = -1.19 + (uu * uu) * 0.46 + v * 0.25 - 0.030
+                    z = lerp(1.88, 1.30, v) - 0.16 * (1.0 - abs(uu))
+                    row.append(Vector((x, y, z)))
+                fl_grid.append(row)
+            add_thick_plate(
+                verts, faces, mats, fl_grid, thickness=0.015 * S,
+                mat_face=mat_fl, mat_rim=mat_fl, mat_back="Obsidian_Dark",
+                outward_ref=chest_core, border_rows=(), border_cols=()
+            )
 
     create_mesh_obj("Dragon_Chest_Barding", collection, root, verts, faces, mats, smooth=False)
 
-    # Separate L and R shoulder pauldron armor wings for clean pauldron.{L/R} bone weighting
+    # Cascading 3-Tier Stepped Art Deco Winged Shoulder Pauldrons (pauldron.L/R)
     for side in (-1.0, 1.0):
         tag = "L" if side > 0 else "R"
         pv, pf, pm = [], [], []
-        p_grid = []
-        n_r, n_c = 7, 11
-        for r in range(n_r):
-            v = r / (n_r - 1)
+        for tier, (z_hi, z_lo, x_off, y0, y1, f_mat) in enumerate([
+            (1.98, 1.72, 0.032, -0.78, -0.22, "Ivory_Armor"),
+            (1.78, 1.54, 0.018, -0.74, -0.14, "Obsidian_Armor"),
+            (1.62, 1.44, 0.006, -0.68, -0.06, "Ivory_Trim"),
+        ]):
+            p_grid = []
+            n_r, n_c = 5, 9
+            for r in range(n_r):
+                v = r / (n_r - 1)
+                row = []
+                for c in range(n_c):
+                    u = c / (n_c - 1)
+                    ang = lerp(0.28, 1.28, v)
+                    # Swept rearward Art Deco pinion flare
+                    flare = 0.055 * (u ** 1.4) * (1.0 - 0.22 * tier)
+                    x = side * (0.28 + 0.35 * sin(ang) + x_off + flare)
+                    y = lerp(y0, y1, u) - 0.03 * (1.0 - v)
+                    z = lerp(z_hi, z_lo, v) + 0.06 * (u ** 1.3) - 0.03 * (u - 0.3) ** 2
+                    row.append(Vector((x, y, z)))
+                p_grid.append(row)
+            add_thick_plate(
+                pv, pf, pm, p_grid, thickness=0.022 * S,
+                mat_face=f_mat, mat_rim="Heraldic_Brass", mat_back="Obsidian_Dark",
+                outward_ref=Vector((0.0, -0.50, 1.64)),
+                border_rows=(0, -1), border_cols=(0, -1)
+            )
+        # Glowing team_color_glow Art Deco pinion accent bar tucked along mid pauldron tier
+        gl_grid = []
+        for r in range(3):
+            v = r / 2.0
             row = []
-            for c in range(n_c):
-                u = c / (n_c - 1)
-                ang = lerp(0.24, 1.32, v)
-                x = side * (0.28 + 0.36 * sin(ang) + 0.03 * sin(pi * u))
-                y = lerp(-0.74, -0.20, u) - 0.04 * (1.0 - v)
-                z = lerp(1.94, 1.52, v) - 0.04 * (u - 0.35) ** 2
+            for c in range(5):
+                u = c / 4.0
+                x = side * (0.64 + 0.055 * u)
+                y = lerp(-0.68, -0.14, u)
+                z = lerp(1.74, 1.66, v) + 0.05 * u
                 row.append(Vector((x, y, z)))
-            p_grid.append(row)
+            gl_grid.append(row)
         add_thick_plate(
-            pv, pf, pm, p_grid, thickness=0.026 * S,
-            mat_face="Ivory_Armor", mat_rim="Heraldic_Brass",
-            outward_ref=Vector((0.0, -0.52, 1.66))
+            pv, pf, pm, gl_grid, thickness=0.014 * S,
+            mat_face="team_color_glow", mat_rim="Heraldic_Brass", mat_back="Obsidian_Dark",
+            outward_ref=Vector((0.0, -0.46, 1.64)), border_rows=(), border_cols=()
         )
         create_mesh_obj(f"Dragon_Shoulder_Barding_{tag}", collection, root, pv, pf, pm, smooth=False)
 
-    # Front Heraldic Escutcheon (Heater Shield)
+    # Art Deco Winged Chevron Chest Crest (replaces plain medieval heater shield!)
     s_verts, s_faces, s_mats = [], [], []
-    sh_center = Vector((0.0, -1.16, 1.56))
+    sh_center = Vector((0.0, -1.19, 1.58))
     sh_right = Vector((1.0, 0.0, 0.0))
     sh_up = Vector((0.0, -0.36, 0.933)).normalized()
     sh_out = sh_right.cross(sh_up).normalized()
 
+    # Crisp geometric Art Deco faceted diamond-chevron escutcheon
     shield_outline = [
-        (0.0, +0.21),
-        (+0.11, +0.17),
-        (+0.20, +0.20),
-        (+0.19, +0.02),
-        (+0.15, -0.12),
-        (+0.08, -0.21),
-        (0.0, -0.28),
-        (-0.08, -0.21),
-        (-0.15, -0.12),
-        (-0.19, +0.02),
-        (-0.20, +0.20),
-        (-0.11, +0.17),
+        (0.0, +0.24),
+        (+0.18, +0.16),
+        (+0.22, +0.02),
+        (+0.15, -0.14),
+        (0.0, -0.29),
+        (-0.15, -0.14),
+        (-0.22, +0.02),
+        (-0.18, +0.16),
     ]
     n_sh = len(shield_outline)
 
     def sh_pt(lx, lz, scale_xy=1.0, depth_out=0.0):
         lx, lz, depth_out = lx * S, lz * S, depth_out * S
-        crease = -0.025 * abs(lx)
+        crease = -0.042 * abs(lx)
         return sh_center + sh_right * (lx * scale_xy) + sh_up * (lz * scale_xy) + sh_out * (depth_out + crease)
 
-    ring_back = [sh_pt(x, z, 1.00, 0.000) for x, z in shield_outline]
-    ring_rim_out = [sh_pt(x, z, 1.00, 0.032) for x, z in shield_outline]
-    ring_rim_in = [sh_pt(x, z, 0.83, 0.034) for x, z in shield_outline]
-    ring_field = [sh_pt(x, z, 0.81, 0.024) for x, z in shield_outline]
-    center_field = sh_pt(0.0, -0.02, 1.0, 0.030)
+    ring_back = [sh_pt(x, z, 1.04, 0.000) for x, z in shield_outline]
+    ring_rim_out = [sh_pt(x, z, 1.04, 0.032) for x, z in shield_outline]
+    ring_rim_in = [sh_pt(x, z, 0.84, 0.036) for x, z in shield_outline]
+    ring_field = [sh_pt(x, z, 0.80, 0.026) for x, z in shield_outline]
+    center_field = sh_pt(0.0, -0.01, 1.0, 0.034)
 
     s_verts.extend(ring_back + ring_rim_out + ring_rim_in + ring_field + [center_field])
     c_idx = 4 * n_sh
     for i in range(n_sh):
         ni = (i + 1) % n_sh
         s_faces.append((i, ni, n_sh + ni, n_sh + i))
-        s_mats.append("Heraldic_Brass")
+        s_mats.append("Obsidian_Armor")
         s_faces.append((n_sh + i, n_sh + ni, 2 * n_sh + ni, 2 * n_sh + i))
         s_mats.append("Heraldic_Brass")
         s_faces.append((2 * n_sh + i, 2 * n_sh + ni, 3 * n_sh + ni, 3 * n_sh + i))
@@ -1361,16 +1519,46 @@ def build_chest_barding_and_shield(collection, root):
         s_faces.append((3 * n_sh + i, 3 * n_sh + ni, c_idx))
         s_mats.append("team_color")
 
+    # Flanking 3-tier swept Art Deco illuminated mini-wings radiating out from the chest crest!
+    for side in (-1.0, 1.0):
+        for t_w, (z_off, span_x, rise_z, mat_w) in enumerate([
+            (0.11, 0.34, 0.08, "Heraldic_Brass"),
+            (0.05, 0.31, 0.06, "team_color_glow"),
+            (-0.02, 0.26, 0.04, "Heraldic_Brass"),
+        ]):
+            wb = len(s_verts)
+            p00 = sh_pt(side * 0.16, z_off - 0.024, 1.0, 0.014)
+            p10 = sh_pt(side * span_x, z_off + rise_z - 0.022, 1.0, -0.025)
+            p11 = sh_pt(side * (span_x + 0.03), z_off + rise_z + 0.022, 1.0, -0.025)
+            p01 = sh_pt(side * 0.16, z_off + 0.024, 1.0, 0.014)
+            d_out = sh_out * (0.018 * S)
+            s_verts.extend([p00, p10, p11, p01, p00 + d_out, p10 + d_out, p11 + d_out, p01 + d_out])
+            if side > 0:
+                s_faces.extend([
+                    (wb + 4, wb + 5, wb + 6, wb + 7),
+                    (wb + 0, wb + 1, wb + 5, wb + 4),
+                    (wb + 1, wb + 2, wb + 6, wb + 5),
+                    (wb + 2, wb + 3, wb + 7, wb + 6),
+                ])
+            else:
+                s_faces.extend([
+                    (wb + 7, wb + 6, wb + 5, wb + 4),
+                    (wb + 4, wb + 5, wb + 1, wb + 0),
+                    (wb + 5, wb + 6, wb + 2, wb + 1),
+                    (wb + 6, wb + 7, wb + 3, wb + 2),
+                ])
+            s_mats.extend([mat_w] * 4)
+
     add_arthurian_emblem(
         s_verts, s_faces, s_mats,
-        sh_center + sh_out * (0.027 * S),
-        sh_right, sh_up, sh_out, scale=1.12 * S
+        sh_center + sh_out * (0.030 * S),
+        sh_right, sh_up, sh_out, scale=1.08 * S
     )
     create_mesh_obj("Dragon_Chest_Shield", collection, root, s_verts, s_faces, s_mats, smooth=False)
 
 
 def build_war_saddle_and_flank_tassets(collection, root):
-    """Build contoured neck-base war-saddle, saddle skirt, crupper plates, L/R flank shields, and tack."""
+    """Build Arthurian Art Deco Sci-Fi armored war-saddle cradle, stepped crupper chevrons, and swept winged flank tassets."""
     S = DRAGON_SCALE
     sk_v, sk_f, sk_m = [], [], []
     for side in (-1.0, 1.0):
@@ -1389,40 +1577,56 @@ def build_war_saddle_and_flank_tassets(collection, root):
             g.append(row)
         add_thick_plate(
             sk_v, sk_f, sk_m, g, thickness=0.022 * S,
-            mat_face="Ivory_Armor", mat_rim="Heraldic_Brass",
+            mat_face="Obsidian_Armor", mat_rim="Heraldic_Brass", mat_back="Obsidian_Dark",
             outward_ref=Vector((0.0, -0.82, 1.78))
+        )
+        # Glowing team_color_glow Art Deco saddle-skirt accent rib
+        sg = []
+        for r in range(3):
+            v = lerp(0.45, 0.62, r / 2.0)
+            row = []
+            for c in range(5):
+                u = lerp(0.15, 0.85, c / 4.0)
+                ang = lerp(0.24, 1.18, v)
+                width_scale = lerp(0.32, 0.49, u) + 0.026
+                row.append(Vector((side * width_scale * sin(ang), lerp(-1.12, -0.54, u), 1.84 + 0.36 * cos(ang))))
+            sg.append(row)
+        add_thick_plate(
+            sk_v, sk_f, sk_m, sg, thickness=0.012 * S,
+            mat_face="team_color_glow", mat_rim="Heraldic_Brass", mat_back="Obsidian_Dark",
+            outward_ref=Vector((0.0, -0.82, 1.78)), border_rows=(), border_cols=()
         )
     create_mesh_obj("Dragon_Saddle_Skirt", collection, root, sk_v, sk_f, sk_m, smooth=False)
 
-    # Low-profile sculpted leather & brass neck-base war-saddle hugging the withers hollow
+    # Sculpted Obsidian & Sovereign Gold Art Deco Armored Cavalry Cradle hugging the withers hollow
     seat_rings = []
     for y, w, z_base, arch_h in [
-        (-1.14, 0.21, 2.30, 0.16),
+        (-1.14, 0.21, 2.30, 0.17),
         (-1.02, 0.25, 2.23, 0.11),
         (-0.84, 0.27, 2.17, 0.04),
         (-0.68, 0.29, 2.20, 0.07),
-        (-0.54, 0.28, 2.27, 0.19),
-        (-0.45, 0.24, 2.30, 0.20),
+        (-0.54, 0.28, 2.27, 0.20),
+        (-0.45, 0.24, 2.30, 0.22),
     ]:
         ring = []
         for k in range(12):
             a = tau * k / 12
             ca, sa = cos(a), sin(a)
-            bolster = 0.032 * (ca ** 2) if sa > 0 else 0.0
+            bolster = 0.034 * (ca ** 2) if sa > 0 else 0.0
             pt = Vector((w * ca, y, z_base + (arch_h if sa > 0 else 0.06) * sa + bolster))
             ring.append(pt)
         seat_rings.append(ring)
     loft_rings(
         "Dragon_War_Saddle_Seat", collection, root, seat_rings,
-        ring_mats=["Harness_Leather", "Saddle_Leather_Dark", "Saddle_Leather_Dark", "Harness_Leather", "Harness_Leather"],
-        default_mat="Harness_Leather", smooth=False
+        ring_mats=["Heraldic_Brass", "Obsidian_Armor", "Obsidian_Dark", "Obsidian_Armor", "Heraldic_Brass"],
+        default_mat="Obsidian_Armor", smooth=False
     )
 
-    # Crupper Tail-Base Armor separated per tier for clean spine/tail articulation
-    for tier, (t_start, t_end, w_scale) in enumerate([
-        (0.45, 0.51, 1.04),
-        (0.50, 0.56, 1.02),
-        (0.55, 0.61, 1.00),
+    # Stepped Art Deco Obsidian, Ivory & Gold Crupper Dorsal Chevrons (pelvis + tail.01)
+    for tier, (t_start, t_end, w_scale, f_mat) in enumerate([
+        (0.45, 0.51, 1.05, "Obsidian_Armor"),
+        (0.50, 0.56, 1.03, "Ivory_Armor"),
+        (0.55, 0.61, 1.01, "Obsidian_Armor"),
     ]):
         cv, cf, cm = [], [], []
         c_grid = []
@@ -1435,17 +1639,39 @@ def build_war_saddle_and_flank_tassets(collection, root):
             for c in range(9):
                 u = -1.0 + 2.0 * c / 8.0
                 ang = u * 0.92
+                # Crisp Art Deco dorsal chevron point sweeping rearward along the spine
+                chev_y = 0.055 * (1.0 - abs(u))
                 pt = (
                     pos
                     + right * ((rx + (0.022 + tier * 0.004) * S) * w_scale * sin(ang))
-                    + up * ((rz_top + (0.024 + tier * 0.004) * S) * cos(ang))
+                    + up * ((rz_top + (0.026 + tier * 0.004) * S) * cos(ang))
+                    + Vector((0.0, chev_y, 0.0))
                 )
                 row.append(pt)
             c_grid.append(row)
-        add_thick_plate(cv, cf, cm, c_grid, thickness=0.020 * S, outward_ref=Vector((0.0, 0.85, 1.45)))
+        add_thick_plate(
+            cv, cf, cm, c_grid, thickness=0.022 * S,
+            mat_face=f_mat, mat_rim="Heraldic_Brass", mat_back="Obsidian_Dark",
+            outward_ref=Vector((0.0, 0.85, 1.45))
+        )
+        # Glowing team_color_glow dorsal center crest strip on each crupper tier
+        gc_grid = []
+        for r in range(3):
+            v = lerp(0.2, 0.8, r / 2.0)
+            pos, tan, rx, rz_top, _ = eval_spine(lerp(t_start, t_end, v))
+            right, up, _ = frame_from_tangent(tan)
+            gc_grid.append([
+                pos + right * (s * 0.036 * S) + up * (rz_top + 0.048 * S) + Vector((0.0, 0.05, 0.0))
+                for s in (-1.0, 1.0)
+            ])
+        add_thick_plate(
+            cv, cf, cm, gc_grid, thickness=0.012 * S,
+            mat_face="team_color_glow", mat_rim="Heraldic_Brass", mat_back="Obsidian_Dark",
+            outward_ref=Vector((0.0, 0.85, 1.45)), border_rows=(), border_cols=()
+        )
         create_mesh_obj(f"Dragon_Crupper_Plate_{tier}", collection, root, cv, cf, cm, smooth=False)
 
-    # Separate L and R Heraldic Flank Tassets
+    # Swept Art Deco Winged Flank Tassets (replaces medieval thigh heater shields!)
     for side in (-1.0, 1.0):
         tag = "L" if side > 0 else "R"
         t_verts, t_faces, t_mats = [], [], []
@@ -1454,36 +1680,37 @@ def build_war_saddle_and_flank_tassets(collection, root):
         t_out = Vector((side * 0.94, -0.10, 0.30)).normalized()
         t_right = t_up.cross(t_out).normalized()
 
+        # Sleek swept Art Deco geometric wing-shield contour
         tasset_outline = [
-            (0.0, +0.24),
-            (+0.18, +0.21),
-            (+0.22, +0.03),
-            (+0.16, -0.16),
-            (0.0, -0.32),
-            (-0.16, -0.16),
-            (-0.22, +0.03),
-            (-0.18, +0.21),
+            (-0.22, +0.18),
+            ( 0.00, +0.26),
+            (+0.26, +0.14),
+            (+0.30, -0.04),
+            (+0.16, -0.18),
+            ( 0.00, -0.32),
+            (-0.18, -0.14),
+            (-0.26, +0.02),
         ]
         nt = len(tasset_outline)
 
         def t_pt(lx, lz, sc=1.0, dout=0.0):
             lx, lz, dout = lx * S, lz * S, dout * S
-            curve = -0.02 * S * (lx * lx / (0.05 * S * S))
+            curve = -0.024 * S * (lx * lx / (0.055 * S * S))
             return tc + t_right * (lx * sc) + t_up * (lz * sc) + t_out * (dout + curve)
 
         r_back = [t_pt(x, z, 1.08, 0.000) for x, z in tasset_outline]
-        r_ivory = [t_pt(x, z, 1.08, 0.020) for x, z in tasset_outline]
+        r_obs = [t_pt(x, z, 1.08, 0.020) for x, z in tasset_outline]
         r_brass_out = [t_pt(x, z, 0.94, 0.026) for x, z in tasset_outline]
-        r_brass_in = [t_pt(x, z, 0.81, 0.028) for x, z in tasset_outline]
-        r_blue = [t_pt(x, z, 0.79, 0.022) for x, z in tasset_outline]
-        c_blue = t_pt(0.0, -0.02, 1.0, 0.026)
+        r_brass_in = [t_pt(x, z, 0.80, 0.028) for x, z in tasset_outline]
+        r_team = [t_pt(x, z, 0.78, 0.022) for x, z in tasset_outline]
+        c_team = t_pt(0.0, -0.01, 1.0, 0.028)
 
-        t_verts.extend(r_back + r_ivory + r_brass_out + r_brass_in + r_blue + [c_blue])
+        t_verts.extend(r_back + r_obs + r_brass_out + r_brass_in + r_team + [c_team])
         ci = 5 * nt
         for i in range(nt):
             ni = (i + 1) % nt
             t_faces.append((i, ni, nt + ni, nt + i))
-            t_mats.append("Ivory_Armor")
+            t_mats.append("Obsidian_Armor")
             t_faces.append((nt + i, nt + ni, 2 * nt + ni, 2 * nt + i))
             t_mats.append("Ivory_Armor")
             t_faces.append((2 * nt + i, 2 * nt + ni, 3 * nt + ni, 3 * nt + i))
@@ -1493,11 +1720,22 @@ def build_war_saddle_and_flank_tassets(collection, root):
             t_faces.append((4 * nt + i, 4 * nt + ni, ci))
             t_mats.append("team_color")
 
-        add_arthurian_emblem(
-            t_verts, t_faces, t_mats,
-            tc + t_out * (0.025 * S),
-            t_right, t_up, t_out, scale=1.05 * S
-        )
+        # Swept Art Deco illuminated pinion bars along the flank tasset
+        for dz_bar, mat_b in [(+0.07, "team_color_glow"), (-0.01, "Heraldic_Brass"), (-0.08, "team_color_glow")]:
+            bb = len(t_verts)
+            p0 = t_pt(-0.18, dz_bar - 0.020, 1.0, 0.030)
+            p1 = t_pt(+0.22, dz_bar + 0.022 - 0.020, 1.0, 0.030)
+            p2 = t_pt(+0.24, dz_bar + 0.022 + 0.020, 1.0, 0.030)
+            p3 = t_pt(-0.18, dz_bar + 0.020, 1.0, 0.030)
+            d_o = t_out * (0.014 * S)
+            t_verts.extend([p0, p1, p2, p3, p0 + d_o, p1 + d_o, p2 + d_o, p3 + d_o])
+            t_faces.extend([
+                (bb + 4, bb + 5, bb + 6, bb + 7),
+                (bb + 0, bb + 1, bb + 5, bb + 4),
+                (bb + 2, bb + 3, bb + 7, bb + 6),
+            ])
+            t_mats.extend([mat_b] * 3)
+
         create_mesh_obj(f"Dragon_Flank_Tasset_{tag}", collection, root, t_verts, t_faces, t_mats, smooth=False)
 
     build_leather_tack_and_buckles(collection, root)
@@ -1629,17 +1867,35 @@ def build_leg_greaves(collection, root):
             f_grid.append(row)
         add_thick_plate(
             fv, ff, fm, f_grid, thickness=0.018 * S,
+            mat_face="Ivory_Armor", mat_rim="Heraldic_Brass", mat_back="Obsidian_Dark",
             outward_ref=f_top.lerp(f_bot, 0.5),
             border_rows=(0, -1), border_cols=(0, -1)
         )
-        for v_s in (0.30, 0.75):
+        # Raised brushed-gold Art Deco vertical keel ridge + glowing team_color_glow flank slit on foreleg greaves
+        for u_k, mat_k, th_k in [(0.0, "Heraldic_Brass", 0.022), (0.48, "team_color_glow", 0.016)]:
+            kg = []
+            for r in range(5):
+                v = lerp(0.14, 0.86, r / 4.0)
+                p_axis = f_top.lerp(f_bot, v)
+                rad = lerp(0.162, 0.122, v) * S
+                row = []
+                for du in (-0.08, 0.08):
+                    ang = radians(-95.0 + side * (-20.0 + (u_k + du) * 105.0))
+                    row.append(Vector((p_axis.x + cos(ang) * rad, p_axis.y + sin(ang) * rad, p_axis.z)))
+                kg.append(row)
+            add_thick_plate(
+                fv, ff, fm, kg, thickness=th_k * S,
+                mat_face=mat_k, mat_rim="Heraldic_Brass", mat_back="Obsidian_Dark",
+                outward_ref=f_top.lerp(f_bot, 0.5), border_rows=(), border_cols=()
+            )
+        for v_s in (0.28, 0.76):
             p_s = f_top.lerp(f_bot, v_s)
             r_s = lerp(0.14, 0.105, v_s) * S
             s_pts = [
                 p_s + Vector((cos(radians(-95 + side * k)) * r_s, sin(radians(-95 + side * k)) * r_s, 0.0))
                 for k in range(-95, 195, 45)
             ]
-            add_strap_strip(fv, ff, fm, s_pts, width=0.038 * S, thickness=0.010 * S, ref_center=f_top.lerp(f_bot, 0.5))
+            add_strap_strip(fv, ff, fm, s_pts, width=0.038 * S, thickness=0.010 * S, mat="Obsidian_Armor", ref_center=f_top.lerp(f_bot, 0.5))
         create_mesh_obj(f"Dragon_Foreleg_Greave_{tag}", collection, root, fv, ff, fm, smooth=False)
 
         hv, hf, hm = [], [], []
@@ -1654,8 +1910,8 @@ def build_leg_greaves(collection, root):
             for c in range(9):
                 u = -1.0 + 2.0 * c / 8.0
                 ang = radians(-90.0 + side * (-15.0 + u * 105.0))
-                ridge = 1.12 if abs(u) < 0.15 else 1.0
-                hock_flare = 0.08 * S * (1.0 - v) ** 1.5 * max(0.0, 1.0 - abs(u - 0.35) * 1.6)
+                ridge = 1.14 if abs(u) < 0.15 else 1.0
+                hock_flare = 0.09 * S * (1.0 - v) ** 1.5 * max(0.0, 1.0 - abs(u - 0.35) * 1.6)
                 x = p_axis.x + cos(ang) * rad * ridge
                 y = p_axis.y + sin(ang) * rad * ridge
                 z = p_axis.z + hock_flare
@@ -1663,6 +1919,7 @@ def build_leg_greaves(collection, root):
             h_grid.append(row)
         add_thick_plate(
             hv, hf, hm, h_grid, thickness=0.016 * S,
+            mat_face="Obsidian_Armor", mat_rim="Heraldic_Brass", mat_back="Obsidian_Dark",
             outward_ref=h_top.lerp(h_bot, 0.5),
             border_rows=(0, -1), border_cols=(0, -1)
         )

@@ -6,7 +6,7 @@ Item 11 of the balance handoff (`docs/BALANCE_IMPLEMENTATION_HANDOFF.md` on the 
 
 | Building | Side | Cost | Size | Researches |
 | --- | --- | --- | --- | --- |
-| **Foundry** (O on the Build page) | Cyborgs | 150 E / 80 I, built as any Cyborg building | 6 × 6 | Infantry Weapons, Infantry Armour, Vehicle Weapons, Vehicle Armour |
+| **Foundry** (F on the Build page; O until 2026-12-03) | Cyborgs | 150 E / 80 I, built as any Cyborg building | 6 × 6 | Infantry Weapons, Infantry Armour, Vehicle Weapons, Vehicle Armour |
 | **Forge** (O on the Build page) | Knights | 60 W / 80 I, from a covering Keep's stock, else on site | 6 × 6 | Arms, Mail |
 
 Both work as the Temple of Science does (`docs/TEMPLE_OF_SCIENCE.md`, `scripts/buildings/temple_of_science.gd`):

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ResearchStats" format=3]
+[ext_resource type="Script" path="res://scripts/research/research_stats.gd" id="stats"]
+[resource]
+script = ExtResource("stats")
+research_id = &"keep_storage"
+display_name = "Expanded Storage"
+iron_cost = 100
+food_cost = 150
+seconds = 45.0
+summary = "This Keep stores 1,000 more. Only the Keep that researches it gains the room; each Keep researches it once."

@@ -53,7 +53,7 @@ const ENTRIES := {
 	"foundry": ["res://scenes/gameplay/foundry.tscn","","build_foundry",215.0,1.0], # docs/FOUNDRY_MODEL.md; door +Z
 	"forge": ["res://scenes/gameplay/forge.tscn","","build_forge",215.0,1.0], # docs/FORGE_MODEL.md; open front +Z
 	"dragon_yard": ["res://scenes/gameplay/dragon_yard.tscn","","build_dragon_yard",215.0,1.0], # docs/DRAGON_YARD_MODEL.md; pen +Z
-	"railhead": ["res://scenes/gameplay/railhead.tscn","","build_railhead",215.0,1.0], # docs/ROUND3_TROOP_TRAINS.md; placeholder model
+	"railhead": ["res://scenes/gameplay/railhead.tscn","","build_railhead",215.0,1.0], # docs/RAILHEAD_MODEL.md; steps +Z
 	"knights_train": ["res://scenes/gameplay/knights_train.tscn","produce_knights_train","",220.0,1.0], # docs/KNIGHTS_TRAIN_MODEL.md
 	"hearth_wain": ["res://scenes/gameplay/hearth_wain.tscn","produce_hearth_wain","",220.0,1.0], # docs/ROUND3_HEARTH_WAIN.md; placeholder model
 	"sky_pavilion": ["res://scenes/gameplay/sky_pavilion.tscn","produce_sky_pavilion","",220.0,1.0], # docs/ROUND3_SKY_PAVILION.md; the balloon's model, scaled
@@ -65,11 +65,13 @@ const ENTRIES := {
 	"warhound_camouflage": ["res://scenes/gameplay/warhound.tscn","","research_forest_camouflage",35.0,1.0],
 	# Round 3 (docs/ROUND3_KNIGHTS_COAL.md): the Stoke Brazier shows the Forge, whose fire it stokes.
 	"forge_brazier": ["res://scenes/gameplay/forge.tscn","","stoke_brazier",215.0,1.0],
+	# Expanded Storage (docs/DEPOT_STORAGE.md): the Depot whose storage it adds to, from its far side.
+	"depot_storage": ["res://scenes/gameplay/depot.tscn","","research_depot_storage",215.0,1.0],
 	# King's Roads (docs/KINGS_ROADS.md): a bend of road in its own stone, on grass.
 	"road": ["res://scenes/models/road_card_view.tscn","","build_road",35.0,1.0],
 }
 ## Entries shot only for their cards: no selection icon or portrait is written for them.
-const CARD_ONLY := ["derailer_mines","derailer_buy_mine","sentinel_stimulus","questing_sundering","warhound_camouflage","forge_brazier","road"]
+const CARD_ONLY := ["derailer_mines","derailer_buy_mine","sentinel_stimulus","questing_sundering","warhound_camouflage","forge_brazier","road","depot_storage"]
 ## Portraits made in Blender for a model that has not changed since: the tool writes their render and card but keeps
 ## the portrait (the Warhound's, the Azure Dragon's, the Grail Sentinel's, and the two Marines' from their export scripts).
 const BLENDER_PORTRAITS := ["warhound","azure_dragon","grail_sentinel","round_table_marine","questing_marine"]
