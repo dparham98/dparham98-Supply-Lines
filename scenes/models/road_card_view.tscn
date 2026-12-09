@@ -1,22 +1,23 @@
 [gd_scene format=3]
 
-[ext_resource type="Material" path="res://assets/materials/roads/kings_road.tres" id="stone"]
+[ext_resource type="Material" path="res://assets/materials/roads/kings_road.tres" id="strip_mat"]
+[ext_resource type="Material" path="res://assets/materials/roads/kings_road_joint.tres" id="joint_mat"]
 
 [sub_resource type="PlaneMesh" id="strip"]
-material = ExtResource("stone")
+material = ExtResource("strip_mat")
 size = Vector2(3, 1)
 center_offset = Vector3(0, 0.03, 0.5)
 
 [sub_resource type="CylinderMesh" id="joint"]
-material = ExtResource("stone")
+material = ExtResource("joint_mat")
 top_radius = 1.5
 bottom_radius = 1.5
 height = 0.01
-radial_segments = 24
+radial_segments = 32
 rings = 1
 
 [sub_resource type="StandardMaterial3D" id="grass"]
-albedo_color = Color(0.36, 0.48, 0.24, 1)
+albedo_color = Color(0.32, 0.44, 0.22, 1)
 roughness = 1.0
 
 [sub_resource type="CylinderMesh" id="patch"]
@@ -36,36 +37,28 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, 0)
 mesh = SubResource("patch")
 
 [node name="Run1" type="MeshInstance3D" parent="Visuals"]
-transform = Transform3D(-0.33282, 0, 3.4, 0, 1, 0, -0.94299, 0, -1.2, -5.2, 0, 2.6)
+transform = Transform3D(-0.60311, 0, 4.1, 0, 1, 0, -0.79766, 0, -3.1, -4.1, 0, 2)
 cast_shadow = 0
 mesh = SubResource("strip")
+instance_shader_parameters/span_length = 5.14004
 
 [node name="Run2" type="MeshInstance3D" parent="Visuals"]
-transform = Transform3D(-0.50702, 0, 3.4, 0, 1, 0, -0.86193, 0, -2, -1.8, 0, 1.4)
+transform = Transform3D(0.60311, 0, 4.1, 0, 1, 0, -0.79766, 0, 3.1, 0, 0.001, -1.1)
 cast_shadow = 0
 mesh = SubResource("strip")
+instance_shader_parameters/span_length = 5.14004
 
-[node name="Run3" type="MeshInstance3D" parent="Visuals"]
-transform = Transform3D(-0.26764, 0, 3.6, 0, 1, 0, -0.96352, 0, -1, 1.6, 0, -0.6)
-cast_shadow = 0
-mesh = SubResource("strip")
-
-[node name="Joint1" type="MeshInstance3D" parent="Visuals"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.2, 0.025, 2.6)
+[node name="JointMid" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.034, -1.1)
 cast_shadow = 0
 mesh = SubResource("joint")
 
-[node name="Joint2" type="MeshInstance3D" parent="Visuals"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, 0.025, 1.4)
+[node name="JointLeft" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.1, 0.032, 2)
 cast_shadow = 0
 mesh = SubResource("joint")
 
-[node name="Joint3" type="MeshInstance3D" parent="Visuals"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0.025, -0.6)
-cast_shadow = 0
-mesh = SubResource("joint")
-
-[node name="Joint4" type="MeshInstance3D" parent="Visuals"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.2, 0.025, -1.6)
+[node name="JointRight" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.1, 0.032, 2)
 cast_shadow = 0
 mesh = SubResource("joint")

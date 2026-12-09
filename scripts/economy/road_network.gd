@@ -206,6 +206,7 @@ func lay(line: Array[Vector2i], team: String, payer: Node3D) -> int:
 		var piece: Node3D = segment_scene.instantiate()
 		$Laid.add_child(piece)
 		piece.set_span(ground.tile_to_world(run[0]),ground.tile_to_world(run[1]))
+		piece.set_team(team)
 	roads.append({team = team, line = line.duplicate(), cost = cost, payer = payer})
 	return cost
 ## Plans and lays a road from `from` to `to` (world points, snapped to open land) for `team` without the cursor: for
