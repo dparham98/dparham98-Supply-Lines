@@ -81,7 +81,8 @@ func friendly_piece(piece, team: String) -> bool:
 		if is_instance_valid(other) and is_instance_valid(other.assigned_depot) and other.assigned_depot.team == team: return true
 	return false
 func _depots() -> Array[Node]:
-	return get_tree().get_nodes_in_group("depots") if is_inside_tree() else []
+	if not is_inside_tree(): return []
+	return get_tree().get_nodes_in_group("depots")
 func _depot_key() -> String:
 	var key := ""
 	for depot in _depots(): key += "|%d:%s:%d" % [depot.get_instance_id(),depot.team,1 if depot.health > 0 else 0]

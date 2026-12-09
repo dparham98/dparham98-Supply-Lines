@@ -259,7 +259,9 @@ func follow(point: Vector3, team := "player", pinned = null, now := false) -> vo
 	var end := snap(point)
 	if end != _planned_to or now:
 		_planned_to = end
-		plan = [] if end == NONE else route(start,end)
+		# Not `[] if … else …`: that `[]` is untyped, and assigning it to the typed plan stops with a script error.
+		if end == NONE: plan = []
+		else: plan = route(start,end)
 		_follow_left = FOLLOW_SECONDS
 	plan_cost = cost_of(plan,team)
 	plan_refusal = "No open land there" if end == NONE else refusal(plan,team,pinned)
