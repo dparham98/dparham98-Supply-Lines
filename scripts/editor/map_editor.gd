@@ -36,14 +36,17 @@ const CHANNEL_COLOUR := Color(0.35,0.85,1.0)
 const ERASE_COLOUR := Color(1.0,0.45,0.4)
 
 ## What the menus do. Each has a menu entry in MENUS, most with a shortcut.
-enum Command { SAVE, BAKE, TEST, BAKE_LOG, EXIT, UNDO, REDO, MIRROR_NONE, MIRROR_LEFT_RIGHT, MIRROR_TURNED,
-	MIRROR_NEXT, DELETE_CHANNEL, SHOW_TILES, SHOW_GRID, SHOW_LABELS, LAYER_TILES, LAYER_TEXTURES, LAYER_MINES,
-	LAYER_REGIONS, LAYER_NEXT, TOOL_PAINT, TOOL_FILL, TOOL_ERASE, TOOL_PICK, SHAPE_CIRCLE, SHAPE_SQUARE,
-	SHAPE_DIAMOND, SHAPE_NEXT, BIGGER, SMALLER, STRONGER, WEAKER, TURN_SITE, SHORTCUTS, ABOUT }
+enum Command { SAVE, BAKE, SAVE_VERSION, OPEN_VERSION, TEST, BAKE_LOG, EXIT, UNDO, REDO, MIRROR_NONE,
+	MIRROR_LEFT_RIGHT, MIRROR_TURNED, MIRROR_NEXT, DELETE_CHANNEL, SHOW_TILES, SHOW_GRID, SHOW_LABELS, LAYER_TILES,
+	LAYER_TEXTURES, LAYER_MINES, LAYER_REGIONS, LAYER_NEXT, TOOL_PAINT, TOOL_FILL, TOOL_ERASE, TOOL_PICK,
+	SHAPE_CIRCLE, SHAPE_SQUARE, SHAPE_DIAMOND, SHAPE_NEXT, BIGGER, SMALLER, STRONGER, WEAKER, TURN_SITE, SHORTCUTS,
+	ABOUT }
 ## The menu bar: for each menu, its entries as [command, text, key, "check" or "radio"]; [] is a separator. The
 ## keys are the editor's shortcuts, and the Keyboard Shortcuts window lists them from here.
 const MENUS := {
 	"File": [[Command.SAVE, "Save", KEY_MASK_CTRL | KEY_S], [Command.BAKE, "Save and Bake", KEY_MASK_CTRL | KEY_B], [],
+		[Command.SAVE_VERSION, "Save Version…", KEY_MASK_CTRL | KEY_MASK_SHIFT | KEY_S],
+		[Command.OPEN_VERSION, "Open Version…", KEY_MASK_CTRL | KEY_O], [],
 		[Command.TEST, "Test Map", KEY_MASK_CTRL | KEY_F9], [Command.BAKE_LOG, "Bake Log", 0], [],
 		[Command.EXIT, "Exit to Main Menu", KEY_MASK_CTRL | KEY_Q]],
 	"Edit": [[Command.UNDO, "Undo", KEY_MASK_CTRL | KEY_Z], [Command.REDO, "Redo", KEY_MASK_CTRL | KEY_Y], [],
@@ -70,6 +73,7 @@ const MENUS := {
 const OTHER_KEYS: Array = [["Pick up what is under the pointer", "Right-click"],
 	["Choose a tile, texture or mine", "1 to 9, 0, - and ="], ["Brush size", "Ctrl+wheel"],
 	["Brush strength", "Shift+wheel"], ["Redo", "Ctrl+Shift+Z"], ["Stop drawing a dam channel", "Escape"],
+	["Delete a version (in Open Version)", "Delete"],
 	["Pan", "Arrow keys (Shift for faster), or drag with the middle button"], ["Zoom", "Wheel"],
 	["Whole map", "O"], ["Look somewhere", "Click or drag on the minimap"]]
 
@@ -111,6 +115,9 @@ var _problems: Array[Dictionary] = []
 var _problems_due := true
 var _note_left := 0.0
 var _cursor_textures := {}
+## The versions Open Version lists, as MapDocument.versions() gives them, and their tile pictures by folder.
+var _versions: Array[Dictionary] = []
+var _version_pictures := {}
 ## Which menu holds each command.
 var _menu_of := {}
 
@@ -194,6 +201,8 @@ func _connect_ui() -> void:
 	%Save.pressed.connect(run.bind(Command.SAVE))
 	%Bake.pressed.connect(run.bind(Command.BAKE))
 	%TestMap.pressed.connect(run.bind(Command.TEST))
+	%SaveVersion.pressed.connect(run.bind(Command.SAVE_VERSION))
+	%OpenVersion.pressed.connect(run.bind(Command.OPEN_VERSION))
 	%Undo.pressed.connect(run.bind(Command.UNDO))
 	%Redo.pressed.connect(run.bind(Command.REDO))
 	%Help.pressed.connect(run.bind(Command.SHORTCUTS))
@@ -222,12 +231,30 @@ func _connect_ui() -> void:
 	%Canvas.mouse_exited.connect(func(): hover = Vector2.INF; _update_cursor(); _show_cursor_info())
 	%Minimap.gui_input.connect(_on_minimap_input)
 	%Minimap.draw.connect(_draw_minimap)
+	%SaveVersionName.text_changed.connect(_check_version_name)
+	%SaveVersionDialog.register_text_enter(%SaveVersionName)
+	%SaveVersionDialog.register_text_enter(%SaveVersionNote)
+	%SaveVersionDialog.confirmed.connect(func(): save_version(%SaveVersionName.text,%SaveVersionNote.text))
+	%VersionList.set_column_title(0,"Name")
+	%VersionList.set_column_title(1,"Saved")
+	%VersionList.set_column_title_alignment(0,HORIZONTAL_ALIGNMENT_LEFT)
+	%VersionList.set_column_title_alignment(1,HORIZONTAL_ALIGNMENT_LEFT)
+	%VersionList.set_column_expand(1,false)
+	%VersionList.set_column_custom_minimum_width(1,150)
+	%VersionList.item_selected.connect(_show_version)
+	%VersionList.item_activated.connect(func(): %OpenVersionDialog.hide(); _open_chosen_version())
+	%VersionList.gui_input.connect(_on_version_list_input)
+	%OpenVersionDialog.confirmed.connect(_open_chosen_version)
+	%DeleteVersion.pressed.connect(_ask_delete_version)
+	%DeleteVersionDialog.confirmed.connect(func(): delete_version(str(%DeleteVersionDialog.get_meta("folder",""))))
 
 ## Carries out a Command, from its menu entry, its shortcut or its toolbar button.
 func run(command: int) -> void:
 	match command:
 		Command.SAVE: save()
 		Command.BAKE: save_and_bake()
+		Command.SAVE_VERSION: _ask_save_version()
+		Command.OPEN_VERSION: _ask_open_version()
 		Command.TEST: play()
 		Command.BAKE_LOG:
 			%BakeLog.text = baking.output if not baking.output.is_empty() else "Nothing has been baked yet."
@@ -253,7 +280,7 @@ func run(command: int) -> void:
 		Command.TURN_SITE: _set_facing(FACINGS[(FACINGS.find(facing)+1)%FACINGS.size()])
 		Command.SHORTCUTS: %HelpDialog.popup_centered()
 		Command.ABOUT:
-			_message("About the Map Editor","Brush Two Lakes' tiles (what the game plays on) and textures (how the ground looks), give its mines their iron and draw its dam channels. Save and Bake builds everything the game reads; Test Map plays it. docs/MAP_EDITOR.md tells the whole of it.")
+			_message("About the Map Editor","Brush Two Lakes' tiles (what the game plays on) and textures (how the ground looks), give its mines their iron and draw its dam channels. Save and Bake builds everything the game reads; Test Map plays it. Save Version keeps a copy to come back to with Open Version. docs/MAP_EDITOR.md tells the whole of it.")
 
 # --- Palette ------------------------------------------------------------------------------------------------------
 
@@ -717,6 +744,142 @@ func leave() -> void:
 		return
 	if doc.modified: %LeaveDialog.popup_centered()
 	else: get_tree().change_scene_to_file(MENU)
+
+# --- Versions -----------------------------------------------------------------------------------------------------
+
+func _ask_save_version() -> void:
+	_cancel()
+	var number := 1
+	while not doc.version_named("Version %d" % number).is_empty(): number += 1
+	%SaveVersionName.text = "Version %d" % number
+	%SaveVersionNote.text = ""
+	_check_version_name(%SaveVersionName.text)
+	%SaveVersionDialog.popup_centered()
+	%SaveVersionName.grab_focus()
+	%SaveVersionName.select_all()
+
+# Says when the name is taken, and that saving replaces that version; a version needs a name.
+func _check_version_name(text: String) -> void:
+	var dialog: ConfirmationDialog = %SaveVersionDialog
+	var existing := doc.version_named(text)
+	%SaveVersionWarning.visible = not existing.is_empty()
+	%SaveVersionWarning.text = "A version called “%s” is kept already. Saving replaces it with the map as it is now." % existing.get("name","")
+	dialog.ok_button_text = "Replace Version" if not existing.is_empty() else "Save Version"
+	dialog.get_ok_button().disabled = text.strip_edges().is_empty()
+	dialog.reset_size()
+
+## Keeps a copy of the map as it is in the editor as the version called `title`. Returns whether it worked.
+func save_version(title: String, note := "") -> bool:
+	var error := doc.save_version(title,note)
+	if not error.is_empty():
+		_message("The version was not saved",error)
+		return false
+	var version := doc.version_named(title)
+	_note("Saved the version “%s” in %s" % [version.get("name",title.strip_edges()),str(version.get("folder","")).trim_prefix("res://")])
+	return true
+
+func _ask_open_version() -> void:
+	_cancel()
+	_list_versions(0)
+	%VersionsFolder.text = "Kept in "+doc.versions_folder().trim_prefix("res://")
+	%OpenVersionDialog.popup_centered()
+	%VersionList.grab_focus()
+
+# Fills the list, the newest first, and chooses the version at `index` (or the nearest).
+func _list_versions(index: int) -> void:
+	_versions = doc.versions()
+	var list: Tree = %VersionList
+	list.clear()
+	var root := list.create_item()
+	for i in range(_versions.size()):
+		var item := list.create_item(root)
+		item.set_text(0,_versions[i].name)
+		item.set_text(1,_when(_versions[i].saved))
+		item.set_metadata(0,i)
+		if not _versions[i].note.is_empty(): item.set_tooltip_text(0,"%s\n%s" % [_versions[i].name,_versions[i].note])
+	list.visible = not _versions.is_empty()
+	%NoVersions.visible = _versions.is_empty()
+	if not _versions.is_empty():
+		var chosen := root.get_child(clampi(index,0,_versions.size()-1))
+		chosen.select(0)
+		list.scroll_to_item(chosen)
+	_show_version()
+
+func _chosen_version() -> Dictionary:
+	var item: TreeItem = %VersionList.get_selected()
+	return _versions[int(item.get_metadata(0))] if item != null and int(item.get_metadata(0)) < _versions.size() else {}
+
+# The chosen version's picture and details beside the list.
+func _show_version() -> void:
+	var version := _chosen_version()
+	%OpenVersionDialog.get_ok_button().disabled = version.is_empty()
+	%DeleteVersion.disabled = version.is_empty()
+	%VersionTitle.text = version.get("name","")
+	%VersionSaved.text = "Saved "+_when(version.saved) if version.get("saved",0) > 0 else ""
+	%VersionNote.text = version.get("note","")
+	%VersionNote.visible = not %VersionNote.text.is_empty()
+	%VersionSummary.text = version.get("summary","")
+	%VersionPicture.texture = _version_picture(version.folder) if not version.is_empty() else null
+
+# A version's tiles in their colours: its layout.png is drawn in them.
+func _version_picture(folder: String) -> Texture2D:
+	var path := folder+"/layout.png"
+	var key := "%s@%d" % [folder,FileAccess.get_modified_time(path)]
+	if not _version_pictures.has(key):
+		var image := Image.load_from_file(ProjectSettings.globalize_path(path))
+		_version_pictures[key] = ImageTexture.create_from_image(image) if image != null else null
+	return _version_pictures[key]
+
+func _open_chosen_version() -> void:
+	var version := _chosen_version()
+	if not version.is_empty(): open_version(version.folder)
+
+## Brings the version in `folder` into the editor, as one change Undo takes back. Returns whether it worked.
+func open_version(folder: String) -> bool:
+	_cancel()
+	var error := doc.open_version(folder)
+	if not error.is_empty():
+		_message("The version could not be opened",error)
+		return false
+	chosen_channel = -1
+	var title: String = MapDocument.read_version(folder).get("name","")
+	_note("Opened the version “%s”. Save to make it %s; Undo takes it back." % [title,doc.map.get("name","the map")])
+	_note_left = 6.0
+	return true
+
+func _on_version_list_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_DELETE:
+		_ask_delete_version()
+		%VersionList.accept_event()
+
+func _ask_delete_version() -> void:
+	var version := _chosen_version()
+	if version.is_empty(): return
+	var dialog: ConfirmationDialog = %DeleteVersionDialog
+	dialog.set_meta("folder",version.folder)
+	dialog.dialog_text = "Delete the version “%s”? Its folder, %s, is deleted. The map, in the editor and in its files, stays as it is." % [version.name,str(version.folder).trim_prefix("res://")]
+	dialog.popup_centered()
+
+## Deletes the version in `folder`. Returns whether it worked.
+func delete_version(folder: String) -> bool:
+	var index := -1
+	for i in range(_versions.size()): if _versions[i].folder == folder: index = i
+	var title: String = MapDocument.read_version(folder).get("name","")
+	var error := doc.delete_version(folder)
+	if not error.is_empty():
+		%OpenVersionDialog.hide()
+		_message("The version was not deleted",error)
+		return false
+	_list_versions(index)
+	_note("Deleted the version “%s”" % title)
+	return true
+
+# When a version was saved, in the computer's own time: 9 Dec 2026, 14:05.
+static func _when(saved: int) -> String:
+	if saved <= 0: return ""
+	const MONTHS: Array[String] = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
+	var local := Time.get_datetime_dict_from_unix_time(saved+int(Time.get_time_zone_from_system().get("bias",0))*60)
+	return "%d %s %d, %02d:%02d" % [local.day,MONTHS[local.month-1],local.year,local.hour,local.minute]
 
 # Keys with no menu entry: the palette's items by number, Ctrl+Shift+Z, and Escape.
 func _unhandled_key_input(event: InputEvent) -> void:

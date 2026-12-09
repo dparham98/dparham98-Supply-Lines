@@ -53,7 +53,7 @@ These are measured from where each start's Depot stands. On West and East that i
 | File | What it is |
 | --- | --- |
 | `scripts/tools/draw_lakes_layout.gd` | Draws `assets/maps/lakes/layout.png` from scratch, measures it and writes `docs/images/two_lakes_layout.png`. Running it again overwrites hand edits to the layout. |
-| `scenes/editor/map_editor.tscn` | The map editor ([MAP_EDITOR.md](MAP_EDITOR.md)): brushes `layout.png`'s tiles and paints textures into `paint.png`, sets the mines' iron and draws the dam channels in the scenes, and runs the rebuild below as Save and Bake. |
+| `scenes/editor/map_editor.tscn` | The map editor ([MAP_EDITOR.md](MAP_EDITOR.md)): brushes `layout.png`'s tiles and paints textures into `paint.png`, sets the mines' iron and draws the dam channels in the scenes, and runs the rebuild below as Save and Bake. Versions of the map, the original among them, are kept in `assets/maps/lakes/versions/`. |
 | `assets/maps/lakes/` | The layout, the files built from it, the water's surface mesh, and in `terrain3d/` the Terrain3D ground: height, painted textures and colour ([TERRAIN3D.md](TERRAIN3D.md)). |
 | `scenes/maps/lakes_terrain.tscn`, `lakes_terrain_landmarks.tscn` | The terrain and its saved scenery. |
 | `scenes/maps/lakes_skirmish.tscn` | The playable scene. Every one of the 20 mine sites has its mine from the start (they are shared, so any side's Infantry can work them). The player holds the West start; the enemy player holds the East start with the same Depot, Infantry and Cargo truck (ENEMY_AI.md). The other four starts are markers under `Sites`. |

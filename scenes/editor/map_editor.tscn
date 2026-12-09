@@ -25,6 +25,8 @@
 [ext_resource type="Theme" path="res://assets/ui/editor/editor_theme.tres" id="23_ybhrw"]
 [ext_resource type="Texture2D" path="res://assets/ui/editor/icons/save.svg" id="24_ha1mb"]
 [ext_resource type="Texture2D" path="res://assets/ui/editor/icons/bake.svg" id="25_t5bai"]
+[ext_resource type="Texture2D" path="res://assets/ui/editor/icons/version_open.svg" id="v1_lukh6"]
+[ext_resource type="Texture2D" path="res://assets/ui/editor/icons/version_save.svg" id="v2_cb6jw"]
 [ext_resource type="Texture2D" path="res://assets/ui/editor/icons/undo.svg" id="26_difqw"]
 [ext_resource type="Texture2D" path="res://assets/ui/editor/icons/redo.svg" id="27_2g6x7"]
 [ext_resource type="Texture2D" path="res://assets/ui/editor/icons/play.svg" id="28_lukh6"]
@@ -350,6 +352,30 @@ icon = ExtResource("25_t5bai")
 layout_mode = 2
 mouse_filter = 2
 
+[node name="OpenVersion" type="Button" parent="UI/Screen/Frame/Toolbar/Row" unique_id=1876636858]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 30)
+layout_mode = 2
+tooltip_text = "Open Version (Ctrl+O)
+Brings a version you kept back into the editor. Undo takes it back; Save makes it the map."
+focus_mode = 0
+theme_type_variation = &"ToolButton"
+icon = ExtResource("v1_lukh6")
+
+[node name="SaveVersion" type="Button" parent="UI/Screen/Frame/Toolbar/Row" unique_id=1364516654]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 30)
+layout_mode = 2
+tooltip_text = "Save Version (Ctrl+Shift+S)
+Keeps a copy of the map as it is now, under a name, to come back to. The map itself doesn't change."
+focus_mode = 0
+theme_type_variation = &"ToolButton"
+icon = ExtResource("v2_cb6jw")
+
+[node name="Rule2" type="VSeparator" parent="UI/Screen/Frame/Toolbar/Row" unique_id=1496760853]
+layout_mode = 2
+mouse_filter = 2
+
 [node name="Undo" type="Button" parent="UI/Screen/Frame/Toolbar/Row" unique_id=1836840778]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(32, 30)
@@ -368,7 +394,7 @@ focus_mode = 0
 theme_type_variation = &"ToolButton"
 icon = ExtResource("27_2g6x7")
 
-[node name="Rule2" type="VSeparator" parent="UI/Screen/Frame/Toolbar/Row" unique_id=1496760853]
+[node name="Rule3" type="VSeparator" parent="UI/Screen/Frame/Toolbar/Row" unique_id=416752885]
 layout_mode = 2
 mouse_filter = 2
 
@@ -383,7 +409,7 @@ theme_type_variation = &"TestButton"
 text = "Test Map"
 icon = ExtResource("28_lukh6")
 
-[node name="Rule3" type="VSeparator" parent="UI/Screen/Frame/Toolbar/Row" unique_id=416752885]
+[node name="Rule4" type="VSeparator" parent="UI/Screen/Frame/Toolbar/Row" unique_id=1323530218]
 layout_mode = 2
 mouse_filter = 2
 
@@ -439,7 +465,7 @@ button_group = SubResource("ButtonGroup_58mfx")
 text = "Regions"
 icon = ExtResource("32_dy1mk")
 
-[node name="Rule4" type="VSeparator" parent="UI/Screen/Frame/Toolbar/Row" unique_id=1323530218]
+[node name="Rule5" type="VSeparator" parent="UI/Screen/Frame/Toolbar/Row" unique_id=436698387]
 layout_mode = 2
 mouse_filter = 2
 
@@ -462,7 +488,7 @@ popup/item_2/text = "Mirror Turned"
 popup/item_2/icon = ExtResource("35_fwvsg")
 popup/item_2/id = 2
 
-[node name="Rule5" type="VSeparator" parent="UI/Screen/Frame/Toolbar/Row" unique_id=436698387]
+[node name="Rule6" type="VSeparator" parent="UI/Screen/Frame/Toolbar/Row" unique_id=101395908]
 layout_mode = 2
 mouse_filter = 2
 
@@ -2381,6 +2407,172 @@ unique_name_in_owner = true
 theme_override_font_sizes/normal_font_size = 13
 theme_override_font_sizes/bold_font_size = 13
 bbcode_enabled = true
+
+[node name="SaveVersionDialog" type="ConfirmationDialog" parent="UI/Screen" unique_id=325792353]
+unique_name_in_owner = true
+title = "Save Version"
+size = Vector2i(480, 100)
+min_size = Vector2i(480, 0)
+ok_button_text = "Save Version"
+
+[node name="Column" type="VBoxContainer" parent="UI/Screen/SaveVersionDialog" unique_id=156330582]
+theme_override_constants/separation = 14
+
+[node name="KeepsACopyOfTheLabel" type="Label" parent="UI/Screen/SaveVersionDialog/Column" unique_id=1293600208]
+custom_minimum_size = Vector2(456, 0)
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+text = "Keeps a copy of the tiles, textures, mines and dam channels as they are in the editor now, saved or not. The map itself doesn't change."
+autowrap_mode = 3
+
+[node name="Column" type="VBoxContainer" parent="UI/Screen/SaveVersionDialog/Column" unique_id=870770503]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="NameLabel" type="Label" parent="UI/Screen/SaveVersionDialog/Column/Column" unique_id=1506724582]
+layout_mode = 2
+text = "Name"
+
+[node name="SaveVersionName" type="LineEdit" parent="UI/Screen/SaveVersionDialog/Column/Column" unique_id=2034652556]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+max_length = 60
+
+[node name="Column2" type="VBoxContainer" parent="UI/Screen/SaveVersionDialog/Column" unique_id=2028031091]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Note(optional)Label" type="Label" parent="UI/Screen/SaveVersionDialog/Column/Column2" unique_id=2103818521]
+layout_mode = 2
+text = "Note (optional)"
+
+[node name="SaveVersionNote" type="LineEdit" parent="UI/Screen/SaveVersionDialog/Column/Column2" unique_id=1664417123]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+max_length = 200
+
+[node name="SaveVersionWarning" type="Label" parent="UI/Screen/SaveVersionDialog/Column" unique_id=1638774413]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(456, 0)
+layout_mode = 2
+theme_type_variation = &"WarningLabel"
+autowrap_mode = 3
+
+[node name="OpenVersionDialog" type="ConfirmationDialog" parent="UI/Screen" unique_id=1575018679]
+unique_name_in_owner = true
+title = "Open Version"
+size = Vector2i(780, 480)
+min_size = Vector2i(780, 480)
+ok_button_text = "Open Version"
+
+[node name="Row" type="HBoxContainer" parent="UI/Screen/OpenVersionDialog" unique_id=2006978092]
+theme_override_constants/separation = 14
+
+[node name="Column" type="VBoxContainer" parent="UI/Screen/OpenVersionDialog/Row" unique_id=1731975841]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="VersionList" type="Tree" parent="UI/Screen/OpenVersionDialog/Row/Column" unique_id=495200450]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+tooltip_text = "Versions
+The newest first. Double-click one to open it; Delete deletes it."
+columns = 2
+column_titles_visible = true
+hide_root = true
+select_mode = 1
+
+[node name="NoVersions" type="Label" parent="UI/Screen/OpenVersionDialog/Row/Column" unique_id=573252857]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(440, 0)
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"DimLabel"
+text = "No versions yet. File > Save Version (Ctrl+Shift+S) keeps a copy of the map as it is in the editor, to come back to."
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="VersionsFolder" type="Label" parent="UI/Screen/OpenVersionDialog/Row/Column" unique_id=1692070341]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+theme_override_font_sizes/font_size = 11
+
+[node name="Column2" type="VBoxContainer" parent="UI/Screen/OpenVersionDialog/Row" unique_id=1057583637]
+custom_minimum_size = Vector2(264, 0)
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PictureFrame" type="PanelContainer" parent="UI/Screen/OpenVersionDialog/Row/Column2" unique_id=1672368593]
+layout_mode = 2
+theme_type_variation = &"Inset"
+
+[node name="VersionPicture" type="TextureRect" parent="UI/Screen/OpenVersionDialog/Row/Column2/PictureFrame" unique_id=1311194112]
+unique_name_in_owner = true
+texture_filter = 2
+custom_minimum_size = Vector2(246, 246)
+layout_mode = 2
+tooltip_text = "The version's tiles
+In the tile colours, north up."
+expand_mode = 1
+stretch_mode = 5
+
+[node name="VersionTitle" type="Label" parent="UI/Screen/OpenVersionDialog/Row/Column2" unique_id=57456616]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(264, 0)
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+autowrap_mode = 3
+
+[node name="VersionSaved" type="Label" parent="UI/Screen/OpenVersionDialog/Row/Column2" unique_id=607402001]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+
+[node name="VersionNote" type="Label" parent="UI/Screen/OpenVersionDialog/Row/Column2" unique_id=458628982]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(264, 0)
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="VersionSummary" type="Label" parent="UI/Screen/OpenVersionDialog/Row/Column2" unique_id=499160013]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(264, 0)
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+theme_override_font_sizes/font_size = 11
+autowrap_mode = 3
+
+[node name="Gap" type="Control" parent="UI/Screen/OpenVersionDialog/Row/Column2" unique_id=1772903447]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="DeleteVersion" type="Button" parent="UI/Screen/OpenVersionDialog/Row/Column2" unique_id=904221145]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+tooltip_text = "Delete Version (Delete)
+Deletes the version's folder. The map, in the editor and in its files, stays as it is."
+focus_mode = 0
+text = "Delete Version…"
+icon = ExtResource("65_ui0xt")
+
+[node name="DeleteVersionDialog" type="ConfirmationDialog" parent="UI/Screen/OpenVersionDialog" unique_id=555012484]
+unique_name_in_owner = true
+title = "Delete Version"
+size = Vector2i(460, 100)
+min_size = Vector2i(460, 0)
+ok_button_text = "Delete Version"
+dialog_autowrap = true
+cancel_button_text = "Keep It"
 
 [node name="Tip" type="PanelContainer" parent="UI/Screen" unique_id=1312026782]
 unique_name_in_owner = true

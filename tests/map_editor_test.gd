@@ -1,8 +1,9 @@
 extends SceneTree
 # The map editor (docs/MAP_EDITOR.md): brushes and their shapes, the mirror, mine sites and their mines' iron, dam
-# channels, undo and saving on a copy of Two Lakes; the windowed bake the live view uses gives the shipped ground
-# exactly; and the editor scene opens, answers its menus' shortcuts, brushes, sets a mine's iron, draws a dam channel
-# and brings the ground up to date. Nothing in the project is written: saving goes to user://.
+# channels, undo, saving and versions on a copy of Two Lakes; the windowed bake the live view uses gives the shipped
+# ground exactly; and the editor scene opens, answers its menus' shortcuts, brushes, sets a mine's iron, draws a dam
+# channel, saves, opens and deletes a version, and brings the ground up to date. Nothing in the project is written:
+# saving goes to user://.
 const MapDocument := preload("res://scripts/editor/map_document.gd")
 const MapLayout := preload("res://scripts/tools/map_layout.gd")
 const Baker := preload("res://scripts/tools/terrain3d_baker.gd")
@@ -20,6 +21,7 @@ func run() -> void:
 	if not await document_checks(): return
 	if not await saving_checks(): return
 	if not await object_checks(): return
+	if not await version_checks(): return
 	if not await baker_checks(): return
 	if not await editor_checks(): return
 	print("MAP_EDITOR_PASSED")
@@ -141,16 +143,7 @@ func document_checks() -> bool:
 
 func saving_checks() -> bool:
 	# Saving goes to a copy of the map's folder and scenes, so the project is left as it is.
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(COPY))
-	var entry: Dictionary = MapDocument.MAPS[0].duplicate()
-	for file in [["res://assets/maps/lakes/layout.png","layout.png"],["res://assets/maps/lakes/terrain_cells.bin","terrain_cells.bin"],[entry.skirmish,"skirmish.tscn"],[entry.terrain,"terrain.tscn"]]:
-		var bytes := FileAccess.get_file_as_bytes(file[0])
-		var out := FileAccess.open(COPY+"/"+file[1],FileAccess.WRITE)
-		out.store_buffer(bytes)
-		out.close()
-	entry.folder = COPY
-	entry.skirmish = COPY+"/skirmish.tscn"
-	entry.terrain = COPY+"/terrain.tscn"
+	var entry := _copy_map()
 	var doc := MapDocument.new()
 	if not check(doc.open(entry).is_empty(),"The copy does not open"): return false
 	doc.mirror = MapDocument.Mirror.LEFT_RIGHT
@@ -209,8 +202,25 @@ func saving_checks() -> bool:
 		var script := ""
 		for arg in step.args: if str(arg).ends_with(".gd"): script = str(arg)
 		if not check(script.is_empty() or FileAccess.file_exists(script),"The bake runs a script that is not there: %s" % script): return false
-	for file in DirAccess.get_files_at(COPY): DirAccess.remove_absolute(ProjectSettings.globalize_path(COPY+"/"+file))
+	_remove_tree(COPY)
 	return true
+
+# Copies Two Lakes' layout, cells and scenes into user://, and returns a map entry for the copy, with its versions
+# kept beside it.
+func _copy_map() -> Dictionary:
+	_remove_tree(COPY)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(COPY))
+	var entry: Dictionary = MapDocument.MAPS[0].duplicate()
+	for file in [["res://assets/maps/lakes/layout.png","layout.png"],["res://assets/maps/lakes/terrain_cells.bin","terrain_cells.bin"],[entry.skirmish,"skirmish.tscn"],[entry.terrain,"terrain.tscn"]]:
+		var bytes := FileAccess.get_file_as_bytes(file[0])
+		var out := FileAccess.open(COPY+"/"+file[1],FileAccess.WRITE)
+		out.store_buffer(bytes)
+		out.close()
+	entry.folder = COPY
+	entry.skirmish = COPY+"/skirmish.tscn"
+	entry.terrain = COPY+"/terrain.tscn"
+	entry.versions = COPY+"/versions"
+	return entry
 
 func object_checks() -> bool:
 	var doc := MapDocument.new()
@@ -400,6 +410,60 @@ func editor_checks() -> bool:
 	press(KEY_Z,true)
 	press(KEY_Z,true)
 	if not check(editor.doc.dam_channels.size() == count and not editor.doc.modified,"Undo did not unwind the dam channel"): return false
+	# Save Version (Ctrl+Shift+S) and Open Version (Ctrl+O), on versions kept in user://.
+	var map: Dictionary = editor.doc.map.duplicate()
+	map.versions = COPY+"/versions"
+	editor.doc.map = map
+	_remove_tree(COPY)
+	var save_version := file.get_item_index(editor.Command.SAVE_VERSION)
+	var open_version := file.get_item_index(editor.Command.OPEN_VERSION)
+	if not check(file.get_item_shortcut(save_version).get_as_text() == "Ctrl+Shift+S" and file.get_item_shortcut(open_version).get_as_text() == "Ctrl+O","File > Save Version and Open Version lack their shortcuts"): return false
+	press(KEY_O,true)
+	var opening: ConfirmationDialog = editor.get_node("%OpenVersionDialog")
+	if not check(opening.visible and editor.get_node("%NoVersions").visible and opening.get_ok_button().disabled,"Ctrl+O does not show Open Version, empty"): return false
+	opening.hide()
+	press(KEY_S,true,true)
+	var saving: ConfirmationDialog = editor.get_node("%SaveVersionDialog")
+	var name_field: LineEdit = editor.get_node("%SaveVersionName")
+	if not check(saving.visible and name_field.text == "Version 1" and saving.ok_button_text == "Save Version" and not saving.get_ok_button().disabled,"Ctrl+Shift+S does not offer Save Version"): return false
+	name_field.text = " "
+	name_field.text_changed.emit(name_field.text)
+	if not check(saving.get_ok_button().disabled,"Save Version takes a version with no name"): return false
+	name_field.text = "Before the stroke"
+	name_field.text_changed.emit(name_field.text)
+	name_field.text_submitted.emit(name_field.text)
+	if not check(not saving.visible and editor.doc.versions().size() == 1 and editor.get_node("%Status").text.contains("Before the stroke"),"Enter in Save Version did not keep the version"): return false
+	press(KEY_S,true,true)
+	name_field.text = "before the STROKE"
+	name_field.text_changed.emit(name_field.text)
+	if not check(editor.get_node("%SaveVersionWarning").visible and saving.ok_button_text == "Replace Version","Save Version does not say a name is in use"): return false
+	saving.hide()
+	# A stroke, then the version: the stroke goes, and Undo brings it back.
+	press(KEY_1,true)
+	var kept: int = editor.doc.kind_at(Vector2i(131,251))
+	editor.hover = Vector2(126,251)
+	editor._press()
+	editor._stroke_to(Vector2(136,251))
+	editor._release()
+	press(KEY_O,true)
+	var list: Tree = editor.get_node("%VersionList")
+	if not check(opening.visible and list.visible and list.get_selected() != null and list.get_selected().get_text(0) == "Before the stroke" and editor.get_node("%VersionPicture").texture != null and editor.get_node("%VersionTitle").text == "Before the stroke","Open Version does not list and show the version"): return false
+	opening.get_ok_button().pressed.emit()
+	if not check(not opening.visible and editor.doc.kind_at(Vector2i(131,251)) == kept and editor.get_node("%Status").text.contains("Opened the version"),"Open Version did not bring the version back"): return false
+	if not await settle(preview): return false
+	press(KEY_Z,true)
+	if not check(editor.doc.kind_at(Vector2i(131,251)) == Kind.WATER,"Ctrl+Z does not take the opened version back"): return false
+	press(KEY_Z,true)
+	if not check(editor.doc.kind_at(Vector2i(131,251)) == kept and not editor.doc.modified,"Ctrl+Z does not take the stroke back"): return false
+	# Delete Version asks first, then deletes the version and leaves the map alone.
+	press(KEY_O,true)
+	editor.get_node("%DeleteVersion").pressed.emit()
+	var deleting: ConfirmationDialog = editor.get_node("%DeleteVersionDialog")
+	if not check(deleting.visible and deleting.dialog_text.contains("Before the stroke"),"Delete Version does not ask first"): return false
+	deleting.get_ok_button().pressed.emit()
+	if not check(editor.doc.versions().is_empty() and editor.get_node("%NoVersions").visible and opening.visible and not editor.doc.modified,"Delete Version did not delete the version"): return false
+	opening.hide()
+	_remove_tree(COPY)
 	# While a bake reads the map's files, saving waits.
 	editor.baking.running = true
 	if not check(not editor.save(),"The map was saved while a bake was running"): return false
@@ -412,6 +476,73 @@ func editor_checks() -> bool:
 	editor.queue_free()
 	await process_frame
 	return true
+
+func version_checks() -> bool:
+	# On a copy of the map, which keeps its versions in a folder of its own.
+	var entry := _copy_map()
+	var doc := MapDocument.new()
+	if not check(doc.open(entry).is_empty() and doc.versions().is_empty(),"The copy has versions before any was saved"): return false
+	if not check(not doc.save_version("  ").is_empty(),"A version was saved with no name"): return false
+	var original := [doc.cells.duplicate(),doc.paint.duplicate(),doc.dam_channels.duplicate()]
+	var layout_before := FileAccess.get_file_as_bytes(COPY+"/layout.png")
+	# A version keeps the tiles, the paint, the mines' iron and the dam channels as they are, saved or not.
+	doc.begin_stroke("cells")
+	doc.brush_tiles(Vector2(150.5,120.5),5.0,Shape.CIRCLE,Kind.WATER)
+	doc.end_stroke()
+	doc.begin_stroke("paint")
+	doc.brush_paint(Vector2(150.0,120.0),6.0,Shape.CIRCLE,3,0.9,0.5)
+	doc.end_stroke()
+	var site: Rect2i = doc.site_rects()[0]
+	doc.set_mine_iron(site.position,8000)
+	if not check(doc.add_channel(Rect2i(140,112,5,4)).is_empty(),"The dam channel for the version was refused"): return false
+	var edited := [doc.cells.duplicate(),doc.paint.duplicate(),doc.dam_channels.duplicate()]
+	if not check(doc.save_version("Wider lake","Wetter in the north").is_empty(),"The version was not saved"): return false
+	var versions := doc.versions()
+	var folder: String = entry.versions+"/wider_lake"
+	if not check(versions.size() == 1 and versions[0].folder == folder and versions[0].name == "Wider lake" and versions[0].note == "Wetter in the north" and versions[0].saved > 0 and versions[0].summary.contains("mine sites"),"The version is not listed as it was saved: %s" % [versions]): return false
+	for file in [entry.versions+"/.gdignore",folder+"/layout.png",folder+"/paint.png",folder+"/version.cfg"]:
+		if not check(FileAccess.file_exists(file),"Saving the version did not write %s" % file): return false
+	if not check(versions[0].dam_channels == edited[2] and versions[0].mine_iron.get(site.position) == 8000,"The version does not keep the dam channels and the mines' iron"): return false
+	if not check(doc.modified and FileAccess.get_file_as_bytes(COPY+"/layout.png") == layout_before,"Saving a version saved the map"): return false
+	if not check(doc.version_named(" WIDER LAKE").get("folder","") == folder,"A version is not found by its name"): return false
+	# Opened over the map as it was, it brings everything back as one change, and only where it differs.
+	while doc.can_undo(): doc.undo()
+	if not check(doc.cells == original[0] and doc.paint == original[1] and doc.dam_channels == original[2] and not doc.modified,"Undo did not unwind the edits"): return false
+	var changed := []
+	doc.cells_changed.connect(func(area: Rect2i): changed.append(area))
+	if not check(doc.open_version(folder).is_empty(),"The version does not open"): return false
+	if not check(doc.cells == edited[0] and doc.paint == edited[1] and doc.dam_channels == edited[2] and doc.mine_iron_at(site.position) == 8000,"Opening the version does not bring back what was kept"): return false
+	if not check(doc.modified and doc.undo_stack.size() == 1,"Opening a version is not one change"): return false
+	if not check(changed.size() == 1 and changed[0].has_point(Vector2i(150,120)) and changed[0].get_area() < 40*40,"Opening a version redraws more than it changes: %s" % [changed]): return false
+	doc.undo()
+	if not check(doc.cells == original[0] and doc.paint == original[1] and doc.dam_channels == original[2] and doc.mine_iron_at(site.position) != 8000 and not doc.modified,"Undo does not take an opened version back"): return false
+	doc.redo()
+	if not check(doc.cells == edited[0] and doc.paint == edited[1] and doc.mine_iron_at(site.position) == 8000,"Redo does not open the version again"): return false
+	if not check(doc.open_version(folder).is_empty() and doc.undo_stack.size() == 1,"Opening the version the editor shows made a change"): return false
+	if not check(not doc.open_version(COPY).is_empty(),"A folder with no version opened"): return false
+	# Saving under a name in use replaces that version; a name that makes the same folder name gets a folder of its own.
+	doc.undo()
+	if not check(doc.save_version("wider LAKE").is_empty() and doc.versions().size() == 1 and not FileAccess.file_exists(folder+"/paint.png"),"Saving under the same name did not replace the version"): return false
+	if not check(doc.save_version("Wider lake!").is_empty() and doc.versions().size() == 2 and DirAccess.dir_exists_absolute(folder+"_2"),"A second version with a like name did not get a folder of its own"): return false
+	if not check(doc.delete_version(folder+"_2").is_empty() and doc.versions().size() == 1 and not DirAccess.dir_exists_absolute(folder+"_2"),"Deleting a version left it"): return false
+	if not check(not doc.delete_version(COPY).is_empty() and FileAccess.file_exists(COPY+"/layout.png"),"A folder that is not a version was deleted"): return false
+	if not check(MapDocument._folder_name("Big Lake / North") == "big_lake_north" and MapDocument._folder_name("con") == "version_con" and MapDocument._folder_name("¿?") == "version","Version folder names are wrong"): return false
+	# Two Lakes comes with its original as a version, which opens with no problems.
+	var shipped := MapDocument.new()
+	shipped.open(MapDocument.MAPS[0])
+	var first := shipped.version_named("Original Two Lakes")
+	if not check(not first.is_empty() and shipped.open_version(first.folder).is_empty() and shipped.problems().is_empty(),"Two Lakes' original version is missing or does not open cleanly"): return false
+	_remove_tree(COPY)
+	return true
+
+# Deletes a folder in user:// and all that is in it.
+func _remove_tree(path: String) -> void:
+	var listing := DirAccess.open(path)
+	if listing == null: return
+	listing.include_hidden = true
+	for folder in listing.get_directories(): _remove_tree(path+"/"+folder)
+	for file in listing.get_files(): DirAccess.remove_absolute(ProjectSettings.globalize_path(path+"/"+file))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 # Presses a key as the player would, through the window: the menus' shortcuts and the editor's own keys.
 func press(key: Key, ctrl := false, shift := false) -> void:

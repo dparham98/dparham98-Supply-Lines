@@ -18,11 +18,12 @@ const TIERS: Array[int] = [2250,3500,5000,8000]
 const TIER_NAMES: Array[String] = ["Home","Expansion","Pass or gate","Crag"]
 const SITE_MINE_SCENE := "res://scenes/gameplay/site_mine.tscn"
 ## The maps the editor opens: a folder of map data with a Terrain3D ground, the terrain scene that draws it, the
-## playable scene that holds its starts and mines, its light, and the Crossing setting of its bake (docs/TERRAIN3D.md).
+## playable scene that holds its starts and mines, its light, the Crossing setting of its bake (docs/TERRAIN3D.md),
+## and the folder its versions are kept in.
 const MAPS: Array[Dictionary] = [{
 	"name": "Two Lakes", "folder": "res://assets/maps/lakes", "terrain": "res://scenes/maps/lakes_terrain.tscn",
 	"skirmish": "res://scenes/maps/lakes_skirmish.tscn", "lighting": "res://scenes/maps/lakes_lighting.tscn",
-	"crossing": 70}]
+	"crossing": 70, "versions": "res://assets/maps/lakes/versions"}]
 ## Strokes kept for undo.
 const HISTORY := 100
 
@@ -148,8 +149,7 @@ func can_redo() -> bool: return not redo_stack.is_empty() and _stroke.is_empty()
 func undo() -> void:
 	if not can_undo(): return
 	var step: Dictionary = undo_stack.pop_back()
-	if step.layer == "objects": _restore_objects(step.before)
-	else: _put(step.layer,step.area,step.before)
+	_apply_step(step,"before")
 	redo_stack.append(step)
 	_state = step.from
 	modified = _state != _saved_state
@@ -158,12 +158,21 @@ func undo() -> void:
 func redo() -> void:
 	if not can_redo(): return
 	var step: Dictionary = redo_stack.pop_back()
-	if step.layer == "objects": _restore_objects(step.after)
-	else: _put(step.layer,step.area,step.after)
+	_apply_step(step,"after")
 	undo_stack.append(step)
 	_state = step.to
 	modified = _state != _saved_state
 	history_changed.emit()
+
+# Puts back one side of a step from the history: "before" or "after".
+func _apply_step(step: Dictionary, side: String) -> void:
+	match step.layer:
+		"objects": _restore_objects(step[side])
+		"version":
+			if step.cells_area.has_area(): _put("cells",step.cells_area,step["cells_"+side])
+			if step.paint_area.has_area(): _put("paint",step.paint_area,step["paint_"+side])
+			_restore_objects(step[side])
+		_: _put(step.layer,step.area,step[side])
 
 func _image(layer: String, data: PackedByteArray) -> Image:
 	return Image.create_from_data(SIZE,SIZE,false,Image.FORMAT_L8,data) if layer == "cells" else Image.create_from_data(PIXELS,PIXELS,false,Image.FORMAT_RGBA8,data)
@@ -750,3 +759,177 @@ func _rewrite(path: String, change: Callable) -> String:
 	file.store_string(changed)
 	file.close()
 	return ""
+
+# --- Versions -----------------------------------------------------------------------------------------------------
+
+## A version is a copy of the map as it was in the editor at one moment: its tiles (layout.png), its texture paint
+## (paint.png, when it has any), and its mines' iron and dam channels (version.cfg, with the version's name, its note
+## and when it was kept). Each version has a folder of its own in the map's versions folder, which Godot does not
+## import. Saving a version leaves the map's own files alone; opening one brings it into the editor as one change,
+## and Save makes it the map.
+const VERSION_FILE := "version.cfg"
+## Pixels, along a row, that a version's difference from the map is worked out to.
+const DIFFERENCE_STEP := 16
+
+## The folder the map's versions are kept in: its own versions folder unless MAPS names another.
+func versions_folder() -> String:
+	return str(map.get("versions",str(map.get("folder",""))+"/versions"))
+
+## The map's versions, the newest first: {folder, name, note, saved (Unix time), summary, mine_iron, dam_channels}.
+func versions() -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	var root := versions_folder()
+	if not DirAccess.dir_exists_absolute(root): return found
+	for entry in DirAccess.get_directories_at(root):
+		var version := read_version(root+"/"+entry)
+		if not version.is_empty(): found.append(version)
+	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return a.saved > b.saved if a.saved != b.saved else a.name.naturalnocasecmp_to(b.name) < 0)
+	return found
+
+## The version in `folder`, as versions() lists it, or {} if the folder holds none.
+static func read_version(folder: String) -> Dictionary:
+	var config := ConfigFile.new()
+	if config.load(folder+"/"+VERSION_FILE) != OK or not FileAccess.file_exists(folder+"/layout.png"): return {}
+	var iron := {}
+	var saved_iron = config.get_value("map","mine_iron",{})
+	if saved_iron is Dictionary:
+		for site in saved_iron: if site is Vector2i: iron[site] = int(saved_iron[site])
+	var channels: Array[Rect2i] = []
+	var saved_channels = config.get_value("map","dam_channels",[])
+	if saved_channels is Array:
+		for channel in saved_channels: if channel is Rect2i: channels.append(channel)
+	return {"folder": folder, "name": str(config.get_value("version","name",folder.get_file())),
+		"note": str(config.get_value("version","note","")), "saved": int(config.get_value("version","saved",0)),
+		"summary": str(config.get_value("version","summary","")), "mine_iron": iron, "dam_channels": channels}
+
+## The version called `title`, whatever its letters' case, or {}.
+func version_named(title: String) -> Dictionary:
+	var wanted := title.strip_edges().to_lower()
+	for version in versions(): if version.name.strip_edges().to_lower() == wanted: return version
+	return {}
+
+## Keeps a copy of the map as it is in the editor now, saved or not, as the version called `title`, in place of the
+## version of that name if there is one. Returns what went wrong, or "".
+func save_version(title: String, note := "") -> String:
+	title = title.strip_edges()
+	if title.is_empty(): return "A version needs a name"
+	var root := versions_folder()
+	var folder: String = version_named(title).get("folder","")
+	if folder.is_empty():
+		var base := _folder_name(title)
+		folder = root+"/"+base
+		var n := 2
+		while DirAccess.dir_exists_absolute(folder):
+			folder = "%s/%s_%d" % [root,base,n]
+			n += 1
+	if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder)) != OK: return "Could not make %s" % folder
+	# Before any picture is written: Godot leaves the versions alone, as files the editor reads, not assets.
+	if not FileAccess.file_exists(root+"/.gdignore"):
+		var ignore := FileAccess.open(root+"/.gdignore",FileAccess.WRITE)
+		if ignore == null: return "Could not write %s/.gdignore" % root
+		ignore.close()
+	if MapLayout.save_indexed_png(cells,folder+"/layout.png") != OK: return "Could not write %s/layout.png" % folder
+	var paint_path := ProjectSettings.globalize_path(folder+"/paint.png")
+	if has_paint():
+		if Image.create_from_data(PIXELS,PIXELS,false,Image.FORMAT_RGBA8,paint).save_png(paint_path) != OK:
+			return "Could not write %s/paint.png" % folder
+	elif FileAccess.file_exists(folder+"/paint.png"):
+		DirAccess.remove_absolute(paint_path)
+	var iron := {}
+	for site in site_rects(): iron[site.position] = int(mine_iron.get(site.position,new_mine_iron))
+	var config := ConfigFile.new()
+	config.set_value("version","name",title)
+	config.set_value("version","note",note.strip_edges())
+	config.set_value("version","saved",int(Time.get_unix_time_from_system()))
+	config.set_value("version","summary",summary())
+	config.set_value("map","name",str(map.get("name","")))
+	config.set_value("map","mine_iron",iron)
+	config.set_value("map","dam_channels",dam_channels.duplicate())
+	if config.save(folder+"/"+VERSION_FILE) != OK: return "Could not write %s/%s" % [folder,VERSION_FILE]
+	return ""
+
+## Brings the version in `folder` into the editor in place of what is there (its tiles, its paint, its mines' iron
+## and its dam channels) as one change, which Undo takes back. The map's own files change only when it is saved.
+## Returns what went wrong, or "".
+func open_version(folder: String) -> String:
+	var version := read_version(folder)
+	if version.is_empty(): return "%s holds no version" % folder
+	var layout: Dictionary = MapLayout.read(folder+"/layout.png")
+	if not layout.errors.is_empty(): return "%s/layout.png: %s" % [folder,layout.errors[0]]
+	if layout.cells.size() != SIZE*SIZE: return "%s/layout.png is not a %d x %d layout" % [folder,SIZE,SIZE]
+	var new_paint := PackedByteArray()
+	if FileAccess.file_exists(folder+"/paint.png"):
+		new_paint = Baker.load_paint(folder)
+		if new_paint.is_empty(): return "%s/paint.png is not a %d x %d paint layer" % [folder,PIXELS,PIXELS]
+	else:
+		new_paint.resize(PIXELS*PIXELS*4)
+	end_stroke()
+	var step := {"layer": "version", "cells_area": _difference(cells,layout.cells,SIZE,1),
+		"paint_area": _difference(paint,new_paint,PIXELS,4), "before": _objects(),
+		"after": {"mine_iron": version.mine_iron, "dam_channels": version.dam_channels}}
+	if not step.cells_area.has_area() and not step.paint_area.has_area() and step.after == step.before: return ""
+	if step.cells_area.has_area():
+		step.cells_before = _cut("cells",cells,step.cells_area)
+		step.cells_after = _cut("cells",layout.cells,step.cells_area)
+	if step.paint_area.has_area():
+		step.paint_before = _cut("paint",paint,step.paint_area)
+		step.paint_after = _cut("paint",new_paint,step.paint_area)
+	_states += 1
+	step.from = _state
+	step.to = _states
+	_apply_step(step,"after")
+	undo_stack.append(step)
+	if undo_stack.size() > HISTORY: undo_stack.pop_front()
+	redo_stack.clear()
+	_state = _states
+	modified = _state != _saved_state
+	history_changed.emit()
+	return ""
+
+## Deletes the version in `folder`: the files in it, then the folder. Returns what went wrong, or "".
+func delete_version(folder: String) -> String:
+	if not folder.begins_with(versions_folder()+"/") or read_version(folder).is_empty():
+		return "%s is not one of %s's versions" % [folder,map.get("name","the map")]
+	var listing := DirAccess.open(folder)
+	if listing == null: return "Could not read %s" % folder
+	listing.include_hidden = true
+	for file in listing.get_files():
+		if DirAccess.remove_absolute(ProjectSettings.globalize_path(folder+"/"+file)) != OK: return "Could not delete %s/%s" % [folder,file]
+	if DirAccess.remove_absolute(ProjectSettings.globalize_path(folder)) != OK: return "Could not delete %s" % folder
+	return ""
+
+# A folder name for a version's title: its letters and digits, with _ for the rest, and never one Windows refuses.
+static func _folder_name(title: String) -> String:
+	var name := ""
+	for letter in title.to_lower():
+		name += letter if (letter >= "a" and letter <= "z") or (letter >= "0" and letter <= "9") else "_"
+	while name.contains("__"): name = name.replace("__","_")
+	name = name.lstrip("_").left(40).rstrip("_")
+	if name.is_empty(): return "version"
+	var reserved := RegEx.new()
+	reserved.compile("^(con|prn|aux|nul|com\\d|lpt\\d)$")
+	return "version_"+name if reserved.search(name) != null else name
+
+# The part of the map where two copies of the cells or the paint differ: the rows that differ, from the first to
+# the last DIFFERENCE_STEP pixels along them that do. `depth` is the bytes in a pixel.
+static func _difference(a: PackedByteArray, b: PackedByteArray, width: int, depth: int) -> Rect2i:
+	var row := width*depth
+	var steps := ceili(width/float(DIFFERENCE_STEP))
+	var found := Rect2i()
+	for y in range(a.size()/row):
+		var start := y*row
+		if a.slice(start,start+row) == b.slice(start,start+row): continue
+		var first := 0
+		while _same_part(a,b,start,first,width,depth): first += 1
+		var last := steps-1
+		while _same_part(a,b,start,last,width,depth): last -= 1
+		var x := first*DIFFERENCE_STEP
+		var part := Rect2i(x,y,mini((last+1)*DIFFERENCE_STEP,width)-x,1)
+		found = found.merge(part) if found.has_area() else part
+	return found
+
+static func _same_part(a: PackedByteArray, b: PackedByteArray, start: int, step: int, width: int, depth: int) -> bool:
+	var from := start+step*DIFFERENCE_STEP*depth
+	var to := start+mini((step+1)*DIFFERENCE_STEP,width)*depth
+	return a.slice(from,to) == b.slice(from,to)

@@ -21,8 +21,8 @@ textures, when there are any), the mines in `scenes/maps/lakes_skirmish.tscn` an
 
 | Part | What it holds |
 | --- | --- |
-| Menu bar | **File** (Save, Save and Bake, Test Map, Bake Log, Exit), **Edit** (Undo, Redo, the mirror, Delete Dam Channel), **View** (Tile Colours, Grid, Labels), **Terrain** (the layers, the tools, the brush's shape, size and strength, Turn Mine Site) and **Help** (Keyboard Shortcuts). Every entry shows its shortcut. On the right: the map, its scene and "unsaved changes" after a change. |
-| Toolbar | Save, Save and Bake; Undo, Redo; **Test Map**; the four layers (Tiles, Textures, Mines, Regions); the mirror; Tile Colours, Grid and Labels; Keyboard Shortcuts and Exit. |
+| Menu bar | **File** (Save, Save and Bake, Save Version, Open Version, Test Map, Bake Log, Exit), **Edit** (Undo, Redo, the mirror, Delete Dam Channel), **View** (Tile Colours, Grid, Labels), **Terrain** (the layers, the tools, the brush's shape, size and strength, Turn Mine Site) and **Help** (Keyboard Shortcuts). Every entry shows its shortcut. On the right: the map, its scene and "unsaved changes" after a change. |
+| Toolbar | Save, Save and Bake; Open Version, Save Version; Undo, Redo; **Test Map**; the four layers (Tiles, Textures, Mines, Regions); the mirror; Tile Colours, Grid and Labels; Keyboard Shortcuts and Exit. |
 | Terrain Palette (left) | The tools (Paint, Fill, Erase, Pick), the brush (shape, size, strength, falloff), the mine site stamp when it is chosen, the layer's items, and a line on what a click does. |
 | Minimap (right) | The tiles in their layout colours, the starts, the dam channels and the camera's view. Click or drag on it to look there. |
 | Map Problems (right) | What is wrong with the map as it stands, and what saving will do to the mines. Click a problem to look at it. |
@@ -149,6 +149,8 @@ faster), and O shows the whole map. The minimap moves the view too. **G** shows 
 | Ctrl+Z; Ctrl+Y or Ctrl+Shift+Z | Undo; Redo (100 steps; a stroke is one press of the button) |
 | Ctrl+S | Save |
 | Ctrl+B | Save and Bake |
+| Ctrl+Shift+S | Save Version |
+| Ctrl+O | Open Version (Delete, in it, deletes the chosen version) |
 | Ctrl+F9 | Test Map |
 | Ctrl+Q | Exit to the main menu |
 | F1 | Keyboard Shortcuts |
@@ -193,6 +195,32 @@ The starts are saved in the playable scene: move them there, in the Godot editor
 - **Test Map** (Ctrl+F9) starts the baked map with no opponent (the main menu's sandbox). It asks for a bake first
   when there are changes the game would not see.
 
+## Versions
+
+A version is a copy of the map, kept under a name, to come back to. It holds the tiles, the texture paint, the
+mines' iron and the dam channels as they were in the editor when it was saved, saved to the map or not. The starts
+are not part of it: they stay where the playable scene has them.
+
+- **Save Version** (File menu or toolbar, Ctrl+Shift+S) asks for a name, "Version 1" and so on to begin with, and a
+  note if you want one. A name already in use is pointed out, and saving replaces that version. The map itself
+  doesn't change.
+- **Open Version** (Ctrl+O) lists the versions, the newest first, with the date each was saved. The chosen one
+  shows its tiles in their colours, its note and its make-up. **Open Version** (or a double-click) brings it into
+  the editor in place of what is there, as one change: Ctrl+Z takes it back. The map's files change only when you
+  then Save; Save and Bake makes it the map the game plays.
+- **Delete Version…** (or Delete, in the list) deletes the chosen version's folder, after asking. The map, in the
+  editor and in its files, stays as it is.
+
+Two Lakes comes with one version, **Original Two Lakes**: the map as the game came with it, to start again from.
+
+Versions are kept in `assets/maps/lakes/versions/`, a folder each, named after the version: `layout.png` (the
+tiles, as the map's own layout is kept), `paint.png` when it has paint, and `version.cfg` (its name, note, when it
+was saved and its make-up, the mines' iron by site, and the dam channels). The folder holds a `.gdignore`, so Godot
+does not import them. They are ordinary project files: commit the ones worth keeping, so they are in Git with the
+rest; deleting a committed version shows as a deletion to commit or undo.
+
+## After a bake
+
 After a bake the map's files change in the working copy. Run the checks
 (`tests/two_lakes_map_test.gd` asserts the shipped map: twenty sites, the mirror, the ways) and commit them as for
 any map change. Baked from an unchanged map, the map data, the ground, the ground blend and the water come out
@@ -208,14 +236,15 @@ whatever the editor saved.
 | `assets/ui/editor/editor_theme.tres` | The editor's dark theme: slate panels, light grey text, blue for what is chosen. |
 | `assets/ui/editor/icons/` | The toolbar's and palette's icons: white line drawings, 24 px, tinted by the theme. |
 | `scripts/editor/map_editor.gd` | The menus and their shortcuts (`MENUS`), the layers, tools and palette, the pointer and keys, the readouts. |
-| `scripts/editor/map_document.gd` | The map being edited: cells, paint, brushes and their shapes, mine sites and their mines' iron, dam channels, the mirror, history, problems and saving. `MAPS` lists the maps it can open. |
+| `scripts/editor/map_document.gd` | The map being edited: cells, paint, brushes and their shapes, mine sites and their mines' iron, dam channels, the mirror, history, problems, saving and versions. `MAPS` lists the maps it can open, with where their versions are kept. |
 | `scripts/editor/terrain_preview.gd` | Brings the Terrain3D ground up to date, a patch at a time. |
 | `scripts/editor/forest_preview.gd`, `tile_overlay.gd` | The trees, and the tile colours cast over the ground. |
 | `scripts/editor/map_markers.gd`, `cursor_grid.gd`, `editor_tip.gd` | The labels and dam channels on the ground, the grid round the pointer, and the tooltips. |
 | `scripts/editor/map_bake.gd` | Save and Bake: the tools, in order. |
 | `scripts/tools/terrain3d_baker.gd` | The Terrain3D bake, whole or a patch at a time, with the paint. `build_terrain3d_map.gd` runs it for the whole map. |
 | `assets/maps/<map>/paint.png` | The brushed textures: 2048 px, one to each Terrain3D pixel. Red and green are the two textures, blue the second's share, alpha how much paint lies there. Read by the bake as it is (`importer="skip"`). |
-| `tests/map_editor_test.gd` | Headless: brushes and their shapes, the mirror, sites, mines' iron, dam channels, undo and saving (to a copy in `user://`), a patch of the ground baked again gives the shipped ground exactly, and the editor opens, answers its menus' shortcuts, brushes water and sinks the ground, sets a mine's iron and draws a dam channel. |
+| `assets/maps/<map>/versions/` | The map's versions, a folder each (see Versions). Not imported (`.gdignore`). |
+| `tests/map_editor_test.gd` | Headless: brushes and their shapes, the mirror, sites, mines' iron, dam channels, undo, saving and versions (to a copy in `user://`), a patch of the ground baked again gives the shipped ground exactly, and the editor opens, answers its menus' shortcuts, brushes water and sinks the ground, sets a mine's iron, draws a dam channel, and saves, opens and deletes a version. |
 
 ## Limits
 
