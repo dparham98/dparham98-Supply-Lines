@@ -267,9 +267,13 @@ func rail_economy(depot: Node3D) -> void:
 ## No build order holds iron back: each Keep's plans pay as they are placed.
 func _iron_held() -> int:
 	return 0
+## Its price is the Keep's job_cost: Food, Wood, Iron, and the Coal for its full tank where tanks aren't free
+## (docs/FUEL_BATCH.md), which the coal hand gathers (coal_economy).
 func _buy_train(depot: Node3D, line: Node3D) -> void:
-	var r := Supply.rules()
-	if spare(depot,&"food") >= r.train_food_cost and spare(depot,&"wood") >= r.train_wood_cost and spare(depot,&"iron") >= r.train_iron_cost: depot.request_train(line)
+	var price: Dictionary = depot.job_cost("train")
+	for kind in price:
+		if spare(depot,kind) < price[kind]: return
+	depot.request_train(line)
 ## Round 3 (docs/ROUND3_KNIGHTS_COAL.md): Forge research, the Dragon and the Braziers burn Coal, so home gets a Coal
 ## Mine and a coal hand once a second Keep, a Forge or a Dragon Yard is started, not only once trains run.
 func coal_economy(depot: Node3D) -> void:

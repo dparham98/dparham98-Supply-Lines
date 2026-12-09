@@ -98,7 +98,7 @@ func run() -> void:
 	if not check(game.testing_coal_amount == 0 and not game.has_node("Entities/Resources/TestingCoalPile"), "Balanced map should have no testing coal pile"): return
 	var stock: Array = [game.depot.energy, game.depot.iron, game.depot.wood, game.depot.coal]
 	if not check(not game.testing_iron_grant and stock == [200, 60, 40, 60], "Start should be 200 energy, 60 iron, 40 wood and 60 coal: %s" % [stock]): return
-	if not check(not game.testing_full_tanks and not FuelRules.full_tanks_for(game), "New vehicles should start empty on this map"): return
+	if not check(not game.testing_full_tanks and not FuelRules.full_tanks_for(game), "New vehicles should get no free tank on this map: its coal is part of their price"): return
 	var minimap: TextureRect = game.get_node("Interface/Bottom/Body/Row/MapColumn/Map/Terrain")
 	if not check(minimap.texture != null and minimap.texture.resource_path == MAP+"/layout.png", "Minimap does not show the balanced layout"): return
 	var players := 0
@@ -428,9 +428,9 @@ func _opening_estimate(from_a: Vector2i, mine_cell: Vector2, safe_a: Vector2i, c
 	var energy_needed: int = depot.rules.truck_energy_cost+factory.energy_cost+tank.energy_cost
 	var loads := ceili(float(iron_needed)/worker.carry_capacity)
 	var iron_ready := mining_starts+loads*load_seconds+(loads*2-1)*leg/walk
-	# First Tank, built at the main. With new vehicles starting full it only waits for iron. With new vehicles
-	# starting empty (this map's testing_full_tanks off) it also waits for a tank of coal dug at the safe expansion
-	# and brought home by the starter Cargo truck, which is already waiting there.
+	# First Tank, built at the main. With free full tanks it only waits for iron. With its tank's coal part of its
+	# price (this map's testing_full_tanks off, docs/FUEL_BATCH.md) it also waits for a tank of coal dug at the safe
+	# expansion and brought home by the starter Cargo truck, which is already waiting there, before it is printed.
 	var built_in: float = ceilf(float(factory.iron_cost)/worker.harvest_amount)*worker.harvest_interval
 	var tank_fuelled := iron_ready+built_in+tank.build_seconds
 	var fuel: FuelRules = load("res://assets/economy/fuel_tank.tres")
@@ -438,10 +438,10 @@ func _opening_estimate(from_a: Vector2i, mine_cell: Vector2, safe_a: Vector2i, c
 	var coal_loads := ceili(fuel.reserve_capacity/worker.carry_capacity)
 	var coal_dug: float = coal_reached+coal_loads*(load_seconds+2.0*(carry_leg+reach)/walk)
 	var coal_home: float = coal_dug+supply.transfer_seconds*2.0+to_safe/supply.cargo_speed
-	var tank_empty := maxf(tank_fuelled, coal_home)+fuel.reserve_capacity/fuel.refuel_coal_per_second
+	var tank_paid := maxf(iron_ready+built_in, coal_home)+tank.build_seconds
 	print("  Iron for truck, factory and Tank  %s   (%d iron = %d loads by the first Infantry alone; the three cost %d of the starting %d energy)" % [_clock(iron_ready), iron_needed, loads, energy_needed, depot.rules.initial_energy])
-	print("  First Tank, vehicles start full   %s   (as shipped: factory built in over %.0f s, printed in %.0f s; target about 6:00)" % [_clock(tank_fuelled), built_in, tank.build_seconds])
-	print("  First Tank, vehicles start empty  %s   (%d coal dug by %s, trucked %.1f m home at %.1f m/s, then fuelled; target about 6:00)" % [_clock(tank_empty), int(fuel.reserve_capacity), _clock(coal_dug), to_safe, supply.cargo_speed])
+	print("  First Tank, free full tanks       %s   (factory built in over %.0f s, printed in %.0f s; target about 6:00)" % [_clock(tank_fuelled), built_in, tank.build_seconds])
+	print("  First Tank, tank's coal paid      %s   (as shipped: %d coal dug by %s, trucked %.1f m home at %.1f m/s, then printed; target about 6:00)" % [_clock(tank_paid), int(fuel.reserve_capacity), _clock(coal_dug), to_safe, supply.cargo_speed])
 
 func _clock(seconds: float) -> String:
 	return "%d:%02d" % [int(seconds)/60, int(seconds)%60]

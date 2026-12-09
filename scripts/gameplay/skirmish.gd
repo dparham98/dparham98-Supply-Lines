@@ -11,8 +11,9 @@ extends Node3D
 ## Whether Depots take the DepotRules testing iron grant. The balanced map turns it off so a match starts
 ## with no iron (docs/BALANCED_MAP.md).
 @export var testing_iron_grant := true
-## Whether vehicles built at Depots and factories, or spawned from the playtest panel, start with a full
-## tank (FuelRules.full_tanks_for). The balanced map turns it off: they start empty and fill from Depot coal.
+## Whether vehicles built at Depots and factories get their full tank free (FuelRules.full_tanks_for). Balanced and
+## Two Lakes turn it off: a vehicle's price there takes its full tank of coal (FuelRules.tank_coal). Every new vehicle
+## starts full either way (docs/FUEL_BATCH.md).
 @export var testing_full_tanks := true
 func drop_material(unit: Node3D) -> Node3D:
 	if not unit.can_gather or unit.cargo <= 0 or unit.cargo_kind not in [&"iron",&"wood",&"coal",&"food"]: return null

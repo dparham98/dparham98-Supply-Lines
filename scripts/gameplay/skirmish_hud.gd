@@ -1249,6 +1249,8 @@ func update_unit_sections(node: Node3D, inspect := false) -> void:
 	elif node.is_depot_truck:
 		cost_energy = node.deployment_rules.truck_energy_cost; cost_iron = node.deployment_rules.truck_iron_cost; cost_coal = 0
 		pairs.append(["Deploys","%d E · %d I" % [node.deployment_rules.deployed_energy,node.deployment_rules.testing_starting_iron if node.deployment_rules.testing_starting_iron >= 0 and game.get("testing_iron_grant") != false else node.deployment_rules.deployed_iron]])
+	# A vehicle's full tank is part of its price where new ones get no free one (docs/FUEL_BATCH.md).
+	if not node.scene_file_path.is_empty(): cost_coal += FuelRules.tank_coal(game,load(node.scene_file_path))
 	# Worded as its Build tile words it: Coal, and the housing a Knights unit takes, are part of the price.
 	pairs.append(["Cost",price_text(cost_energy,cost_iron,node.food_cost,node.wood_cost,cost_coal,node.unit_stats.unit_id if node.unit_stats != null else &"")])
 	set_stats(pairs.slice(0,6))
@@ -1797,10 +1799,11 @@ func _fill_contents() -> void:
 				show_button("MakeCrates","Make crates")
 				if node.can_cancel(): show_button("CancelPlan","Cancel production")
 				_storage_tile(node)
-				show_production("PrintTruck","Depot truck",node.rules.truck_energy_cost,node.rules.truck_iron_cost,node)
-				show_production("PrintCargo","Cargo vehicle",network.supply_rules.cargo_energy_cost,network.supply_rules.cargo_iron_cost,node)
+				# Coal on a tile is the vehicle's full tank, paid with it where new vehicles get no free one (docs/FUEL_BATCH.md).
+				show_production("PrintTruck","Depot truck",node.rules.truck_energy_cost,node.rules.truck_iron_cost,node,0,0,&"",node.job_cost("truck").get(&"coal",0))
+				show_production("PrintCargo","Cargo vehicle",network.supply_rules.cargo_energy_cost,network.supply_rules.cargo_iron_cost,node,0,0,&"",node.job_cost("cargo").get(&"coal",0))
 				var rails = game.get_node("RailNetwork").rules
-				show_production("PrintTrain","Train",rails.cargo_energy_cost,rails.cargo_iron_cost,node)
+				show_production("PrintTrain","Train",rails.cargo_energy_cost,rails.cargo_iron_cost,node,0,0,&"",node.job_cost("train").get(&"coal",0))
 				hint_text = "Production and research spend this Depot only; Expanded Storage adds to this Depot's storage alone. Train launch/load/unload needs friendly track within %.0f units. Build plans with B." % node.dropoff_range
 	elif node.is_in_group("mines"):
 		commands.get_node("Title").text = "SHARED MINE · IRON EXTRACTION"
@@ -1841,14 +1844,18 @@ the one shown while it can, else another that can."
 		if node.source_friendly():
 			for scene in node.stats.unit_scenes:
 				var stats = node.unit_stats_for(scene)
+				# Its price, with a vehicle's full tank of coal where new vehicles get no free one (docs/FUEL_BATCH.md).
+				var price: Dictionary = node.price_of(scene)
 				# The tile names the Depot that would pay: the current one, or another covering one that can.
-				var pays = node.payer_for(stats.energy_cost,stats.iron_cost,stats.food_cost,stats.wood_cost,stats.coal_cost)
-				show_production(production_button_id(stats.unit_id),stats.display_name,stats.energy_cost,stats.iron_cost,pays if pays != null else node.assigned_depot,stats.food_cost,stats.wood_cost,stats.unit_id,stats.coal_cost)
+				var pays = node.payer_for_price(price)
+				show_production(production_button_id(stats.unit_id),stats.display_name,stats.energy_cost,stats.iron_cost,pays if pays != null else node.assigned_depot,stats.food_cost,stats.wood_cost,stats.unit_id,price.get(&"coal",0))
 		# The Dragon Yard's train (docs/KNIGHTS_RAIL.md): paid by and leaving from a covering Keep with track.
 		if node.stats.building_id == &"dragon_yard" and node.team == "player":
 			var r := KnightHousing.rules()
 			var train_at = KnightRail.train_keep(node)
-			show_production("KeepTrain","Train (%s s, burns coal)" % _seconds(r.train_build_seconds),0,r.train_iron_cost,train_at if train_at != null else node.assigned_depot,r.train_food_cost,r.train_wood_cost)
+			var train_keep = train_at if train_at != null else node.assigned_depot
+			var tank: int = train_keep.job_cost("train").get(&"coal",0) if is_instance_valid(train_keep) and train_keep.is_in_group("keeps") else 0
+			show_production("KeepTrain","Train (%s s, burns coal)" % _seconds(r.train_build_seconds),0,r.train_iron_cost,train_keep,r.train_food_cost,r.train_wood_cost,&"",tank)
 			var train_refusal: String = KnightRail.yard_train_refusal(node)
 			var train_tile: Button = card.get_node("KeepTrain")
 			# Set both ways: the tile shown before any track was laid must come back on once track is down.

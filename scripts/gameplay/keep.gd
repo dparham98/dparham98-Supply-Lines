@@ -79,8 +79,7 @@ func request_train(line: Node3D = null) -> bool:
 	if queue >= queue_limit:
 		game.notify(Shortfall.warning("build a train",["%s's queue is full (%d)" % [name,queue_limit]]),team)
 		return false
-	var r := KnightHousing.rules()
-	var costs := Shortfall.price(0,r.train_iron_cost,r.train_food_cost,r.train_wood_cost)
+	var costs := job_cost("train")
 	var refused := Shortfall.reasons(get_tree(),team,self,costs)
 	if not refused.is_empty():
 		game.notify(Shortfall.warning("build a train",refused),team)
@@ -221,14 +220,16 @@ func launch_balloon_fx() -> void:
 ## Expanded Storage at a Keep (docs/DEPOT_STORAGE.md, asked for on 2026-12-06): paid by this Keep in Food and Iron.
 func storage_entry() -> ResearchStats:
 	return rules.keep_storage_research
-## What a job costs, by resource: a unit's price, the train's or Expanded Storage's (docs/PRODUCTION_QUEUE.md).
+## What a job costs, by resource: a unit's price, the train's or Expanded Storage's (docs/PRODUCTION_QUEUE.md). The
+## train's takes the coal for its full tank on a map where new vehicles get no free one (FuelRules.tank_coal,
+## docs/FUEL_BATCH.md).
 func job_cost(kind: String) -> Dictionary:
 	if kind == STORAGE_JOB:
 		var entry := storage_entry()
 		return Shortfall.price(entry.energy_cost,entry.iron_cost,entry.food_cost,0,entry.coal_cost) if entry != null else {}
 	if kind == "train":
 		var r := KnightHousing.rules()
-		return Shortfall.price(0,r.train_iron_cost,r.train_food_cost,r.train_wood_cost)
+		return Shortfall.price(0,r.train_iron_cost,r.train_food_cost,r.train_wood_cost,FuelRules.tank_coal(game,knights_train_scene))
 	var stats := unit_stats_for_kind(kind)
 	return Shortfall.price(stats.energy_cost,stats.iron_cost,stats.food_cost,stats.wood_cost)
 ## A queued Found Keep also drops its chosen site.
@@ -337,7 +338,8 @@ func _train_tick(delta: float, model: Node) -> void:
 	head_paid = false
 	if not train_lines.is_empty(): train_lines.pop_front()
 	var unit = knights_train_scene.instantiate()
-	if "start_fuelled" in unit: unit.start_fuelled = FuelRules.full_tanks_for(game)
+	# It starts full: its tank was free on this map, or paid for with it (job_cost).
+	if "start_fuelled" in unit: unit.start_fuelled = true
 	unit.position = stop.position
 	unit.team = team
 	game.get_node("Entities/Units").add_child(unit,true)
