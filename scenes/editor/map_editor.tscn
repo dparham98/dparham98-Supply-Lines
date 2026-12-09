@@ -1,0 +1,1358 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/editor/map_editor.gd" id="1_jvcjm"]
+[ext_resource type="PackedScene" path="res://scenes/maps/lakes_lighting.tscn" id="2_pq28h"]
+[ext_resource type="Terrain3DMaterial" path="res://assets/maps/lakes/terrain3d/material.tres" id="3_c2t56"]
+[ext_resource type="Terrain3DAssets" path="res://assets/maps/lakes/terrain3d/assets.tres" id="4_ylksb"]
+[ext_resource type="Material" path="res://assets/maps/lakes/map_water.tres" id="5_rsjdb"]
+[ext_resource type="Script" path="res://scripts/editor/forest_preview.gd" id="6_xq0ll"]
+[ext_resource type="PackedScene" path="res://scenes/terrain/forest_tile_01.tscn" id="7_6yo57"]
+[ext_resource type="PackedScene" path="res://scenes/terrain/forest_tile_02.tscn" id="8_kxjxn"]
+[ext_resource type="PackedScene" path="res://scenes/terrain/forest_tile_03.tscn" id="9_iytkd"]
+[ext_resource type="PackedScene" path="res://scenes/terrain/forest_tile_04.tscn" id="10_cggnk"]
+[ext_resource type="PackedScene" path="res://scenes/terrain/forest_tile_05.tscn" id="11_mgk5n"]
+[ext_resource type="PackedScene" path="res://scenes/terrain/forest_tile_06.tscn" id="12_vfqab"]
+[ext_resource type="PackedScene" path="res://scenes/terrain/forest_tile_07.tscn" id="13_gbvrq"]
+[ext_resource type="PackedScene" path="res://scenes/terrain/forest_tile_08.tscn" id="14_mvdj1"]
+[ext_resource type="PackedScene" path="res://scenes/terrain/forest_tile_09.tscn" id="15_3n4p2"]
+[ext_resource type="Script" path="res://scripts/editor/tile_overlay.gd" id="16_pmwed"]
+[ext_resource type="PackedScene" path="res://scenes/camera/rts_camera.tscn" id="17_5sj6p"]
+[ext_resource type="Script" path="res://scripts/camera/rts_camera.gd" id="18_8ie0f"]
+[ext_resource type="Script" path="res://scripts/editor/terrain_preview.gd" id="19_pihuq"]
+[ext_resource type="Script" path="res://scripts/editor/map_bake.gd" id="20_hj8u3"]
+[ext_resource type="Theme" path="res://assets/ui/supply_lines_theme.tres" id="21_5mxig"]
+[ext_resource type="Texture2D" path="res://assets/textures/terrain3d/grass_alb_ht.png" id="22_0qf3r"]
+[ext_resource type="Texture2D" path="res://assets/textures/terrain3d/grass_flowers_alb_ht.png" id="23_plibn"]
+[ext_resource type="Texture2D" path="res://assets/textures/terrain3d/forest_floor_alb_ht.png" id="24_v4s2r"]
+[ext_resource type="Texture2D" path="res://assets/textures/terrain3d/sand_alb_ht.png" id="25_tha26"]
+[ext_resource type="Texture2D" path="res://assets/textures/terrain3d/sand_stones_alb_ht.png" id="26_lmo51"]
+[ext_resource type="Texture2D" path="res://assets/textures/terrain3d/cracked_earth_alb_ht.png" id="27_p2ke8"]
+[ext_resource type="Texture2D" path="res://assets/textures/terrain3d/cliff_alb_ht.png" id="28_6qyoo"]
+[ext_resource type="Texture2D" path="res://assets/textures/terrain3d/scree_alb_ht.png" id="29_wjgl3"]
+[ext_resource type="Texture2D" path="res://assets/textures/terrain3d/dirt_alb_ht.png" id="30_rcd1r"]
+[ext_resource type="Texture2D" path="res://assets/textures/terrain3d/snow_alb_ht.png" id="31_7bn4v"]
+[ext_resource type="Texture2D" path="res://assets/textures/terrain3d/coal_alb_ht.png" id="32_ej0te"]
+[ext_resource type="Texture2D" path="res://assets/textures/terrain3d/stone_alb_ht.png" id="33_py62e"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_682ty"]
+size = Vector2(500, 500)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_joosf"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.09, 0.075, 0.06, 0.94)
+border_width_bottom = 1
+border_color = Color(0.72, 0.52, 0.26, 1)
+shadow_color = Color(0, 0, 0, 0.4)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_w40dq"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+bg_color = Color(0.09, 0.075, 0.06, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.72, 0.52, 0.26, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+shadow_color = Color(0, 0, 0, 0.4)
+shadow_size = 8
+
+[sub_resource type="Gradient" id="Gradient_7i2j4"]
+offsets = PackedFloat32Array(0)
+colors = PackedColorArray(0.38431373, 0.5176471, 0.23529412, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_gmdlv"]
+gradient = SubResource("Gradient_7i2j4")
+width = 18
+height = 18
+
+[sub_resource type="Gradient" id="Gradient_0mm7a"]
+offsets = PackedFloat32Array(0)
+colors = PackedColorArray(0.87058824, 0.74509805, 0.40784314, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_pmyah"]
+gradient = SubResource("Gradient_0mm7a")
+width = 18
+height = 18
+
+[sub_resource type="Gradient" id="Gradient_bomkm"]
+offsets = PackedFloat32Array(0)
+colors = PackedColorArray(0.101960786, 0.32941177, 0.16470589, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_nr0rg"]
+gradient = SubResource("Gradient_bomkm")
+width = 18
+height = 18
+
+[sub_resource type="Gradient" id="Gradient_up4qw"]
+offsets = PackedFloat32Array(0)
+colors = PackedColorArray(0.14117648, 0.38431373, 0.5882353, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_dlfex"]
+gradient = SubResource("Gradient_up4qw")
+width = 18
+height = 18
+
+[sub_resource type="Gradient" id="Gradient_fs1k7"]
+offsets = PackedFloat32Array(0)
+colors = PackedColorArray(0.4627451, 0.4627451, 0.47843137, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_ndffo"]
+gradient = SubResource("Gradient_fs1k7")
+width = 18
+height = 18
+
+[sub_resource type="Gradient" id="Gradient_hifnm"]
+offsets = PackedFloat32Array(0)
+colors = PackedColorArray(0.07058824, 0.07058824, 0.09411765, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_5oaml"]
+gradient = SubResource("Gradient_hifnm")
+width = 18
+height = 18
+
+[sub_resource type="Gradient" id="Gradient_erxyn"]
+offsets = PackedFloat32Array(0)
+colors = PackedColorArray(0.9254902, 0.47843137, 0.10980392, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_hexsi"]
+gradient = SubResource("Gradient_erxyn")
+width = 18
+height = 18
+
+[sub_resource type="Shader" id="Shader_qxk5i"]
+code = "shader_type canvas_item;
+// Terrain textures keep their height in alpha: show the colour only.
+void fragment() {
+	COLOR = vec4(texture(TEXTURE, UV).rgb, 1.0);
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_h66ag"]
+shader = SubResource("Shader_qxk5i")
+
+[sub_resource type="Gradient" id="Gradient_n7736"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.48, 0.52, 1)
+colors = PackedColorArray(0.2, 0.17, 0.13, 1, 0.2, 0.17, 0.13, 1, 0.72, 0.52, 0.26, 1, 0.2, 0.17, 0.13, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_xwfs8"]
+gradient = SubResource("Gradient_n7736")
+fill_to = Vector2(1, 1)
+
+[node name="MapEditor" type="Node3D" unique_id=1883335221]
+editor_description = "The map editor (docs/MAP_EDITOR.md): brush Two Lakes' tiles and textures, then Save and bake. Run it with F6, or from the main menu in a run from the Godot editor."
+script = ExtResource("1_jvcjm")
+
+[node name="Lighting" type="Node3D" parent="." unique_id=1838254414 instance=ExtResource("2_pq28h")]
+editor_description = "Light for Two Lakes only (docs/TWO_LAKES_MAP.md); the other maps keep scenes/maps/lighting.tscn. A warmer, stronger sun and a brighter, cooler sky fill than theirs, with a little more contrast and colour. As there: a raking sun from the west-south-west for readable shadows and relief; sky ambient so shadowed sides take a cool tint; AgX tone mapping so snow and pale buildings do not burn out; ambient occlusion to seat units and buildings on the ground; glow only above 1.3 so only emissive flashes and lamps bloom. No depth fog: the camera is orthographic, so it would tint the whole screen evenly."
+
+[node name="Terrain3D" type="Terrain3D" parent="." unique_id=687005279]
+data_directory = "res://assets/maps/lakes/terrain3d"
+material = ExtResource("3_c2t56")
+assets = ExtResource("4_ylksb")
+collision_mode = 0
+mesh_lods = 6
+mesh_size = 64
+vertex_spacing = 0.5
+cull_margin = 40.0
+displacement_sharpness = 0.5
+free_editor_textures = false
+editor_description = "The ground as the game draws it, read from the map's terrain3d folder. The editor rewrites it in memory as you brush; Save and bake writes the real one."
+top_level = true
+
+[node name="Water" type="MeshInstance3D" parent="." unique_id=1458348395]
+editor_description = "A flat stand-in for the lakes' water at their level; Save and bake shapes the real water to the shore."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.32, 0)
+material_override = ExtResource("5_rsjdb")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_682ty")
+
+[node name="Forest" type="Node3D" parent="." unique_id=1421534656]
+editor_description = "Trees on every forest tile, regrown as you brush. Close to what the bake plants, not the same trees."
+script = ExtResource("6_xq0ll")
+tile_scenes = Array[PackedScene]([ExtResource("7_6yo57"), ExtResource("8_kxjxn"), ExtResource("9_iytkd"), ExtResource("10_cggnk"), ExtResource("11_mgk5n"), ExtResource("12_vfqab"), ExtResource("13_gbvrq"), ExtResource("14_mvdj1"), ExtResource("15_3n4p2")])
+
+[node name="Overlay" type="Decal" parent="." unique_id=488261551]
+editor_description = "The tiles in their layout colours, cast over the ground (G hides it)."
+size = Vector3(500, 160, 500)
+upper_fade = 0.0
+lower_fade = 0.0
+cull_mask = 1
+script = ExtResource("16_pmwed")
+
+[node name="BrushCursor" type="Decal" parent="." unique_id=185058326]
+editor_description = "The brush's outline on the ground."
+visible = false
+size = Vector3(8, 160, 8)
+upper_fade = 0.0
+lower_fade = 0.0
+cull_mask = 1
+
+[node name="Markers" type="Node3D" parent="." unique_id=704983460]
+editor_description = "Names over the starts and the mines, read from the playable scene."
+
+[node name="Starts" type="Node3D" parent="Markers" unique_id=1838643675]
+
+[node name="Mines" type="Node3D" parent="Markers" unique_id=843248458]
+
+[node name="CameraRig" type="Node3D" parent="." unique_id=1602357723 groups=["camera_rig"] instance=ExtResource("17_5sj6p")]
+editor_description = "Ground focus pivot. Tune navigation, zoom, rotation, bounds and preview here."
+script = ExtResource("18_8ie0f")
+startup_focus = 2
+edge_pan_enabled = false
+confine_cursor = false
+max_zoom = 620.0
+
+[node name="Preview" type="Node" parent="." unique_id=1569936571 node_paths=PackedStringArray("terrain")]
+editor_description = "Brings the ground up to date with the tiles and the paint, a patch at a time, in the background."
+script = ExtResource("19_pihuq")
+terrain = NodePath("../Terrain3D")
+
+[node name="Bake" type="Node" parent="." unique_id=306134775]
+editor_description = "Save and bake: runs the map tools one after the other in Godot processes of their own."
+script = ExtResource("20_hj8u3")
+
+[node name="UI" type="CanvasLayer" parent="." unique_id=699079119]
+
+[node name="Screen" type="Control" parent="UI" unique_id=148283525]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("21_5mxig")
+
+[node name="Canvas" type="Control" parent="UI/Screen" unique_id=1289919907]
+unique_name_in_owner = true
+editor_description = "Takes the pointer over the map: brushing, picking up, the brush's size (Ctrl+wheel). The camera has the wheel and the middle button."
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 1
+
+[node name="TopBar" type="PanelContainer" parent="UI/Screen" unique_id=399132529]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 0
+anchor_right = 1.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_joosf")
+
+[node name="Row" type="HBoxContainer" parent="UI/Screen/TopBar" unique_id=224437749]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="MapEditorLabel" type="Label" parent="UI/Screen/TopBar/Row" unique_id=1341129779]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.95, 0.7, 0.3, 1)
+text = "MAP EDITOR"
+vertical_alignment = 1
+
+[node name="MapName" type="Label" parent="UI/Screen/TopBar/Row" unique_id=1197039016]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0, 0, 0, 1)
+vertical_alignment = 1
+
+[node name="Undo" type="Button" parent="UI/Screen/TopBar/Row" unique_id=1273035383]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(70, 34)
+layout_mode = 2
+tooltip_text = "Undo the last stroke (Ctrl+Z)."
+focus_mode = 0
+text = "Undo"
+
+[node name="Redo" type="Button" parent="UI/Screen/TopBar/Row" unique_id=313590188]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(70, 34)
+layout_mode = 2
+tooltip_text = "Redo it (Ctrl+Shift+Z or Ctrl+Y)."
+focus_mode = 0
+text = "Redo"
+
+[node name="Mirror" type="OptionButton" parent="UI/Screen/TopBar/Row" unique_id=815292750]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(196, 34)
+layout_mode = 2
+tooltip_text = "Make every stroke on the other side too, so the two starts stay fair (M). Left to right reflects across the middle; turned copies it half a turn round the centre."
+focus_mode = 0
+selected = 0
+item_count = 3
+popup/item_0/text = "No mirror"
+popup/item_0/id = 0
+popup/item_1/text = "Mirror left to right"
+popup/item_1/id = 1
+popup/item_2/text = "Mirror turned"
+popup/item_2/id = 2
+
+[node name="Overlay" type="CheckButton" parent="UI/Screen/TopBar/Row" unique_id=1056157996]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Show the tiles in their layout colours over the ground (G)."
+focus_mode = 0
+button_pressed = true
+text = "Tile colours"
+
+[node name="Spacer" type="Control" parent="UI/Screen/TopBar/Row" unique_id=1041638141]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Save" type="Button" parent="UI/Screen/TopBar/Row" unique_id=1475663385]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(80, 34)
+layout_mode = 2
+tooltip_text = "Save the tiles and the paint into the map's folder (Ctrl+S). The game plays them after a bake."
+focus_mode = 0
+text = "Save"
+
+[node name="Bake" type="Button" parent="UI/Screen/TopBar/Row" unique_id=971077489]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 34)
+layout_mode = 2
+tooltip_text = "Save, then build everything the game reads from the map: the ground, its scenery, the water and the minimap (Ctrl+B). Takes a few minutes."
+focus_mode = 0
+theme_override_colors/font_color = Color(0.95, 0.7, 0.3, 1)
+text = "Save and bake"
+
+[node name="Play" type="Button" parent="UI/Screen/TopBar/Row" unique_id=2053860962]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(80, 34)
+layout_mode = 2
+tooltip_text = "Play the map as last baked, with no opponent."
+focus_mode = 0
+text = "Play"
+
+[node name="MainMenu" type="Button" parent="UI/Screen/TopBar/Row" unique_id=407716406]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 34)
+layout_mode = 2
+tooltip_text = "Back to the main menu."
+focus_mode = 0
+text = "Main menu"
+
+[node name="Palette" type="PanelContainer" parent="UI/Screen" unique_id=1379714443]
+layout_mode = 0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 60.0
+offset_right = 300.0
+offset_bottom = -46.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_w40dq")
+
+[node name="Scroll" type="ScrollContainer" parent="UI/Screen/Palette" unique_id=230462925]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Column" type="VBoxContainer" parent="UI/Screen/Palette/Scroll" unique_id=789925172]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Row" type="HBoxContainer" parent="UI/Screen/Palette/Scroll/Column" unique_id=1423356351]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TilesTab" type="Button" parent="UI/Screen/Palette/Scroll/Column/Row" unique_id=199607899]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "What the game plays on: where units walk, what blocks them and what can be gathered (Tab switches)."
+focus_mode = 0
+toggle_mode = true
+text = "Tiles"
+
+[node name="TexturesTab" type="Button" parent="UI/Screen/Palette/Scroll/Column/Row" unique_id=47756436]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "How the ground looks, brushed over what the bake works out from the tiles (Tab switches)."
+focus_mode = 0
+toggle_mode = true
+text = "Textures"
+
+[node name="Gap" type="Control" parent="UI/Screen/Palette/Scroll/Column" unique_id=354619736]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Tiles" type="VBoxContainer" parent="UI/Screen/Palette/Scroll/Column" unique_id=1355525651]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="TileGrass" type="Button" parent="UI/Screen/Palette/Scroll/Column/Tiles" unique_id=1550774149]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+tooltip_text = "Open ground.  (1)"
+focus_mode = 0
+theme_override_colors/icon_normal_color = Color(1, 1, 1, 1)
+theme_override_colors/icon_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/icon_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/icon_hover_color = Color(1, 1, 1, 1)
+toggle_mode = true
+text = "  Grass"
+icon = SubResource("GradientTexture2D_gmdlv")
+alignment = 0
+metadata/kind = 0
+
+[node name="TileDesert" type="Button" parent="UI/Screen/Palette/Scroll/Column/Tiles" unique_id=1495106908]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+tooltip_text = "Open ground, sandy.  (2)"
+focus_mode = 0
+theme_override_colors/icon_normal_color = Color(1, 1, 1, 1)
+theme_override_colors/icon_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/icon_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/icon_hover_color = Color(1, 1, 1, 1)
+toggle_mode = true
+text = "  Desert"
+icon = SubResource("GradientTexture2D_pmyah")
+alignment = 0
+metadata/kind = 2
+
+[node name="TileForest" type="Button" parent="UI/Screen/Palette/Scroll/Column/Tiles" unique_id=767031289]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+tooltip_text = "Trees: units walk through slowly, and wood is cut here.  (3)"
+focus_mode = 0
+theme_override_colors/icon_normal_color = Color(1, 1, 1, 1)
+theme_override_colors/icon_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/icon_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/icon_hover_color = Color(1, 1, 1, 1)
+toggle_mode = true
+text = "  Forest"
+icon = SubResource("GradientTexture2D_nr0rg")
+alignment = 0
+metadata/kind = 3
+
+[node name="TileWater" type="Button" parent="UI/Screen/Palette/Scroll/Column/Tiles" unique_id=117083292]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+tooltip_text = "The lakes. Nothing crosses but on a dam.  (4)"
+focus_mode = 0
+theme_override_colors/icon_normal_color = Color(1, 1, 1, 1)
+theme_override_colors/icon_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/icon_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/icon_hover_color = Color(1, 1, 1, 1)
+toggle_mode = true
+text = "  Water"
+icon = SubResource("GradientTexture2D_dlfex")
+alignment = 0
+metadata/kind = 1
+
+[node name="TileMountain" type="Button" parent="UI/Screen/Palette/Scroll/Column/Tiles" unique_id=1216113644]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+tooltip_text = "Rock no unit crosses.  (5)"
+focus_mode = 0
+theme_override_colors/icon_normal_color = Color(1, 1, 1, 1)
+theme_override_colors/icon_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/icon_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/icon_hover_color = Color(1, 1, 1, 1)
+toggle_mode = true
+text = "  Mountain"
+icon = SubResource("GradientTexture2D_ndffo")
+alignment = 0
+metadata/kind = 4
+
+[node name="TileCoal" type="Button" parent="UI/Screen/Palette/Scroll/Column/Tiles" unique_id=739629844]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+tooltip_text = "A coal seam to dig.  (6)"
+focus_mode = 0
+theme_override_colors/icon_normal_color = Color(1, 1, 1, 1)
+theme_override_colors/icon_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/icon_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/icon_hover_color = Color(1, 1, 1, 1)
+toggle_mode = true
+text = "  Coal"
+icon = SubResource("GradientTexture2D_5oaml")
+alignment = 0
+metadata/kind = 6
+
+[node name="TileMinesite" type="Button" parent="UI/Screen/Palette/Scroll/Column/Tiles" unique_id=2134848833]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+tooltip_text = "A notch cut into rock where an iron mine stands. Stamped whole, with its rock round it.  (7)"
+focus_mode = 0
+theme_override_colors/icon_normal_color = Color(1, 1, 1, 1)
+theme_override_colors/icon_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/icon_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/icon_hover_color = Color(1, 1, 1, 1)
+toggle_mode = true
+text = "  Mine site"
+icon = SubResource("GradientTexture2D_hexsi")
+alignment = 0
+metadata/kind = 7
+
+[node name="Textures" type="GridContainer" parent="UI/Screen/Palette/Scroll/Column" unique_id=711845074]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 3
+
+[node name="Texture0" type="Button" parent="UI/Screen/Palette/Scroll/Column/Textures" unique_id=429249543]
+custom_minimum_size = Vector2(82, 84)
+layout_mode = 2
+tooltip_text = "Grass"
+focus_mode = 0
+toggle_mode = true
+metadata/texture = 0
+
+[node name="Column" type="VBoxContainer" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture0" unique_id=1765580503]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 5.0
+offset_top = 5.0
+offset_right = -5.0
+offset_bottom = -4.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Picture" type="TextureRect" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture0/Column" unique_id=1575202000]
+material = SubResource("ShaderMaterial_h66ag")
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+texture = ExtResource("22_0qf3r")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="GrassLabel" type="Label" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture0/Column" unique_id=1102730691]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Grass"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Texture1" type="Button" parent="UI/Screen/Palette/Scroll/Column/Textures" unique_id=1291362267]
+custom_minimum_size = Vector2(82, 84)
+layout_mode = 2
+tooltip_text = "Flowering grass"
+focus_mode = 0
+toggle_mode = true
+metadata/texture = 1
+
+[node name="Column" type="VBoxContainer" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture1" unique_id=2079639510]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 5.0
+offset_top = 5.0
+offset_right = -5.0
+offset_bottom = -4.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Picture" type="TextureRect" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture1/Column" unique_id=500070493]
+material = SubResource("ShaderMaterial_h66ag")
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+texture = ExtResource("23_plibn")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="FloweringGrassLabel" type="Label" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture1/Column" unique_id=549812120]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Flowering grass"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Texture2" type="Button" parent="UI/Screen/Palette/Scroll/Column/Textures" unique_id=1841638215]
+custom_minimum_size = Vector2(82, 84)
+layout_mode = 2
+tooltip_text = "Forest floor"
+focus_mode = 0
+toggle_mode = true
+metadata/texture = 2
+
+[node name="Column" type="VBoxContainer" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture2" unique_id=1967950484]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 5.0
+offset_top = 5.0
+offset_right = -5.0
+offset_bottom = -4.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Picture" type="TextureRect" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture2/Column" unique_id=814119141]
+material = SubResource("ShaderMaterial_h66ag")
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+texture = ExtResource("24_v4s2r")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="ForestFloorLabel" type="Label" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture2/Column" unique_id=566490506]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Forest floor"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Texture3" type="Button" parent="UI/Screen/Palette/Scroll/Column/Textures" unique_id=473427213]
+custom_minimum_size = Vector2(82, 84)
+layout_mode = 2
+tooltip_text = "Sand"
+focus_mode = 0
+toggle_mode = true
+metadata/texture = 3
+
+[node name="Column" type="VBoxContainer" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture3" unique_id=527528461]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 5.0
+offset_top = 5.0
+offset_right = -5.0
+offset_bottom = -4.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Picture" type="TextureRect" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture3/Column" unique_id=1543465237]
+material = SubResource("ShaderMaterial_h66ag")
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+texture = ExtResource("25_tha26")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="SandLabel" type="Label" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture3/Column" unique_id=1813478708]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Sand"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Texture4" type="Button" parent="UI/Screen/Palette/Scroll/Column/Textures" unique_id=621643750]
+custom_minimum_size = Vector2(82, 84)
+layout_mode = 2
+tooltip_text = "Stony sand"
+focus_mode = 0
+toggle_mode = true
+metadata/texture = 4
+
+[node name="Column" type="VBoxContainer" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture4" unique_id=1863031668]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 5.0
+offset_top = 5.0
+offset_right = -5.0
+offset_bottom = -4.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Picture" type="TextureRect" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture4/Column" unique_id=1468619572]
+material = SubResource("ShaderMaterial_h66ag")
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+texture = ExtResource("26_lmo51")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="StonySandLabel" type="Label" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture4/Column" unique_id=750450227]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Stony sand"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Texture5" type="Button" parent="UI/Screen/Palette/Scroll/Column/Textures" unique_id=1267224277]
+custom_minimum_size = Vector2(82, 84)
+layout_mode = 2
+tooltip_text = "Cracked earth"
+focus_mode = 0
+toggle_mode = true
+metadata/texture = 5
+
+[node name="Column" type="VBoxContainer" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture5" unique_id=932797554]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 5.0
+offset_top = 5.0
+offset_right = -5.0
+offset_bottom = -4.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Picture" type="TextureRect" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture5/Column" unique_id=1927352642]
+material = SubResource("ShaderMaterial_h66ag")
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+texture = ExtResource("27_p2ke8")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="CrackedEarthLabel" type="Label" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture5/Column" unique_id=542892175]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Cracked earth"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Texture6" type="Button" parent="UI/Screen/Palette/Scroll/Column/Textures" unique_id=911166050]
+custom_minimum_size = Vector2(82, 84)
+layout_mode = 2
+tooltip_text = "Cliff"
+focus_mode = 0
+toggle_mode = true
+metadata/texture = 6
+
+[node name="Column" type="VBoxContainer" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture6" unique_id=1854337528]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 5.0
+offset_top = 5.0
+offset_right = -5.0
+offset_bottom = -4.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Picture" type="TextureRect" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture6/Column" unique_id=1942643318]
+material = SubResource("ShaderMaterial_h66ag")
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+texture = ExtResource("28_6qyoo")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="CliffLabel" type="Label" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture6/Column" unique_id=2037825688]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Cliff"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Texture7" type="Button" parent="UI/Screen/Palette/Scroll/Column/Textures" unique_id=546897971]
+custom_minimum_size = Vector2(82, 84)
+layout_mode = 2
+tooltip_text = "Scree"
+focus_mode = 0
+toggle_mode = true
+metadata/texture = 7
+
+[node name="Column" type="VBoxContainer" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture7" unique_id=1570481037]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 5.0
+offset_top = 5.0
+offset_right = -5.0
+offset_bottom = -4.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Picture" type="TextureRect" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture7/Column" unique_id=2077895891]
+material = SubResource("ShaderMaterial_h66ag")
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+texture = ExtResource("29_wjgl3")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="ScreeLabel" type="Label" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture7/Column" unique_id=197222582]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Scree"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Texture8" type="Button" parent="UI/Screen/Palette/Scroll/Column/Textures" unique_id=473019172]
+custom_minimum_size = Vector2(82, 84)
+layout_mode = 2
+tooltip_text = "Dirt"
+focus_mode = 0
+toggle_mode = true
+metadata/texture = 8
+
+[node name="Column" type="VBoxContainer" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture8" unique_id=1296947275]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 5.0
+offset_top = 5.0
+offset_right = -5.0
+offset_bottom = -4.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Picture" type="TextureRect" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture8/Column" unique_id=461402257]
+material = SubResource("ShaderMaterial_h66ag")
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+texture = ExtResource("30_rcd1r")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="DirtLabel" type="Label" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture8/Column" unique_id=86551667]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Dirt"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Texture9" type="Button" parent="UI/Screen/Palette/Scroll/Column/Textures" unique_id=270026809]
+custom_minimum_size = Vector2(82, 84)
+layout_mode = 2
+tooltip_text = "Snow"
+focus_mode = 0
+toggle_mode = true
+metadata/texture = 9
+
+[node name="Column" type="VBoxContainer" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture9" unique_id=1380977064]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 5.0
+offset_top = 5.0
+offset_right = -5.0
+offset_bottom = -4.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Picture" type="TextureRect" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture9/Column" unique_id=1042020579]
+material = SubResource("ShaderMaterial_h66ag")
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+texture = ExtResource("31_7bn4v")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="SnowLabel" type="Label" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture9/Column" unique_id=324295285]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Snow"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Texture10" type="Button" parent="UI/Screen/Palette/Scroll/Column/Textures" unique_id=663112182]
+custom_minimum_size = Vector2(82, 84)
+layout_mode = 2
+tooltip_text = "Coal"
+focus_mode = 0
+toggle_mode = true
+metadata/texture = 10
+
+[node name="Column" type="VBoxContainer" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture10" unique_id=1173781695]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 5.0
+offset_top = 5.0
+offset_right = -5.0
+offset_bottom = -4.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Picture" type="TextureRect" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture10/Column" unique_id=1224942297]
+material = SubResource("ShaderMaterial_h66ag")
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+texture = ExtResource("32_ej0te")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="CoalLabel" type="Label" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture10/Column" unique_id=1696663144]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Coal"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Texture11" type="Button" parent="UI/Screen/Palette/Scroll/Column/Textures" unique_id=1245510477]
+custom_minimum_size = Vector2(82, 84)
+layout_mode = 2
+tooltip_text = "Stone"
+focus_mode = 0
+toggle_mode = true
+metadata/texture = 11
+
+[node name="Column" type="VBoxContainer" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture11" unique_id=151954301]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 5.0
+offset_top = 5.0
+offset_right = -5.0
+offset_bottom = -4.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Picture" type="TextureRect" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture11/Column" unique_id=2121966360]
+material = SubResource("ShaderMaterial_h66ag")
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+texture = ExtResource("33_py62e")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="StoneLabel" type="Label" parent="UI/Screen/Palette/Scroll/Column/Textures/Texture11/Column" unique_id=1689751372]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Stone"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Wipe" type="Button" parent="UI/Screen/Palette/Scroll/Column/Textures" unique_id=1618452978]
+custom_minimum_size = Vector2(82, 84)
+layout_mode = 2
+tooltip_text = "Wipe brushed textures off, back to what the bake works out from the tiles."
+focus_mode = 0
+toggle_mode = true
+metadata/texture = -1
+
+[node name="Column" type="VBoxContainer" parent="UI/Screen/Palette/Scroll/Column/Textures/Wipe" unique_id=873437037]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 5.0
+offset_top = 5.0
+offset_right = -5.0
+offset_bottom = -4.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Picture" type="TextureRect" parent="UI/Screen/Palette/Scroll/Column/Textures/Wipe/Column" unique_id=1028516900]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_xwfs8")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="WipePaintLabel" type="Label" parent="UI/Screen/Palette/Scroll/Column/Textures/Wipe/Column" unique_id=426130052]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Wipe paint"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Gap2" type="Control" parent="UI/Screen/Palette/Scroll/Column" unique_id=1439047340]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ToolRow" type="HBoxContainer" parent="UI/Screen/Palette/Scroll/Column" unique_id=37017302]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ToolBrush" type="Button" parent="UI/Screen/Palette/Scroll/Column/ToolRow" unique_id=1681962476]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Paint tiles under the brush (B)."
+focus_mode = 0
+toggle_mode = true
+text = "Brush"
+
+[node name="ToolFill" type="Button" parent="UI/Screen/Palette/Scroll/Column/ToolRow" unique_id=1012778757]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Fill a connected patch of one kind of ground (F)."
+focus_mode = 0
+toggle_mode = true
+text = "Fill"
+
+[node name="BrushBox" type="VBoxContainer" parent="UI/Screen/Palette/Scroll/Column" unique_id=1244522042]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BrushLabel" type="Label" parent="UI/Screen/Palette/Scroll/Column/BrushBox" unique_id=707686909]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.95, 0.7, 0.3, 1)
+text = "BRUSH"
+
+[node name="SizeRow" type="HBoxContainer" parent="UI/Screen/Palette/Scroll/Column/BrushBox" unique_id=2054576162]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "How wide the brush is ([ and ], or Ctrl+wheel)."
+theme_override_constants/separation = 8
+
+[node name="SizeLabel" type="Label" parent="UI/Screen/Palette/Scroll/Column/BrushBox/SizeRow" unique_id=744326025]
+custom_minimum_size = Vector2(66, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.75, 0.72, 0.62, 1)
+text = "Size"
+
+[node name="Size" type="HSlider" parent="UI/Screen/Palette/Scroll/Column/BrushBox/SizeRow" unique_id=1656241471]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+tooltip_text = "How wide the brush is ([ and ], or Ctrl+wheel)."
+focus_mode = 0
+min_value = 0.5
+max_value = 40.0
+step = 0.5
+value = 0.5
+
+[node name="SizeValue" type="Label" parent="UI/Screen/Palette/Scroll/Column/BrushBox/SizeRow" unique_id=437145243]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(78, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0, 0, 0, 1)
+horizontal_alignment = 2
+
+[node name="ShapeRow" type="HBoxContainer" parent="UI/Screen/Palette/Scroll/Column/BrushBox" unique_id=2081418224]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ShapeLabel" type="Label" parent="UI/Screen/Palette/Scroll/Column/BrushBox/ShapeRow" unique_id=396408011]
+custom_minimum_size = Vector2(66, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.75, 0.72, 0.62, 1)
+text = "Shape"
+
+[node name="ShapeCircle" type="Button" parent="UI/Screen/Palette/Scroll/Column/BrushBox/ShapeRow" unique_id=1153235690]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "A round brush."
+focus_mode = 0
+toggle_mode = true
+text = "Round"
+
+[node name="ShapeSquare" type="Button" parent="UI/Screen/Palette/Scroll/Column/BrushBox/ShapeRow" unique_id=241423448]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "A square brush, lined up with the tiles."
+focus_mode = 0
+toggle_mode = true
+text = "Square"
+
+[node name="StrengthRow" type="HBoxContainer" parent="UI/Screen/Palette/Scroll/Column/BrushBox" unique_id=72854918]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "How much of the texture one stroke lays on; hold the brush still to lay on more."
+theme_override_constants/separation = 8
+
+[node name="StrengthLabel" type="Label" parent="UI/Screen/Palette/Scroll/Column/BrushBox/StrengthRow" unique_id=1762464116]
+custom_minimum_size = Vector2(66, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.75, 0.72, 0.62, 1)
+text = "Strength"
+
+[node name="Strength" type="HSlider" parent="UI/Screen/Palette/Scroll/Column/BrushBox/StrengthRow" unique_id=647023833]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+tooltip_text = "How much of the texture one stroke lays on; hold the brush still to lay on more."
+focus_mode = 0
+min_value = 0.05
+max_value = 1.0
+step = 0.05
+value = 0.05
+
+[node name="StrengthValue" type="Label" parent="UI/Screen/Palette/Scroll/Column/BrushBox/StrengthRow" unique_id=101558923]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(78, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0, 0, 0, 1)
+horizontal_alignment = 2
+
+[node name="HardnessRow" type="HBoxContainer" parent="UI/Screen/Palette/Scroll/Column/BrushBox" unique_id=534806970]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "How sharp the brush's edge is: low fades out from the middle, high is even right to the edge."
+theme_override_constants/separation = 8
+
+[node name="SoftnessLabel" type="Label" parent="UI/Screen/Palette/Scroll/Column/BrushBox/HardnessRow" unique_id=745878198]
+custom_minimum_size = Vector2(66, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.75, 0.72, 0.62, 1)
+text = "Softness"
+
+[node name="Hardness" type="HSlider" parent="UI/Screen/Palette/Scroll/Column/BrushBox/HardnessRow" unique_id=1813430681]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+tooltip_text = "How sharp the brush's edge is: low fades out from the middle, high is even right to the edge."
+focus_mode = 0
+max_value = 1.0
+step = 0.05
+
+[node name="HardnessValue" type="Label" parent="UI/Screen/Palette/Scroll/Column/BrushBox/HardnessRow" unique_id=21268725]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(78, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0, 0, 0, 1)
+horizontal_alignment = 2
+
+[node name="SiteBox" type="VBoxContainer" parent="UI/Screen/Palette/Scroll/Column" unique_id=844897086]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="MineSiteFacesLabel" type="Label" parent="UI/Screen/Palette/Scroll/Column/SiteBox" unique_id=1940358867]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.95, 0.7, 0.3, 1)
+text = "MINE SITE FACES"
+
+[node name="Grid" type="GridContainer" parent="UI/Screen/Palette/Scroll/Column/SiteBox" unique_id=1208395801]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="Facing0" type="Button" parent="UI/Screen/Palette/Scroll/Column/SiteBox/Grid" unique_id=651167134]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "The open side of the site, where the mine's door is (R turns it)."
+focus_mode = 0
+toggle_mode = true
+text = "South"
+
+[node name="Facing1" type="Button" parent="UI/Screen/Palette/Scroll/Column/SiteBox/Grid" unique_id=2071252343]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "The open side of the site, where the mine's door is (R turns it)."
+focus_mode = 0
+toggle_mode = true
+text = "West"
+
+[node name="Facing2" type="Button" parent="UI/Screen/Palette/Scroll/Column/SiteBox/Grid" unique_id=901545907]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "The open side of the site, where the mine's door is (R turns it). The game looks north, so a door on this side is hidden behind the rock."
+focus_mode = 0
+toggle_mode = true
+text = "North"
+
+[node name="Facing3" type="Button" parent="UI/Screen/Palette/Scroll/Column/SiteBox/Grid" unique_id=1922828406]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "The open side of the site, where the mine's door is (R turns it)."
+focus_mode = 0
+toggle_mode = true
+text = "East"
+
+[node name="Gap3" type="Control" parent="UI/Screen/Palette/Scroll/Column" unique_id=1405311580]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Hint" type="Label" parent="UI/Screen/Palette/Scroll/Column" unique_id=779879393]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(250, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.75, 0.72, 0.62, 1)
+autowrap_mode = 3
+
+[node name="Gap4" type="Control" parent="UI/Screen/Palette/Scroll/Column" unique_id=355776254]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Keys" type="Label" parent="UI/Screen/Palette/Scroll/Column" unique_id=1329974650]
+custom_minimum_size = Vector2(250, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.6, 0.57, 0.5, 1)
+text = "Wheel zooms, middle button drags, arrows pan, O shows the whole map. 1–7 tiles, Tab textures, [ ] size, M mirror, G tile colours."
+autowrap_mode = 3
+
+[node name="Side" type="PanelContainer" parent="UI/Screen" unique_id=2080613211]
+layout_mode = 0
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -290.0
+offset_top = 60.0
+offset_right = -10.0
+offset_bottom = -46.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_w40dq")
+
+[node name="Column" type="VBoxContainer" parent="UI/Screen/Side" unique_id=1368495816]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="MapLabel" type="Label" parent="UI/Screen/Side/Column" unique_id=2042832585]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.95, 0.7, 0.3, 1)
+text = "MAP"
+
+[node name="MinimapFrame" type="AspectRatioContainer" parent="UI/Screen/Side/Column" unique_id=1887756144]
+custom_minimum_size = Vector2(256, 256)
+layout_mode = 2
+
+[node name="Minimap" type="TextureRect" parent="UI/Screen/Side/Column/MinimapFrame" unique_id=760275381]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 2
+tooltip_text = "Click or drag to look there."
+mouse_filter = 0
+expand_mode = 1
+
+[node name="Gap" type="Control" parent="UI/Screen/Side/Column" unique_id=228863832]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ProblemsTitle" type="Label" parent="UI/Screen/Side/Column" unique_id=693063618]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.95, 0.7, 0.3, 1)
+text = "PROBLEMS"
+
+[node name="NoProblems" type="Label" parent="UI/Screen/Side/Column" unique_id=417930078]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.75, 0.72, 0.62, 1)
+text = "Nothing stops this map from baking."
+autowrap_mode = 3
+
+[node name="Problems" type="ItemList" parent="UI/Screen/Side/Column" unique_id=2095036909]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+tooltip_text = "Click a problem to look at it."
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+
+[node name="Filler" type="Control" parent="UI/Screen/Side/Column" unique_id=1211741865]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="BakeLabel" type="Label" parent="UI/Screen/Side/Column" unique_id=1203122198]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.95, 0.7, 0.3, 1)
+text = "BAKE"
+
+[node name="BakeState" type="Label" parent="UI/Screen/Side/Column" unique_id=1965555316]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.75, 0.72, 0.62, 1)
+text = "Not baked since the editor opened."
+autowrap_mode = 3
+
+[node name="ShowLog" type="Button" parent="UI/Screen/Side/Column" unique_id=1752807002]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+tooltip_text = "What the map tools printed during the last bake."
+focus_mode = 0
+text = "Show the bake's log"
+
+[node name="StatusBar" type="PanelContainer" parent="UI/Screen" unique_id=2015994598]
+layout_mode = 0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -36.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_joosf")
+
+[node name="Row" type="HBoxContainer" parent="UI/Screen/StatusBar" unique_id=2059845909]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Cursor" type="Label" parent="UI/Screen/StatusBar/Row" unique_id=34134275]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0, 0, 0, 1)
+
+[node name="Status" type="Label" parent="UI/Screen/StatusBar/Row" unique_id=182930872]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.75, 0.72, 0.62, 1)
+horizontal_alignment = 2
+text_overrun_behavior = 3
+
+[node name="LeaveDialog" type="ConfirmationDialog" parent="UI/Screen" unique_id=1533086920]
+unique_name_in_owner = true
+title = "Leave the map editor?"
+ok_button_text = "Leave without saving"
+dialog_text = "The map has changes that are not saved. They will be lost."
+cancel_button_text = "Keep editing"
+
+[node name="Message" type="AcceptDialog" parent="UI/Screen" unique_id=867021995]
+unique_name_in_owner = true
+size = Vector2i(460, 100)
+min_size = Vector2i(460, 0)
+ok_button_text = "Close"
+dialog_autowrap = true
+
+[node name="LogDialog" type="AcceptDialog" parent="UI/Screen" unique_id=1679062695]
+unique_name_in_owner = true
+title = "The last bake"
+size = Vector2i(820, 520)
+min_size = Vector2i(820, 520)
+ok_button_text = "Close"
+
+[node name="BakeLog" type="RichTextLabel" parent="UI/Screen/LogDialog" unique_id=407999991]
+unique_name_in_owner = true
+focus_mode = 2
+theme_override_font_sizes/normal_font_size = 12
+scroll_following = true
+selection_enabled = true

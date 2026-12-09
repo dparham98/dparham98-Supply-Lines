@@ -24,12 +24,13 @@ Nothing is sculpted or painted by hand, and nothing is generated while the game 
 godot --headless --path . --script res://scripts/tools/build_terrain3d_map.gd -- --map=res://assets/maps/lakes --scene=res://scenes/maps/lakes_skirmish.tscn --crossing=70
 ```
 
-It takes about 45 seconds. Hand edits made with Terrain3D's brushes are overwritten by the next run, so a change that should last belongs in the tool.
+It takes about a minute. Hand edits made with Terrain3D's brushes are overwritten by the next run, so a change that should last belongs in the tool, or for textures in the map's paint layer (below). The bake itself is `scripts/tools/terrain3d_baker.gd`, which can also bake a patch of the map again: the map editor uses it for its live view ([MAP_EDITOR.md](MAP_EDITOR.md)).
 
 - **Height.** Open ground (grass, desert, forest floor, coal, mine sites) is exactly 0. Mountain cells rise with the shape `scripts/tools/build_mountain_mesh.gd` gave the old mesh (ledges, an 11 m ceiling under Drone height, rock lowered round each mine's cut); the sums are shared through `scripts/tools/mountain_shape.gd`, so change the two together. A vertex on the edge of a mine site is the cut's floor, so the wall stands inside the rock and the mine fits as before. Water cells sink along the drawn shoreline of `scripts/tools/shore_field.gd`, which the reeds and lily pads already follow: a bank, a slow fall to 1.5 m over the first 5 m, then on down to 4.5 m by 30 m from the shore (`LAKE_DEPTH`, `LAKE_DEEP_AT`), so each lake is shallow round its edge and deep in its middle.
 - **Round the map.** The map's own border is Mountain cells. Past the edge that rock carries on and climbs to about 45 m, so the whole-map view shows a valley among mountains instead of a square on a void. It is dimmed in the colour map so the playing field stands forward.
 - **Textures.** Each point is painted with its two strongest textures and a blend between them (Terrain3D's control map): grass and flowering grass in drifts, sand, stony sand and cracked earth in the desert, moss and litter under and just outside the woods, grey scree in clumps at the foot of rock, dark cliff on steep rock, pale weathered stone with patches of rubble on its tops and shelves, snow above 8.7 m, worn earth at each mine's mouth, wet sand or mud at the waterline, and coal with pale spoil beside it. The desert and grass border and the forest edge wander with noise.
 - **Worn ground.** With `--scene`, the tool reads the starts saved in the playable scene (the markers under `Sites`) and wears a track from each to its nearest mine. With `--crossing=70`, the two starts on the middle line also get a track towards the Crossing, with trampled ground where it meets the forest 70 m from the middle, and the bare ground round the middle is stained with iron and breaks into plates. The tracks are thin grass over pale earth. They are drawn only: they are not the Knights' roads and give no speed.
+- **Paint.** When the map's folder has a `paint.png` (2048 px, one to each pixel of the ground), its brushed textures are laid over the worked-out ones: red and green name two textures, blue is the second's share and alpha how much paint lies there. The paint takes that share of the point's texture weights and draws the colour towards the texture's own tint, keeping a quarter of the light and shade, and dries a wet bank. The map editor's Textures brushes write it ([MAP_EDITOR.md](MAP_EDITOR.md)); without the file the bake is as before.
 - **Colour.** The colour map carries what the old ground shader worked out for every pixel: light and dark patches on the grass, straw beside the desert, shade under the trees, in the rock's crevices and at its foot, light on its crests and the lips of its shelves, strata on its faces, a rust stain on mine sites, and the wet bank. It can only darken, so plain ground sits at 0.84 and light patches have room above it (`COLOUR_BASE`).
 
 ## Textures
@@ -43,7 +44,7 @@ godot --headless --path . --script res://scripts/tools/build_terrain3d_textures.
 godot --headless --path . --import
 ```
 
-The order of the sets is the order of the `Tex` list in `build_terrain3d_map.gd`.
+The order of the sets is the order of the `Tex` list in `terrain3d_baker.gd`.
 
 ## Cleared forest and dug coal
 

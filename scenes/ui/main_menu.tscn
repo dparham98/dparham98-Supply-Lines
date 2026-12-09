@@ -242,6 +242,13 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(120,44)
 layout_mode = 2
 text = "Quit"
+[node name="MapEditor" type="Button" parent="Center/Panel/Body/Actions"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(130,44)
+layout_mode = 2
+tooltip_text = "Brush Two Lakes' tiles and textures, then bake and play it (docs/MAP_EDITOR.md). Only in a run from the Godot editor, which can write the project's files."
+text = "Map editor"
 [node name="Spacer" type="Control" parent="Center/Panel/Body/Actions"]
 layout_mode = 2
 size_flags_horizontal = 3

@@ -20,6 +20,7 @@ const SHADOW_NOTES := {
 ## lists are saved in the scene in the order of GameSettings.CHOICES.
 const GRAPHICS := {"Antialiasing": "antialiasing", "RenderScale": "render_scale", "AmbientOcclusion": "ambient_occlusion",
 	"Glow": "glow", "SceneryMotion": "scenery_motion", "GroundMarks": "ground_marks", "Vsync": "vsync"}
+const MAP_EDITOR := "res://scenes/editor/map_editor.tscn"
 var mode := "ai"
 @onready var setup = get_node_or_null("/root/MatchSetup")
 @onready var settings = get_node_or_null("/root/GameSettings")
@@ -30,6 +31,9 @@ func _ready() -> void:
 	%ModeSpectate.toggled.connect(_on_mode.bind("spectate"))
 	%Start.pressed.connect(start)
 	%Quit.pressed.connect(func(): get_tree().quit())
+	# The map editor writes the project's own files, which only a run from the Godot editor can.
+	%MapEditor.visible = OS.has_feature("editor")
+	%MapEditor.pressed.connect(func(): get_tree().change_scene_to_file(MAP_EDITOR))
 	# Graphics: saved as soon as they're chosen, and set on the map when it loads.
 	%GraphicsOpen.visible = settings != null
 	%GraphicsOpen.pressed.connect(open_graphics)

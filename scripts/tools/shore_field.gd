@@ -26,42 +26,58 @@ var smooth := PackedFloat32Array()
 var inside := PackedFloat32Array()
 
 func _init(cells: PackedByteArray) -> void:
-	var to_water := distance_to(cells,[WATER])
-	# Land is every kind that is not Water, whatever kinds a map has.
-	inside = distance_to(cells,[WATER],true)
 	smooth.resize(SIZE*SIZE)
-	for i in range(SIZE*SIZE):
-		smooth[i] = clampf(inside[i]-to_water[i],-RANGE,RANGE)
-		inside[i] = minf(inside[i]-0.5,RANGE+LAND) if inside[i] > 0.0 else LAND
-	for pass_index in range(SMOOTHING_PASSES): smooth = smoothed(smooth)
+	inside.resize(SIZE*SIZE)
+	refresh(cells,Rect2i(0,0,SIZE,SIZE))
 
-# Two-pass chamfer distance to the nearest cell of the given kinds, or with others set, of any other kind.
-static func distance_to(cells: PackedByteArray, kinds: Array, others := false) -> PackedFloat32Array:
+## Works both maps out again inside `area` only, after the cells there changed (the map editor, docs/MAP_EDITOR.md).
+## The area must reach far enough past the change: the shore looks about 15 m round it.
+func refresh(cells: PackedByteArray, area: Rect2i) -> void:
+	var to_water := distance_to(cells,[WATER],false,area)
+	# Land is every kind that is not Water, whatever kinds a map has.
+	var into := distance_to(cells,[WATER],true,area)
+	for z in range(area.position.y,area.end.y):
+		for x in range(area.position.x,area.end.x):
+			var i := z*SIZE+x
+			smooth[i] = clampf(into[i]-to_water[i],-RANGE,RANGE)
+			inside[i] = minf(into[i]-0.5,RANGE+LAND) if into[i] > 0.0 else LAND
+	for pass_index in range(SMOOTHING_PASSES): smooth = smoothed(smooth,area)
+
+# Two-pass chamfer distance to the nearest cell of the given kinds, or with others set, of any other kind. With an
+# area, only the cells inside it are worked out (and only they are looked at); the rest are FAR.
+static func distance_to(cells: PackedByteArray, kinds: Array, others := false, area := Rect2i(0,0,SIZE,SIZE)) -> PackedFloat32Array:
 	var d := PackedFloat32Array()
 	d.resize(SIZE*SIZE)
-	for i in range(SIZE*SIZE): d[i] = 0.0 if (int(cells[i]) in kinds) != others else FAR
-	for z in range(SIZE):
-		for x in range(SIZE):
+	d.fill(FAR)
+	var x0 := area.position.x
+	var z0 := area.position.y
+	var x1 := area.end.x
+	var z1 := area.end.y
+	for z in range(z0,z1):
+		for x in range(x0,x1): d[z*SIZE+x] = 0.0 if (int(cells[z*SIZE+x]) in kinds) != others else FAR
+	for z in range(z0,z1):
+		for x in range(x0,x1):
 			var i := z*SIZE+x
-			if x > 0: d[i] = minf(d[i],d[i-1]+1.0)
-			if z > 0:
+			if x > x0: d[i] = minf(d[i],d[i-1]+1.0)
+			if z > z0:
 				d[i] = minf(d[i],d[i-SIZE]+1.0)
-				if x > 0: d[i] = minf(d[i],d[i-SIZE-1]+DIAGONAL)
-				if x < SIZE-1: d[i] = minf(d[i],d[i-SIZE+1]+DIAGONAL)
-	for z in range(SIZE-1,-1,-1):
-		for x in range(SIZE-1,-1,-1):
+				if x > x0: d[i] = minf(d[i],d[i-SIZE-1]+DIAGONAL)
+				if x < x1-1: d[i] = minf(d[i],d[i-SIZE+1]+DIAGONAL)
+	for z in range(z1-1,z0-1,-1):
+		for x in range(x1-1,x0-1,-1):
 			var i := z*SIZE+x
-			if x < SIZE-1: d[i] = minf(d[i],d[i+1]+1.0)
-			if z < SIZE-1:
+			if x < x1-1: d[i] = minf(d[i],d[i+1]+1.0)
+			if z < z1-1:
 				d[i] = minf(d[i],d[i+SIZE]+1.0)
-				if x < SIZE-1: d[i] = minf(d[i],d[i+SIZE+1]+DIAGONAL)
-				if x > 0: d[i] = minf(d[i],d[i+SIZE-1]+DIAGONAL)
+				if x < x1-1: d[i] = minf(d[i],d[i+SIZE+1]+DIAGONAL)
+				if x > x0: d[i] = minf(d[i],d[i+SIZE-1]+DIAGONAL)
 	return d
 
-static func smoothed(field: PackedFloat32Array) -> PackedFloat32Array:
+# One pass of blur; with an area, only inside it, keeping the area's outer ring as it is.
+static func smoothed(field: PackedFloat32Array, area := Rect2i(0,0,SIZE,SIZE)) -> PackedFloat32Array:
 	var out := field.duplicate()
-	for z in range(1,SIZE-1):
-		for x in range(1,SIZE-1):
+	for z in range(maxi(1,area.position.y+1),mini(SIZE-1,area.end.y-1)):
+		for x in range(maxi(1,area.position.x+1),mini(SIZE-1,area.end.x-1)):
 			var i := z*SIZE+x
 			out[i] = (field[i]*4.0+(field[i-1]+field[i+1]+field[i-SIZE]+field[i+SIZE])*2.0+field[i-SIZE-1]+field[i-SIZE+1]+field[i+SIZE-1]+field[i+SIZE+1])/16.0
 	return out

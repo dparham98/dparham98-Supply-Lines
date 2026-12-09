@@ -16,6 +16,8 @@ For Milestone 3 power and cargo deliveries, open **scenes/maps/supply_routes.tsc
 
 Start a match from the main menu (**F5**), or press **F6** on **scenes/maps/lakes_skirmish.tscn** to play Two Lakes as saved ([layout](docs/TWO_LAKES_MAP.md)): build up against an enemy player on the East start ([docs/ENEMY_AI.md](docs/ENEMY_AI.md)) under fog of war ([docs/FOG_OF_WAR.md](docs/FOG_OF_WAR.md)), and beat it. The original First Contact map, **scenes/maps/resource_skirmish.tscn**, is still playable with **F6**. [Play instructions and edit guide](docs/FIRST_CONTACT.md).
 
+The map editor changes Two Lakes: brush its tiles and textures over the ground as the game draws it, mirror strokes to the other side, cut mine sites, then save, bake and play it. Open it from the main menu's **Map editor** button in a run from the Godot editor, or press **F6** on **scenes/editor/map_editor.tscn** ([docs/MAP_EDITOR.md](docs/MAP_EDITOR.md)).
+
 Open **scenes/maps/supply_lines_world.tscn** for the preserved terrain/legacy combat review. Terrain, trees, mountains, ore, lighting and actor models are saved scenes and are visible without running the game. If the 3D view is too close, select Terrain and press F to frame it, or use the CameraRig camera preview for the saved central-lake view.
 
 ## Where to edit
