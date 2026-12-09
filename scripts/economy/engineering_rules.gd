@@ -10,3 +10,6 @@ extends Resource
 @export_range(0,10000) var mine_iron_cost := 25
 @export var mine_footprint := Vector2i(2,2)
 @export_range(1,100000) var mine_health := 1000
+## Iron Mines are part of the map (docs/PERMANENT_IRON_MINES.md, 2026-12-03): every iron field has one from the start,
+## none can be built and none destroyed. Coal Mines are unchanged. Off brings back building and destroying them.
+@export var permanent_iron_mines := true

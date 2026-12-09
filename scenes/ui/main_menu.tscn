@@ -3,6 +3,7 @@
 [ext_resource type="Theme" path="res://assets/ui/supply_lines_theme.tres" id="ui_theme"]
 [ext_resource type="Texture2D" path="res://assets/maps/source_map.png" id="map"]
 [ext_resource type="PackedScene" path="res://scenes/ui/volume_settings.tscn" id="volume"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hotkey_settings.tscn" id="hotkeys"]
 [sub_resource type="ButtonGroup" id="modes"]
 [sub_resource type="StyleBoxFlat" id="menu_panel"]
 content_margin_left = 36.0
@@ -195,7 +196,7 @@ mouse_filter = 2
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
 theme_override_font_sizes/font_size = 13
-text = "GRAPHICS"
+text = "SETTINGS"
 [node name="GraphicsRow" type="HBoxContainer" parent="Center/Panel/Body"]
 layout_mode = 2
 theme_override_constants/separation = 12
@@ -207,10 +208,16 @@ theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
 text = ""
 [node name="GraphicsOpen" type="Button" parent="Center/Panel/Body/GraphicsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(220,36)
+custom_minimum_size = Vector2(150,36)
 layout_mode = 2
 tooltip_text = "Shadows, edge smoothing, render scale and the other choices that trade looks for speed."
-text = "Graphics settings…"
+text = "Graphics…"
+[node name="HotkeysOpen" type="Button" parent="Center/Panel/Body/GraphicsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150,36)
+layout_mode = 2
+tooltip_text = "Rebind the command, build and camera keys. Kept for next time."
+text = "Hotkeys…"
 [node name="Gap5" type="Control" parent="Center/Panel/Body"]
 custom_minimum_size = Vector2(0,4)
 layout_mode = 2
@@ -489,3 +496,6 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(160,40)
 layout_mode = 2
 text = "Done"
+[node name="HotkeySettings" parent="." instance=ExtResource("hotkeys")]
+unique_name_in_owner = true
+layout_mode = 1

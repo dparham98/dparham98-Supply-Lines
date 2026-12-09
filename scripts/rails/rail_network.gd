@@ -81,7 +81,8 @@ func friendly_piece(piece, team: String) -> bool:
 		if is_instance_valid(other) and is_instance_valid(other.assigned_depot) and other.assigned_depot.team == team: return true
 	return false
 func _depots() -> Array[Node]:
-	return get_tree().get_nodes_in_group("depots") if is_inside_tree() else []
+	if not is_inside_tree(): return []
+	return get_tree().get_nodes_in_group("depots")
 func _depot_key() -> String:
 	var key := ""
 	for depot in _depots(): key += "|%d:%s:%d" % [depot.get_instance_id(),depot.team,1 if depot.health > 0 else 0]
@@ -946,10 +947,14 @@ func pick_target(target) -> String:
 	route_to = target
 	route_via = null
 	if suggest_route(route_from,route_to) == 0:
+		if route_out_of_step: return "%s and %s are laid out of step with each other, so no track can join them. Click another building or track, or Backspace to choose again." % [target_name(route_from).capitalize(),target_name(target)]
 		return "No open path from %s to %s. Click another building or track, or Backspace to choose again." % [target_name(route_from),target_name(target)]
 	var hud = game.get_node_or_null("Interface")
 	var blocker := plan_blocker(hud.global_payer if hud != null and hud.global_pinned else null)
 	return "Suggested track: %d piece%s, %d iron. It follows the cursor; %s" % [pending.size(),"" if pending.size() == 1 else "s",plan_cost(),"click to lay it." if blocker.is_empty() else blocker]
+## Set when the last search's two picks lie on different lattice classes (rail_router.gd, class_of), which no track
+## can join: track the planner had to lay off its class, or laid by hand.
+var route_out_of_step := false
 ## Replaces the plan with the shortest open path of straights and curves from `from` to `to`, touching both
 ## rings, and through `via` when one is given. Returns the number of pieces, 0 when there is no open path. With
 ## no path through `via`, the plan is left as it was.
@@ -964,7 +969,7 @@ func _route_search(from, to, via) -> Dictionary:
 	if _router == null: _router = preload("res://scripts/rails/rail_router.gd").new(self)
 	var width: float = probe("straight").half_width()
 	if not from is RailAnchor and not to is RailAnchor:
-		var ring: Array = _router.ring_starts(from.global_position,target_reach(from)+width)
+		var ring: Array = _router.ring_starts(from.global_position,target_reach(from)+width,true)
 		return {job = _router.begin(ring,{centre = to.global_position, reach = target_reach(to)+width},via), via = via, buildings = true}
 	# Joining track: the path leaves from one of the joins on the first line and arrives at one on the second.
 	var starts: Array = _router.ring_starts(from.global_position,target_reach(from)+width) if not from is RailAnchor else []
@@ -976,15 +981,24 @@ func _route_search(from, to, via) -> Dictionary:
 	var goal := {centre = to.global_position, reach = target_reach(to)+width}
 	var to_joins: Array[Dictionary] = []
 	if to is RailAnchor: to_joins = join_candidates(to)
+	route_out_of_step = false
 	if to is RailAnchor:
 		var states := {}
 		var radius := 0.0
+		var classes := {}
 		for j in range(to_joins.size()):
 			var at = _router.lattice_point(to_joins[j].position)
 			if at == null: continue
-			states[_router.state_key(at,_router.heading_of(-to_joins[j].out))] = j
+			var arriving: int = _router.heading_of(-to_joins[j].out)
+			states[_router.state_key(at,arriving)] = j
+			classes[_router.class_of(at,arriving)] = true
 			radius = maxf(radius,Vector2(to_joins[j].position.x-to.global_position.x,to_joins[j].position.z-to.global_position.z).length())
 		goal = {centre = to.global_position, reach = radius, states = states}
+		# Track only reaches joins of its own lattice class (rail_router.gd, class_of): starts of another class can't
+		# arrive, and with none left the picks are out of step and the search is not run.
+		var any_start := not starts.is_empty()
+		starts = starts.filter(func(start): return classes.has(_router.class_of(start[0],start[1])))
+		route_out_of_step = any_start and starts.is_empty() and not classes.is_empty()
 	if starts.is_empty() or (to is RailAnchor and goal.states.is_empty()):
 		if via == null: _set_plan([])
 		return {result = 0}
@@ -1260,7 +1274,7 @@ func begin_link(from: Node3D, to: Node3D, forbidden := {}) -> Dictionary:
 	router.forbidden = forbidden
 	router.blocked = site_cells()
 	var width: float = probe("straight").half_width()
-	var ring: Array = router.ring_starts(from.global_position,target_reach(from)+width)
+	var ring: Array = router.ring_starts(from.global_position,target_reach(from)+width,true)
 	var job: Dictionary = router.begin(ring,{centre = to.global_position, reach = target_reach(to)+width})
 	job["router"] = router
 	return job

@@ -3,13 +3,15 @@ extends SceneTree
 ## batch (docs/TEXTURING_PILOT.md). Up to six model scenes (scenes/models/<name>_model.tscn), in two rows of three.
 ## Saves lineup_<tag>_playzoom.png, _row1.png and _row2.png under user://test_output. Needs a window.
 ## Usage:
-##   Godot --path . --script res://scripts/tools/render_model_lineup.gd -- <tag> <name> [<name> ...]
+##   Godot --path . --script res://scripts/tools/render_model_lineup.gd -- <tag> <name> [<name> ...] [yaw=<degrees>]
+## yaw turns every model about its own axis, to see a unit from the front, back or side.
 
 const TestOutput = preload("res://tests/test_output.gd")
 const TeamPaint = preload("res://scripts/components/team_paint.gd")
 
 var _tag := "after"
 var _models: Array[String] = []
+var _yaw := 0.0
 
 
 func _initialize() -> void:
@@ -17,7 +19,10 @@ func _initialize() -> void:
 	if not args.is_empty() and not str(args[0]).is_empty():
 		_tag = str(args[0])
 	for i in range(1, args.size()):
-		_models.append(str(args[i]))
+		if str(args[i]).begins_with("yaw="):
+			_yaw = float(str(args[i]).trim_prefix("yaw="))
+		else:
+			_models.append(str(args[i]))
 	call_deferred("run")
 
 
@@ -148,7 +153,8 @@ func run() -> void:
 	for model_name in _models:
 		var column := index % 3
 		var row := index / 3
-		_spawn_building_model(stage, "res://scenes/models/%s_model.tscn" % model_name, center + Vector3((column - 1) * 11.0, 0.0, -6.0 + row * 12.0), "player")
+		var model := _spawn_building_model(stage, "res://scenes/models/%s_model.tscn" % model_name, center + Vector3((column - 1) * 11.0, 0.0, -6.0 + row * 12.0), "player")
+		model.rotation.y = deg_to_rad(_yaw)
 		index += 1
 	for _i in range(6):
 		await process_frame

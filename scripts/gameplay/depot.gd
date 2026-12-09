@@ -57,6 +57,10 @@ var waiting_for := ""
 var rally_points: Array[Dictionary] = []
 ## The chosen line for each queued train, in queue order: a piece of it, or null for any line.
 var train_lines: Array = []
+## Expanded Storage (docs/DEPOT_STORAGE.md): a job in this Depot's queue, paid by this Depot when it starts. Done, it
+## adds DepotRules.storage_upgrade to this Depot's storage alone, once. The room stays with the Depot if it changes hands.
+const STORAGE_JOB := "storage"
+var storage_researched := false
 ## Enabled for newly constructed/deployed Depots, not prebuilt map fixtures.
 @export var grant_construction_infantry := false
 var construction_infantry_pending := false
@@ -130,8 +134,8 @@ func _reserve_apron() -> void:
 ## The DepotRules testing iron grant applies unless this map's skirmish switches it off (testing_iron_grant).
 func testing_iron_granted() -> bool:
 	return rules.testing_starting_iron >= 0 and (not is_instance_valid(game) or game.get("testing_iron_grant") != false)
-## Whether this Depot may queue a vehicle costing `price`; when it can't, the player is told what is missing
-## (docs/SHORTFALL_WARNINGS.md).
+## Whether this Depot (or Keep) may queue a job costing `price`, by resource (a Keep's is in Food); when it can't,
+## the player is told what is missing (docs/SHORTFALL_WARNINGS.md).
 func _can_queue(action: String, price: Dictionary) -> bool:
 	if not SupplySource.plays(team): return false
 	var refused := PackedStringArray(["%s's queue is full (%d)" % [name,queue_limit]]) if queue >= queue_limit else Shortfall.reasons(get_tree(),team,self,price)
@@ -157,15 +161,14 @@ func _process(delta: float) -> void:
 		if not _begin_truck(): _clear_idle_units(); $Progress.text = "Exit blocked · waiting"; return
 	progress = minf(seconds,progress+delta)
 	if truck: $Visuals/Model.show_truck(progress)
-	$Progress.text = "Printing %s · %d%%" % [pending[0],roundi(progress/seconds*100)]
+	$Progress.text = "%s %s · %d%%" % ["Researching" if pending[0] == STORAGE_JOB else "Printing",storage_entry().display_name if pending[0] == STORAGE_JOB else pending[0],roundi(progress/seconds*100)]
 	if progress >= seconds:
 		if truck: _complete_truck(); return
+		if pending[0] == STORAGE_JOB: _complete_storage(); return
+		# A cargo vehicle leaves by the side facing the Depot's rally point, if it has one (docs/RALLY_POINTS.md).
 		var center = ground.get_tile_at_position(global_position)
 		var spawn := Vector2i(-1,-1)
-		for radius in range(6,16):
-			for offset in [Vector2i(0,radius),Vector2i(radius,0),Vector2i(-radius,0),Vector2i(0,-radius)]:
-				if ground.is_tile_valid(center+offset) and not ground.is_apron(center+offset): spawn = center+offset; break
-			if spawn.x >= 0: break
+		if center != null: spawn = ProductionExit.first_free(ground,center,6,func(cell: Vector2i) -> bool: return ground.is_tile_valid(cell) and not ground.is_apron(cell),Rally.first_point(self))
 		if pending[0] != "train" and spawn.x < 0: $Progress.text = "Exit blocked · waiting"; return
 		var train_stop := {}
 		if pending[0] == "train":
@@ -190,6 +193,7 @@ func _process(delta: float) -> void:
 		game.notify("%s ready at %s." % [kind,name],team)
 ## Seconds the job at the head of the queue takes.
 func current_seconds() -> float:
+	if not pending.is_empty() and pending[0] == STORAGE_JOB: return storage_entry().seconds
 	return $Visuals/Model.truck_seconds() if not pending.is_empty() and pending[0] == "truck" else print_seconds
 ## The tiles a new truck stands on beside this Depot, or none if that ground is off the map.
 func truck_side_cells() -> Array[Vector2i]:
@@ -279,6 +283,7 @@ func _job_cost(kind: String) -> Vector2i:
 		"train":
 			var config = game.get_node("RailNetwork").rules
 			return Vector2i(config.cargo_energy_cost,config.cargo_iron_cost)
+		STORAGE_JOB: return Vector2i(storage_entry().energy_cost,storage_entry().iron_cost)
 	return Vector2i.ZERO
 func spend_local(energy_cost: int, iron_cost: int) -> bool:
 	return stockpile.spend({&"energy":energy_cost,&"iron":iron_cost})
@@ -444,7 +449,7 @@ func _leave_wreck() -> void:
 
 func try_construction_infantry() -> bool:
 	if not construction_infantry_pending or construction_infantry_spawned or not SupplySource.plays(team) or health <= 0: return false
-	var spawn := ProductionExit.find_cell(ground,global_position,footprint)
+	var spawn := ProductionExit.find_cell(ground,global_position,footprint,0,Rally.first_point(self))
 	if spawn.x < 0: return false
 	var unit = infantry_scene.instantiate()
 	unit.team = team
@@ -456,6 +461,39 @@ func try_construction_infantry() -> bool:
 	game.notify("Deforester ready at %s." % name,team)
 	return true
 
+## Expanded Storage as this building researches it: a Depot's, paid in Energy and Iron (a Keep's is in keep.gd).
+func storage_entry() -> ResearchStats:
+	return rules.storage_research
+## Why Expanded Storage can't be queued here now, or "" when it can. Each Depot or Keep researches it once.
+func storage_research_blocker() -> String:
+	var entry := storage_entry()
+	if entry == null: return "%s does not research storage." % name
+	if storage_researched: return "%s already has %s." % [name,entry.display_name]
+	if pending.has(STORAGE_JOB): return "%s is already researching %s." % [name,entry.display_name]
+	return ""
+## Queues Expanded Storage here, paid by this Depot (or Keep) when it starts, as a truck is. False, with the reason
+## told, when it can't be queued.
+func request_storage_research() -> bool:
+	if not SupplySource.plays(team) or health <= 0: return false
+	var blocker := storage_research_blocker()
+	if not blocker.is_empty(): game.notify(blocker,team); return false
+	var entry := storage_entry()
+	if not _can_queue("research %s" % entry.display_name,job_cost(STORAGE_JOB)): return false
+	if not _queue_job(STORAGE_JOB): return false
+	game.notify("%s queued at %s: %d more storage here when done." % [entry.display_name,name,rules.storage_upgrade],team)
+	return true
+## The research is done: this Depot (or Keep) gains the room. An energy ceiling at the old storage (no ceiling) stays at none.
+func _complete_storage() -> void:
+	pending.pop_front()
+	head_paid = false
+	queue -= 1
+	progress = 0
+	var before := storage_capacity
+	storage_researched = true
+	storage_capacity = before+rules.storage_upgrade
+	if energy_ceiling >= before: energy_ceiling = storage_capacity
+	if team == "player": Narrator.tell(self,Narrator.RESEARCH_COMPLETE)
+	game.notify("%s researched at %s: it now stores %d." % [storage_entry().display_name,name,storage_capacity],team)
 ## `line`: a piece of the line the train starts on, when the Depot has more than one (docs/RAIL_PLANNING.md).
 func request_train(line: Node3D = null) -> bool:
 	if health <= 0 or not _can_queue("print a train",job_cost("train")): return false

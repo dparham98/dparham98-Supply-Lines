@@ -533,27 +533,10 @@ def d_burning(t):
 
 fx(C, "Flash", CORE, D_FRAMES, d_flash)
 
-
-def fireballs(coll, frames, n, src_at, t0, rise, radius, spread, prefix="Fireball"):
-    """A fireball: hot puffs boiling up from src_at(t) and swelling, then gone into the smoke."""
-    for i in range(n):
-        d = V((rnd(-1, 1) * spread, rnd(-1, 1) * spread, 1.0)).normalized()
-        te, life = t0 + rnd(0.0, 0.08), rnd(0.7, 1.1)
-        r = radius * rnd(0.6, 1.0)
-        up = rise * rnd(0.6, 1.0)
-
-        def ball(t, d=d, te=te, life=life, r=r, up=up):
-            if t < te or t > te + life:
-                return None
-            k = (t - te) / life
-            p = src_at(te) + d * up * (1 - (1 - k) ** 2)
-            return p, Quaternion(Z, k * 3 + te), r * sm(k * 5) * (1 - ramp(k, 0.5, 1.0))
-        fx(coll, "%s_%d" % (prefix, i + 1), FIREBALL, frames, ball)
-
-
-fireballs(C, D_FRAMES, 14, lambda t: ROOF_TOP - Z * 2.0, TB, 7.0, 3.4, 0.7)
-
-for i in range(26):                    # the blast
+# Volumetric fireballs, licking flames, billowing smoke, embers, and feathered ground scorch are rendered
+# in Godot via scripts/components/depot_destruction_vfx.gd (soft-particle FBM shaders) rather than opaque
+# icosphere/cone meshes. Keep sharp flying sparks and charred tarp shreds here.
+for i in range(26):                    # the blast sparks
     vel = V((rnd(-7, 7), rnd(-6, 6), rnd(3, 9)))
     life, size, te = rnd(0.35, 0.7), rnd(0.3, 0.55), TB + rnd(-0.02, 0.08)
 
@@ -588,57 +571,6 @@ for i in range(16):                    # shreds of tarp thrown up, fluttering do
             return sunk(p, t), land_q, size * (1 - 0.5 * ramp(t, 2.5, 4.5))
         return p, Quaternion(ax, s * 4) @ Quaternion(Z, sin(s * 6) * 0.6), size
     fx(C, "Shred_%d" % (i + 1), SHRED, D_FRAMES, shred)
-
-FIRES = [V((rnd(-5.5, 5.5), rnd(-7, 7), FLOOR_TOP + 0.1)) for _ in range(14)]
-for i, at in enumerate(FIRES):         # the stock and the fallen canvas burning
-    w, h, rate, ph = rnd(0.5, 0.85), rnd(2.4, 4.2), rnd(10, 18), rnd(0, 6)
-    start = TB + 0.3 + 0.06 * i
-
-    def flame(t, at=at, w=w, h=h, rate=rate, ph=ph, start=start):
-        b = ramp(t, start, start + 0.6) * fade(t)
-        if b <= 0.0:
-            return None
-        lick = 0.7 + 0.3 * sin(t * rate + ph)
-        return sunk(at, t), Quaternion(Y, 0.15 * sin(t * rate * 0.6 + ph)), V((w * b, w * b, h * b * lick))
-    fx(C, "Fire_%d" % (i + 1), FLAME, D_FRAMES, flame)
-
-for i in range(20):                    # a column of smoke
-    te = TB + 0.4 + 0.2 * i
-    life = 2.4
-    src = FIRES[i % len(FIRES)] + Z * 1.5
-    drift = V((rnd(-0.6, 1.0), rnd(-0.4, 0.4), rnd(6.0, 8.0)))
-    size = rnd(1.0, 1.7)
-
-    def smoke(t, te=te, life=life, src=src, drift=drift, size=size):
-        if t < te or t > te + life or te > SINK0 + 0.5:
-            return None
-        k = (t - te) / life
-        s = size * (0.3 + 0.7 * sm(k * 1.6)) * (1 - ramp(k, 0.65, 1.0)) * fade(t)
-        return src + drift * k, Quaternion(Z, k * 2 + te), s
-    fx(C, "Smoke_%d" % (i + 1), PUFF, D_FRAMES, smoke)
-
-for i in range(14):                    # embers rising off the fires
-    te = TB + 0.8 + 0.25 * i
-    src = FIRES[(i * 5) % len(FIRES)] + Z * 0.6
-    drift = V((rnd(-1, 1), rnd(-1, 1), rnd(4, 6)))
-
-    def ember(t, te=te, src=src, drift=drift):
-        if t < te or t > te + 1.2 or te > SINK0:
-            return None
-        k = (t - te) / 1.2
-        return src + drift * k + V((sin(k * 9) * 0.3, 0, 0)), Quaternion(Z, k * 5), 0.25 * (1 - k)
-    fx(C, "Ember_%d" % (i + 1), EMBER, D_FRAMES, ember)
-
-
-def soot(t):
-    if t < TB + 0.1:
-        return None
-    k = 1 - (1 - min((t - TB - 0.1) / 2.0, 1.0)) ** 2.5
-    r = 10.5 * k * (1 - ramp(t, D_END - 0.6, D_END))
-    return V((0, 0, 0.04)), Quaternion(Z, 0.4), V((r * 0.85, r, 1.0))
-
-
-fx(C, "Scorch_Ground", SOOT, D_FRAMES, soot)
 
 # ================================================================= save and export, one file each
 # Each death is its own file: the stand-ins of both are named after the same parts.
@@ -785,8 +717,9 @@ def t_flash(t):
 
 
 fx(CT, "Flash", CORE, T_FRAMES, t_flash)
-fireballs(CT, T_FRAMES, 10, lambda t: tractor(t) @ (CAB_TOP - Z * 1.0), TT, 5.0, 2.4, 0.7)
 
+# Volumetric fireballs, flames, billowing smoke, and feathered oil/scorch decals are rendered
+# in Godot via scripts/components/depot_destruction_vfx.gd. Keep sparks and thrown metal panels here.
 for i in range(20):
     vel = V((rnd(-6, 6), rnd(-6, 4), rnd(3, 8)))
     life, size, te = rnd(0.3, 0.6), rnd(0.25, 0.45), TT + rnd(-0.02, 0.06)
@@ -818,60 +751,5 @@ for i in range(9):                     # panels off the tractor
         p.z = 0.05
         return t_sunk(p, t), land_q, size
     fx(CT, "Panel_%d" % (i + 1), SCRAP, T_FRAMES, panel)
-
-T_FIRES = [V((rnd(-1.4, 1.4), rnd(-1.8, 1.8), 2.4)) for _ in range(5)]
-for i, off in enumerate(T_FIRES):      # the tractor burning, carried with it
-    w, h, rate, ph = rnd(0.35, 0.55), rnd(1.4, 2.4), rnd(11, 19), rnd(0, 6)
-
-    def flame(t, off=off, w=w, h=h, rate=rate, ph=ph):
-        b = t_burning(t)
-        if b <= 0.0:
-            return None
-        lick = 0.7 + 0.3 * sin(t * rate + ph)
-        base = t_sunk(tractor(t) @ (V((TR_C.x, TR_C.y, TR_LO.z)) + off), t)
-        return base, Quaternion(Y, 0.15 * sin(t * rate * 0.6 + ph)), V((w * b, w * b, h * b * lick))
-    fx(CT, "Fire_%d" % (i + 1), FLAME, T_FRAMES, flame)
-
-for i in range(4):                     # and the trailer's load catching
-    off = V((rnd(-1.2, 1.2), rnd(-6.0, 6.0), DECK_HI.z - DECK_LO.z))
-    w, h, rate, ph = rnd(0.3, 0.5), rnd(1.0, 1.8), rnd(11, 19), rnd(0, 6)
-    start = TT + 1.4 + 0.15 * i
-
-    def load_fire(t, off=off, w=w, h=h, rate=rate, ph=ph, start=start):
-        b = ramp(t, start, start + 0.5) * t_fade(t)
-        if b <= 0.0:
-            return None
-        lick = 0.7 + 0.3 * sin(t * rate + ph)
-        p = trailer(t) @ (V((0, 0, DECK_LO.z)) + off)
-        return t_sunk(V((p.x, p.y, max(p.z, 0.3))), t), None, V((w * b, w * b, h * b * lick))
-    fx(CT, "Load_Fire_%d" % (i + 1), FLAME, T_FRAMES, load_fire)
-
-for i in range(14):
-    te = TT + 0.3 + 0.2 * i
-    life = 2.0
-    drift = V((rnd(-0.4, 0.8), rnd(-0.3, 0.3), rnd(4.5, 6.0)))
-    size = rnd(0.8, 1.3)
-
-    def smoke(t, te=te, life=life, drift=drift, size=size):
-        if t < te or t > te + life or te > T_SINK0 + 0.3:
-            return None
-        k = (t - te) / life
-        src = tractor(te) @ TANK_AT
-        s = size * (0.3 + 0.7 * sm(k * 1.6)) * (1 - ramp(k, 0.65, 1.0)) * t_fade(t)
-        return src + drift * k, Quaternion(Z, k * 2 + te), s
-    fx(CT, "Smoke_%d" % (i + 1), PUFF, T_FRAMES, smoke)
-
-POOL_AT = V((TR_C.x + 0.8, TR_C.y + 0.5, 0.05))
-
-
-def t_pool(t):
-    if t < TT + 0.2:
-        return None
-    k = 1 - (1 - min((t - TT - 0.2) / 2.2, 1.0)) ** 2.5
-    r = 3.2 * k * t_fade(t)
-    return t_sunk(POOL_AT, t), Quaternion(Z, 0.6), V((r * 1.3, r, 1.0))
-
-
-fx(CT, "Oil_Pool", POOL, T_FRAMES, t_pool)
 
 save_and_export("DepotTruckDeath.blend", "depot_truck_death_fx", "depot_truck_death_fx.glb")

@@ -1,15 +1,16 @@
 # Forester Maiden
 
-Open [the editable character](source/ForesterMaiden.blend) in Blender 4.5. The straw sunhat, kerchief, cultivator, axe, building hammer, timber load and harvest basket share the same skeleton. The basket has linen lining, a woven willow body, wrapped handholds and a load of harvested grapes (`HarvestGrapes`), shown once she has picked some.
+Open [the editable character](source/ForesterMaiden.blend) in Blender 4.5. The straw sunhat, kerchief, broad field hoe (`FarmingTool`), bearded felling axe (`WoodcuttingAxe`), mining pickaxe (`MiningPick`), steel framing hammer (`BuildingHammer`), timber load (`MaterialLoad`), iron ore crate (`IronLoad`), coal hod (`CoalLoad`), and harvest basket (`FoodBasket` + `HarvestGrapes`) share the same skeleton.
 
 | Clip | Activity |
 | --- | --- |
-| Walk | Two-handed travel with the assignment tool |
-| Chop | Two-handed axe stroke for a tree or wood stand |
-| Gather | Crouch and gather loose material |
-| Carry | Walk supporting a material load |
-| Build | Brace the work and strike with a mallet |
-| Till | Plant the cultivator, draw its tines through the soil and lift |
+| Walk | Relaxed two-handed travel with the felling axe |
+| Chop | Forward two-handed bearded-axe felling stroke into standing timber |
+| Mine | Overhead two-handed pickaxe swing on Iron and Coal deposits |
+| Gather | Half-kneel bare-handed pickup on loose piles and crates |
+| Carry | Weighted two-handed cradle walk supporting Wood, Iron, or Coal loads |
+| Build | Steel framing-hammer swing with active bracing hand |
+| Till | Broad field hoe stroke to break and draw soil when developing a Farm |
 | CarryFood | Walk holding the full basket level with both hands |
 | PickFruit | Reach into a vine and pick a bunch of grapes into the basket (PR #169) |
 

@@ -15,6 +15,9 @@ var head_paid := false
 var waiting_for := ""
 ## Where new units go (docs/RALLY_POINTS.md): right-click with this building selected; Shift adds stops.
 var rally_points: Array[Dictionary] = []
+## Whether it trains units, and so takes a rally point. Research buildings list none.
+func makes_units() -> bool:
+	return stats != null and not stats.unit_scenes.is_empty()
 var queue: int:
 	get: return pending.size()
 ## Seconds of base-rate work done on the head unit, from 0 to its build_seconds.
@@ -328,12 +331,12 @@ static func _visuals_property(scene: PackedScene, property_name: StringName, fal
 			if state.get_node_property_name(node,property) == property_name: return state.get_node_property_value(node,property)
 	return fallback
 ## Where a finished unit appears: a flyer over the middle of the roof if that air cell is free, otherwise (and
-## for ground units) the first free cell around the building.
+## for ground units) the first free cell around the building, on the side facing its rally point.
 func _exit_cell(layer: int) -> Vector2i:
 	if layer == MobilityRules.Layer.AIR:
 		var center = ground.get_tile_at_position(global_position)
 		if center != null and ground.can_traverse(center,layer): return center
-	return ProductionExit.find_cell(ground,global_position,stats.footprint,layer)
+	return ProductionExit.find_cell(ground,global_position,stats.footprint,layer,Rally.first_point(self))
 func _key() -> String:
 	return "production_%s" % get_instance_id()
 func take_damage(amount: int) -> void:

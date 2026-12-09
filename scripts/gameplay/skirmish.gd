@@ -330,6 +330,16 @@ func place_global_plan(point: Vector3, queued := false) -> Node3D:
 	# Rail stays armed so a line can be laid tile by tile; Esc or right-click finishes.
 	if global_plan_kind != &"rail": global_plan_kind = &""
 	return plan
+## The Iron Mine nearest `point`, within an ore field's reach of it, or null.
+func iron_mine_near(point: Vector3, reach := 16.0) -> Node3D:
+	var best: Node3D
+	for mine in get_tree().get_nodes_in_group("mines"):
+		if mine.get("on_coal") == true or mine.global_position.distance_to(point) > reach: continue
+		if best == null or mine.global_position.distance_to(point) < best.global_position.distance_to(point): best = mine
+	return best
+## The mine rules (docs/PERMANENT_IRON_MINES.md).
+func mine_rules() -> EngineeringRules:
+	return get_node("DepotNetwork").engineering_rules
 ## The other side's land mine under the pointer that the player's side has detected, if any (docs/MINES.md).
 func pick_enemy_mine(screen) -> Node3D:
 	var mine := pick_target(screen,"land_mines")
@@ -403,6 +413,16 @@ func pick_unit_to_heal(screen) -> Node3D:
 		if d < distance: distance = d; closest = node
 	return closest
 ## A friendly unit or building under the pointer, for forced fire with the Attack command.
+## The unit under the pointer to follow (docs/FOLLOW.md): with `own_only` one of yours, else any the player can
+## see. None from the minimap, whose clicks land near markers rather than on them.
+func follow_pick(screen, own_only: bool) -> Node3D:
+	if screen is MapPick: return null
+	var unit := pick_target(screen,"units")
+	if not is_instance_valid(unit) or unit.get("health") == null or unit.health <= 0: return null
+	if unit.team == "player": return unit
+	if own_only: return null
+	var fog := fog_of_war()
+	return unit if fog == null or fog.shows(unit) else null
 func pick_friendly(screen: Vector2) -> Node3D:
 	var camera := get_viewport().get_camera_3d()
 	var closest: Node3D
@@ -467,23 +487,31 @@ func give_order(unit: Node3D, entry: Dictionary, queued: bool, ping = null) -> v
 	else:
 		unit.order_queue.clear()
 		unit.run_order(entry)
-## Your selected building that takes a rally point, when no units are selected (docs/RALLY_POINTS.md).
+## Your first selected building that takes a rally point, when no units are selected (docs/RALLY_POINTS.md).
 func rally_building() -> Node3D:
-	if not is_instance_valid(selected_building) or selected_building.get("team") != "player" or not "rally_points" in selected_building: return null
 	for unit in get_tree().get_nodes_in_group("units"):
 		if unit.team == "player" and unit.is_selected: return null
-	return selected_building
+	var nodes := rallied_buildings()
+	return nodes[0] if not nodes.is_empty() else null
+## Every selected building of yours that takes a rally point: ones that make units, finished or still being built.
+func rallied_buildings() -> Array[Node3D]:
+	var nodes: Array[Node3D] = building_selection()
+	if is_instance_valid(selected_building) and not nodes.has(selected_building): nodes.push_front(selected_building)
+	return nodes.filter(func(node): return node.get("team") == "player" and Rally.takes(node))
+## The name a rally notice uses for `node`.
+func rally_name(node: Node3D) -> String:
+	return str(node.spec.title) if node.is_in_group("construction_plans") else str(node.name)
 ## Right-click on the ground or the minimap sets the rally point; on a resource or forest the workers gather
 ## there; on the building itself it is cleared. Shift adds a stop.
 func set_rally(screen, queued := false) -> void:
-	var building := rally_building()
-	# Every selected building of the type takes the same rally (docs/SELECTION_INSPECT.md).
-	var rallied: Array[Node3D] = building_selection().filter(func(node): return node.get("team") == "player" and "rally_points" in node)
-	if not rallied.has(building): rallied.append(building)
+	# Every selected building that makes units takes the same rally, whatever its type (docs/RALLY_POINTS.md).
+	var rallied := rallied_buildings()
+	if rallied.is_empty(): return
 	var clicked = pick_target(screen,"selectable_buildings",50) if not screen is MapPick else null
+	if clicked == null and not screen is MapPick: clicked = pick_target(screen,"construction_plans",50)
 	if clicked != null and rallied.has(clicked):
 		for node in rallied: node.rally_points.clear()
-		notify("Rally point cleared: new units stay by %s." % ("their buildings" if rallied.size() > 1 else building.name)); return
+		notify("Rally point cleared: new units stay by %s." % ("their buildings" if rallied.size() > 1 else rally_name(rallied[0]))); return
 	var point = ground_at(screen)
 	var cell = ground.get_tile_at_position(point) if point != null else null
 	if cell == null: notify("Right-click on the map to set a rally point."); return
@@ -516,6 +544,9 @@ func issue_order(screen, queued := false) -> void:
 	var crate := pick_crate(screen)
 	var damaged := pick_unit_to_repair(screen)
 	var patient := pick_unit_to_heal(screen)
+	# One of your own units: the others follow it (docs/FOLLOW.md).
+	var leader := follow_pick(screen,true)
+	var followed: Node3D
 	var point = ground_at(screen)
 	if plan == null and point != null:
 		var coal_cell = ground.get_tile_at_position(point)
@@ -524,6 +555,7 @@ func issue_order(screen, queued := false) -> void:
 	var selected := 0
 	var spread := spread_goals(point)
 	var forest_ordered := false
+	var onto_field := false
 	var coal_ordered: Node3D
 	for unit in get_tree().get_nodes_in_group("units"):
 		if unit.team != "player" or not unit.is_selected: continue
@@ -537,8 +569,13 @@ func issue_order(screen, queued := false) -> void:
 		# A damaged unit of yours: Deforesters repair it, unless they are bringing cargo to it.
 		elif damaged and damaged != unit and unit.can_repair and not (unit.cargo > 0 and damaged == dropoff): give_order(unit,{kind = "repair", target = damaged},queued)
 		elif patient and patient != unit and unit.can_heal: give_order(unit,{kind = "heal", target = patient},queued)
-		# A friendly train: foot soldiers and workers with nothing carried board it (docs/ROUND3_TROOP_TRAINS.md).
-		elif is_instance_valid(mobile) and mobile.is_in_group("rail_trains") and mobile.team == unit.team and unit.cargo <= 0 and TroopCars.eligible(unit): give_order(unit,{kind = "board", target = mobile},queued)
+		# A friendly train or levitating Hearth-Wain platform: foot soldiers and workers with nothing carried board it
+		# (docs/ROUND3_TROOP_TRAINS.md, docs/ROUND3_HEARTH_WAIN.md).
+		elif is_instance_valid(mobile) and TroopCars.is_transport(mobile) and mobile.team == unit.team and unit.cargo <= 0 and TroopCars.eligible(unit): give_order(unit,{kind = "board", target = mobile},queued)
+		# A deployed supply vehicle is a stop to deliver to, not a unit to follow.
+		elif leader and leader != unit and leader != dropoff and not unit.is_in_group("rail_trains"):
+			give_order(unit,{kind = "follow", target = leader},queued)
+			followed = leader
 		elif point != null and ground.get_tile_at_position(point) != null and ground.get_terrain(ground.get_tile_at_position(point)) == 3 and unit.can_gather:
 			give_order(unit,{kind = "gather", target = ground.forest_source(ground.get_tile_at_position(point))},queued)
 			forest_ordered = true
@@ -552,6 +589,10 @@ func issue_order(screen, queued := false) -> void:
 				coal_ordered = ground.coal_source(ground.get_tile_at_position(point))
 				give_order(unit,{kind = "gather", target = coal_ordered},queued)
 		elif dropoff and dropoff.is_in_group("mobile_supplies") and unit.can_gather: give_order(unit,{kind = "return", target = dropoff},queued)
+		# Your own Farm is a field: a Forester Maiden works it, any other unit walks onto it (docs/KNIGHTS_ECONOMY.md).
+		elif resource and on_field_for(unit,resource):
+			if point != null: give_order(unit,{kind = "move", point = spread.get(unit,point)},queued,point)
+			onto_field = true
 		elif resource: give_order(unit,{kind = "gather", target = resource},queued)
 		elif dropoff and dropoff.team == unit.team and unit.cargo > 0: give_order(unit,{kind = "return", target = dropoff},queued)
 		elif building and building.team == unit.team and building.health < building.max_health and unit.can_repair: give_order(unit,{kind = "repair", target = building},queued)
@@ -566,13 +607,21 @@ func issue_order(screen, queued := false) -> void:
 			else: notify("That terrain is blocked. Right-click open land, resources, or a hostile.")
 	if selected == 0: notify("Left-click a Deforester first.")
 	elif queued: notify("Order queued. Shift-right-click adds more; a plain order replaces the queue.")
+	elif is_instance_valid(followed): notify("Following %s. They keep near it until given another order." % followed.name)
 	elif enemy: notify("Attack order: approach and fire at range.")
 	elif plan: notify("Build site: Cargo vehicles fetch exactly the materials it lacks; Deforesters construct from the pile.")
 	elif crate: notify("Crate order: vehicles load it; workers deliver into it or gather from it.")
 	elif forest_ordered: notify("Harvest wood from the forest tile and deliver it to a friendly Depot.")
 	elif is_instance_valid(coal_ordered): notify("Dig coal and deliver it to a friendly Depot. %d left in this field; workers fell any trees in their way and move on through it cell by cell." % coal_ordered.field_remaining())
+	elif onto_field: notify("Onto the Farm. Grail Sentinels refill their mana there while its Farmer works it.")
 	elif resource: notify("Gather %s and deliver to a friendly Depot." % resource.resource_kind)
 	elif dropoff and not from_map: notify("Return carried resources or repair this Depot.")
+## Whether a right-click on `resource` moves `unit` onto it rather than sending it to work it: one of its side's Farms,
+## for any unit but a Forester Maiden, who works it.
+func on_field_for(unit: Node3D, resource: Node3D) -> bool:
+	if not resource.is_in_group("farms") or resource.get("team") != unit.team: return false
+	var stats = unit.get("unit_stats")
+	return stats == null or stats.unit_id != &"forester_maiden"
 func show_shot(start: Vector3, end: Vector3, team: String, projectile: PackedScene = null) -> Node3D:
 	var shot = (projectile if projectile != null else tracer_scene).instantiate()
 	add_child(shot)
@@ -708,7 +757,7 @@ func issue_card_order(screen, queued := false) -> void:
 		if target == null and not from_map: target = pick_enemy_mine(screen)
 		if target == null:
 			var building = pick_target(screen,"selectable_buildings",50)
-			if is_instance_valid(building) and (building.team not in ["player","neutral"] or (building.is_in_group("mines") and not (from_map and building.team == "player"))): target = building
+			if is_instance_valid(building) and not CombatResolver.lasting(building) and (building.team not in ["player","neutral"] or (building.is_in_group("mines") and not (from_map and building.team == "player"))): target = building
 		# Nothing hostile under the pointer: the Attack command fires on a friendly unit or building. From the
 		# minimap it attack-moves instead.
 		if target == null and not from_map: target = pick_friendly(screen)
@@ -718,8 +767,11 @@ func issue_card_order(screen, queued := false) -> void:
 			var point = ground_at(screen)
 			if point != null and ground.get_tile_at_position(point) != null:
 				var cell = ground.get_tile_at_position(point)
-				if ground.get_terrain(cell) in [5,7]: notify("Build an Iron Mine on this deposit before gathering iron."); return
-				if ground.get_terrain(cell) == 6 and ground.harvesting_rules.coal_needs_mine:
+				if ground.get_terrain(cell) in [5,7]:
+					# Iron is dug at a mine: a click on its field gathers at the field's Iron Mine.
+					target = iron_mine_near(point)
+					if target == null: notify("Iron is gathered at an Iron Mine: click the mine." if mine_rules().permanent_iron_mines else "Build an Iron Mine on this deposit before gathering iron."); return
+				elif ground.get_terrain(cell) == 6 and ground.harvesting_rules.coal_needs_mine:
 					target = ground.coal_mine_at(cell)
 					if target == null: notify("Build a Mine on this coal seam before gathering coal."); return
 				else: target = ground.coal_source(cell) if ground.get_terrain(cell) == 6 else ground.forest_source(cell)
@@ -815,17 +867,24 @@ func issue_card_order(screen, queued := false) -> void:
 		return
 	var point = ground_at(screen)
 	var spread := spread_goals(point) if pending_unit_command == "move" else {}
+	# Move onto a unit, yours or one you can see, follows it (docs/FOLLOW.md); a minimap click only moves.
+	var leader: Node3D = follow_pick(screen,false) if pending_unit_command == "move" else null
+	var following := 0
 	for unit in get_tree().get_nodes_in_group("units"):
 		if unit.team != "player" or not unit.is_selected: continue
 		if pending_unit_command == "move":
-			if point != null: give_order(unit,{kind = "move", point = spread.get(unit,point)},queued,point)
+			if leader != null and leader != unit and not unit.is_in_group("rail_trains"):
+				give_order(unit,{kind = "follow", target = leader},queued)
+				following += 1
+			elif point != null: give_order(unit,{kind = "move", point = spread.get(unit,point)},queued,point)
 		elif pending_unit_command == "attack" and target.get("team") == unit.team: give_order(unit,{kind = "attack", target = target, forced = true},queued)
 		elif pending_unit_command == "derail" and not unit.has_ability(&"derail"): continue
 		elif pending_unit_command == "mine_rail" and not unit.is_in_group("rail_trains"): continue
 		elif pending_unit_command == "heal" and not unit.can_heal: continue
 		else: give_order(unit,{kind = pending_unit_command, target = target},queued)
 	# Shift keeps the command armed so several targets can be queued.
-	notify(pending_unit_command.capitalize()+(" order queued. Shift-click adds more; Esc stops." if queued else " order issued."))
+	if following > 0: notify("Following %s%s" % [leader.name,": queued. Shift-click adds more; Esc stops." if queued else ". They keep near it until given another order."])
+	else: notify(pending_unit_command.capitalize()+(" order queued. Shift-click adds more; Esc stops." if queued else " order issued."))
 	if not queued: pending_unit_command = ""
 func _show_team_marker(building: Node3D, shown: bool) -> void:
 	if not is_instance_valid(building): return

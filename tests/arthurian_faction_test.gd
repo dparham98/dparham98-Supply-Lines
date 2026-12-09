@@ -71,13 +71,16 @@ func run() -> void:
 		if model_name == "keep_model":
 			var roof := model.find_child("roof", true, false) as MeshInstance3D
 			if not check(roof != null and roof.mesh != null, "Keep roof missing"): return
-			var fixed_blue := false
+			var neutral_roof := false
+			var team_inlay := false
 			for i in roof.mesh.get_surface_count():
 				var finish := roof.mesh.surface_get_material(i)
-				if finish != null and finish.resource_name == "Royal_Enamel":
-					fixed_blue = roof.get_active_material(i) == finish
-			if not check(fixed_blue,
-					"The Keep's royal blue roof should retain its enamel when team colors are applied"): return
+				if finish != null and finish.resource_name == "Obsidian_Roof":
+					neutral_roof = roof.get_active_material(i) == finish
+				if finish != null and finish.resource_name in ["team_color", "team_color_glow"]:
+					team_inlay = team_inlay or roof.get_active_material(i) != finish
+			if not check(neutral_roof and team_inlay,
+					"The Keep roof should pair neutral Obsidian_Roof armor with team-painted Art Deco inlays"): return
 		model.free()
 
 	# 3. Keep model clips & wreck lifecycle check.

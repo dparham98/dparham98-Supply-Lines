@@ -67,6 +67,39 @@ preview_zoom = 72.0
 position = Vector3(170,0,150)
 [node name="IronMine" parent="Entities/Buildings" instance=ExtResource("mine")]
 position = Vector3(150,0,150)
+site_reserve = 55250
+[node name="Mine01" parent="Entities/Buildings" instance=ExtResource("mine")]
+editor_description = "Iron Mine on an iron field, holding the whole field's iron: Iron Mines are part of the map (docs/PERMANENT_IRON_MINES.md)."
+position = Vector3(83.5,0,-180.5)
+site_reserve = 23250
+[node name="Mine02" parent="Entities/Buildings" instance=ExtResource("mine")]
+editor_description = "Iron Mine on an iron field, holding the whole field's iron: Iron Mines are part of the map (docs/PERMANENT_IRON_MINES.md)."
+position = Vector3(-95.5,0,-174.5)
+site_reserve = 27000
+[node name="Mine03" parent="Entities/Buildings" instance=ExtResource("mine")]
+editor_description = "Iron Mine on an iron field, holding the whole field's iron: Iron Mines are part of the map (docs/PERMANENT_IRON_MINES.md)."
+position = Vector3(-81.5,0,-73.5)
+site_reserve = 28750
+[node name="Mine04" parent="Entities/Buildings" instance=ExtResource("mine")]
+editor_description = "Iron Mine on an iron field, holding the whole field's iron: Iron Mines are part of the map (docs/PERMANENT_IRON_MINES.md)."
+position = Vector3(160.5,0,-42.5)
+site_reserve = 26000
+[node name="Mine05" parent="Entities/Buildings" instance=ExtResource("mine")]
+editor_description = "Iron Mine on an iron field, holding the whole field's iron: Iron Mines are part of the map (docs/PERMANENT_IRON_MINES.md)."
+position = Vector3(-188.5,0,13.5)
+site_reserve = 33750
+[node name="Mine06" parent="Entities/Buildings" instance=ExtResource("mine")]
+editor_description = "Iron Mine on an iron field, holding the whole field's iron: Iron Mines are part of the map (docs/PERMANENT_IRON_MINES.md)."
+position = Vector3(19.5,0,37.5)
+site_reserve = 32000
+[node name="Mine07" parent="Entities/Buildings" instance=ExtResource("mine")]
+editor_description = "Iron Mine on an iron field, holding the whole field's iron: Iron Mines are part of the map (docs/PERMANENT_IRON_MINES.md)."
+position = Vector3(72.5,0,155.5)
+site_reserve = 39500
+[node name="Mine08" parent="Entities/Buildings" instance=ExtResource("mine")]
+editor_description = "Iron Mine on an iron field, holding the whole field's iron: Iron Mines are part of the map (docs/PERMANENT_IRON_MINES.md)."
+position = Vector3(66.5,0,242.5)
+site_reserve = 37250
 [node name="Resources" type="Node3D" parent="Entities"]
 [node name="OreDeposit" parent="Entities/Resources" instance=ExtResource("ore")]
 position = Vector3(150.5,0,150.5)

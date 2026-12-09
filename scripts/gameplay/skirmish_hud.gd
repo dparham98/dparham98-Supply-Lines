@@ -19,6 +19,10 @@ var tile_costs := {}
 @onready var portraits = $Bottom/Body/Row/Info/Portraits
 ## A group's unit types over its portraits, and your hubs at the top left (docs/HUD_READOUTS.md).
 @onready var type_pills = $Bottom/Body/Row/Info/Types
+## The control group tabs above the console (docs/CONTROL_GROUP_BAR.md).
+@onready var group_bar: Control = $ControlGroups
+## Each group tab's last contents, so a tab is filled again only when its group or the selection changes.
+var _group_shown := {}
 @onready var hub_ribbon = $HubRibbon
 ## The selected building's queue as pictures under its progress bar (docs/PRODUCTION_QUEUE.md).
 @onready var queue_strip = $Bottom/Body/Row/Context/Production/Queue
@@ -41,6 +45,8 @@ const PANEL_GAP := 8.0
 ## Replaces the card while Load, Unload or Pin waits for a stop picked on the map or minimap.
 @onready var pick = $Bottom/Body/Row/Commands/Pick
 @onready var load_tiles = $Bottom/Body/Row/Commands/Pick/LoadTiles
+## The player's settings (GameSettings): the HUD follows a key rebound in the pause menu's Hotkeys panel.
+@onready var game_settings = get_node_or_null("/root/GameSettings")
 ## The selection's hint, shown as a tooltip over the Info and Context columns rather than taking HUD space.
 var hint_text := ""
 ## Hints are drawn by $Tip inside this layer after TIP_DELAY over a control with tooltip text. Godot's own
@@ -58,8 +64,8 @@ const SLOTS := {"Move": 0, "Stop": 1, "Attack": 2, "ToggleRefuel": 3, "Gather": 
 	"Mist": 4, "Slow": 5, "Stimulus": 6,
 	"Repair": 8, "Heal": 8, "Derail": 8, "Capture": 9, "LayMine": 9, "BuyMine": 10, "DeployTruck": 10, "Fell": 10, "CancelPlan": 15,
 	"DeployCargo": 2, "Load": 4, "Unload": 5, "Trips": 6, "Disembark": 9,
-	"PrintTruck": 0, "PrintCargo": 1, "PrintTrain": 2,
-	"TrainForester": 0, "TrainWarhound": 1, "LaunchBalloon": 2, "FoundKeep": 3, "KeepTrain": 4,
+	"PrintTruck": 0, "PrintCargo": 1, "PrintTrain": 2, "DepotStorage": 4,
+	"TrainForester": 0, "TrainWarhound": 1, "LaunchBalloon": 2, "FoundKeep": 5, "KeepTrain": 4,
 	"PrintInfantry": 0, "ProduceScout": 1, "ProduceGrenadier": 2, "ProduceTank": 3, "ProduceMotorcycle": 4, "ProduceDrone": 5, "ProduceUbermech": 6,
 	"ProduceRoundTableMarine": 0, "ProduceGrailSentinel": 1, "ProduceQuestingMarine": 2, "ProduceAzureDragon": 3, "ProduceHearthWain": 5,
 	"ToggleGenerator": 0, "FocusAssigned": 1, "StokeBrazier": 8,
@@ -116,7 +122,8 @@ func has_arthurian_faction() -> bool:
 	for unit in get_tree().get_nodes_in_group("units"):
 		if unit.get("team") == "player" and unit.get("unit_stats") != null and unit.unit_stats.unit_id in ARTHURIAN_UNIT_IDS: return true
 	return false
-## Build-page buildings only the Cyborgs see; Keep and Chapterhouse are the Knights'. Mines are for both.
+## Build-page buildings only the Cyborgs see; Keep and Chapterhouse are the Knights'. Mines are for both, though the
+## Iron Mine tile shows only while Iron Mines can be built (EngineeringRules.permanent_iron_mines).
 const CYBORG_BUILDINGS := [&"depot",&"generator",&"hydro_dam",&"barracks",&"tank_factory",&"temple_of_science",&"foundry",&"rail"]
 const KNIGHT_BUILDINGS := [&"keep",&"chapterhouse",&"farm",&"house",&"forge",&"dragon_yard"]
 ## True when the player builds as the Cyborgs: the match setup's faction, or, in a scene run straight from the
@@ -175,6 +182,10 @@ func _ready() -> void:
 	$Bottom/Body/Header/GlobalBuild.pressed.connect(open_global_build)
 	for i in portraits.get_child_count():
 		portraits.get_child(i).pressed.connect(pick_portrait.bind(i))
+	for index in range(1,10):
+		var tab: Button = group_bar.get_node("Group%d" % index)
+		tab.pressed.connect(pick_group.bind(index))
+		tab.gui_input.connect(_on_group_tab_input.bind(index))
 	type_pills.pill_pressed.connect(pick_type)
 	hub_ribbon.pill_pressed.connect(select_hub)
 	queue_rows.row_pressed.connect(select_row)
@@ -191,16 +202,13 @@ func _ready() -> void:
 	for button in card.get_children():
 		if button is Button: button.set_meta("detail",button.tooltip_text)
 	# Each bound button shows its key in a corner badge; tooltips also list it.
-	for panel in [card,build_menu.get_node("Actions"),pick,load_tiles]:
+	for panel in key_panels():
 		for button in panel.get_children():
-			if button is Button and button.has_node("Key"): button.get_node("Key").text = hotkey_text(button)
 			# Tooltips already name the key; Godot's own "(A - Physical)" line would repeat it.
 			if button is Button: button.shortcut_in_tooltip = false
-	# Header buttons are text buttons: their key goes in the label.
-	for id in ["GlobalBuild","Focus"]:
-		var header: Button = $Bottom/Body/Header.get_node(id)
-		if not hotkey_text(header).is_empty(): header.text += " · "+hotkey_text(header)
-		header.shortcut_in_tooltip = false
+	for id in ["GlobalBuild","Focus"]: $Bottom/Body/Header.get_node(id).shortcut_in_tooltip = false
+	refresh_hotkeys()
+	if game_settings != null: game_settings.hotkeys_changed.connect(refresh_hotkeys)
 	card.get_node("StokeBrazier").pressed.connect(func():
 		if is_instance_valid(shown) and shown.has_method("set_brazier") and shown.team == "player":
 			var on: bool = not shown.brazier_on
@@ -220,7 +228,7 @@ func _ready() -> void:
 	# Troop cars (docs/ROUND3_TROOP_TRAINS.md): every selected train at a station sets its riders down.
 	card.get_node("Disembark").pressed.connect(func():
 		for unit in selected_units():
-			if unit.is_in_group("rail_trains") and unit.has_method("disembark"): unit.disembark())
+			if (unit.is_in_group("rail_trains") or unit.is_in_group("hearth_wains")) and unit.has_method("disembark"): unit.disembark())
 	pick.get_node("Cancel").pressed.connect(func(): game.cancel_armed(); game.notify("Command cancelled."))
 	card.get_node("Trips").pressed.connect(func():
 		var vehicle = selected_cargo()
@@ -292,6 +300,8 @@ func _ready() -> void:
 		# Each refusal is told by the Depot, with what is missing (docs/SHORTFALL_WARNINGS.md).
 		if network.owned_selected(): least_busy().request_truck())
 	card.get_node("PrintTrain").pressed.connect(queue_train)
+	# Expanded Storage (docs/DEPOT_STORAGE.md): queued at a selected Depot of yours that can take it.
+	card.get_node("DepotStorage").pressed.connect(research_storage)
 	# The Keep's coal train (docs/KNIGHTS_RAIL.md) is queued the same way, choosing a line when it has several.
 	card.get_node("KeepTrain").pressed.connect(queue_train)
 	# The Temple of Science's research (docs/TEMPLE_OF_SCIENCE.md) and the Mining Trains order it unlocks.
@@ -373,6 +383,84 @@ func toggle_refuel() -> void:
 		if unit.fuel_active(): unit.auto_refuel = enable
 func selected_units() -> Array[Node3D]:
 	return get_node("/root/SelectionManager").selected_units()
+## A portrait-style button's picture of a unit or building: a render in its own colours, a little brighter on hover;
+## a glyph in the scene's gold.
+func show_image(button: Button, id: String) -> void:
+	var image := unit_image(id)
+	if button.icon == image: return
+	button.icon = image
+	if has_render(id):
+		tint(button,"icon_normal_color",Color.WHITE)
+		tint(button,"icon_hover_color",Color(1.15,1.15,1.15))
+		tint(button,"icon_pressed_color",Color(0.85,0.85,0.85))
+	else:
+		tint(button,"icon_normal_color",GLYPH_TINT)
+		tint(button,"icon_hover_color",Color(1,0.86,0.58))
+		tint(button,"icon_pressed_color",Color(0.72,0.6,0.38))
+## What is selected now, units or else buildings, as a control group would hold it.
+func current_selection() -> Array:
+	var units := selected_units()
+	if not units.is_empty(): return units
+	var buildings: Array = game.building_selection()
+	if buildings.is_empty() and is_instance_valid(game.selected_building) and game.selected_building.get("team") == "player": buildings = [game.selected_building]
+	return buildings
+## The control group tabs (docs/CONTROL_GROUP_BAR.md), like StarCraft II's: one per group key, showing its key, the
+## picture of its lead unit (the one whose card it opens on) and how many it holds; dim while empty, outlined while
+## it is the selection. Hidden while spectating.
+func update_control_groups() -> void:
+	group_bar.visible = not game.spectating
+	if not group_bar.visible: return
+	var manager = get_node("/root/SelectionManager")
+	var selection := current_selection()
+	for index in range(1,10):
+		var tab: Button = group_bar.get_node("Group%d" % index)
+		var key := group_key(index)
+		if tab.get_node("Key").text != key: tab.get_node("Key").text = key
+		var members: Array = manager.members_of(index)
+		var current: bool = not members.is_empty() and members.size() == selection.size() and members.all(func(member): return selection.has(member))
+		var shown_now := [members.hash(),current,key]
+		if _group_shown.get(index) == shown_now: continue
+		_group_shown[index] = shown_now
+		tab.get_node("Current").visible = current
+		tab.get_node("Count").text = str(members.size()) if not members.is_empty() else ""
+		tab.modulate.a = 1.0 if not members.is_empty() else 0.45
+		var assign := "Right-click: make your selection group %s (as Ctrl+%s does)." % [key,key]
+		if members.is_empty():
+			tab.icon = null
+			tab.tooltip_text = "Group %s is empty.
+%s" % [key,assign]
+			continue
+		var units: Array[Node3D] = []
+		for member in members: if member.is_in_group("units"): units.append(member)
+		# The lead is the first of the group's first type, the one whose card a recall opens on.
+		var types: Array[String] = manager.types_of(units)
+		var lead: Node3D = members[0] if units.is_empty() else units.filter(func(unit): return unit.scene_file_path == types[0])[0]
+		show_image(tab,icon_name(lead))
+		var parts: PackedStringArray = []
+		if units.is_empty(): parts.append("%d building%s" % [members.size(),"" if members.size() == 1 else "s"])
+		for type in types:
+			var alike: Array = units.filter(func(unit): return unit.scene_file_path == type)
+			parts.append("%d %s" % [alike.size(),object_name(alike[0])])
+		tab.tooltip_text = "Group %s: %s
+Click: select it; click again: centre on it.
+%s" % [key,", ".join(parts),assign]
+## The key a control group is on, as the Input Map has it.
+static func group_key(index: int) -> String:
+	for event in InputMap.action_get_events("control_group_%d" % index):
+		if event is InputEventKey: return OS.get_keycode_string(event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode)
+	return str(index)
+## A click on a group tab selects the group, as its key does; a second click soon after centres the camera on it.
+func pick_group(index: int) -> void:
+	if game.spectating: return
+	get_node("/root/SelectionManager").recall_group(index)
+## A right-click on a group tab makes the selection that group, as Ctrl with its key does. With nothing selected it
+## leaves the group as it is.
+func _on_group_tab_input(event: InputEvent, index: int) -> void:
+	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT): return
+	group_bar.get_node("Group%d" % index).accept_event()
+	if game.spectating or current_selection().is_empty(): return
+	get_node("/root/SelectionManager").save_group(index)
+	game.notify("Group %s set." % group_key(index))
 func selected_object() -> Node3D:
 	var units := selected_units()
 	# The primary unit (Tab steps it through the types, docs/HUD_HOTKEYS.md).
@@ -392,11 +480,27 @@ func same_buildings() -> Array[Node3D]:
 	if not is_instance_valid(shown): return nodes
 	nodes.append(shown)
 	if shown.get("team") != "player": return nodes
+	var site: bool = shown.is_in_group("construction_plans")
 	for node in game.building_selection():
-		if node != shown and node.get("team") == "player" and node.scene_file_path == shown.scene_file_path: nodes.append(node)
+		if node == shown or node.get("team") != "player" or node.scene_file_path != shown.scene_file_path: continue
+		# Construction sites share one scene: a site goes with sites of the same building.
+		if site and node.kind != shown.kind: continue
+		nodes.append(node)
 	return nodes
+## Every building and site you have selected, the shown one first, whatever their types (docs/RALLY_POINTS.md).
+func all_buildings() -> Array[Node3D]:
+	if not is_instance_valid(shown) or shown.get("team") != "player": return same_buildings()
+	return get_node("/root/SelectionManager").selected_buildings(game)
 ## Of those, the one whose production queue is shortest (the shown one on a tie): orders from the card go there,
 ## so several buildings share the work. Only buildings that can pay from a friendly Depot count.
+## Expanded Storage goes to the selected Depot with the shortest queue that can take it (the shown one on a tie); only
+## that Depot gains the room. With none that can, the shown one says why.
+func research_storage() -> void:
+	if not network.owned_selected() or not is_instance_valid(shown) or not shown.has_method("request_storage_research"): return
+	var best: Node3D = null
+	for node in same_buildings():
+		if node.storage_research_blocker().is_empty() and (best == null or node.queue < best.queue): best = node
+	(best if best != null else shown).request_storage_research()
 func least_busy() -> Node3D:
 	var best: Node3D = shown
 	for node in same_buildings():
@@ -408,6 +512,7 @@ func selected_cargo() -> Node3D:
 	var node = selected_object()
 	return node if is_instance_valid(node) and node.is_in_group("units") and node.is_cargo_vehicle else null
 func object_name(node: Node3D) -> String:
+	if node.is_in_group("construction_plans"): return "%s site" % node.spec.title
 	if node.is_in_group("mines"): return "Coal Mine" if node.get("on_coal") == true else "Iron Mine"
 	if node.is_in_group("production_buildings"): return node.stats.display_name
 	if node.is_in_group("keeps"): return "Keep" if node.name == "Keep" else "%s · Keep" % node.name
@@ -451,13 +556,21 @@ func _process(_delta: float) -> void:
 		commands.get_node("Title").text = "%d FRIENDLY UNITS SELECTED" % units.size()
 		hint_text = "Right-click moves the group. Commands apply where each unit supports them; the card and stats show the outlined unit. Click a portrait to select only that unit, Shift-click to remove it. Ctrl-click keeps only that type, Ctrl+Shift-click removes that type. Tab and Shift+Tab step the card through the types."
 	var group: Array[Node3D] = []
-	if units.is_empty() and not global_build_open: group = same_buildings()
-	if group.size() > 1:
+	var buildings: Array[Node3D] = []
+	if units.is_empty() and not global_build_open:
+		group = same_buildings()
+		buildings = all_buildings()
+	if buildings.size() > group.size():
+		commands.get_node("Title").text = "%d BUILDINGS SELECTED" % buildings.size()
+		hint_text = "Right-click sets one rally point for every selected building that trains units, finished or still being built. The card shows the outlined building; its orders go to the selected buildings of its type. Click a portrait to keep only that building, Shift-click to remove it, Ctrl-click to keep only its type. Shift-click a building to add or remove it; a box with none of your units in it selects your buildings."
+		update_portraits(buildings)
+	elif group.size() > 1:
 		commands.get_node("Title").text = "%d %s SELECTED" % [group.size(),object_name(group[0]).to_upper()]
 		hint_text = "Production goes to the selected building with the shortest queue. Power, rally points and generator settings apply to all of them. Click a portrait to keep only that building, Shift-click to remove it. Double-click a building selects your others of its type on screen; Shift-click adds or removes one."
 		update_portraits(group)
 	else: update_portraits(units)
 	_end_staging()
+	update_control_groups()
 	# A spectator only inspects (docs/MAIN_MENU.md): no commands, no Build page.
 	if game.spectating:
 		desired_buttons.clear()
@@ -490,6 +603,9 @@ func _process(_delta: float) -> void:
 	$Bottom/Body/Header/GlobalBuild.disabled = global_build_open
 	place_tiles()
 	if build_menu.visible: place_build_tiles()
+	# Only rebound keys can put two tiles shown together on one key.
+	if game_settings != null and not game_settings.hotkeys.is_empty():
+		for panel in key_panels(): if panel.is_visible_in_tree(): mark_key_clashes(panel)
 	update_tip()
 	update_depot_panels()
 	if game.spectating:
@@ -898,7 +1014,11 @@ func update_caption(node) -> void:
 	if upgraded: tips.append("Upgrades: %s" % Upgrades.summary(node))
 	var tip := "\n".join(tips)
 	if caption.tooltip_text != tip: caption.tooltip_text = tip
+## The icon a construction site shows, by plan kind, where it differs from the kind.
+const SITE_ICONS := {&"temple_of_science": "temple", &"iron_mine": "pithead", &"coal_mine": "pithead"}
 func icon_name(node: Node) -> String:
+	# A construction site shows the building it becomes.
+	if node.is_in_group("construction_plans"): return SITE_ICONS.get(node.kind,str(node.kind))
 	# A Keep is in the depots group too, but has its own model.
 	if node.is_in_group("keeps"): return "keep"
 	if node.is_in_group("depots"): return "depot"
@@ -969,12 +1089,18 @@ func show_hub_queue(node: Node3D, verb: String) -> void:
 	var ratio: float = node.progress/denom
 	var waiting: bool = not node.waiting_for.is_empty()
 	var value := short_wait(node.waiting_for) if waiting else "%d%% · %s s left" % [roundi(ratio*100),_seconds(ceilf(maxf(0.0,denom-node.progress)))]
-	show_progress(("Waiting · " if waiting else verb)+DEPOT_PRODUCTS.get(node.pending[0],str(node.pending[0]).capitalize()),value,ratio)
+	show_progress(("Waiting · " if waiting else verb)+hub_job_name(node,node.pending[0]),value,ratio)
 	var jobs: Array = []
 	for kind in node.pending:
 		var id: String = "knights_train" if kind == "train" and node.is_in_group("keeps") else str(kind)
-		jobs.append([id,DEPOT_PRODUCTS.get(kind,str(kind).capitalize())])
+		# Expanded Storage (docs/DEPOT_STORAGE.md) shows the Depot or Keep it is for.
+		if kind == node.STORAGE_JOB: id = "keep" if node.is_in_group("keeps") else "depot"
+		jobs.append([id,hub_job_name(node,kind)])
 	show_queue(node,jobs,node.queue_limit,ratio)
+## A Depot's or Keep's queued job by name: a product, or Expanded Storage (docs/DEPOT_STORAGE.md).
+func hub_job_name(node: Node3D, kind: String) -> String:
+	if kind == node.STORAGE_JOB and node.storage_entry() != null: return node.storage_entry().display_name
+	return DEPOT_PRODUCTS.get(kind,kind.capitalize())
 ## The queue strip under the progress bar (docs/PRODUCTION_QUEUE.md): `jobs` is each queued job's [picture id, name],
 ## head first. Only the head is paid for, once it starts; a job not paid for yet can be taken out with a click.
 ## `status` is the status pills after the slots (`work_status`).
@@ -1185,22 +1311,12 @@ func update_portraits(units: Array[Node3D]) -> void:
 		button.visible = i < portrait_units.size()
 		if not button.visible: continue
 		var unit: Node3D = portrait_units[i]
-		var id := icon_name(unit)
-		var image := unit_image(id)
-		if button.icon != image:
-			button.icon = image
-			# A render shows in its own colours, a little brighter on hover; a glyph keeps the scene's gold.
-			if has_render(id):
-				tint(button,"icon_normal_color",Color.WHITE)
-				tint(button,"icon_hover_color",Color(1.15,1.15,1.15))
-				tint(button,"icon_pressed_color",Color(0.85,0.85,0.85))
-			else:
-				tint(button,"icon_normal_color",GLYPH_TINT)
-				tint(button,"icon_hover_color",Color(1,0.86,0.58))
-				tint(button,"icon_pressed_color",Color(0.72,0.6,0.38))
+		show_image(button,icon_name(unit))
 		var health: ProgressBar = button.get_node("Health")
-		health.max_value = unit.max_health
-		health.value = unit.health
+		# A construction site's bar shows how far it is built.
+		var site: bool = unit.is_in_group("construction_plans")
+		health.max_value = 100 if site else unit.max_health
+		health.value = unit.progress_percent() if site else unit.health
 		var ratio := float(unit.health)/maxf(unit.max_health,1)
 		var health_colour := Color(0.364,0.674,0.469) if ratio > 0.6 else (Color(1,0.72,0.2) if ratio > 0.3 else Color(0.95,0.3,0.25))
 		var health_fill: StyleBoxFlat = health.get_theme_stylebox("fill")
@@ -1301,8 +1417,9 @@ func pick_portrait(index: int) -> void:
 	var by_type := Input.is_key_pressed(KEY_CTRL)
 	var remove := Input.is_key_pressed(KEY_SHIFT)
 	if not picked.is_in_group("units"):
-		var kept: Array[Node3D] = same_buildings()
-		if remove: kept.erase(picked)
+		var kept: Array[Node3D] = all_buildings()
+		if by_type: kept = kept.filter(func(node): return (node.scene_file_path != picked.scene_file_path) == remove)
+		elif remove: kept.erase(picked)
 		else: kept = [picked]
 		get_node("/root/SelectionManager").selection_changed(kept[0] if not kept.is_empty() else null,kept)
 		return
@@ -1424,6 +1541,39 @@ func queue_train() -> void:
 		game.notify("%s has %d rail lines: click the line the train starts on. Esc cancels." % [depot.name,reaching.size()])
 		return
 	depot.request_train()
+## The panels whose tiles carry a key badge.
+func key_panels() -> Array:
+	return [card,build_menu.get_node("Actions"),pick,load_tiles]
+## Each tile's key badge, and the header buttons' keys in their labels: at the start, and again whenever the player
+## rebinds a key (docs/CUSTOM_HOTKEYS.md).
+func refresh_hotkeys() -> void:
+	for panel in key_panels():
+		for button in panel.get_children():
+			if button is Button and button.has_node("Key"):
+				button.get_node("Key").text = hotkey_text(button)
+				_mark_clash(button,false)
+	for id in ["GlobalBuild","Focus"]:
+		var header: Button = $Bottom/Body/Header.get_node(id)
+		if not header.has_meta("base_text"): header.set_meta("base_text",header.text)
+		var key := hotkey_text(header)
+		header.text = str(header.get_meta("base_text"))+(" · "+key if not key.is_empty() else "")
+## Red badges on the tiles of `panel` shown together on one key (docs/CUSTOM_HOTKEYS.md): the key presses only one of
+## them, so the player can see which rebound key to change.
+const KEY_CLASH := Color(1,0.36,0.3)
+func mark_key_clashes(panel: Control) -> void:
+	var shown := {}
+	for button in panel.get_children():
+		if button is Button and button.visible and button.has_node("Key"):
+			var key: String = button.get_node("Key").text
+			if not key.is_empty(): shown[key] = shown.get(key,0)+1
+	for button in panel.get_children():
+		if button is Button and button.has_node("Key"): _mark_clash(button,button.visible and shown.get(button.get_node("Key").text,0) > 1)
+func _mark_clash(button: Button, clash: bool) -> void:
+	if clash == button.get_meta("key_clash",false): return
+	button.set_meta("key_clash",clash)
+	var badge: Label = button.get_node("Key")
+	if not badge.has_meta("colour"): badge.set_meta("colour",badge.get_theme_color("font_color"))
+	badge.add_theme_color_override("font_color",KEY_CLASH if clash else badge.get_meta("colour"))
 func hotkey_text(button: Button) -> String:
 	if button.shortcut == null or button.shortcut.events.is_empty() or not button.shortcut.events[0] is InputEventAction: return ""
 	var action: StringName = button.shortcut.events[0].action
@@ -1599,20 +1749,26 @@ func _fill_contents() -> void:
 	name_label.text = object_name(node) if units.size() <= 1 else "%d units selected" % units.size()
 	if group.size() > 1: name_label.text = "%d × %s" % [group.size(),object_name(node)]
 	var health = MapOverlay.seen_health(node)
-	info.get_node("Health").max_value = node.max_health
-	info.get_node("Health").value = health
-	info.get_node("HealthText").text = "Health %d / %d" % [health,node.max_health]
+	if health == null:
+		# A permanent Iron Mine has no health (docs/PERMANENT_IRON_MINES.md).
+		_stage(info.get_node("Health"),false)
+		info.get_node("HealthText").text = "Part of the map"
+	else:
+		info.get_node("Health").max_value = node.max_health
+		info.get_node("Health").value = health
+		info.get_node("HealthText").text = "Health %d / %d" % [health,node.max_health]
 	set_icon(icon_name(node))
 	if node.is_in_group("depots"):
 		if node.is_in_group("keeps"):
 			commands.get_node("Title").text = "KEEP · PRODUCTION"
 			_set_state("%s · territory %.0f · %d Food · housing %s" % [team_label(node),node.rules.construction_radius,node.food,KnightHousing.text(get_tree(),node.team)])
 			if node.team != "player": show_storage("Loose storage",node.stockpile)
-			if node.queue > 0 and not node.pending.is_empty(): show_hub_queue(node,"Training · ")
-			info.get_node("Details").text = "Queue %d / %d%s" % [node.queue,node.queue_limit," · capture %d%%" % roundi(node.capture_progress/node.rules.capture_seconds*100) if node.capture_progress > 0 else ""]
+			if node.queue > 0 and not node.pending.is_empty(): show_hub_queue(node,"Researching · " if node.pending[0] == node.STORAGE_JOB else "Training · ")
+			info.get_node("Details").text = "Queue %d / %d%s%s" % [node.queue,node.queue_limit," · Expanded Storage: stores %s" % grouped(node.storage_capacity) if node.storage_researched else ""," · capture %d%%" % roundi(node.capture_progress/node.rules.capture_seconds*100) if node.capture_progress > 0 else ""]
 			if node.team == "player":
 				show_button("MakeCrates","Make crates")
 				if node.can_cancel(): show_button("CancelPlan","Cancel production")
+				_storage_tile(node)
 				var forester_stats: UnitStats = node.unit_stats_for_kind("forester_maiden")
 				show_production("TrainForester",forester_stats.display_name,forester_stats.energy_cost,forester_stats.iron_cost,node,forester_stats.food_cost,forester_stats.wood_cost,forester_stats.unit_id)
 				var hound_stats: UnitStats = node.unit_stats_for_kind("warhound")
@@ -1626,31 +1782,33 @@ func _fill_contents() -> void:
 				var pavilion: UnitStats = node.unit_stats_for_kind("sky_pavilion")
 				show_production("FoundKeep","Found Keep",pavilion.energy_cost,pavilion.iron_cost,node,pavilion.food_cost,pavilion.wood_cost,pavilion.unit_id)
 				card.get_node("FoundKeep").set_meta("detail","Charters a Sky-Pavilion (%s s prep, %d health, 1 housing) to land you have explored where a Keep could stand. It flies there and unfolds into an empty Keep with a Forester Maiden; if the site is blocked when it lands, it sets down %d Wood and %d Iron and the Maiden instead. Shot down, it drops nothing." % [_seconds(pavilion.build_seconds),pavilion.max_health,pavilion.wood_cost,pavilion.iron_cost])
-				hint_text = "Keep stores Food, Wood and Iron locally and trains Forester Maidens and Warhounds. Found forward Keeps anywhere from 50 Wood and 50 Iron on site (B → K)."
+				hint_text = "Keep stores Food, Wood and Iron locally and trains Forester Maidens and Warhounds; Expanded Storage adds to this Keep's store alone. Found forward Keeps anywhere from 50 Wood and 50 Iron on site (B → K)."
 		else:
 			commands.get_node("Title").text = "DEPOT · PRODUCTION"
 			_set_state("%s · territory %.0f · %+.1f E/s" % [team_label(node),node.rules.construction_radius,node.generation_rate()])
 			# Your own Depot's storage shows in the top-right panel instead.
 			if node.team != "player": show_storage("Loose storage",node.stockpile)
 			if node.queue > 0 and not node.pending.is_empty(): show_hub_queue(node,"Producing · ")
-			info.get_node("Details").text = "Queue %d / %d%s" % [node.queue,node.queue_limit," · capture %d%%" % roundi(node.capture_progress/node.rules.capture_seconds*100) if node.capture_progress > 0 else ""]
+			info.get_node("Details").text = "Queue %d / %d%s%s" % [node.queue,node.queue_limit," · Expanded Storage: stores %s" % grouped(node.storage_capacity) if node.storage_researched else ""," · capture %d%%" % roundi(node.capture_progress/node.rules.capture_seconds*100) if node.capture_progress > 0 else ""]
 			if node.team == "player":
 				show_button("MakeCrates","Make crates")
 				if node.can_cancel(): show_button("CancelPlan","Cancel production")
+				_storage_tile(node)
 				# Coal on a tile is the vehicle's full tank, paid with it where new vehicles get no free one (docs/FUEL_BATCH.md).
 				show_production("PrintTruck","Depot truck",node.rules.truck_energy_cost,node.rules.truck_iron_cost,node,0,0,&"",node.job_cost("truck").get(&"coal",0))
 				show_production("PrintCargo","Cargo vehicle",network.supply_rules.cargo_energy_cost,network.supply_rules.cargo_iron_cost,node,0,0,&"",node.job_cost("cargo").get(&"coal",0))
 				var rails = game.get_node("RailNetwork").rules
 				show_production("PrintTrain","Train",rails.cargo_energy_cost,rails.cargo_iron_cost,node,0,0,&"",node.job_cost("train").get(&"coal",0))
-				hint_text = "Production spends this Depot only. Train launch/load/unload needs friendly track within %.0f units. Build plans with B." % node.dropoff_range
+				hint_text = "Production and research spend this Depot only; Expanded Storage adds to this Depot's storage alone. Train launch/load/unload needs friendly track within %.0f units. Build plans with B." % node.dropoff_range
 	elif node.is_in_group("mines"):
 		commands.get_node("Title").text = "SHARED MINE · IRON EXTRACTION"
-		_set_state("Shared · any side can gather, repair or destroy")
+		var lasting: bool = node.has_method("permanent") and node.permanent()
+		_set_state("Shared · any side can gather; part of the map, it cannot be destroyed" if lasting else "Shared · any side can gather, repair or destroy")
 		# As last seen, in the fog (docs/FOG_OF_WAR.md).
 		var left: int = MapOverlay.seen_remaining(node)
 		show_progress("Iron reserves","%s / %s" % [grouped(left),grouped(node.amount)],float(left)/maxi(1,node.amount))
 		info.get_node("Details").text = "Shared access · no capture"
-		hint_text = "Deforesters gather with right-click. Use its Repair card to repair this shared mine, or Attack to destroy it."
+		hint_text = "Deforesters gather with right-click. Iron Mines are part of the map: none can be built or destroyed." if lasting else "Deforesters gather with right-click. Use its Repair card to repair this shared mine, or Attack to destroy it."
 	elif node.is_in_group("research_buildings"): show_research_building(node)
 	elif node.is_in_group("production_buildings"):
 		commands.get_node("Title").text = node.stats.display_name.to_upper()+" · PRODUCTION"
@@ -1694,8 +1852,11 @@ the one shown while it can, else another that can."
 			var tank: int = train_keep.job_cost("train").get(&"coal",0) if is_instance_valid(train_keep) and train_keep.is_in_group("keeps") else 0
 			show_production("KeepTrain","Train (%s s, burns coal)" % _seconds(r.train_build_seconds),0,r.train_iron_cost,train_keep,r.train_food_cost,r.train_wood_cost,&"",tank)
 			var train_refusal: String = KnightRail.yard_train_refusal(node)
-			if not train_refusal.is_empty(): explain(card.get_node("KeepTrain"),true,train_refusal)
-			else: card.get_node("KeepTrain").tooltip_text += "\nBuilt at %s and leaves on its track." % train_at.name
+			var train_tile: Button = card.get_node("KeepTrain")
+			# Set both ways: the tile shown before any track was laid must come back on once track is down.
+			train_tile.disabled = not train_refusal.is_empty()
+			if train_tile.disabled: explain(train_tile,true,train_refusal)
+			else: train_tile.tooltip_text += "\nBuilt at %s and leaves on its track." % train_at.name
 		hint_text = "Production pays from a friendly Depot (or Keep) whose range covers this building, picked for you: the one it has while that one can pay, otherwise the nearest covering one that can."
 		_brazier_tile(node)
 	elif node.is_in_group("energy_generators"):
@@ -1797,14 +1958,19 @@ Flies only where its Keep sent it" % node.cargo_text()
 			elif node.has_method("can_mine"): show_mine_tile(node)
 			var riders = node.get("passengers")
 			if riders is Array and not riders.is_empty():
+				var free_drop: bool = node.has_method("can_disembark_anywhere") and node.can_disembark_anywhere()
 				show_button("Disembark","Disembark %d rider%s" % [riders.size(),"" if riders.size() == 1 else "s"])
-				card.get_node("Disembark").set_meta("detail","Sets every rider down on open ground round the train. Only while it is stopped at a friendly Depot, Keep or Railhead.")
-				explain(card.get_node("Disembark"),node.station() == null,"Stop at a friendly Depot, Keep or Railhead first.")
+				if free_drop:
+					card.get_node("Disembark").set_meta("detail","Sets every rider down on open ground round the levitating platform.")
+					explain(card.get_node("Disembark"),false,"")
+				else:
+					card.get_node("Disembark").set_meta("detail","Sets every rider down on open ground round the train. Only while it is stopped at a friendly Depot, Keep or Railhead.")
+					explain(card.get_node("Disembark"),node.station() == null,"Stop at a friendly Depot, Keep or Railhead first.")
 			hint_text = "Worksite places a building and fetches exactly its materials. Right-click a build site to fetch for it. Load sets a manifest of crates, then picks a Depot. Unload at a Depot to unpack, or on open ground to set crates down. Shift queues stops. Trips: %s." % TRIP_LABELS[node.trips]
 			if wain:
 				var r := KnightHousing.rules()
 				card.get_node("DeployCargo").set_meta("detail","Pitched (%s s), it is a Knights supply of %.0f m paid from its hold: plans, Academy and Forge costs, Stoke Braziers and drop-offs. Farms may stand and work in its range, and Grail Sentinels within %.0f m refill their mana from its Food: %d mana for %d Food." % [_seconds(node.mobile_rules.deploy_seconds),r.hearth_radius,r.hearth_medic_radius,r.hearth_medic_points,r.hearth_medic_food])
-				hint_text = "Pitch Hearth to make it a %.0f m Knights supply from its 100-unit hold: Forward Farms stand and work in its range, and Sentinels near it refill their mana from its Food. Load sets a manifest of crates, then picks a Keep. Packing it up leaves its Forward Farms dormant. Trips: %s." % [r.hearth_radius,TRIP_LABELS[node.trips]]
+				hint_text = "Levitating transport & field supply platform: right-click with up to 6 foot units to board and fire moving shots from the armored deck, or Pitch Hearth (D) for a %.0f m Knights supply hub. Trips: %s." % [r.hearth_radius,TRIP_LABELS[node.trips]]
 		elif node.is_depot_truck:
 			show_button("DeployTruck","Deploy")
 			hint_text = "Deploy on an empty Depot footprint. This vehicle does not carry transferable cargo."
@@ -1972,6 +2138,23 @@ func show_research_building(node: Node3D) -> void:
 	if node.researching != null: show_button("CancelPlan","Cancel research")
 	for pair in [["Research",Research.MINING_TRAINS],["ResearchMines",Research.MINELAYING]]:
 		_research_tile(node,pair[0],pair[1])
+## Expanded Storage (docs/DEPOT_STORAGE.md) on a Depot or Keep of yours: queued like a truck and paid by that building
+## when it starts (a Keep pays in Food); done, it adds to that building's storage alone. Greyed out once researched there.
+func _storage_tile(node: Node3D) -> void:
+	var entry: ResearchStats = node.storage_entry()
+	if entry == null: return
+	var button: Button = card.get_node("DepotStorage")
+	if node.storage_researched:
+		desired_buttons.append("DepotStorage")
+		tint(button,"icon_normal_color",UNAFFORDABLE)
+		set_tile(button,entry.display_name+" · researched","%s stores %s." % [node.name,grouped(node.storage_capacity)])
+		button.disabled = true
+		return
+	show_production("DepotStorage","Research %s (%s s)" % [entry.display_name,_seconds(entry.seconds)],entry.energy_cost,entry.iron_cost,node,entry.food_cost,0,&"",entry.coal_cost)
+	var blocker: String = node.storage_research_blocker()
+	button.disabled = not blocker.is_empty()
+	button.tooltip_text += "
+"+(entry.summary if blocker.is_empty() else blocker)
 ## The Stoke Brazier tile (docs/ROUND3_KNIGHTS_COAL.md) on a building of yours that has one: on or off, and burning or not.
 func _brazier_tile(node: Node3D) -> void:
 	if node.team != "player" or not node.stats.can_stoke_brazier: return
@@ -2309,6 +2492,8 @@ func refresh_global_menu() -> void:
 	build_menu.get_node("Actions/Road").visible = arthurian
 	# Either side's Forward Railhead (docs/ROUND3_TROOP_TRAINS.md).
 	build_menu.get_node("Actions/Railhead").visible = not worksite_open
+	# Iron Mines stand on the map from the start and cannot be built (docs/PERMANENT_IRON_MINES.md).
+	build_menu.get_node("Actions/Mine").visible = not network.engineering_rules.permanent_iron_mines
 	for pair in [[&"depot","Depot"],[&"generator","Generator"],[&"barracks","Barracks"],[&"tank_factory","TankFactory"],[&"temple_of_science","Temple"],[&"foundry","Foundry"]]:
 		build_menu.get_node("Actions/"+pair[1]).visible = build_kind_offered(pair[0])
 	# The Hydro Dam is offered only on a map with dam channels, and trucks cannot unload on water.

@@ -50,3 +50,15 @@ Clips start at frame 0, so a loop closes without a held frame. The model has no 
 `scenes/gameplay/grenade_round.tscn` is the model file's grenade, enlarged 1.8 times to read from the game camera, with a team-coloured trail. It flies at 11 m/s in an arc (`arc_ratio` on `scripts/gameplay/projectile.gd`) and tumbles. `scenes/gameplay/grenade_blast.tscn` plays where it lands, with smoke thrown out to about the weapon's 3 m splash radius. Damage lands when the grenade arrives (`damage_on_impact`, see `docs/TURRET_AIM.md`), since the playtest of 2026-11-17.
 
 `tests/grenadier_model_test.gd` covers the clips, facing and size, motion, the shot, the grenade and the death. Review renders are `animation_ingame.png` and `grenade_shot_ingame.png` in `Blender/Previews/Grenadier/`.
+
+## From the game camera
+
+At the distance the game is played from, a soldier is about 25 pixels tall and seen from above, so each one is told apart by one bold block of colour in a place no other soldier uses. The Deforester's is its shoulders and the Scout's are her legs and head. The Grenadier's is the **skirt of her greatcoat**, the widest thing on her from above: the lower 55 % of the coat's outer cloth is "Oxblood trim", the material the game repaints in the team colour. Before, her team colour was 0.23 m² of piping; now it is 0.94 m². Her **launcher is brass** (it was graphite enamel, dark on a dark coat), and the brass is less metallic (0.86 to 0.45) so that it stays warm from above and does not mirror the sky.
+
+`Blender/Characters/Grenadier/rts_identity.py` makes the change (it only moves faces from one material to another, using `Blender/lib/rts_identity.py`) and has been run on `Grenadier.blend` with `-- --save`; both looks were exported again. Running it again changes nothing. The rig, the clips and every mesh's shape are as they were. `tests/unit_identity_test.gd` checks the colour is still there.
+
+Rows: `main` and this change seen from behind, then `main` and this change seen from the front. Columns: Deforester, Grenadier, Scout, Scout (closer than the game is played).
+
+![Closer, before and after](images/unit_identity/close_before_after.png)
+
+The portraits were not re-rendered. They are framed above the waist, where only the launcher's colour and the brass's finish differ.

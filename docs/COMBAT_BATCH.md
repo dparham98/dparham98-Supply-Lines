@@ -1,5 +1,7 @@
 # Combat batch
 
+> **2026-12-03:** Iron Mines are now part of the map: none can be built or destroyed, and every iron field has one (docs/PERMANENT_IRON_MINES.md). What follows about building or destroying an Iron Mine holds only with `permanent_iron_mines` switched off. Coal Mines are unchanged.
+
 User confirmed: notation is damage / seconds between attacks. Infantry 8/1, Scout 8/2, Grenadier 20/3, Tank 12/1, Motorcycle 16/2, Übermech 12/5 now drive gameplay. Grenadier deals 40/3 against tanks/buildings; Tank deals 50/3 against tanks/buildings. Drone remains unarmed because attack and range were never specified. The explicit unresolved-stat compatibility fallback remains available; the existing hostile prototype retains its scene-defined combat values.
 
 ## Editable rules and implementation decisions

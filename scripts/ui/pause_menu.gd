@@ -3,6 +3,7 @@ extends Control
 ## button. It pauses the game and takes every click and key until it closes: Resume (or Esc again), Restart match,
 ## Main menu, Quit game. A game already paused from the playtest panel stays paused when it closes. While it is open
 ## the cursor is free to leave the window (docs/WINDOW_CONTROLS.md), so the window can be moved, resized or closed.
+## Hotkeys… opens the Hotkeys panel in its place (docs/CUSTOM_HOTKEYS.md); its Done or Esc comes back here.
 @onready var game = get_tree().get_first_node_in_group("skirmish")
 @onready var setup = get_node_or_null("/root/MatchSetup")
 ## Whether the tree was paused before the menu opened.
@@ -15,6 +16,15 @@ func _ready() -> void:
 	%Restart.pressed.connect(restart)
 	%MainMenu.pressed.connect(main_menu)
 	%Quit.pressed.connect(func(): get_tree().quit())
+	%Hotkeys.visible = get_node_or_null("/root/GameSettings") != null
+	%Hotkeys.pressed.connect(open_hotkeys)
+	%HotkeySettings.closed.connect(close_hotkeys)
+func open_hotkeys() -> void:
+	$Center.visible = false
+	%HotkeySettings.open()
+func close_hotkeys() -> void:
+	$Center.visible = true
+	%Hotkeys.grab_focus()
 func is_open() -> bool: return visible
 func open() -> void:
 	if visible: return
@@ -24,10 +34,13 @@ func open() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if game != null: game.cancel_armed()
 	%Match.text = setup.summary() if setup != null and setup.configured else "Map started directly · no match set up"
+	$Center.visible = true
+	%HotkeySettings.visible = false
 	visible = true
 	%Resume.grab_focus()
 func close() -> void:
 	if not visible: return
+	%HotkeySettings.listening = &""
 	visible = false
 	get_tree().paused = _was_paused
 	Input.mouse_mode = _was_mouse_mode

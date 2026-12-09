@@ -27,7 +27,7 @@ instance_shader_parameters/half_size = Vector2(2.2, 2.2)
 metadata/not_selectable = true
 
 [node name="Label" type="Label3D" parent="."]
-position = Vector3(0, 3.6, 0)
+position = Vector3(0, 4.4, 0)
 billboard = 1
 no_depth_test = true
 font_size = 26

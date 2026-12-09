@@ -22,6 +22,10 @@ var dropoff_range: float:
 	get: return mobile_rules.dropoff_radius()
 ## Trains override this with their track position.
 func on_friendly_track() -> bool: return true
+## A vehicle deployed, packing or unpacking, or on a supply route keeps to its work when hit (docs/AGGRO.md); idle, it
+## runs.
+func reacts_to_aggro() -> bool:
+	return super() and not deployed and supply_transition.is_empty() and not route_active
 ## How far its supplies reach while deployed: half a Depot's range (the Hearth-Wain overrides it).
 func supply_radius() -> float: return mobile_rules.supply_radius()
 func supplies_available() -> bool:
@@ -450,7 +454,7 @@ func unload_crates(node: Node3D, point: Vector3) -> int:
 			var crate: Dictionary = crates.pop_front()
 			# An empty crate is not set down: emptied crates leave the map.
 			if crate.amount <= 0: continue
-			CrateYard.spawn(get_tree(),cell,crate.kind,crate.amount,team)
+			CrateYard.spawn(get_tree(),cell,crate.kind,crate.amount,team,CrateYard.faction_for(self))
 			count += 1
 	_sync_reserved()
 	return count

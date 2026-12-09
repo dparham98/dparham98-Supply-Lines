@@ -13,6 +13,8 @@ func run() -> void:
 	old_range.construction_radius = 35.0
 	game = load("res://scenes/maps/harvesting_exercise.tscn").instantiate()
 	root.add_child(game)
+	# This check builds or destroys Iron Mines, which the maps now hold for good (docs/PERMANENT_IRON_MINES.md).
+	game.get_node("DepotNetwork").engineering_rules.permanent_iron_mines = false
 	await process_frame
 	game.set_process(false)
 	for group in ["units","depots","mines"]:

@@ -97,7 +97,7 @@ func run() -> void:
 	await load_map("res://scenes/maps/resource_skirmish.tscn")
 	if not await cyborg_console(): return
 	await load_map("res://scenes/maps/lakes_skirmish.tscn")
-	if not await build_page("Two Lakes",13,[&"Depot",&"Generator",&"HydroDam",&"Barracks"]): return
+	if not await build_page("Two Lakes",12,[&"Depot",&"Generator",&"HydroDam",&"Barracks"]): return
 	await load_map("res://scenes/maps/arthurian_skirmish.tscn")
 	if not await knights_console(): return
 	print("HUD_CONSOLE_TEST_PASSED")
@@ -163,7 +163,7 @@ func cyborg_console() -> bool:
 	if not check(hud.portraits.visible and is_equal_approx(hud.info.size.x,hud.GROUP_INFO_WIDTH) and is_equal_approx(span(hud.context).x,BAYS[2].x),"A group: portraits across the selection bay, its stats in the third bay (%s, %s)" % [span(hud.info),span(hud.context)]): return false
 	await select([])
 	if not third_bay_free("Nothing selected"): return false
-	if not await build_page("The Cyborg Build page",12,[&"Depot",&"Generator",&"Barracks"]): return false
+	if not await build_page("The Cyborg Build page",11,[&"Depot",&"Generator",&"Barracks"]): return false
 	return true
 ## The Build page over `label`'s map: `tiles` tiles counting Pin and Back, each on its own slot of the 4 x 4 grid,
 ## `first` in the first slots in order, Pin and Back at the bottom right, and the payer line under the page's name.
@@ -238,4 +238,4 @@ func knights_console() -> bool:
 	await select([],keep)
 	if not check(row("Info/Details").tooltip_text.is_empty(),"Text that fits needs no hint: '%s'" % row("Info/Details").tooltip_text): return false
 	await select([])
-	return await build_page("The Knights Build page",12,[])
+	return await build_page("The Knights Build page",11,[])
