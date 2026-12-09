@@ -30,7 +30,7 @@ Part of item 7 of the Round 3 balance handoff (2026-11-25), for the Knights. Sta
 - **Site taken:** if something has taken the site in the meantime, it sets down 2 Wood and 2 Iron crates (50 each) and the Maiden instead.
 
 **The HUD.**
-- **Tile:** the Keep card's FoundKeep tile (slot 3, P, `command_found_keep`). It shows the price with what's short, and its tip explains the rest.
+- **Tile:** the Keep card's FoundKeep tile (slot 5, P, `command_found_keep`; it was on slot 3 under Make crates until 2026-12-06). It shows the price with what's short, and its tip explains the rest.
 - **While flying:** the pavilion's card is titled SKY-PAVILION and says it is flying to found a Keep.
 - **Art:** its icon, portrait and card are rendered from the Air Balloon's model scaled 1.4x (`render_hud_images.gd -- sky_pavilion`), until it has art of its own.
 

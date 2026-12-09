@@ -206,6 +206,7 @@ func lay(line: Array[Vector2i], team: String, payer: Node3D) -> int:
 		var piece: Node3D = segment_scene.instantiate()
 		$Laid.add_child(piece)
 		piece.set_span(ground.tile_to_world(run[0]),ground.tile_to_world(run[1]))
+		piece.set_team(team)
 	roads.append({team = team, line = line.duplicate(), cost = cost, payer = payer})
 	return cost
 ## Plans and lays a road from `from` to `to` (world points, snapped to open land) for `team` without the cursor: for
@@ -259,7 +260,9 @@ func follow(point: Vector3, team := "player", pinned = null, now := false) -> vo
 	var end := snap(point)
 	if end != _planned_to or now:
 		_planned_to = end
-		plan = [] if end == NONE else route(start,end)
+		# Not `[] if … else …`: that `[]` is untyped, and assigning it to the typed plan stops with a script error.
+		if end == NONE: plan = []
+		else: plan = route(start,end)
 		_follow_left = FOLLOW_SECONDS
 	plan_cost = cost_of(plan,team)
 	plan_refusal = "No open land there" if end == NONE else refusal(plan,team,pinned)

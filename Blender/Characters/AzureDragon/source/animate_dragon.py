@@ -22,11 +22,11 @@ from build_azure_dragon import DRAGON_SCALE
 
 FPS = 24
 REST_PERIOD = 48
-WALK_PERIOD = 15
+WALK_PERIOD = 18
 WALK_SAMPLES = 4
 BREATH_PERIOD = 72
 
-WALK_DUTY = 5.8 / WALK_PERIOD
+WALK_DUTY = 8.4 / WALK_PERIOD
 WALK_SPEED_MPS = 5.5
 WALK_STRIDE = WALK_PERIOD / FPS * WALK_SPEED_MPS
 
@@ -217,15 +217,45 @@ def _pin_rest_feet(pose, foot_y_shift=0.0):
         pose.solve_hindleg(side, ak)
 
 
-def _folded_wings(pose, lift, open_deg, settle):
-    """Quiet shoulder support and delayed finger weight on the grounded dragon."""
-    for side in (-1.0, 1.0):
+def _pose_wings(
+    pose,
+    lift_l, lift_r,
+    sweep_l, sweep_r,
+    open_l, open_r,
+    fan_l, fan_r,
+    tip_wave_l=0.0, tip_wave_r=0.0,
+):
+    """Expressive, articulated multi-joint wing choreography with left/right asymmetry and distal finger lag."""
+    for side, lift, sweep, open_deg, fan_deg, tip_w in (
+        ( 1.0, lift_l, sweep_l, open_l, fan_l, tip_wave_l),
+        (-1.0, lift_r, sweep_r, open_r, fan_r, tip_wave_r),
+    ):
         tag = "L" if side > 0 else "R"
-        pose.swing(f"wing_arm.{tag}", ry(-side * lift))
-        pose.swing(f"wing_forearm.{tag}", rz(-side * open_deg * 0.45) @ rx(0.28 * lift))
+        # Shoulder humerus: lifts up (ry), sweeps outward/forward (rz), and pitches slightly (rx)
+        pose.swing(f"wing_arm.{tag}", rz(-side * sweep) @ ry(-side * lift) @ rx(0.18 * lift))
+        # Elbow/forearm unfolds smoothly outward and arches the carpal wrist
+        pose.swing(f"wing_forearm.{tag}", rz(-side * open_deg * 0.65) @ ry(-side * open_deg * 0.25) @ rx(0.24 * lift))
+        # 4 phalanges fan progressively outward with organic trailing-edge wave lag
         for finger in range(1, 5):
-            fan = 1.0 - 0.14 * (finger - 1)
-            pose.swing(f"wing_finger_{finger}.{tag}", rz(-side * open_deg * fan) @ rx(settle * fan))
+            idx_frac = (finger - 1) / 3.0
+            fan_mult = lerp(1.15, 0.58, idx_frac)
+            lag_pitch = tip_w * lerp(0.65, 1.35, idx_frac)
+            pose.swing(
+                f"wing_finger_{finger}.{tag}",
+                rz(-side * fan_deg * fan_mult) @ ry(-side * (0.28 * lift * fan_mult)) @ rx(lag_pitch),
+            )
+
+
+def _folded_wings(pose, lift, open_deg, settle):
+    """Symmetric convenience wrapper for living folded/mantled wing motion."""
+    _pose_wings(
+        pose,
+        lift, lift,
+        0.55 * open_deg, 0.55 * open_deg,
+        open_deg, open_deg,
+        0.85 * open_deg, 0.85 * open_deg,
+        settle, settle,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -263,8 +293,20 @@ def build_rest(rig):
             pose.swing(f"tail.0{idx}", rz(yaw - previous_yaw) @ rx(pitch - previous_pitch))
             previous_yaw, previous_pitch = yaw, pitch
 
-        _folded_wings(pose, lift=0.7 * breath, open_deg=0.6 * sin(phase - 0.45),
-                      settle=0.7 * sin(phase - 0.75))
+        # Living breath heave & graceful wing-tip settle on Rest
+        _pose_wings(
+            pose,
+            lift_l=3.6 * breath + 1.2 * sin(phase - 0.5),
+            lift_r=3.6 * breath + 1.2 * sin(phase - 0.65),
+            sweep_l=2.4 * sin(phase - 0.25),
+            sweep_r=2.4 * sin(phase - 0.35),
+            open_l=3.8 * sin(phase - 0.35),
+            open_r=3.8 * sin(phase - 0.45),
+            fan_l=4.2 * sin(phase - 0.55),
+            fan_r=4.2 * sin(phase - 0.65),
+            tip_wave_l=3.0 * sin(phase - 0.85),
+            tip_wave_r=3.0 * sin(phase - 0.95),
+        )
         _pin_rest_feet(pose)
         _key_breath_off(pose, frame)
         pose.record(frame)
@@ -309,82 +351,100 @@ def build_walk(rig):
     pose = DragonPose(rig)
     fore_center_y = 0.5 * (pose.rest["fore_foot.L"].translation.y + pose.rest["fore_foot.R"].translation.y)
     hind_center_y = 0.5 * (pose.rest["hind_foot.L"].translation.y + pose.rest["hind_foot.R"].translation.y)
-    # Transverse footfalls. The outside hind initiates, the next hind drives,
-    # then the two forelimbs receive the load. Adjacent stances overlap.
-    landings = {(False, "R"): 0.0, (False, "L"): 2.3, (True, "R"): 7.4, (True, "L"): 9.7}
+    # Predatory diagonal-couplet stride (HR+FL then HL+FR with subtle 8% hind-first lead):
+    # heavy, rhythmic, natural feline/draconic locomotion instead of a choppy hopping gallop.
+    landings = {(False, "R"): 0.0, (True, "L"): 1.5, (False, "L"): 9.0, (True, "R"): 10.5}
     soles = {key: _sole_points(rig, *key) for key in landings}
     half = WALK_STRIDE * WALK_DUTY / 2
     swing_v = WALK_STRIDE * (1 - WALK_DUTY)
-    swing = [(0, half, swing_v), (.12, half + .075 * S, 0), (.55, -.05 * S, -2.6 * S),
-             (.86, -half - .065 * S, 0), (1, -half, swing_v)]
+    swing = [(0, half, swing_v), (.14, half + .055 * S, 0), (.52, -.02 * S, -2.5 * S),
+             (.86, -half - .045 * S, 0), (1, -half, swing_v)]
     for step in range(WALK_PERIOD * WALK_SAMPLES + 1):
         frame = 1 + step / WALK_SAMPLES
         t = (step % (WALK_PERIOD * WALK_SAMPLES)) / (WALK_PERIOD * WALK_SAMPLES)
-        phase = 2*pi*t
-        drive = cos(phase - 2.55)
-        # Load at the hind/fore contacts and rise through push-off. The rider
-        # follows the saddle's bone exactly; the neck and tail absorb the roll.
-        body_z = (-.235 + .035 * cos(2 * phase - 4.9)) * S
-        sway_x = .026 * S * sin(phase - .45)
+        phase = 2 * pi * t
+        # Double-frequency vertical rise/drop synced to the two diagonal footfalls (HR+FL and HL+FR)
+        bounce = cos(2 * phase - 0.55)
+        lat_wave = sin(phase - 0.25)
+        roll_wave = cos(phase - 0.25)
+
+        body_z = (-0.145 + 0.042 * bounce) * S
+        sway_x = 0.036 * S * lat_wave
         pose.clear()
         pose.set("root", pose.rest["root"])
-        pose.swing("pelvis", rz(2.8*sin(phase)) @ ry(1.9*cos(phase)) @ rx(6.0*drive),
-                   shift=(sway_x, .012 * S * sin(2 * phase), body_z))
-        pose.swing("spine.01", rz(-3.0*sin(phase-.12)) @ ry(-1.8*cos(phase)) @ rx(-5.3*drive))
-        pose.swing("chest", rz(-2.8*sin(phase-.23)) @ rx(-5.9*drive))
+        # Organic lateral S-bend & subtle diagonal roll across pelvis -> spine -> chest
+        pose.swing("pelvis", rz(4.4 * lat_wave) @ ry(2.8 * roll_wave) @ rx(2.6 * bounce),
+                   shift=(sway_x, 0.015 * S * sin(2 * phase), body_z))
+        pose.swing("spine.01", rz(-5.2 * sin(phase - 0.45)) @ ry(-2.6 * roll_wave) @ rx(-2.4 * bounce))
+        pose.swing("chest", rz(-4.6 * sin(phase - 0.70)) @ ry(-2.0 * roll_wave) @ rx(-2.8 * bounce))
         pose.swing("Rider_Mount", Matrix.Identity(4))
-        pose.swing("neck.01", rx(7.0+3.4*cos(phase-2.72)) @ rz(2.5*sin(phase-.1)))
-        pose.swing("neck.02", rx(3.5+2.1*cos(phase-2.87)))
-        pose.swing("head", rx(-6.0-2*cos(phase-2.87)) @ rz(-1.0*sin(phase)))
-        pose.swing("jaw", rx(1.4+.7*sin(phase-.3)))
-        # The tail takes the counter-roll from the pelvis, then follows with a
-        # traveling sway. A small root lift carries it clear of the lowered gait.
-        previous_yaw = 2.8 * sin(phase)
-        previous_pitch = 6.0 * drive
+        # Predatory stabilized head & flowing neck counter-bobbing against the rolling shoulders
+        pose.swing("neck.01", rx(5.5 + 3.0 * cos(2 * phase - 1.15)) @ rz(3.4 * sin(phase - 0.55)))
+        pose.swing("neck.02", rx(2.8 + 1.8 * cos(2 * phase - 1.45)) @ rz(1.6 * sin(phase - 0.75)))
+        pose.swing("head", rx(-6.8 - 2.6 * cos(2 * phase - 1.45)) @ rz(-2.2 * sin(phase - 0.60)))
+        pose.swing("jaw", rx(1.6 + 0.9 * sin(2 * phase - 0.8)))
+
+        # Fluid traveling S-wave tail counterbalance lifted cleanly clear of turf
+        previous_yaw = 4.4 * lat_wave
+        previous_pitch = 2.6 * bounce
         for idx in range(1, 6):
-            lag = phase - 0.44 * (idx - 1)
-            yaw = -(0.9 + 1.65 * idx) * sin(lag - 0.19)
-            pitch = 4.9 + (1.4 - 0.14 * idx) * cos(lag - 2.55)
+            lag = phase - 0.52 * (idx - 1)
+            yaw = -(1.8 + 2.1 * idx) * sin(lag - 0.30)
+            pitch = 4.2 + (1.5 - 0.12 * idx) * cos(2 * lag - 1.1)
             pose.swing(f"tail.0{idx}", rz(yaw - previous_yaw) @ rx(pitch - previous_pitch))
             previous_yaw, previous_pitch = yaw, pitch
-        _folded_wings(pose, lift=1.3 + 1.1 * cos(2 * phase - 0.5),
-                      open_deg=1.0 + 0.55 * drive, settle=1.4 * cos(2 * phase - 1.0))
+
+        # Dynamic balance-wings: lift, arch semi-open, heave on every heavy diagonal stride,
+        # and counter-roll asymmetrically with phase-lagged wingtip flutter!
+        wing_heave = cos(2 * phase - 1.05)
+        wing_lag = cos(2 * phase - 1.65)
+        asym = sin(phase - 0.35)
+        _pose_wings(
+            pose,
+            lift_l=7.5 + 4.8 * wing_heave + 2.8 * asym,
+            lift_r=7.5 + 4.8 * wing_heave - 2.8 * asym,
+            sweep_l=10.5 + 3.4 * wing_heave + 2.2 * asym,
+            sweep_r=10.5 + 3.4 * wing_heave - 2.2 * asym,
+            open_l=14.0 + 4.8 * wing_lag + 2.4 * asym,
+            open_r=14.0 + 4.8 * wing_lag - 2.4 * asym,
+            fan_l=13.5 + 5.5 * wing_lag + 2.4 * asym,
+            fan_r=13.5 + 5.5 * wing_lag - 2.4 * asym,
+            tip_wave_l=6.0 * cos(2 * phase - 2.15),
+            tip_wave_r=6.0 * cos(2 * phase - 2.15),
+        )
+
         for (front, tag), landing in landings.items():
             side = 1 if tag == "L" else -1
-            u = (t - landing/WALK_PERIOD) % 1
+            u = (t - landing / WALK_PERIOD) % 1
             contact = u <= WALK_DUTY
             if contact:
-                load = u/WALK_DUTY
-                y = WALK_STRIDE*(u - WALK_DUTY/2)
-                lift = 0
-                pitch = (15 if front else 20)*smoothstep(.47, 1, load)
-                widen = 0
+                load = u / WALK_DUTY
+                y = WALK_STRIDE * (u - WALK_DUTY / 2)
+                lift = 0.0
+                pitch = (14 if front else 18) * smoothstep(0.50, 1.0, load)
+                widen = 0.0
             else:
-                s = (u-WALK_DUTY)/(1-WALK_DUTY)
+                s = (u - WALK_DUTY) / (1 - WALK_DUTY)
                 y = _swing_curve(swing, s)
-                lift = _swing_curve([(0, 0, 0), (.19, .115 * S, .9 * S),
-                                     (.46, (.30 if front else .36) * S, 0),
-                                     (.77, .165 * S, -.78 * S), (1, 0, 0)], s)
-                pitch = _swing_curve([(0, 15 if front else 20, 0), (.29, 33 if front else 37, 0),
-                                      (.67, -3, -11), (1, 0, 0)], s)
-                widen = ((-.07 if front else .19) * S) * sin(pi*s)**2
-            name = ("fore_foot." if front else "hind_foot.") + tag
+                lift = _swing_curve([(0, 0, 0), (.20, .13 * S, .85 * S),
+                                     (.48, (.27 if front else .31) * S, 0),
+                                     (.78, .14 * S, -.72 * S), (1, 0, 0)], s)
+                pitch = _swing_curve([(0, 14 if front else 18, 0), (.28, 30 if front else 34, 0),
+                                      (.68, -4, -10), (1, 0, 0)], s)
+                widen = (0.03 * S) * sin(pi * s) ** 2
             sole = soles[(front, tag)]
             c, sn = cos(radians(pitch)), sin(radians(pitch))
-            # Roll over a toe at take-off. The ankle rises and rotates around
-            # the foremost talon rather than pushing the long claws into turf.
             toe = min(sole, key=lambda pt: pt.y)
-            roll_offset = toe.y - (c*toe.y - sn*toe.z)
-            z = lift - min(sn*pt.y + c*pt.z for pt in sole)
+            roll_offset = toe.y - (c * toe.y - sn * toe.z)
+            z = lift - min(sn * pt.y + c * pt.z for pt in sole)
             center_y = fore_center_y if front else hind_center_y
-            # The bunched hind talons pass outside of the folded foreleg.
-            # The broad mounted stance also clears the dragon's long claws.
-            lane = (.35 if front else .69) * S
-            target = Vector((side*(lane+widen), center_y + y + roll_offset, z))
+            # Natural athletic stance width matching rest pose (no bow-legged frog splay!)
+            lane = (0.44 if front else 0.48) * S
+            target = Vector((side * (lane + widen), center_y + y + roll_offset, z))
             if front:
-                pose.solve_foreleg(side, target, foot_pitch=pitch, elbow_splay=-.28)
+                pose.solve_foreleg(side, target, foot_pitch=pitch, elbow_splay=0.18)
             else:
-                pose.solve_hindleg(side, target, ankle_pitch=16*y/half-3, foot_pitch=pitch, knee_splay=1.2)
+                pose.solve_hindleg(side, target, ankle_pitch=14 * y / half - 2, foot_pitch=pitch, knee_splay=0.28)
         _key_breath_off(pose, frame)
         pose.record(frame)
     _set_linear(action)
@@ -499,10 +559,23 @@ def build_fire_breath(rig):
             pose.swing(f"tail.0{idx}", rz(yaw - previous_yaw) @ rx(pitch - previous_pitch))
             previous_yaw, previous_pitch = yaw, pitch
 
-        # The wing wrists brace as the chest expands. The fingers stay gathered.
-        _folded_wings(pose, lift=2.2 * inhale + 3.1 * blast,
-                      open_deg=2.3 * inhale + 4.2 * blast,
-                      settle=1.4 * inhale + 0.7 * sin(f * 0.28) * blast)
+        # Majestic intimidating wing mantle on Inhale -> powerful wide-flared air-brace & heat-draft flutter on Blast -> graceful refold!
+        mantle = smoothstep(2.0, 16.0, f) * (1.0 - smoothstep(55.0, 70.0, f))
+        flutter = sin(f * 0.62) * 3.8 * blast + cos(f * 0.38) * 1.8 * blast
+        cant = 0.22 * yaw_main * blast
+        _pose_wings(
+            pose,
+            lift_l=24.0 * inhale + 14.5 * blast + flutter + cant,
+            lift_r=24.0 * inhale + 14.5 * blast + flutter - cant,
+            sweep_l=22.0 * inhale + 28.0 * blast + 0.15 * yaw_main,
+            sweep_r=22.0 * inhale + 28.0 * blast - 0.15 * yaw_main,
+            open_l=32.0 * mantle + 8.0 * blast + 0.5 * flutter,
+            open_r=32.0 * mantle + 8.0 * blast + 0.5 * flutter,
+            fan_l=28.0 * inhale + 36.0 * blast + 0.8 * flutter,
+            fan_r=28.0 * inhale + 36.0 * blast + 0.8 * flutter,
+            tip_wave_l=6.0 * inhale + 7.5 * sin(f * 0.62 - 0.7) * blast,
+            tip_wave_r=6.0 * inhale + 7.5 * sin(f * 0.62 - 0.85) * blast,
+        )
 
         # Pin all 4 feet solidly on Z = 0 throughout the attack
         _pin_rest_feet(pose)

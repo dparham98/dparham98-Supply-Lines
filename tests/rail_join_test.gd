@@ -35,7 +35,7 @@ func run() -> void:
 	var far: Node3D
 	var heading := Vector3.ZERO
 	for direction in [Vector3(1,0,0),Vector3(-1,0,0),Vector3(0,0,1),Vector3(0,0,-1)]:
-		far = site_near(depot.global_position+direction*75.0)
+		far = site_near(depot.global_position+direction*95.0)
 		if far == null: continue
 		rails.pick_target(depot)
 		rails.pick_target(far)
@@ -59,12 +59,22 @@ func run() -> void:
 	if not check(joins.any(func(j): return j.has("kind")),"The middle of a straight run should offer forks"): return
 	# A branch to a site off to the side.
 	var side := Vector3(-heading.z,0,heading.x)
-	var branch_site := site_near(middle.global_position+side*40.0+heading*10.0)
-	if branch_site == null: branch_site = site_near(middle.global_position-side*40.0+heading*10.0)
-	if not check(branch_site != null,"No site beside the line"): return
-	rails.pick_target(picked)
-	var said: String = rails.pick_target(branch_site)
-	if not check(not rails.pending.is_empty(),"Track to the side site should be suggested: %s" % said): return
+	# Beside the line, on either side: the first spot track can reach. Which tight spots between the rocks a line's
+	# branches reach depends on its lattice class (docs/RAIL_PLANNING.md, Lines in step). The line runs on well past
+	# the site, so a train has room to reverse there when the fork faces away from the Depot.
+	var branch_site: Node3D = null
+	var said := ""
+	for offset in [side*40.0+heading*10.0,-side*40.0+heading*10.0]:
+		branch_site = site_near(middle.global_position+offset)
+		if branch_site == null: continue
+		rails.drop_route()
+		rails.pick_target(picked)
+		said = rails.pick_target(branch_site)
+		if not rails.pending.is_empty(): break
+		rails.drop_route()
+		branch_site.queue_free()
+		branch_site = null
+	if not check(branch_site != null,"Track to a site beside the line should be suggested: %s" % said): return
 	var fork: Dictionary = rails.pending[0]
 	if not check(fork.kind.begins_with("fork") and fork.replaces.size() == 3,"The new track should leave from a fork in place of three straights: %s" % fork.kind): return
 	if not check(fork.replaces.all(func(p): return not p.get_node("Visuals").visible),"The straights the fork replaces are hidden while it is planned"): return

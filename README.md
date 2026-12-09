@@ -1,6 +1,6 @@
 # Supply Lines — start here
 
-The game opens on the main menu (press **F5**): pick one AI opponent, no opponent, or spectate two AIs, and each side's faction, then play Two Lakes, the six-start map ([docs/MAIN_MENU.md](docs/MAIN_MENU.md)). The match loads behind a loading screen that warms it up, so play starts smoothly ([docs/LOADING_SCREEN.md](docs/LOADING_SCREEN.md)), and the menu's Shadows setting is kept between runs ([docs/SETTINGS.md](docs/SETTINGS.md)). The game is one 16:9 picture in any window, so the HUD is the same share of the screen for every player ([docs/HUD_SCALING.md](docs/HUD_SCALING.md)). Its bottom console has five bays: the minimap, the selection, a bay kept free for later, the portrait and a 4 × 4 command grid that also holds the Build page ([docs/HUD_CONSOLE.md](docs/HUD_CONSOLE.md)). Pills at the top left show your Keeps and Depots, badges over units show Stimulus, Slow and the like, and a selected group sums up its units, casts and wounded ([docs/HUD_READOUTS.md](docs/HUD_READOUTS.md)). The side plaque at the top right shows your upgrade levels (and the Cyborgs' net energy), hub pills warn of coal, the queue says how its head job goes and the portrait counts the group ([docs/HUD_EXTRAS.md](docs/HUD_EXTRAS.md)). A narrator in your faction's voice warns of attacks you can't see, full storage, a Generator out of fuel, too little housing and finished upgrades ([docs/NARRATOR.md](docs/NARRATOR.md)). A Cyborg player hears the Cyborgs' playlist of three tracks ([docs/MUSIC.md](docs/MUSIC.md)), and the main and pause menus set the Master, Music and Voice volumes ([docs/SETTINGS.md](docs/SETTINGS.md)). Esc in a match opens the pause menu. See [docs/TWO_LAKES_MAP.md](docs/TWO_LAKES_MAP.md). The balanced two-player map with coal, **scenes/maps/balanced_skirmish.tscn**, is still playable with **F6** on its scene ([layout and coal rules](docs/BALANCED_MAP.md)).
+The game opens on the main menu (press **F5**): pick one AI opponent, no opponent, or spectate two AIs, and each side's faction, then play Two Lakes, the six-start map ([docs/MAIN_MENU.md](docs/MAIN_MENU.md)). The match loads behind a loading screen that warms it up, so play starts smoothly ([docs/LOADING_SCREEN.md](docs/LOADING_SCREEN.md)), and the menu's Shadows setting is kept between runs ([docs/SETTINGS.md](docs/SETTINGS.md)). The game is one 16:9 picture in any window, so the HUD is the same share of the screen for every player ([docs/HUD_SCALING.md](docs/HUD_SCALING.md)). Its bottom console has five bays: the minimap, the selection, a bay kept free for later, the portrait and a 4 × 4 command grid that also holds the Build page ([docs/HUD_CONSOLE.md](docs/HUD_CONSOLE.md)). Pills at the top left show your Keeps and Depots, badges over units show Stimulus, Slow and the like, and a selected group sums up its units, casts and wounded ([docs/HUD_READOUTS.md](docs/HUD_READOUTS.md)). The side plaque at the top right shows your upgrade levels (and the Cyborgs' net energy), hub pills warn of coal, the queue says how its head job goes and the portrait counts the group ([docs/HUD_EXTRAS.md](docs/HUD_EXTRAS.md)). A narrator in your faction's voice warns of attacks you can't see, full storage, a Generator out of fuel, too little housing and finished upgrades ([docs/NARRATOR.md](docs/NARRATOR.md)). A Cyborg player hears the Cyborgs' playlist of three tracks ([docs/MUSIC.md](docs/MUSIC.md)), and the main and pause menus set the Master, Music and Voice volumes ([docs/SETTINGS.md](docs/SETTINGS.md)) and rebind the hotkeys, saved for next time ([docs/CUSTOM_HOTKEYS.md](docs/CUSTOM_HOTKEYS.md)). Esc in a match opens the pause menu. See [docs/TWO_LAKES_MAP.md](docs/TWO_LAKES_MAP.md). The balanced two-player map with coal, **scenes/maps/balanced_skirmish.tscn**, is still playable with **F6** on its scene ([layout and coal rules](docs/BALANCED_MAP.md)).
 
 Latest engineering batch: [wood harvesting, capturable iron mines and local building repair](docs/ENGINEERING_BATCH.md). Open **scenes/maps/engineering_exercise.tscn** and press **F6** for a damaged-building test.
 
@@ -86,6 +86,7 @@ Camera.tscn at the root is a small compatibility entry that instances the main w
 The rebuild and refresh controls use Godot's supported [Inspector tool buttons](https://docs.godotengine.org/en/4.6/tutorials/scripting/gdscript/gdscript_exports.html#export-tool-button).
 
 Combat values, moving fire and splash: [combat batch](docs/COMBAT_BATCH.md).
+How units answer a hit: an idle unit fights back at what it sees and runs from what it can't, and idle allies join in ([aggro](docs/AGGRO.md)).
 Big-battle performance, what was measured and what is still to do: [performance](docs/PERFORMANCE.md).
 
 Tank: the [Bastion](docs/BASTION_TANK.md), with a 10–30 m main gun and a roof gun for anything within 10 m.
@@ -95,13 +96,15 @@ Sculpted mountains: [mountains](docs/MOUNTAINS.md).
 Grass, desert, water and forest tiles: [ground tiles](docs/GROUND_TILES.md).
 Depot rails and explicit train supply routes: [rail batch and editor exercise](docs/RAIL_BATCH.md).
 
-Research: the [Temple of Science](docs/TEMPLE_OF_SCIENCE.md) researches Mining Trains, which lets your maglev trains dig iron at a mine joined by track and bring it to a Depot. Try it on **scenes/maps/temple_exercise.tscn**.
+Research: the [Temple of Science](docs/TEMPLE_OF_SCIENCE.md) researches Mining Trains, which lets your maglev trains dig iron at a mine joined by track and bring it to a Depot. Try it on **scenes/maps/temple_exercise.tscn**. A Depot researches [Expanded Storage](docs/DEPOT_STORAGE.md) for itself: 1,000 more storage at that Depot only.
+
+Orders: Move onto a unit, or right-click one of your own, and the selected units [follow](docs/FOLLOW.md) it until given another order.
 
 Latest economy plan and proposed balance: [economy plan](docs/ECONOMY_PLAN.md). [Depot production correction](docs/DEPOT_PRODUCTION_CORRECTION.md).
 
 Bounded storage, coal transport and the capacity test scene: [storage foundation](docs/STORAGE_BATCH.md).
 
-Shared buildable iron mines and every-tile forestry: [harvesting batch](docs/HARVESTING_BATCH.md).
+Shared buildable iron mines and every-tile forestry: [harvesting batch](docs/HARVESTING_BATCH.md). Iron Mines are now part of the map and cannot be built or destroyed: [permanent Iron Mines](docs/PERMANENT_IRON_MINES.md).
 
 Mobile supply deployment, Infantry delivery and physical material piles: [guide and exercise](docs/MOBILE_SUPPLY.md).
 

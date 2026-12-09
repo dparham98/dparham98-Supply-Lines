@@ -51,3 +51,15 @@ Both scripts are in `Blender/Characters/Scout/build` and run in background Blend
 
 - `tests/scout_model_test.gd` (headless): clips and loops, exactly one head visible, size and facing, light off at rest and driven by the flash bone, first shot on the firing frame, barrel on the target, wind-up with no early damage.
 - `tests/scout_model_runtime_check.gd` (rendered): saves idle, run, wind-up, flash and shell poses, close views and the flash at play distance. Its output folder must exist before it runs.
+
+## From the game camera
+
+At the distance the game is played from, a soldier is about 25 pixels tall and seen from above, so each one is told apart by one bold block of colour in a place no other soldier uses. The Deforester's is its shoulders. The Scout's are her **legs and her head**: the plates of her leg armour and the calves of her suit, and the dome of her helmet or the band of her goggles, are the `team_color` material. Before, her team colour was 0.43 m² of thin stripes that broke up into single pixels; now it is 1.4 m².
+
+`Blender/Characters/Scout/build/rts_identity.py` makes the change (it only moves faces from one material to another, using `Blender/lib/rts_identity.py`) and has been run on `ScoutCyborg.blend` with `-- --save`. Running it again changes nothing. The rig, the clips and every mesh's shape are as they were. `tests/unit_identity_test.gd` checks the colour is still there.
+
+Rows: `main` and this change seen from behind, then `main` and this change seen from the front. Columns: Deforester, Grenadier, four Scouts.
+
+![Play zoom, before and after](images/unit_identity/play_zoom_before_after.png)
+
+The portraits were not re-rendered. The portrait shows the helmet's dome in steel.

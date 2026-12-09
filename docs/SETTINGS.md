@@ -4,7 +4,7 @@ The owner asked on 2026-11-29 for a shadow quality setting on the main menu.
 
 ## Graphics settings
 
-The owner asked on 2026-12-01 for Graphics settings in the main menu. The menu's **Graphics** section shows the preset in use and a **Graphics settings…** button, which opens a panel in place of the menu (Done or Esc closes it):
+The owner asked on 2026-12-01 for Graphics settings in the main menu. The menu's **Settings** row shows the preset in use and a **Graphics…** button, which opens a panel in place of the menu (Done or Esc closes it). Its **Hotkeys…** button beside it opens the Hotkeys panel (docs/CUSTOM_HOTKEYS.md).
 
 | Choice | Levels (the first is the default) | What it does |
 |---|---|---|
@@ -57,7 +57,7 @@ Measured with the GPU time for each frame. This is a busy Two Lakes match after 
 
 ## Audio
 
-Asked for on 2026-12-02 with the Cyborgs' theme (docs/MUSIC.md). The main menu, under GRAPHICS, and the pause menu,
+Asked for on 2026-12-02 with the Cyborgs' theme (docs/MUSIC.md). The main menu, under SETTINGS, and the pause menu,
 under its buttons, show the same three sliders (`scenes/ui/volume_settings.tscn`):
 
 | Slider | Bus | What it covers |

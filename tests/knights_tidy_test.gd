@@ -20,7 +20,7 @@ func shown_tiles() -> Array[String]:
 	var hud = game.get_node("Interface")
 	hud.refresh_global_menu()
 	var names: Array[String] = []
-	for name in ["Depot","Generator","Barracks","TankFactory","Temple","Mine","CoalMine","Rail","Keep","Chapterhouse"]:
+	for name in ["Depot","Generator","Barracks","TankFactory","Temple","CoalMine","Rail","Keep","Chapterhouse"]:
 		if hud.build_menu.get_node("Actions/"+name).visible: names.append(name)
 	return names
 func run() -> void:
@@ -42,18 +42,18 @@ func run() -> void:
 		if not check(load(path).max_power > 1.0,"%s should keep its speed setting" % path): return
 	# 2. Build pages: the Knights (a scene run straight, with a Keep and no Depot of the player's).
 	var knights := shown_tiles()
-	if not check(knights == ["Mine","CoalMine","Keep","Chapterhouse"],"The Knights' Build page should show only their own buildings and mines: %s" % [knights]): return
+	if not check(knights == ["CoalMine","Keep","Chapterhouse"],"The Knights' Build page should show only their own buildings and mines: %s" % [knights]): return
 	# The Cyborgs (a scene run straight, with a Depot).
 	await load_map("res://scenes/maps/resource_skirmish.tscn")
 	var cyborgs := shown_tiles()
-	if not check(cyborgs == ["Depot","Generator","Barracks","TankFactory","Temple","Mine","CoalMine","Rail"],"The Cyborgs' Build page should show only their own buildings and mines: %s" % [cyborgs]): return
+	if not check(cyborgs == ["Depot","Generator","Barracks","TankFactory","Temple","CoalMine","Rail"],"The Cyborgs' Build page should show only their own buildings and mines: %s" % [cyborgs]): return
 	# A configured match goes by its faction setting.
 	setup.configured = true
 	setup.factions = {"player": &"arthurian_knights", "enemy": &"cyborgs"}
 	var configured := shown_tiles()
 	setup.configured = false
 	setup.factions = {"player": &"cyborgs", "enemy": &"cyborgs"}
-	if not check(configured == ["Mine","CoalMine","Keep","Chapterhouse"],"A configured Knights match should show the Knights' page: %s" % [configured]): return
+	if not check(configured == ["CoalMine","Keep","Chapterhouse"],"A configured Knights match should show the Knights' page: %s" % [configured]): return
 	# 3. The Cyborg AI keeps a Drone behind its wave's front Tank while the wave moves (Round 3,
 	# docs/ROUND3_CYBORG_ECONOMY.md): within `drone_behind_front` of it and never ahead of it.
 	await load_map("res://scenes/maps/lakes_skirmish.tscn")

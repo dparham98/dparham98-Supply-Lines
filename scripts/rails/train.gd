@@ -280,7 +280,7 @@ func command_mine(mine: Node3D) -> bool:
 	if not blocker.is_empty():
 		game.notify(blocker,team)
 		return false
-	order_queue.clear()
+	# A plain order has already cleared the queue; one started from the queue keeps the orders behind it.
 	_clear_fetch()
 	pack_supplies()
 	cancel_supply_route()
@@ -401,7 +401,9 @@ func _mining_process(delta: float) -> void:
 						game.delivered(mining_depot,kind,moved)
 						if kind == &"iron": mined_delivered += moved
 					if stockpile.total() <= 0:
-						if _mine_ok(mine) and mine.remaining > 0: mining_stage = "to_mine"
+						# Back for more, unless orders are queued behind the mining: they run once a load is in.
+						if not order_queue.is_empty(): _mining_over("Iron delivered")
+						elif _mine_ok(mine) and mine.remaining > 0: mining_stage = "to_mine"
 						else: _mining_over("Mine worked out · iron delivered")
 	_update_display()
 func _mining_over(text: String) -> void:

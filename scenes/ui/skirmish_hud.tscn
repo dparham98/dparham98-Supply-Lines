@@ -44,6 +44,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_lay_mine.png" id="card_lay_mine"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_buy_mine.png" id="card_buy_mine"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_research_minelaying.png" id="card_research_minelaying"]
+[ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_research_depot_storage.png" id="card_research_depot_storage"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_deliver.png" id="card_deliver"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_drop.png" id="card_drop"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_repair.png" id="card_repair"]
@@ -123,6 +124,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/icons/generator.svg" id="icon_generator"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/stimulus.svg" id="icon_stimulus"]
 [ext_resource type="PackedScene" path="res://scenes/ui/volume_settings.tscn" id="volume"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hotkey_settings.tscn" id="hotkeys"]
 [ext_resource type="Script" path="res://scripts/ui/faction_music.gd" id="music_script"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/cyborgs_theme.ogg" id="music_cyborgs_theme"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/cyborgs_theme_2.ogg" id="music_cyborgs_theme_2"]
@@ -394,6 +396,10 @@ events = [SubResource("key_build_temple")]
 action = &"research_minelaying"
 [sub_resource type="Shortcut" id="shortcut_research_minelaying"]
 events = [SubResource("key_research_minelaying")]
+[sub_resource type="InputEventAction" id="key_research_depot_storage"]
+action = &"research_depot_storage"
+[sub_resource type="Shortcut" id="shortcut_research_depot_storage"]
+events = [SubResource("key_research_depot_storage")]
 [sub_resource type="InputEventAction" id="key_command_lay_mine"]
 action = &"command_lay_mine"
 [sub_resource type="Shortcut" id="shortcut_command_lay_mine"]
@@ -4187,7 +4193,7 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("slot_empty")
 [node name="Move" type="Button" parent="Bottom/Body/Row/Commands/Main"]
 theme_type_variation = &"CommandCard"
-tooltip_text = "Click a destination. Shift-click queues it."
+tooltip_text = "Click a destination, or a unit to follow it. Shift-click queues it."
 shortcut = SubResource("shortcut_command_move")
 layout_mode = 0
 custom_minimum_size = Vector2(46,46)
@@ -5600,6 +5606,30 @@ horizontal_alignment = 2
 theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
 theme_override_font_sizes/font_size = 11
 text = "?"
+[node name="DepotStorage" type="Button" parent="Bottom/Body/Row/Commands/Main"]
+theme_type_variation = &"CommandCard"
+shortcut = SubResource("shortcut_research_depot_storage")
+layout_mode = 0
+custom_minimum_size = Vector2(46,46)
+text = ""
+icon = ExtResource("card_research_depot_storage")
+expand_icon = true
+icon_alignment = 1
+[node name="Key" type="Label" parent="Bottom/Body/Row/Commands/Main/DepotStorage"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -22.0
+offset_top = 2.0
+offset_right = -5.0
+offset_bottom = 16.0
+grow_horizontal = 0
+mouse_filter = 2
+horizontal_alignment = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 11
+text = "?"
 [node name="BurnWood" type="Button" parent="Bottom/Body/Row/Commands/Main"]
 theme_type_variation = &"CommandCard"
 tooltip_text = "1 wood makes 10 energy in 2 seconds."
@@ -6528,6 +6558,532 @@ offset_bottom = 12.0
 mouse_filter = 2
 texture = ExtResource("hud_frame")
 region_rect = Rect2(802,0,802,309)
+[node name="ControlGroups" type="HBoxContainer" parent="."]
+editor_description = "Control group tabs above the console (docs/CONTROL_GROUP_BAR.md), one per group key: click selects the group, a second click centres on it, right-click makes the selection the group. skirmish_hud.gd fills them."
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 260.0
+offset_top = -318.0
+offset_right = 778.0
+offset_bottom = -284.0
+grow_vertical = 0
+mouse_filter = 2
+theme = ExtResource("ui_theme")
+theme_override_constants/separation = 4
+[node name="Group1" type="Button" parent="ControlGroups"]
+custom_minimum_size = Vector2(54,34)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Group 1"
+expand_icon = true
+icon_alignment = 1
+theme_override_colors/icon_normal_color = Color(0.855,0.69,0.4,1)
+theme_override_colors/icon_hover_color = Color(1,0.86,0.58,1)
+theme_override_colors/icon_pressed_color = Color(0.72,0.6,0.38,1)
+theme_override_styles/normal = SubResource("portrait_slot")
+theme_override_styles/hover = SubResource("portrait_hover")
+theme_override_styles/pressed = SubResource("portrait_hover")
+[node name="Key" type="Label" parent="ControlGroups/Group1"]
+layout_mode = 1
+offset_left = 4.0
+offset_top = 1.0
+offset_right = 20.0
+offset_bottom = 15.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_outline_color = Color(0.08,0.06,0.05,1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "1"
+[node name="Count" type="Label" parent="ControlGroups/Group1"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -30.0
+offset_top = -15.0
+offset_right = -4.0
+offset_bottom = -1.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+horizontal_alignment = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_outline_color = Color(0.08,0.06,0.05,1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = ""
+[node name="Current" type="ReferenceRect" parent="ControlGroups/Group1"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+border_color = Color(0.95,0.78,0.42,1)
+border_width = 2.0
+editor_only = false
+[node name="Group2" type="Button" parent="ControlGroups"]
+custom_minimum_size = Vector2(54,34)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Group 2"
+expand_icon = true
+icon_alignment = 1
+theme_override_colors/icon_normal_color = Color(0.855,0.69,0.4,1)
+theme_override_colors/icon_hover_color = Color(1,0.86,0.58,1)
+theme_override_colors/icon_pressed_color = Color(0.72,0.6,0.38,1)
+theme_override_styles/normal = SubResource("portrait_slot")
+theme_override_styles/hover = SubResource("portrait_hover")
+theme_override_styles/pressed = SubResource("portrait_hover")
+[node name="Key" type="Label" parent="ControlGroups/Group2"]
+layout_mode = 1
+offset_left = 4.0
+offset_top = 1.0
+offset_right = 20.0
+offset_bottom = 15.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_outline_color = Color(0.08,0.06,0.05,1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "2"
+[node name="Count" type="Label" parent="ControlGroups/Group2"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -30.0
+offset_top = -15.0
+offset_right = -4.0
+offset_bottom = -1.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+horizontal_alignment = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_outline_color = Color(0.08,0.06,0.05,1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = ""
+[node name="Current" type="ReferenceRect" parent="ControlGroups/Group2"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+border_color = Color(0.95,0.78,0.42,1)
+border_width = 2.0
+editor_only = false
+[node name="Group3" type="Button" parent="ControlGroups"]
+custom_minimum_size = Vector2(54,34)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Group 3"
+expand_icon = true
+icon_alignment = 1
+theme_override_colors/icon_normal_color = Color(0.855,0.69,0.4,1)
+theme_override_colors/icon_hover_color = Color(1,0.86,0.58,1)
+theme_override_colors/icon_pressed_color = Color(0.72,0.6,0.38,1)
+theme_override_styles/normal = SubResource("portrait_slot")
+theme_override_styles/hover = SubResource("portrait_hover")
+theme_override_styles/pressed = SubResource("portrait_hover")
+[node name="Key" type="Label" parent="ControlGroups/Group3"]
+layout_mode = 1
+offset_left = 4.0
+offset_top = 1.0
+offset_right = 20.0
+offset_bottom = 15.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_outline_color = Color(0.08,0.06,0.05,1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "3"
+[node name="Count" type="Label" parent="ControlGroups/Group3"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -30.0
+offset_top = -15.0
+offset_right = -4.0
+offset_bottom = -1.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+horizontal_alignment = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_outline_color = Color(0.08,0.06,0.05,1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = ""
+[node name="Current" type="ReferenceRect" parent="ControlGroups/Group3"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+border_color = Color(0.95,0.78,0.42,1)
+border_width = 2.0
+editor_only = false
+[node name="Group4" type="Button" parent="ControlGroups"]
+custom_minimum_size = Vector2(54,34)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Group 4"
+expand_icon = true
+icon_alignment = 1
+theme_override_colors/icon_normal_color = Color(0.855,0.69,0.4,1)
+theme_override_colors/icon_hover_color = Color(1,0.86,0.58,1)
+theme_override_colors/icon_pressed_color = Color(0.72,0.6,0.38,1)
+theme_override_styles/normal = SubResource("portrait_slot")
+theme_override_styles/hover = SubResource("portrait_hover")
+theme_override_styles/pressed = SubResource("portrait_hover")
+[node name="Key" type="Label" parent="ControlGroups/Group4"]
+layout_mode = 1
+offset_left = 4.0
+offset_top = 1.0
+offset_right = 20.0
+offset_bottom = 15.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_outline_color = Color(0.08,0.06,0.05,1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "4"
+[node name="Count" type="Label" parent="ControlGroups/Group4"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -30.0
+offset_top = -15.0
+offset_right = -4.0
+offset_bottom = -1.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+horizontal_alignment = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_outline_color = Color(0.08,0.06,0.05,1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = ""
+[node name="Current" type="ReferenceRect" parent="ControlGroups/Group4"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+border_color = Color(0.95,0.78,0.42,1)
+border_width = 2.0
+editor_only = false
+[node name="Group5" type="Button" parent="ControlGroups"]
+custom_minimum_size = Vector2(54,34)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Group 5"
+expand_icon = true
+icon_alignment = 1
+theme_override_colors/icon_normal_color = Color(0.855,0.69,0.4,1)
+theme_override_colors/icon_hover_color = Color(1,0.86,0.58,1)
+theme_override_colors/icon_pressed_color = Color(0.72,0.6,0.38,1)
+theme_override_styles/normal = SubResource("portrait_slot")
+theme_override_styles/hover = SubResource("portrait_hover")
+theme_override_styles/pressed = SubResource("portrait_hover")
+[node name="Key" type="Label" parent="ControlGroups/Group5"]
+layout_mode = 1
+offset_left = 4.0
+offset_top = 1.0
+offset_right = 20.0
+offset_bottom = 15.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_outline_color = Color(0.08,0.06,0.05,1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "5"
+[node name="Count" type="Label" parent="ControlGroups/Group5"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -30.0
+offset_top = -15.0
+offset_right = -4.0
+offset_bottom = -1.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+horizontal_alignment = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_outline_color = Color(0.08,0.06,0.05,1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = ""
+[node name="Current" type="ReferenceRect" parent="ControlGroups/Group5"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+border_color = Color(0.95,0.78,0.42,1)
+border_width = 2.0
+editor_only = false
+[node name="Group6" type="Button" parent="ControlGroups"]
+custom_minimum_size = Vector2(54,34)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Group 6"
+expand_icon = true
+icon_alignment = 1
+theme_override_colors/icon_normal_color = Color(0.855,0.69,0.4,1)
+theme_override_colors/icon_hover_color = Color(1,0.86,0.58,1)
+theme_override_colors/icon_pressed_color = Color(0.72,0.6,0.38,1)
+theme_override_styles/normal = SubResource("portrait_slot")
+theme_override_styles/hover = SubResource("portrait_hover")
+theme_override_styles/pressed = SubResource("portrait_hover")
+[node name="Key" type="Label" parent="ControlGroups/Group6"]
+layout_mode = 1
+offset_left = 4.0
+offset_top = 1.0
+offset_right = 20.0
+offset_bottom = 15.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_outline_color = Color(0.08,0.06,0.05,1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "6"
+[node name="Count" type="Label" parent="ControlGroups/Group6"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -30.0
+offset_top = -15.0
+offset_right = -4.0
+offset_bottom = -1.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+horizontal_alignment = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_outline_color = Color(0.08,0.06,0.05,1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = ""
+[node name="Current" type="ReferenceRect" parent="ControlGroups/Group6"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+border_color = Color(0.95,0.78,0.42,1)
+border_width = 2.0
+editor_only = false
+[node name="Group7" type="Button" parent="ControlGroups"]
+custom_minimum_size = Vector2(54,34)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Group 7"
+expand_icon = true
+icon_alignment = 1
+theme_override_colors/icon_normal_color = Color(0.855,0.69,0.4,1)
+theme_override_colors/icon_hover_color = Color(1,0.86,0.58,1)
+theme_override_colors/icon_pressed_color = Color(0.72,0.6,0.38,1)
+theme_override_styles/normal = SubResource("portrait_slot")
+theme_override_styles/hover = SubResource("portrait_hover")
+theme_override_styles/pressed = SubResource("portrait_hover")
+[node name="Key" type="Label" parent="ControlGroups/Group7"]
+layout_mode = 1
+offset_left = 4.0
+offset_top = 1.0
+offset_right = 20.0
+offset_bottom = 15.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_outline_color = Color(0.08,0.06,0.05,1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "7"
+[node name="Count" type="Label" parent="ControlGroups/Group7"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -30.0
+offset_top = -15.0
+offset_right = -4.0
+offset_bottom = -1.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+horizontal_alignment = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_outline_color = Color(0.08,0.06,0.05,1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = ""
+[node name="Current" type="ReferenceRect" parent="ControlGroups/Group7"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+border_color = Color(0.95,0.78,0.42,1)
+border_width = 2.0
+editor_only = false
+[node name="Group8" type="Button" parent="ControlGroups"]
+custom_minimum_size = Vector2(54,34)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Group 8"
+expand_icon = true
+icon_alignment = 1
+theme_override_colors/icon_normal_color = Color(0.855,0.69,0.4,1)
+theme_override_colors/icon_hover_color = Color(1,0.86,0.58,1)
+theme_override_colors/icon_pressed_color = Color(0.72,0.6,0.38,1)
+theme_override_styles/normal = SubResource("portrait_slot")
+theme_override_styles/hover = SubResource("portrait_hover")
+theme_override_styles/pressed = SubResource("portrait_hover")
+[node name="Key" type="Label" parent="ControlGroups/Group8"]
+layout_mode = 1
+offset_left = 4.0
+offset_top = 1.0
+offset_right = 20.0
+offset_bottom = 15.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_outline_color = Color(0.08,0.06,0.05,1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "8"
+[node name="Count" type="Label" parent="ControlGroups/Group8"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -30.0
+offset_top = -15.0
+offset_right = -4.0
+offset_bottom = -1.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+horizontal_alignment = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_outline_color = Color(0.08,0.06,0.05,1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = ""
+[node name="Current" type="ReferenceRect" parent="ControlGroups/Group8"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+border_color = Color(0.95,0.78,0.42,1)
+border_width = 2.0
+editor_only = false
+[node name="Group9" type="Button" parent="ControlGroups"]
+custom_minimum_size = Vector2(54,34)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Group 9"
+expand_icon = true
+icon_alignment = 1
+theme_override_colors/icon_normal_color = Color(0.855,0.69,0.4,1)
+theme_override_colors/icon_hover_color = Color(1,0.86,0.58,1)
+theme_override_colors/icon_pressed_color = Color(0.72,0.6,0.38,1)
+theme_override_styles/normal = SubResource("portrait_slot")
+theme_override_styles/hover = SubResource("portrait_hover")
+theme_override_styles/pressed = SubResource("portrait_hover")
+[node name="Key" type="Label" parent="ControlGroups/Group9"]
+layout_mode = 1
+offset_left = 4.0
+offset_top = 1.0
+offset_right = 20.0
+offset_bottom = 15.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_outline_color = Color(0.08,0.06,0.05,1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "9"
+[node name="Count" type="Label" parent="ControlGroups/Group9"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -30.0
+offset_top = -15.0
+offset_right = -4.0
+offset_bottom = -1.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+horizontal_alignment = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_outline_color = Color(0.08,0.06,0.05,1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = ""
+[node name="Current" type="ReferenceRect" parent="ControlGroups/Group9"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+border_color = Color(0.95,0.78,0.42,1)
+border_width = 2.0
+editor_only = false
 [node name="SelectionBox" type="Panel" parent="."]
 visible = false
 mouse_filter = 2
@@ -7183,6 +7739,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_force_pass_scroll_events = false
 theme = ExtResource("ui_theme")
 script = ExtResource("pause_menu_script")
 [node name="Dim" type="ColorRect" parent="PauseMenu"]
@@ -7260,6 +7817,19 @@ text = "AUDIO"
 [node name="Volume" parent="PauseMenu/Center/Panel/Body" instance=ExtResource("volume")]
 unique_name_in_owner = true
 layout_mode = 2
+[node name="HotkeysGap" type="Control" parent="PauseMenu/Center/Panel/Body"]
+custom_minimum_size = Vector2(0,6)
+layout_mode = 2
+mouse_filter = 2
+[node name="Hotkeys" type="Button" parent="PauseMenu/Center/Panel/Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,40)
+layout_mode = 2
+tooltip_text = "Rebind the command, build and camera keys. Kept for next time."
+text = "Hotkeys…"
+[node name="HotkeySettings" parent="PauseMenu" instance=ExtResource("hotkeys")]
+unique_name_in_owner = true
+layout_mode = 1
 [node name="Narrator" type="AudioStreamPlayer" parent="."]
 process_mode = 1
 bus = &"Voice"
