@@ -11,26 +11,28 @@ death_fx_scene = ExtResource("death_fx")
 
 [node name="Rig" parent="." instance=ExtResource("rig")]
 
-[node name="smoke_1" parent="Rig" index="14"]
+[node name="smoke_1" parent="Rig" index="13"]
 metadata/not_selectable = true
 
-[node name="smoke_2" parent="Rig" index="15"]
+[node name="smoke_2" parent="Rig" index="14"]
 metadata/not_selectable = true
 
-[node name="smoke_3" parent="Rig" index="16"]
+[node name="smoke_3" parent="Rig" index="15"]
 metadata/not_selectable = true
 
-[node name="smoke_4" parent="Rig" index="17"]
+[node name="smoke_4" parent="Rig" index="16"]
 metadata/not_selectable = true
 
-[node name="smoke_5" parent="Rig" index="18"]
+[node name="smoke_5" parent="Rig" index="17"]
 metadata/not_selectable = true
 
-[node name="smoke_6" parent="Rig" index="19"]
+[node name="smoke_6" parent="Rig" index="18"]
 metadata/not_selectable = true
 
-[node name="smoke_7" parent="Rig" index="20"]
+[node name="smoke_7" parent="Rig" index="19"]
 metadata/not_selectable = true
 
-[node name="smoke_8" parent="Rig" index="21"]
+[node name="smoke_8" parent="Rig" index="20"]
 metadata/not_selectable = true
+
+[editable path="Rig"]
