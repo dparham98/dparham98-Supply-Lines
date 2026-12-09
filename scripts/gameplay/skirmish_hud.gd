@@ -221,7 +221,12 @@ func _ready() -> void:
 	card.get_node("DeployCargo").pressed.connect(func():
 		var vehicle = selected_cargo()
 		if vehicle:
-			if vehicle.deployed: vehicle.pack_supplies()
+			# With Shift held, behind the orders it has (docs/COMMAND_QUEUE.md): it deploys where they leave it.
+			if Input.is_key_pressed(KEY_SHIFT) and not vehicle.deployed and vehicle.supply_transition.is_empty() and (vehicle.order != "idle" or not vehicle.order_queue.is_empty()):
+				var stops: Array[Vector3] = vehicle.waypoint_points()
+				vehicle.queue_order({kind = "deploy_supplies", point = stops.back() if not stops.is_empty() else vehicle.global_position})
+				game.notify("%s queued: it deploys once the orders before it are done." % ("Pitch Hearth" if vehicle.is_in_group("hearth_wains") else "Deploy supplies"))
+			elif vehicle.deployed: vehicle.pack_supplies()
 			elif not vehicle.deploy_supplies(): game.notify("Cannot deploy supplies here or during another transition."))
 	for mode in ["load","unload"]:
 		card.get_node(mode.capitalize()).pressed.connect(func(): game.pending_unit_command = mode; game.notify("%s: choose a stop on the map or minimap." % mode.capitalize()))

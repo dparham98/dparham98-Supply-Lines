@@ -4,7 +4,7 @@ Implemented economy stage 3. User-confirmed rules: both Cargo Trucks and trains 
 
 ## Deployment and delivery
 
-- Cargo Trucks and trains have Deploy supplies / Pack up in their delivery HUD. Supply radius is 17.5 and Infantry drop-off radius is 3.5, half the current Depot's 35 / 7. Both mobile types use the same ranges. Depot Trucks remain expansion vehicles, with no transferable mobile wallet.
+- Cargo Trucks and trains have Deploy supplies / Pack up in their delivery HUD. With Shift held, Deploy supplies goes behind the vehicle's queued orders (docs/COMMAND_QUEUE.md). Supply radius is 17.5 and Infantry drop-off radius is 3.5, half the current Depot's 35 / 7. Both mobile types use the same ranges. Depot Trucks remain expansion vehicles, with no transferable mobile wallet.
 - Deployment stops movement using the existing grid reservation/snap behavior, pauses an assigned route, and takes two seconds. Stock is unavailable during deployment. A train must occupy friendly rail to deploy and to remain an available source. Vehicles need no additional footprint beyond their existing occupied cell.
 - Pack up withdraws availability immediately and takes two seconds. Movement commands cancel the existing delivery route as before, then wait for packing before following their normal path. Assigning or explicitly resuming a route also packs supplies first. Packing does not change inventory or fill fuel reserves.
 - Deployment never automatically resumes a route. Pack up by itself leaves a paused route paused; use Resume deliberately. Ordinary stopped but undeployed vehicles can still load/unload on explicitly assigned Depot routes, while Infantry delivery and construction/repair require deployment.

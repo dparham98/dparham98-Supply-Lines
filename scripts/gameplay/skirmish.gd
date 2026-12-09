@@ -105,6 +105,7 @@ func armed() -> bool:
 	return not global_plan_kind.is_empty() or placing_rail or placing_road or placing_depot or placing_generator or not placing_structure.is_empty() or not pending_unit_command.is_empty()
 # Esc, pausing and paused clicks drop any armed command or placement.
 func cancel_armed() -> void:
+	_queued_armed = false
 	global_plan_kind = &""
 	if is_instance_valid(hud): hud.crate_page_open = false
 	placing_rail = false
@@ -190,7 +191,13 @@ func _process(_delta: float) -> void:
 ## building, or the first when there is no second. They belong to track laying while it is armed: button shortcuts
 ## run before _unhandled_input and the Build page stays open while laying.
 const RAIL_KEYS := [KEY_ENTER,KEY_KP_ENTER,KEY_BACKSPACE]
+## Set by a Shift-click that queued an order and left its command armed for more (docs/COMMAND_QUEUE.md). Once
+## Shift and the mouse buttons are all up again, the command is put away and the pointer is plain again.
+var _queued_armed := false
 func _input(event: InputEvent) -> void:
+	if _queued_armed:
+		if event is InputEventMouseButton and not event.pressed and not event.shift_pressed: call_deferred("_end_queued_arming",false)
+		elif event is InputEventKey and event.keycode == KEY_SHIFT and not event.pressed: call_deferred("_end_queued_arming",true)
 	# Laying road, Backspace takes back the start (docs/KINGS_ROADS.md).
 	if placing_road and event is InputEventKey and event.pressed and event.physical_keycode == KEY_BACKSPACE:
 		get_viewport().set_input_as_handled()
@@ -309,6 +316,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	issue_order(event.position,event.shift_pressed)
 	get_viewport().set_input_as_handled()
+## Puts away the command Shift-clicks left armed, once Shift is up and, after a release of Shift, the mouse buttons
+## too; a drag still under way ends it on its own release. Deferred, so the release that ends a Fell drag is still
+## taken as its order first. Roads (Shift-click lays and goes on) and rail are left armed.
+func _end_queued_arming(wait_for_mouse: bool) -> void:
+	if not _queued_armed or (wait_for_mouse and Input.get_mouse_button_mask() != 0): return
+	_queued_armed = false
+	pending_unit_command = ""
+	fell_dragging = false
+	if hud.worksite_open and not global_plan_kind.is_empty() and global_plan_kind != &"rail":
+		global_plan_kind = &""
+		hud.close_build()
 ## Places the armed plan. From a truck's Worksite page (docs/TRUCK_WORKSITES.md) the selected trucks
 ## also fetch its materials; Shift keeps placing and queues their fetches.
 func place_global_plan(point: Vector3, queued := false) -> Node3D:
@@ -325,6 +343,7 @@ func place_global_plan(point: Vector3, queued := false) -> Node3D:
 		if not queued:
 			global_plan_kind = &""
 			hud.close_build()
+		else: _queued_armed = true
 		return plan
 	# Rail stays armed so a line can be laid tile by tile; Esc or right-click finishes.
 	if global_plan_kind != &"rail": global_plan_kind = &""
@@ -663,6 +682,7 @@ var fell_drag_from := Vector2.ZERO
 var fell_drag_to := Vector2.ZERO
 ## Fell across the cells under a dragged screen box: the grid box round the four corners on the ground.
 func order_fell_box(from: Vector2, to: Vector2, queued := false) -> void:
+	if queued: _queued_armed = true
 	var camera := get_viewport().get_camera_3d()
 	var low := Vector2i(ground.grid_size)
 	var high := Vector2i(-1,-1)
@@ -704,6 +724,7 @@ func order_fell(cell: Vector2i, area: Rect2i, point: Vector3, queued := false) -
 	notify("Fell %s. %s" % ["queued" if queued else "ordered","Shift-click adds more; Esc stops." if queued else "The wood is left where it falls."])
 	if not queued: pending_unit_command = ""
 func issue_card_order(screen, queued := false) -> void:
+	if queued: _queued_armed = true
 	var from_map: bool = screen is MapPick
 	var target: Node3D
 	# Pin: the build page's paying stockpile.
