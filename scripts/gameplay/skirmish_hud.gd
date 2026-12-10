@@ -1210,7 +1210,9 @@ func _classes(flags: int) -> String:
 	return ", ".join(names)
 ## `inspect` is an enemy unit: its stats and abilities only, not what it carries or where it is going.
 func update_unit_sections(node: Node3D, inspect := false) -> void:
-	var pairs := [["Speed","%.1f" % node.move_speed]]
+	# On its side's King's Road it goes faster (docs/KINGS_ROADS.md), so Speed is what it moves at where it stands.
+	var road: float = node.road_scale()
+	var pairs := [["Speed","%.1f%s" % [node.move_speed*road,"" if is_equal_approx(road,1.0) else " · road"]]]
 	if node.vision > 0: pairs.append(["Vision","%.1f" % node.vision])
 	var abilities: Array[String] = []
 	if node.is_cargo_vehicle or node.is_depot_truck:

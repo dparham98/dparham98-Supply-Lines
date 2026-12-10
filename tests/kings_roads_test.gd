@@ -3,7 +3,8 @@ extends SceneTree
 # - A road laid between two Keeps follows open land, is 3 cells wide and costs 1 Wood for each 2 m of new road, paid
 #   by a Keep covering an end. Road already laid is free; buildings can't stand on a road.
 # - A friendly Round Table Marine goes 5.2 m/s on it (4.0 x 1.3); an enemy one stays at 4.0; a Hearth-Wain goes
-#   7.5 m/s. Friendly routes beside the road take it; the enemy's don't.
+#   7.5 m/s. Friendly routes beside the road take it; the enemy's don't. The unit card's Speed shows the road speed
+#   while the unit stands on its side's road ("5.2 · road"), and its own speed off it (play-test of 2026-12-10).
 # - Refusals: no covering Keep, not enough Wood, unexplored land (Two Lakes with fog).
 # - The HUD: a Knights-only Road tile on key D arms the tool; two clicks lay a road; the guide shows LAY ROAD.
 var game: Node3D
@@ -131,6 +132,12 @@ func laying() -> bool:
 	if not check(is_equal_approx(foe.road_scale(),1.0),"The enemy's Marine gets nothing from the player's road"): return false
 	var wain := spawn("res://scenes/gameplay/hearth_wain.tscn","player",mid_cell-Vector2i(roundi(along.x*4.0),roundi(along.y*4.0)))
 	if not check(is_equal_approx(wain.move_speed*wain.road_scale(),7.5),"A Hearth-Wain goes 7.5 m/s on its road (%.2f)" % (wain.move_speed*wain.road_scale())): return false
+	var hud = game.get_node("Interface")
+	var card_speed := func(unit: Node3D) -> String:
+		hud.update_unit_sections(unit,unit.team != "player")
+		return hud.context.get_node("Stats/V1").text
+	for pair in [[marine,"5.2 · road"],[foe,"4.0"],[wain,"7.5 · road"]]:
+		if not check(card_speed.call(pair[0]) == pair[1],"The card should show %s's Speed on the road as %s (%s)" % [pair[0].name,pair[1],card_speed.call(pair[0])]): return false
 	wain.queue_free(); foe.queue_free()
 	await process_frame
 	# Walking along the road's longest straight run.
@@ -166,6 +173,7 @@ func laying() -> bool:
 	var walkers := {}
 	for team in ["player","enemy"]:
 		var unit := spawn("res://scenes/gameplay/round_table_marine.tscn",team,from)
+		if team == "player" and not check(card_speed.call(unit) == "4.0","Off the road the card should show the Marine's own Speed, 4.0 (%s)" % card_speed.call(unit)): return false
 		unit.command_move(ground.tile_to_world(to))
 		var t := 0.0
 		while t < 40.0 and unit.global_position.distance_to(ground.tile_to_world(to)) > 1.0:

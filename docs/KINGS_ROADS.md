@@ -45,6 +45,8 @@ These apply to the side's own ground units (not Dragons or balloons):
 
 The other side's units gain nothing, so an enemy Marine still walks 4.0 m/s on the road. Slow and Stimulus multiply in as before.
 
+**The unit card.** While a unit stands on its side's road, the Speed on its card is its road speed with "· road" after it, such as "5.2 · road" for a Round Table Marine; off the road it is its own speed again (asked for in the play-test of 2026-12-10). Slow and Stimulus don't show there.
+
 **Routes.** The side's units plan trips that start and end within about 24 m of its roads on a route grid of their own. On that grid a road cell costs 0.75 of an ordinary cell. The grid raises the cost of every cell off the road rather than lowering the road's, so the route search's straight-line estimate never overestimates, and it finds the quickest route. Trips elsewhere use the usual ground grid, which is cheaper to search.
 
 While a unit walks:
@@ -100,7 +102,7 @@ The Hearth-Wain's 7.5 m/s is `road_speed` in `assets/units/hearth_wain.tres`. 0,
 
 - **New:** `tests/kings_roads_test.gd` (headless, in the suite):
   - **Laying:** a road between two Keeps 60 m apart costs 1 Wood for each 2 m and is paid by the Keep holding the Wood. It covers the open land within 1.5 m of its line. It is the player's alone, is drawn with the saved segment, is free to lay again, and refuses buildings.
-  - **Speeds:** on the road a friendly Marine walks 5.2 m/s, an enemy one 4.0 m/s, and a Hearth-Wain goes 7.5 m/s.
+  - **Speeds:** on the road a friendly Marine walks 5.2 m/s, an enemy one 4.0 m/s, and a Hearth-Wain goes 7.5 m/s. Their cards show "5.2 · road", "4.0" and "7.5 · road", and the Marine's shows "4.0" off the road.
   - **Routes:** from beside the road the player's route keeps to it and the enemy's doesn't, and the friendly Marine arrives sooner.
   - **Payment:** a road run on 70 m out from the Keep is paid by it. A road no Keep reaches is refused, and so is one whose Keep is short of Wood.
   - **HUD:** the Road tile (D, cobalt card, tooltip) arms the tool. Two clicks lay a road, with Shift going on from its end, and Esc drops it. The guide shows LAY ROAD. A Cyborg player has no Road tile.
