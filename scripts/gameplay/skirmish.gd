@@ -211,7 +211,10 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	if not event.echo: _rail_key(event.physical_keycode)
 const ROAD_HELP := "Road: click where it starts, then where it ends. It follows open land; 1 Wood for each 2 m, from a Keep whose range covers either end. Shift-click lays it and goes on; Backspace takes back the start; Esc stops."
-const RAIL_HELP := "Click two buildings (Depots, mines or build sites) to connect; the suggested track follows the cursor and is green when a Depot can pay for it. Click (or Enter) lays it; Backspace undoes; Esc stops. Click a wreck of your track to rebuild it."
+## The player's supply building as text names it: a Keep for the Knights, a Depot for the Cyborgs (play-test of 2026-12-10).
+func store() -> String: return SupplySource.store_name(get_tree(),"player")
+func rail_help() -> String:
+	return "Click two buildings (%ss, mines or build sites) to connect; the suggested track follows the cursor and is green when a %s can pay for it. Click (or Enter) lays it; Backspace undoes; Esc stops. Click a wreck of your track to rebuild it." % [store(),store()]
 func _rail_key(key: int) -> void:
 	var rails = $RailNetwork
 	if key == KEY_BACKSPACE:
@@ -220,7 +223,7 @@ func _rail_key(key: int) -> void:
 			notify("Click the building to connect %s to." % rails.target_name(rails.route_from))
 		else:
 			rails.drop_route()
-			notify("Click a Depot, mine or build site to connect.")
+			notify("Click a %s, mine or build site to connect." % store())
 	else: lay_route()
 ## Lays the suggested track; leaves rail mode once it is down.
 func lay_route() -> void:
@@ -623,17 +626,17 @@ func issue_order(screen, queued := false) -> void:
 			var cell = ground.get_tile_at_position(point)
 			if cell != null and ground.can_traverse(cell,unit.mobility_layer(),unit._owner_key()): give_order(unit,{kind = "move", point = spread.get(unit,point)},queued,point)
 			else: notify("That terrain is blocked. Right-click open land, resources, or a hostile.")
-	if selected == 0: notify("Left-click a Deforester first.")
+	if selected == 0: notify("Left-click a worker first." if store() == "Keep" else "Left-click a Deforester first.")
 	elif queued: notify("Order queued. Shift-right-click adds more; a plain order replaces the queue.")
 	elif is_instance_valid(followed): notify("Following %s. They keep near it until given another order." % followed.name)
 	elif enemy: notify("Attack order: approach and fire at range.")
-	elif plan: notify("Build site: Cargo vehicles fetch exactly the materials it lacks; Deforesters construct from the pile.")
+	elif plan: notify("Build site: workers construct from the pile." if store() == "Keep" else "Build site: Cargo vehicles fetch exactly the materials it lacks; Deforesters construct from the pile.")
 	elif crate: notify("Crate order: vehicles load it; workers deliver into it or gather from it.")
-	elif forest_ordered: notify("Harvest wood from the forest tile and deliver it to a friendly Depot.")
-	elif is_instance_valid(coal_ordered): notify("Dig coal and deliver it to a friendly Depot. %d left in this field; workers fell any trees in their way and move on through it cell by cell." % coal_ordered.field_remaining())
+	elif forest_ordered: notify("Harvest wood from the forest tile and deliver it to a friendly %s." % store())
+	elif is_instance_valid(coal_ordered): notify("Dig coal and deliver it to a friendly %s. %d left in this field; workers fell any trees in their way and move on through it cell by cell." % [store(),coal_ordered.field_remaining()])
 	elif onto_field: notify("Onto the Farm. Grail Sentinels refill their mana there while its Farmer works it.")
-	elif resource: notify("Gather %s and deliver to a friendly Depot." % resource.resource_kind)
-	elif dropoff and not from_map: notify("Return carried resources or repair this Depot.")
+	elif resource: notify("Gather %s and deliver to a friendly %s." % [resource.resource_kind,store()])
+	elif dropoff and not from_map: notify("Return carried resources or repair this %s." % "Keep" if dropoff.is_in_group("keeps") else ("Hearth-Wain" if dropoff.is_in_group("hearth_wains") else ("vehicle" if dropoff.is_in_group("units") else "Depot")))
 ## Whether a right-click on `resource` moves `unit` onto it rather than sending it to work it: one of its side's Farms,
 ## for any unit but a Forester Maiden, who works it.
 func on_field_for(unit: Node3D, resource: Node3D) -> bool:
@@ -770,7 +773,7 @@ func issue_card_order(screen, queued := false) -> void:
 		var stockpile := pick_target(screen,"mobile_supplies",34)
 		if is_instance_valid(stockpile) and SupplySource.available(stockpile,"player"): target = stockpile
 		if is_instance_valid(target): hud.pick_stop(target,queued)
-		else: notify("Click a friendly Depot or deployed Cargo truck to pin it.")
+		else: notify("Click a friendly %s to pin it." % $Interface.payers_text())
 		return
 	if pending_unit_command == "attack":
 		target = pick_target(screen,"enemies")
@@ -874,7 +877,7 @@ func issue_card_order(screen, queued := false) -> void:
 			if unit.team != "player" or not unit.is_selected or not unit.is_cargo_vehicle: continue
 			var point_or_target: Vector3 = target.global_position if is_instance_valid(target) else ground_point
 			if not unit.stop_valid(pending_unit_command,target if is_instance_valid(target) and not (target.is_in_group("supply_crates") and pending_unit_command == "unload") else null,point_or_target):
-				notify("Trains load and unload at friendly Depots, Keeps and Railheads." if unit.is_in_group("rail_trains") else "Can't %s there." % pending_unit_command); continue
+				notify(("Trains load and unload at friendly Keeps and Railheads." if store() == "Keep" else "Trains load and unload at friendly Depots, Keeps and Railheads.") if unit.is_in_group("rail_trains") else "Can't %s there." % pending_unit_command); continue
 			give_order(unit,{kind = pending_unit_command, target = target if is_instance_valid(target) else null, point = point_or_target},queued)
 			ordered += 1
 		if ordered > 0:
