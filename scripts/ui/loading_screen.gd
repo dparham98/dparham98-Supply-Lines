@@ -56,6 +56,15 @@ func begin(path: String, summary: String) -> void:
 	report.threaded = ResourceLoader.load_threaded_request(path,"PackedScene",false) == OK
 	_go("load" if report.threaded else "build")
 
+## Takes the map this screen began loading in the background, if nothing has taken it yet, waiting for it on the main
+## thread. Called when the screen is dropped mid-load (MatchSetup.to_menu), before the next scene loads: a load left
+## running would load the same scenes at the same time (the menu's faction cards hold the map's unit models), and Godot
+## 4.7 with Terrain3D does not survive two loads building one scene at once.
+func settle() -> void:
+	if report.get("threaded",false) and stage in ["load","build"]:
+		ResourceLoader.load_threaded_get(map_path)
+		report.threaded = false
+
 func _go(next: String) -> void:
 	stage = next
 	_frames = 0

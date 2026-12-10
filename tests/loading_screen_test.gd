@@ -119,13 +119,10 @@ func run() -> void:
 	menu = await scene_named("MainMenu")
 	if not check(menu != null and not setup.loading and not is_instance_valid(setup._screen) and not paused,"Back to the menu drops the loading screen"): return
 	if not check(menu.get_node("%ShadowQuality").selected == 0,"The menu shows the saved choice: High"): return
-	# The load that was dropped is left to finish first. A map with a Terrain3D ground (docs/TERRAIN3D.md) cannot
-	# be loaded with a blocking call while a background load of it is still under way and its last match has just
-	# been freed: the two wait on each other. The game never does that; a match always starts behind the screen.
-	for wait in range(400):
-		if ResourceLoader.load_threaded_get_status(setup.map_path()) != ResourceLoader.THREAD_LOAD_IN_PROGRESS: break
-		await create_timer(0.05).timeout
-	if not check(ResourceLoader.load_threaded_get_status(setup.map_path()) != ResourceLoader.THREAD_LOAD_IN_PROGRESS,"The dropped load should finish in the background"): return
+	# The dropped load was taken before the menu loaded (LoadingScreen.settle): left running, it would build the
+	# map's unit models while the menu's faction cards load the same ones, which Godot 4.7 with Terrain3D does not
+	# survive reliably (docs/LOADING_SCREEN.md).
+	if not check(ResourceLoader.load_threaded_get_status(setup.map_path()) != ResourceLoader.THREAD_LOAD_IN_PROGRESS,"Back to the menu should take the dropped load first, leaving nothing loading"): return
 	# A map run straight from the editor keeps its saved Sun.
 	settings.set_shadow_quality("off")
 	setup.configured = false

@@ -105,7 +105,9 @@ func _loaded() -> void:
 	match_ready.emit()
 ## A loading screen still up (Start pressed again, or back to the menu) goes.
 func _drop_screen() -> void:
-	if is_instance_valid(_screen): _screen.queue_free()
+	if is_instance_valid(_screen):
+		_screen.settle()
+		_screen.queue_free()
 	_screen = null
 	loading = false
 func playable(faction: StringName) -> bool:
