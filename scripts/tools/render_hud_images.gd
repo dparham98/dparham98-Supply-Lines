@@ -25,7 +25,7 @@ const ENTRIES := {
 	"drone": ["res://scenes/gameplay/drone.tscn","produce_drone","",35.0,1.0],
 	"cargo": ["res://scenes/gameplay/cargo_vehicle.tscn","produce_cargo","",40.0,1.0],
 	"truck": ["res://scenes/gameplay/depot_truck.tscn","produce_truck","",40.0,1.0],
-	"train": ["res://scenes/gameplay/train.tscn","produce_train","",40.0,1.0],
+	"train": ["res://scenes/gameplay/train.tscn","produce_train","",220.0,1.0],
 	"depot": ["res://scenes/gameplay/depot.tscn","","build_depot",35.0,1.0],
 	"barracks": ["res://scenes/gameplay/barracks.tscn","","build_barracks",35.0,1.0],
 	"tank_factory": ["res://scenes/gameplay/tank_factory.tscn","","build_factory",35.0,1.0],

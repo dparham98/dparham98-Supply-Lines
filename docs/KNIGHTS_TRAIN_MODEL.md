@@ -1,6 +1,8 @@
 # Knights train model
 
-Asked for on 2026-11-25. This is the Arthurian Knights' coal-fired take on the maglev car (docs/KNIGHTS_RAIL.md). On 2026-11-26 it was rebuilt as an armoured streamliner after the Knights tech concept art. It has a faceted bullet nose with cyan headlights and a raked dark-glass cockpit, and an ivory armoured hull under a team-blue roof cowling. There is a cab door, a wide blue-framed boarding door, and brass cooling louvers over the glowing coal reactor at the rear. Shrouded bogie sleds carry it. The materials are named `kt_*`, plus `brass` and `team_color`.
+Asked for on 2026-11-25 and redesigned on 2026-12-10 with the Arthurian Art Deco Dragon-Fantasy Sci-Fi visual identity (**Concept C — The Starfire Wyvern Express**). The earlier 2026-11-26 faceted bullet streamliner was transferred and refitted into brutalist dieselpunk livery for the Cyborg faction (`assets/models/units/maglev_train_cargo.glb`, built by `Blender/Vehicles/Maglev/build/build_cyborg_train.py`).
+
+The Knights train features a low-slung dark-obsidian wyvern hull framed by angled pearl-ivory prow armor and sovereign gold trim, a sculpted obsidian-and-gold Dragon Head prow with swept crown blades and glowing amber eyes/maw, a continuous stepped gold dorsal spine crest over a `team_color` saddle & rear collar, mid-hull Art Deco sunburst-louvered coal furnaces (`firebox_glow` / `firebox_embers`), flared luminous `team_color_glow` Art Deco dragon wings, twin cowled dorsal exhaust stacks (`stack_smoke_1`..`5`), and a gilded hexagonal tail lantern (`cargo_car_indicator`). Baked to `knights_train_painted_pbr` via `painterly_bake.py` with `team_color` and `team_color_glow` preserved for `TeamPaint.apply()`.
 
 ## The contract
 
@@ -25,7 +27,7 @@ The car spans about X ±1.75, Y 0.68–3.97 and Z ±5.45, like the Streamliner. 
   - **Out of coal:** only the banked embers glow, and there is no smoke.
 - Derailing uses the existing train's slew, roll and drop (`train.gd derail()`). Like the Streamliner, the car has no death clip.
 - `scenes/gameplay/knights_train.tscn` takes the model in its `Visuals` slot. Before this it borrowed the Streamliner.
-- Team paint repaints the roof cowling, the boarding-door frame and the cab-side panels.
+- Team paint repaints the dorsal saddle, rear collar, wing trunnion caps, tail lantern crown (`team_color`), and the illuminated Art Deco dragon wings (`team_color_glow`).
 - Selection icon: `assets/ui/renders/knights_train.png` (`icon_name()` returns `knights_train` for a coal-fuelled train). Portrait: `assets/ui/portraits/knights_train.png`. Production card (the Keep's Train tile): `sl_produce_knights_train.png`.
 - Rendered check: `tests/knights_rail_runtime_check.gd`.
 
