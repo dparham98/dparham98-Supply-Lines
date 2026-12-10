@@ -129,6 +129,7 @@
 [ext_resource type="AudioStream" path="res://assets/audio/music/cyborgs_theme.ogg" id="music_cyborgs_theme"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/cyborgs_theme_2.ogg" id="music_cyborgs_theme_2"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/cyborgs_main_to_assault.ogg" id="music_cyborgs_main_to_assault"]
+[ext_resource type="PackedScene" path="res://scenes/ui/end_screen.tscn" id="end_screen"]
 [sub_resource type="AudioStreamPolyphonic" id="music_voices"]
 polyphony = 4
 [sub_resource type="StyleBoxFlat" id="pause_panel"]
@@ -7701,6 +7702,7 @@ autowrap_mode = 3
 text = ""
 theme_override_font_sizes/font_size = 12
 [node name="PlaytestPanel" parent="." instance=ExtResource("playtest")]
+[node name="EndScreen" parent="." instance=ExtResource("end_screen")]
 [node name="PauseMenu" type="Control" parent="."]
 visible = false
 editor_description = "The pause menu (docs/MAIN_MENU.md): Esc or the Menu button pauses the game and shows it."

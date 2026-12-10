@@ -1,0 +1,440 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://scripts/ui/end_screen.gd" id="script"]
+[ext_resource type="Script" path="res://scripts/gameplay/match_stats.gd" id="stats"]
+[ext_resource type="Script" path="res://scripts/ui/stats_graph.gd" id="graph"]
+[ext_resource type="Theme" path="res://assets/ui/supply_lines_theme.tres" id="ui_theme"]
+[ext_resource type="PackedScene" path="res://scenes/ui/deco_frame.tscn" id="frame"]
+[sub_resource type="StyleBoxFlat" id="banner_panel"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.09,0.075,0.06,0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.72,0.52,0.26,1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+shadow_color = Color(0,0,0,0.55)
+shadow_size = 18
+[sub_resource type="StyleBoxFlat" id="score_panel"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.09,0.075,0.06,0.97)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.72,0.52,0.26,1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+shadow_color = Color(0,0,0,0.55)
+shadow_size = 18
+[sub_resource type="StyleBoxFlat" id="page"]
+content_margin_left = 18.0
+content_margin_top = 14.0
+content_margin_right = 18.0
+content_margin_bottom = 14.0
+bg_color = Color(0.06,0.052,0.045,0.93)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.45,0.36,0.22,1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+[sub_resource type="ButtonGroup" id="tabs"]
+[sub_resource type="ButtonGroup" id="series"]
+[node name="EndScreen" type="Control"]
+visible = false
+editor_description = "The end of a match (docs/END_SCREEN.md): the VICTORY or DEFEAT banner a moment after the skirmish has an outcome, then the score screen with Summary, Units, Buildings, Resources and Graphs for both sides. Stats keeps the numbers from the start of the match. The rows of each tab are filled in when it opens."
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("ui_theme")
+script = ExtResource("script")
+[node name="Stats" type="Node" parent="."]
+editor_description = "MatchStats: what each side made, built, lost, destroyed, collected and spent, and its graphs."
+script = ExtResource("stats")
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02,0.02,0.03,0.55)
+[node name="Banner" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+[node name="Panel" type="PanelContainer" parent="Banner"]
+custom_minimum_size = Vector2(620,0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("banner_panel")
+[node name="Frame" parent="Banner/Panel" instance=ExtResource("frame")]
+unique_name_in_owner = true
+layout_mode = 2
+[node name="Margin" type="MarginContainer" parent="Banner/Panel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 72
+theme_override_constants/margin_top = 64
+theme_override_constants/margin_right = 72
+theme_override_constants/margin_bottom = 56
+[node name="Body" type="VBoxContainer" parent="Banner/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+[node name="Title" type="Label" parent="Banner/Panel/Margin/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98,0.78,0.36,1)
+theme_override_font_sizes/font_size = 76
+text = "VICTORY"
+horizontal_alignment = 1
+[node name="Reason" type="Label" parent="Banner/Panel/Margin/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78,0.75,0.66,1)
+theme_override_font_sizes/font_size = 20
+text = "The enemy has nothing left."
+horizontal_alignment = 1
+autowrap_mode = 3
+[node name="MatchLine" type="Label" parent="Banner/Panel/Margin/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62,0.58,0.5,1)
+theme_override_font_sizes/font_size = 15
+text = "Two Lakes · 12:34"
+horizontal_alignment = 1
+[node name="Gap" type="Control" parent="Banner/Panel/Margin/Body"]
+custom_minimum_size = Vector2(0,14)
+layout_mode = 2
+mouse_filter = 2
+[node name="Buttons" type="HBoxContainer" parent="Banner/Panel/Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+[node name="ScoreButton" type="Button" parent="Banner/Panel/Margin/Body/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,42)
+layout_mode = 2
+tooltip_text = "The match's numbers for both sides: units, buildings, resources and graphs."
+text = "Score screen  (S)"
+custom_minimum_size = Vector2(190,44)
+[node name="KeepPlaying" type="Button" parent="Banner/Panel/Margin/Body/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,42)
+layout_mode = 2
+tooltip_text = "Back to the map, which goes on. The Score screen button at the top brings the numbers back."
+text = "Keep playing  (Esc)"
+custom_minimum_size = Vector2(190,44)
+[node name="BannerMenu" type="Button" parent="Banner/Panel/Margin/Body/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,42)
+layout_mode = 2
+tooltip_text = "Leave the match for the main menu."
+text = "Main menu"
+custom_minimum_size = Vector2(150,44)
+[node name="Score" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+visible = false
+theme_override_constants/margin_left = 70
+theme_override_constants/margin_top = 44
+theme_override_constants/margin_right = 70
+theme_override_constants/margin_bottom = 44
+[node name="Panel" type="PanelContainer" parent="Score"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("score_panel")
+[node name="ScoreFrame" parent="Score/Panel" instance=ExtResource("frame")]
+unique_name_in_owner = true
+layout_mode = 2
+[node name="Margin" type="MarginContainer" parent="Score/Panel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 60
+theme_override_constants/margin_top = 58
+theme_override_constants/margin_right = 60
+theme_override_constants/margin_bottom = 52
+[node name="Body" type="VBoxContainer" parent="Score/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+[node name="Head" type="HBoxContainer" parent="Score/Panel/Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 18
+[node name="ScoreTitle" type="Label" parent="Score/Panel/Margin/Body/Head"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98,0.78,0.36,1)
+theme_override_font_sizes/font_size = 44
+text = "VICTORY"
+size_flags_horizontal = 3
+[node name="Sides" type="VBoxContainer" parent="Score/Panel/Margin/Body/Head"]
+layout_mode = 2
+alignment = 1
+[node name="PlayerName" type="Label" parent="Score/Panel/Margin/Body/Head/Sides"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55,0.75,1,1)
+theme_override_font_sizes/font_size = 17
+text = "You (Cyborgs)"
+horizontal_alignment = 2
+[node name="EnemyName" type="Label" parent="Score/Panel/Margin/Body/Head/Sides"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1,0.55,0.5,1)
+theme_override_font_sizes/font_size = 17
+text = "AI (Knights)"
+horizontal_alignment = 2
+[node name="ScoreLine" type="Label" parent="Score/Panel/Margin/Body/Head/Sides"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62,0.58,0.5,1)
+theme_override_font_sizes/font_size = 14
+text = "Two Lakes · 12:34"
+horizontal_alignment = 2
+[node name="Tabs" type="HBoxContainer" parent="Score/Panel/Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 8
+[node name="TabSummary" type="Button" parent="Score/Panel/Margin/Body/Tabs"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,42)
+layout_mode = 2
+tooltip_text = "The match in ten lines, for both sides; the better of each pair is brighter."
+text = "1  Summary"
+custom_minimum_size = Vector2(150,38)
+toggle_mode = true
+button_group = SubResource("tabs")
+button_pressed = true
+[node name="TabUnits" type="Button" parent="Score/Panel/Margin/Body/Tabs"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,42)
+layout_mode = 2
+tooltip_text = "Each kind of unit: how many each side made, lost and killed."
+text = "2  Units"
+custom_minimum_size = Vector2(150,38)
+toggle_mode = true
+button_group = SubResource("tabs")
+[node name="TabBuildings" type="Button" parent="Score/Panel/Margin/Body/Tabs"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,42)
+layout_mode = 2
+tooltip_text = "Each kind of building: how many each side built, lost and razed."
+text = "3  Buildings"
+custom_minimum_size = Vector2(150,38)
+toggle_mode = true
+button_group = SubResource("tabs")
+[node name="TabResources" type="Button" parent="Score/Panel/Margin/Body/Tabs"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,42)
+layout_mode = 2
+tooltip_text = "Each resource: how much each side collected, spent and held at the end."
+text = "4  Resources"
+custom_minimum_size = Vector2(150,38)
+toggle_mode = true
+button_group = SubResource("tabs")
+[node name="TabGraphs" type="Button" parent="Score/Panel/Margin/Body/Tabs"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,42)
+layout_mode = 2
+tooltip_text = "Army, workers, buildings and resources over the match."
+text = "5  Graphs"
+custom_minimum_size = Vector2(150,38)
+toggle_mode = true
+button_group = SubResource("tabs")
+[node name="Pages" type="PanelContainer" parent="Score/Panel/Margin/Body"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("page")
+[node name="SummaryPage" type="ScrollContainer" parent="Score/Panel/Margin/Body/Pages"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_scroll_mode = 0
+[node name="Center" type="CenterContainer" parent="Score/Panel/Margin/Body/Pages/SummaryPage"]
+layout_mode = 2
+size_flags_horizontal = 3
+[node name="SummaryGrid" type="GridContainer" parent="Score/Panel/Margin/Body/Pages/SummaryPage/Center"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(760,0)
+theme_override_constants/h_separation = 18
+theme_override_constants/v_separation = 6
+columns = 3
+[node name="UnitsPage" type="ScrollContainer" parent="Score/Panel/Margin/Body/Pages"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_scroll_mode = 0
+visible = false
+[node name="Center" type="CenterContainer" parent="Score/Panel/Margin/Body/Pages/UnitsPage"]
+layout_mode = 2
+size_flags_horizontal = 3
+[node name="UnitsGrid" type="GridContainer" parent="Score/Panel/Margin/Body/Pages/UnitsPage/Center"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(1000,0)
+theme_override_constants/h_separation = 18
+theme_override_constants/v_separation = 6
+columns = 8
+[node name="BuildingsPage" type="ScrollContainer" parent="Score/Panel/Margin/Body/Pages"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_scroll_mode = 0
+visible = false
+[node name="Center" type="CenterContainer" parent="Score/Panel/Margin/Body/Pages/BuildingsPage"]
+layout_mode = 2
+size_flags_horizontal = 3
+[node name="BuildingsGrid" type="GridContainer" parent="Score/Panel/Margin/Body/Pages/BuildingsPage/Center"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(1000,0)
+theme_override_constants/h_separation = 18
+theme_override_constants/v_separation = 6
+columns = 8
+[node name="ResourcesPage" type="ScrollContainer" parent="Score/Panel/Margin/Body/Pages"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_scroll_mode = 0
+visible = false
+[node name="Center" type="CenterContainer" parent="Score/Panel/Margin/Body/Pages/ResourcesPage"]
+layout_mode = 2
+size_flags_horizontal = 3
+[node name="ResourcesGrid" type="GridContainer" parent="Score/Panel/Margin/Body/Pages/ResourcesPage/Center"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(1000,0)
+theme_override_constants/h_separation = 18
+theme_override_constants/v_separation = 6
+columns = 8
+[node name="GraphsPage" type="VBoxContainer" parent="Score/Panel/Margin/Body/Pages"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+[node name="Series" type="HBoxContainer" parent="Score/Panel/Margin/Body/Pages/GraphsPage"]
+layout_mode = 2
+theme_override_constants/separation = 6
+[node name="SeriesArmy" type="Button" parent="Score/Panel/Margin/Body/Pages/GraphsPage/Series"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,42)
+layout_mode = 2
+tooltip_text = "Show army over the match."
+text = "Army"
+custom_minimum_size = Vector2(0,32)
+toggle_mode = true
+button_group = SubResource("series")
+button_pressed = true
+[node name="SeriesWorkers" type="Button" parent="Score/Panel/Margin/Body/Pages/GraphsPage/Series"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,42)
+layout_mode = 2
+tooltip_text = "Show workers over the match."
+text = "Workers"
+custom_minimum_size = Vector2(0,32)
+toggle_mode = true
+button_group = SubResource("series")
+[node name="SeriesBuildings" type="Button" parent="Score/Panel/Margin/Body/Pages/GraphsPage/Series"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,42)
+layout_mode = 2
+tooltip_text = "Show buildings over the match."
+text = "Buildings"
+custom_minimum_size = Vector2(0,32)
+toggle_mode = true
+button_group = SubResource("series")
+[node name="SeriesStock" type="Button" parent="Score/Panel/Margin/Body/Pages/GraphsPage/Series"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,42)
+layout_mode = 2
+tooltip_text = "Show resources held over the match."
+text = "Resources held"
+custom_minimum_size = Vector2(0,32)
+toggle_mode = true
+button_group = SubResource("series")
+[node name="SeriesCollected" type="Button" parent="Score/Panel/Margin/Body/Pages/GraphsPage/Series"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,42)
+layout_mode = 2
+tooltip_text = "Show resources collected over the match."
+text = "Resources collected"
+custom_minimum_size = Vector2(0,32)
+toggle_mode = true
+button_group = SubResource("series")
+[node name="Graph" type="Control" parent="Score/Panel/Margin/Body/Pages/GraphsPage"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,260)
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+script = ExtResource("graph")
+[node name="Footer" type="HBoxContainer" parent="Score/Panel/Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+[node name="WatchReplay" type="Button" parent="Score/Panel/Margin/Body/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,42)
+layout_mode = 2
+tooltip_text = "Save this match's replay now and watch it in the replay viewer."
+text = "Watch replay"
+custom_minimum_size = Vector2(160,42)
+[node name="Rematch" type="Button" parent="Score/Panel/Margin/Body/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,42)
+layout_mode = 2
+tooltip_text = "Play the same match again, on the same map with the same sides."
+text = "Rematch"
+custom_minimum_size = Vector2(140,42)
+[node name="Spacer" type="Control" parent="Score/Panel/Margin/Body/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+[node name="BackToGame" type="Button" parent="Score/Panel/Margin/Body/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,42)
+layout_mode = 2
+tooltip_text = "Back to the map, which goes on."
+text = "Keep playing  (Esc)"
+custom_minimum_size = Vector2(190,42)
+[node name="ScoreMenu" type="Button" parent="Score/Panel/Margin/Body/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,42)
+layout_mode = 2
+tooltip_text = "Leave the match for the main menu."
+text = "Main menu"
+custom_minimum_size = Vector2(150,42)
+[node name="Reopen" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -90.0
+offset_top = 54.0
+offset_right = 90.0
+offset_bottom = 90.0
+grow_horizontal = 2
+tooltip_text = "The match is over: its numbers for both sides."
+text = "Score screen"
