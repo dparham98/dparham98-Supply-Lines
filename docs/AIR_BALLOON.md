@@ -25,6 +25,7 @@ A launch is refused, with the reason told, when:
 - **Short for the manifest:** the Keep's stock can't pay the manifest plus the balloon's Wood. The notice names the kind it lacks.
 - **Unexplored point:** on maps with fog of war, the point is on land the side has never explored. It needn't be in sight now.
 - **No room:** there is no open land near the point to set crates on.
+- **Occupied point:** the point itself is on a building, construction site or mine (your own or another side's, such as another Keep), trees or water. A Farm's field is fine, and so are units standing on open land. The targeting cursor shows the refusal before the click (play-test of 2026-12-10; `Keep.balloon_can_land`).
 
 ## What the balloon does
 
@@ -86,6 +87,7 @@ It takes no housing.
     - the page and its tiles;
     - the 4-crate cap and taking crates off;
     - unexplored land refused, explored land out of sight taken;
+    - a point on either Keep, a building or a mine, or on water, refused, and nothing taken; a Farm and open land taken;
     - the stock paying;
     - the four crates landing;
     - a refusal short of Coal;

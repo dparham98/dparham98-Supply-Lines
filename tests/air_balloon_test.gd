@@ -55,6 +55,34 @@ func run() -> void:
 	tile.pressed.emit()
 	if not check(game.pending_unit_command == "launch_balloon" and game.armed(),"Launch balloon should arm a click on the map"): return
 	game.cancel_armed()
+	# It lands only on open land or a Farm (play-test of 2026-12-10): never on another Keep, any building or mine,
+	# trees or water. Refused, it takes nothing.
+	var ground = get_first_node_in_group("terrain_grid")
+	var other_keep: Node3D = null
+	for node in get_nodes_in_group("keeps"): if node != keep: other_keep = node
+	var occupied := [keep.global_position]
+	if other_keep != null: occupied.append(other_keep.global_position)
+	for group in ["production_buildings","houses","mines"]:
+		for node in get_nodes_in_group(group): occupied.append(node.global_position)
+	if not check(occupied.size() >= 3,"The map should have a second Keep and other buildings to test with (%d)" % occupied.size()): return
+	for point in occupied:
+		var said: String = keep.balloon_refusal(point)
+		if not check(said.contains("can't land"),"A balloon sent onto a building at %s should be refused: '%s'" % [point,said]): return
+	if not check(not keep.launch_balloon(keep.global_position) and keep.stockpile.amount(&"wood") == 50 and newest_balloon() == null,"A refused launch should take no Wood and send no balloon"): return
+	var water := Vector3.INF
+	for z in range(0,ground.grid_size.y,4):
+		for x in range(0,ground.grid_size.x,4):
+			var cell := Vector2i(x,z)
+			if ground.get_terrain(cell) == ground.Terrain.WATER and CrateYard.free_cell(self,ground.tile_to_world(cell),0,8) != null and water == Vector3.INF: water = ground.tile_to_world(cell)
+	if water != Vector3.INF and not check(keep.balloon_refusal(water).contains("can't land"),"A balloon sent onto water should be refused"): return
+	var farm: Node3D = load("res://scenes/gameplay/farm.tscn").instantiate()
+	farm.team = "player"
+	farm.position = far+Vector3(0,0,16)
+	game.get_node("Entities/Buildings").add_child(farm)
+	farm.set_process(false)
+	if not check(keep.balloon_refusal(farm.global_position).is_empty(),"A balloon may land on a Farm: '%s'" % keep.balloon_refusal(farm.global_position)): return
+	farm.free()
+	if not check(keep.balloon_refusal(far).is_empty(),"A balloon may land on open land"): return
 	# Launched: 20 Wood, four crates aboard, the fifth left beside the Keep.
 	if not check(keep.launch_balloon(far),"With crates and Wood the Keep should launch"): return
 	var balloon := newest_balloon()
