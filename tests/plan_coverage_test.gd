@@ -3,6 +3,8 @@ extends SceneTree
 # footprint stick out of the range (docs/DEPOT_RANGE.md). Every corner used to have to be inside, so with the
 # 26.25 m range a Barracks beside a Depot waited for energy for ever. Outside every range the preview says so.
 # The preview is green, yellow or red by whether the site can be built and paid for, and lists the stock in range.
+# Since Phase 2 no building costs energy (docs/ECONOMY_REPORT.md), so the test gives its Barracks the old 80 E to keep
+# the range rule for paying a building's energy covered.
 var game: Node3D
 var network: Node
 func _initialize() -> void: call_deferred("run")
@@ -29,6 +31,9 @@ func site(kind: StringName, from: Vector3, least: float, most: float, corner_bey
 	return Vector3.INF
 func run() -> void:
 	root.size = Vector2i(1280,900)
+	var barracks_stats: Resource = load("res://assets/buildings/barracks.tres")
+	if not check(barracks_stats.energy_cost == 0,"Phase 2: a Barracks costs no energy"): return
+	barracks_stats.energy_cost = 80
 	game = load("res://scenes/maps/balanced_skirmish.tscn").instantiate()
 	root.add_child(game)
 	for frame in range(3): await process_frame

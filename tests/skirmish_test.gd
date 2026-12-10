@@ -50,13 +50,15 @@ func run() -> void:
 	assert(worker.order == "gather")
 	worker.set_selected(false)
 	await screenshot("skirmish_start")
-	# Gathering must continue without selection and credit only delivered cargo.
+	# Gathering must continue without selection and credit only delivered cargo, until there is iron for a Barracks
+	# and one soldier (Phase 2: a Barracks is 0 E / 100 I).
+	var needed: int = load("res://assets/buildings/barracks.tres").iron_cost+load("res://assets/units/infantry.tres").iron_cost
 	for i in range(20000):
 		step(1.0/60)
 		assert(game.ground.get_terrain(worker.grid_position) in [0,2])
 		if worker.cargo > 0: assert(game.ore_delivered+worker.cargo == ore.amount-ore.remaining)
-		if game.ore >= 85: break
-	assert(game.ore >= 85, "Gathering did not deliver sufficient Ore")
+		if game.ore >= needed: break
+	assert(game.ore >= needed, "Gathering did not deliver sufficient Ore")
 	assert(game.ore == game.ore_delivered)
 	var delivered: int = game.ore_delivered
 	game.get_node("DepotNetwork").select_depot(game.depot)
@@ -64,7 +66,7 @@ func run() -> void:
 	barracks = get_nodes_in_group("production_buildings")[0]
 	barracks.set_process(false)
 	assert(barracks.request_unit(&"infantry"))
-	assert(game.ore == delivered-85)
+	assert(game.ore == delivered-needed)
 	assert(not barracks.request_unit(&"infantry"))
 	for i in range(660): step(1.0/60)
 	assert(game.units_printed == 1 and barracks.queue == 0)

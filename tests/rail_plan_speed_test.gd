@@ -9,6 +9,22 @@ func check(value: bool, message: String) -> bool:
 	push_error(message); quit(1); return false
 func shape(rails) -> Array:
 	return rails.pending.map(func(e): return [e.kind,(e.transform as Transform3D).origin.snapped(Vector3.ONE*0.01)])
+## Turns the open cells between `inner` and `outer` metres from `centre` into forest, as a wood walling it in would be.
+func plant_ring(centre: Vector3, inner: float, outer: float) -> void:
+	var ground = game.ground
+	var middle: Vector2i = ground.get_tile_at_position(centre)
+	var span := ceili(outer)+1
+	for dz in range(-span,span+1):
+		for dx in range(-span,span+1):
+			var cell := middle+Vector2i(dx,dz)
+			var distance := Vector2(dx,dz).length()
+			if distance < inner or distance > outer or not ground.is_tile_in_bounds(cell): continue
+			var tile: Dictionary = ground.tiles[cell.y*ground.grid_size.x+cell.x]
+			if tile.terrain not in [0,2]: continue
+			tile.terrain = 3
+			tile.terrain_buildable = false
+			tile.walkable = false
+			tile.buildable = false
 func run() -> void:
 	game = load("res://scenes/maps/lakes_skirmish.tscn").instantiate()
 	root.add_child(game)
@@ -20,10 +36,14 @@ func run() -> void:
 	var mines := get_nodes_in_group("mines")
 	mines.sort_custom(func(a,b): return a.global_position.distance_to(depot.global_position) < b.global_position.distance_to(depot.global_position))
 	# A mine in a pocket of open ground walled in by trees: no track can reach it, and no search is run to find that.
+	# Two Lakes V2 cleared the woods that walled mines in, so the test plants a ring of trees round the nearest iron
+	# mine 60 m or more from the Depot.
 	var walled: Node3D = null
 	for mine in mines:
-		if rails.suggest_route(depot,mine) == 0 and rails._router.last_expanded == 0: walled = mine; break
-	if not check(walled != null,"A walled-in mine should be turned down without a search"): return
+		if walled == null and mine.get("on_coal") != true and mine.global_position.distance_to(depot.global_position) >= 60.0: walled = mine
+	if not check(walled != null,"No iron mine 60 m or more from the Depot"): return
+	plant_ring(walled.global_position,rails.target_reach(walled)+3.0,rails.target_reach(walled)+6.0)
+	if not check(rails.suggest_route(depot,walled) == 0 and rails._router.last_expanded == 0,"A walled-in mine should be turned down without a search: %d states" % rails._router.last_expanded): return
 	var pocket = rails._router._pocket(rails._router._disc(walled.global_position,rails.target_reach(walled)),null)
 	if not check(pocket != null and pocket.size() < rails._router.pocket_cap,"The walled-in mine should sit in a closed pocket"): return
 	# A reachable mine some way off, through open ground.
@@ -59,6 +79,8 @@ func run() -> void:
 		point.y = 0.0
 		rails._drag_tried = null
 		rails.suggest_route(depot,far)
+		# A point on the shortest track itself keeps the track as it is, with no search to follow.
+		if rails.near_plan(point,1.5): continue
 		if rails.drag_route(point) and rails._router.last_expanded > 2000: pull = point; at_once = shape(rails); break
 	if not check(pull != Vector3.INF,"No long drag found to follow"): return
 	rails.route_via = null

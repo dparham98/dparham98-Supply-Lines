@@ -86,7 +86,7 @@ func run() -> void:
 	# The start and training times.
 	var start = load("res://scenes/maps/starts/knights_start.tscn").instantiate()
 	var keep_probe = start.get_node("Keep")
-	if not check(keep_probe.initial_food == 150 and keep_probe.initial_wood == 100 and keep_probe.initial_iron == 50 and keep_probe.initial_energy == 0,"A Knights start Keep holds 150 F, 100 W, 50 I and no energy"): return
+	if not check(keep_probe.initial_food == 120 and keep_probe.initial_wood == 70 and keep_probe.initial_iron == 50 and keep_probe.initial_energy == 0,"A Knights start Keep holds 120 F, 70 W, 50 I and no energy (Phase 2: the pre-built Farm is taken off its stock)"): return
 	if not check(start.get_children().filter(func(n): return n.name.begins_with("ForesterMaiden")).size() == 2 and start.get_children().filter(func(n): return n.is_in_group("supply_crates") or n.name.contains("Crate")).is_empty(),"A Knights start has two Foresters and no Food crate"): return
 	start.free()
 	for pair in [["forester_maiden",12.0],["warhound",7.0],["round_table_marine",15.0],["grail_sentinel",15.0],["questing_marine",17.0],["azure_dragon",40.0]]:
@@ -163,9 +163,13 @@ func run() -> void:
 			saw_basket = saw_basket or (model._kit_meshes[&"FoodBasket"].visible and model._kit_meshes[&"HarvestGrapes"].visible)
 	if not check(picked_cells.size() >= 7 and saw_pick and saw_basket and saw_empty_basket,"Farmer should harvest different vines and carry her basket to the Keep"): return
 	var per_minute: int = roundi((keep.stockpile.amount(&"food")-food_before)/2.0)
-	print("Farm %.1f m from the Keep's centre: %d Food a minute" % [farm.global_position.distance_to(keep.global_position),per_minute])
-	if not check(per_minute >= 80 and per_minute <= 90,"A Farm with one Forester should yield 80 to 90 Food a minute, gave %d" % per_minute): return
-	if not check(farmer.state in ["Picking fruit","Returning","Returning cargo"] or farmer.order == "gather","The Forester should be farming: '%s'" % farmer.state): return
+	var soil := "lakeside" if farm.lakeside else ("desert" if farm.desert else "grass")
+	print("Farm %.1f m from the Keep's centre, on %s: %d Food a beat, %d Food a minute" % [farm.global_position.distance_to(keep.global_position),soil,farm.food_per_beat(),per_minute])
+	# Phase 2 Farm yields (docs/KNIGHTS_ECONOMY.md): one Forester on inland grass about 65 to 70 Food a minute, on dry
+	# desert about 45 to 50, by a lake about 130 to 140 (2, 1 and 4 Food a 0.7 s beat).
+	var expected: Vector2i = {"grass": Vector2i(60,75), "desert": Vector2i(40,55), "lakeside": Vector2i(120,145)}[soil]
+	if not check(per_minute >= expected.x and per_minute <= expected.y,"A Farm with one Forester on %s should yield %d to %d Food a minute, gave %d" % [soil,expected.x,expected.y,per_minute]): return
+	if not check(farmer.state in ["Picking fruit","Returning","Returning cargo"] or farmer.state.begins_with("Delivering to") or farmer.order == "gather","The Forester should be farming: '%s'" % farmer.state): return
 	# A second worker is refused.
 	var second = game.get_node("Entities/Units/ForesterMaiden2")
 	place(second,farm.global_position+Vector3(3,0,4))
@@ -197,7 +201,8 @@ func run() -> void:
 	await process_frame
 	var after_raid: int = keep.stockpile.amount(&"food")
 	step([farmer,farm],30.0)
-	if not check(not farm.raided and keep.stockpile.amount(&"food") > after_raid+20,"A Farm should yield again once the raider leaves: +%d" % (keep.stockpile.amount(&"food")-after_raid)): return
+	# A quarter of a minute's yield in the 30 s, which leaves the Farmer time to walk back from shelter.
+	if not check(not farm.raided and keep.stockpile.amount(&"food") > after_raid+per_minute/4,"A Farm should yield again once the raider leaves: +%d in 30 s at %d a minute" % [keep.stockpile.amount(&"food")-after_raid,per_minute]): return
 	# The Farmer stays a Farmer: no moving, felling or building.
 	if not check(farmer.farmer and farmer.farm == farm and game.get_node("Interface").object_name(farmer) == "Farmer","A Forester sent to a Farm should become its Farmer"): return
 	farmer.command_move(keep.global_position+Vector3(-6,0,-6))

@@ -30,12 +30,19 @@ func run() -> void:
 	if not check(temple.covering_depots().has(depot),"The Depot's range should cover the Temple"): return
 	if not check(temple.get_node("Visuals/Model").scene_file_path == "res://scenes/models/temple_of_science_model.tscn","The Temple should carry its placeholder model in the Visuals slot"): return
 	var spec: Dictionary = network.plan_spec(&"temple_of_science")
-	if not check(spec.get("title") == "Temple of Science" and spec.get("size") == Vector2i(6,6) and spec.get("energy") == 150 and spec.get("iron") == 60,"Temple plan spec should be 6 x 6 for 150 E / 60 I: %s" % spec): return
+	if not check(spec.get("title") == "Temple of Science" and spec.get("size") == Vector2i(6,6) and spec.get("energy") == 0 and spec.get("iron") == 120,"Temple plan spec should be 6 x 6 for 0 E / 120 I (Phase 2): %s" % spec): return
 	if not check(spec.get("model") != null,"The Temple's plan should know its model"): return
 	var hud = game.get_node("Interface")
 	if not check(hud.build_menu.get_node_or_null("Actions/Temple") != null,"The Build page has no Temple tile"): return
 	# A plan for one builds a working Temple.
-	var plan = network.queue_plan(depot.global_position+Vector3(14,0,4),&"temple_of_science",depot,true,false)
+	# The free 6 x 6 site in the Depot's range nearest 14 m east of it, clear of the exercise's track and Temple.
+	var site := Vector3.INF
+	for dz in range(-20,21,2):
+		for dx in range(-20,21,2):
+			var point: Vector3 = depot.global_position+Vector3(dx,0,dz)
+			if Vector2(dx,dz).length() >= 9.0 and network.can_place_size(point,depot,Vector2i(6,6)) and (site == Vector3.INF or point.distance_to(depot.global_position+Vector3(14,0,4)) < site.distance_to(depot.global_position+Vector3(14,0,4))): site = point
+	if not check(site != Vector3.INF,"No free Temple site in the Depot's range"): return
+	var plan = network.queue_plan(site,&"temple_of_science",depot,true,false)
 	if not check(is_instance_valid(plan),"A Temple plan could not be queued: "+game.message): return
 	depot.stockpile.deposit(&"iron",60)
 	var built = plan.complete_from_stock()

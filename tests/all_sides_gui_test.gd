@@ -23,6 +23,9 @@ func run() -> void:
 	var depot = game.get_node("Entities/Buildings/WorkshopDepot")
 	var rig = game.get_node("CameraRig")
 	rig.set_process(false)
+	# Centre the view between the wood stand and the Depot, so both workers stand clear of the HUD's strips: from the
+	# start view the West worker sat under the control group tabs.
+	rig.focus_position(source.global_position.lerp(depot.global_position,0.5))
 	for frame in range(180): rig.advance_camera(1.0/60)
 	var camera: Camera3D = rig.camera
 	var meshes: Array = preload("res://scripts/units/selection_bounds.gd").meshes(source)

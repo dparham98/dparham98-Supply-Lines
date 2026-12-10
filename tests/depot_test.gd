@@ -21,10 +21,11 @@ func run() -> void:
 	var first = game.depot
 	assert(first.energy == 500 and first.iron == 0)
 	assert(not first.request_infantry())
-	first.iron = 100
+	# Enough iron for the Cargo vehicle (20 I) and a worker-built Depot (Phase 2: 0 E / 55 I).
+	first.iron = 135
 	assert(not first.request_infantry())
 	assert(first.request_cargo())
-	assert(first.energy == 400 and first.iron == 80)
+	assert(first.energy == 400 and first.iron == 115)
 	# Find a valid nearby footprint through the same placement gate used by input.
 	var point := Vector3.ZERO
 	for x in range(-25,26,10):
@@ -33,26 +34,26 @@ func run() -> void:
 			if network.can_place(candidate,first): point = candidate
 	assert(point != Vector3.ZERO)
 	assert(not network.construct(first.global_position))
-	assert(first.energy == 400 and first.iron == 80)
+	assert(first.energy == 400 and first.iron == 115)
 	assert(network.construct(point))
 	var second = network.selected
 	second.set_process(false)
 	assert(second.energy == 0 and second.iron == 0)
-	assert(first.energy == 380 and first.iron == 60)
+	assert(first.energy == 400 and first.iron == 60)
 	assert(not second.request_infantry())
 	# An overlapping rich neighbour must never silently pay for the selected Depot.
 	assert(not network.construct(first.global_position+Vector3(20,0,20)))
-	assert(first.energy == 380 and first.iron == 60)
+	assert(first.energy == 400 and first.iron == 60)
 	network.select_depot(first)
 	# A selected building shows every friendly Depot's range (docs/HUD_POLISH.md).
 	assert(first.get_node("Territory").visible and second.get_node("Territory").visible == (second.team == "player"))
 	assert(first.request_truck())
 	# Queued behind the Cargo vehicle, the truck is paid for when it starts (docs/PRODUCTION_QUEUE.md).
-	assert(first.energy == 380 and first.iron == 60 and first.can_cancel_queued(1) and not first.can_cancel_queued(0))
+	assert(first.energy == 400 and first.iron == 60 and first.can_cancel_queued(1) and not first.can_cancel_queued(0))
 	# Complete both jobs through the original printer exit logic.
 	first._process(3.1)
 	first._process(first.current_seconds()+0.1)
-	assert(first.energy == 230 and first.iron == 30)
+	assert(first.energy == 250 and first.iron == 30)
 	var printed_truck: Node3D
 	for unit in get_nodes_in_group("units"):
 		unit.set_process(false)
@@ -66,27 +67,15 @@ func run() -> void:
 	assert(is_instance_valid(printed_truck) and printed_truck._claimed.size() == 1)
 	printed_truck.global_position = old_position
 	printed_truck.set_selected(false)
-	# Capture is uncontested proximity, resets when contested, retains inventory.
+	# Phase 1 removed capture: an enemy standing uncontested beside a Depot leaves it its owner's, stock and all.
 	var worker = game.get_node("Entities/Units/Infantry")
 	var enemy = game.get_node("Entities/Units/Hostile")
-	worker.global_position = second.global_position+Vector3(9,0,0)
-	enemy.global_position = second.global_position+Vector3(-9,0,0)
-	second.update_capture(20)
-	assert(second.team == "player" and second.capture_progress == 0)
 	worker.global_position = first.global_position+Vector3(0,0,20)
+	enemy.global_position = second.global_position+Vector3(-9,0,0)
 	second.energy = 77
-	second.queue = 1
-	second.pending.append("cargo")
-	second.update_capture(4)
-	assert(second.team == "player" and second.capture_progress == 4)
-	second.update_capture(4)
-	assert(second.team == "enemy" and second.energy == 77 and second.queue == 0)
-	network.select_depot(second)
-	assert(not second.get_node("Territory").visible and not network.owned_selected())
+	second.update_capture(20)
+	assert(second.team == "player" and second.energy == 77 and second.capture_progress == 0)
 	enemy.global_position = first.global_position+Vector3(0,0,-40)
-	worker.global_position = second.global_position+Vector3(9,0,0)
-	second.update_capture(8)
-	assert(second.team == "player" and second.energy == 77)
 	# Deliver only to explicit friendly recipient, leaving neighbouring balance intact.
 	worker.global_position = second.global_position+Vector3(6,0,0)
 	worker.cargo = 10

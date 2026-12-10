@@ -69,7 +69,8 @@ func run() -> void:
 	destination.stockpile.withdraw(&"energy",2)
 	generator._process(1)
 	if not check(destination.stockpile.total() == 598 and generator.cycle_elapsed == 0 and destination.wood == 1,"Generator started without room for full output"): return
-	destination.stockpile.withdraw(&"energy",8)
+	# Room for exactly one full wood cycle (Phase 2: 5 energy for a wood).
+	destination.stockpile.withdraw(&"energy",generator.fuel_rules.wood_output-2)
 	generator._process(2)
 	if not check(destination.stockpile.total() == 599 and destination.wood == 0,"Generator did not consume one wood for bounded output"): return
 	print("STORAGE_BATCH_CHECKS_PASSED")

@@ -48,7 +48,6 @@
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_deliver.png" id="card_deliver"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_drop.png" id="card_drop"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_repair.png" id="card_repair"]
-[ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_capture.png" id="card_capture"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_produce_infantry.png" id="card_produce_infantry"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_produce_scout.png" id="card_produce_scout"]
 [ext_resource type="Texture2D" path="res://assets/ui/command_cards/sl_produce_grenadier.png" id="card_produce_grenadier"]
@@ -508,10 +507,6 @@ events = [SubResource("key_command_attack")]
 action = &"command_cancel"
 [sub_resource type="Shortcut" id="shortcut_command_cancel"]
 events = [SubResource("key_command_cancel")]
-[sub_resource type="InputEventAction" id="key_command_capture"]
-action = &"command_capture"
-[sub_resource type="Shortcut" id="shortcut_command_capture"]
-events = [SubResource("key_command_capture")]
 [sub_resource type="InputEventAction" id="key_command_deploy"]
 action = &"command_deploy"
 [sub_resource type="Shortcut" id="shortcut_command_deploy"]
@@ -4805,31 +4800,6 @@ icon = ExtResource("card_produce_hearth_wain")
 expand_icon = true
 icon_alignment = 1
 [node name="Key" type="Label" parent="Bottom/Body/Row/Commands/Main/ProduceHearthWain"]
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -22.0
-offset_top = 2.0
-offset_right = -5.0
-offset_bottom = 16.0
-grow_horizontal = 0
-mouse_filter = 2
-horizontal_alignment = 2
-theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
-theme_override_font_sizes/font_size = 11
-text = "?"
-[node name="Capture" type="Button" parent="Bottom/Body/Row/Commands/Main"]
-theme_type_variation = &"CommandCard"
-tooltip_text = "Click a neutral or enemy Depot and stay uncontested."
-shortcut = SubResource("shortcut_command_capture")
-layout_mode = 0
-custom_minimum_size = Vector2(46,46)
-text = ""
-icon = ExtResource("card_capture")
-expand_icon = true
-icon_alignment = 1
-[node name="Key" type="Label" parent="Bottom/Body/Row/Commands/Main/Capture"]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0

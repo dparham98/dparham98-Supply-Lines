@@ -58,7 +58,7 @@ func run() -> void:
 	rig.set_process(false)
 	rig.focus_hq()
 	for frame in range(180): rig.advance_camera(1.0/60)
-	if not check(first.rules.depot_energy_cost == 20 and first.rules.depot_iron_cost == 20,"Original Depot cost mismatch"): return
+	if not check(first.rules.depot_energy_cost == 0 and first.rules.depot_iron_cost == 55,"Phase 2 Depot cost mismatch (0 E / 55 I)"): return
 	await click(hud.get_node("Bottom/Body/Header/GlobalBuild"))
 	if not check(hud.build_menu.visible,"Build page failed through GUI"): return
 	var point := placement(Vector2i(6,6),first)
@@ -70,7 +70,7 @@ func run() -> void:
 	if not check(get_nodes_in_group("production_buildings").size() == 1,"Barracks world placement failed"): return
 	var barracks = get_nodes_in_group("production_buildings")[0]
 	barracks.set_process(false)
-	if not check(first.energy == 1920 and first.iron == 1940 and barracks.assigned_depot == first,"Barracks construction must pay exactly 80/60 locally"): return
+	if not check(first.energy == 2000 and first.iron == 1900 and barracks.assigned_depot == first,"Barracks construction must pay exactly 0/100 locally"): return
 	point = placement(Vector2i(8,8),first)
 	await click(hud.build_menu.get_node("Actions/TankFactory"))
 	if not check(game.global_plan_kind == &"tank_factory","Tank Factory GUI plan command failed"): return
@@ -79,7 +79,7 @@ func run() -> void:
 	if not check(get_nodes_in_group("production_buildings").size() == 2,"Factory world placement failed"): return
 	var factory = get_nodes_in_group("production_buildings")[1]
 	factory.set_process(false)
-	if not check(first.energy == 1770 and first.iron == 1840,"Factory construction must pay exactly 150/100 locally"): return
+	if not check(first.energy == 2000 and first.iron == 1725,"Factory construction must pay exactly 0/175 locally"): return
 	hud.close_build()
 	network.select_depot(null)
 	game.selected_building = barracks
@@ -89,10 +89,10 @@ func run() -> void:
 	await click(hud.card.get_node("ProduceGrenadier"))
 	await click(hud.card.get_node("PrintInfantry"))
 	# Only the Scout, first in the queue, is paid for yet (docs/PRODUCTION_QUEUE.md).
-	if not check(barracks.queue == 3 and first.energy == 1735 and first.iron == 1830,"Barracks roster GUI costs mismatch: %d E, %d I" % [first.energy,first.iron]): return
+	if not check(barracks.queue == 3 and first.energy == 1965 and first.iron == 1715,"Barracks roster GUI costs mismatch: %d E, %d I" % [first.energy,first.iron]): return
 	if not check(not barracks.request_unit(&"tank") and barracks.queue == 3,"Barracks accepted invalid/over-cap production"): return
 	for i in range(3): barracks._process(12.1)
-	if not check(first.energy == 1570 and first.iron == 1785,"Each unit should be paid for as it starts: %d E, %d I" % [first.energy,first.iron]): return
+	if not check(first.energy == 1800 and first.iron == 1670,"Each unit should be paid for as it starts: %d E, %d I" % [first.energy,first.iron]): return
 	var ids: Array[StringName] = []
 	for unit in get_nodes_in_group("units"):
 		unit.set_process(false)
@@ -157,17 +157,7 @@ func run() -> void:
 	if not check(not waiting.try_construction_infantry() and waiting.construction_infantry_pending and waiting.queue == 0,"Blocked grant was lost or used paid queue capacity"): return
 	for cell in blocked: game.ground.set_tile_feature(cell,"occupied_by",null)
 	if not check(waiting.try_construction_infantry() and not waiting.try_construction_infantry(),"Unblocked grant failed or duplicated"): return
-	# A capture before the initial grant cancels it; recapture does not regenerate it.
-	start = game.ground.find_buildable_footprint(Vector2i(320,170),Vector2i(8,8))
-	var captured = network.establish(game.ground.tile_to_world(start+Vector2i(4,4)),0,0)
-	captured.set_process(false)
-	var enemy = game.get_node("Entities/Units/Hostile")
-	enemy.global_position = captured.global_position+Vector3(9,0,0)
-	captured.update_capture(8)
-	if not check(captured.team == "enemy" and not captured.construction_infantry_pending,"Capture did not cancel unclaimed construction grant"): return
-	captured.team = "player"
-	captured.ownership_changed.emit()
-	if not check(not captured.try_construction_infantry(),"Recapture regenerated construction grant"): return
+	# (Phase 1 removed Depot capture, and with it the check that a capture cancels an unclaimed grant.)
 	# Truck establishment follows the same one-time grant rule.
 	start = game.ground.find_buildable_footprint(Vector2i(360,170),Vector2i(8,8))
 	var truck = network.truck_scene.instantiate()
