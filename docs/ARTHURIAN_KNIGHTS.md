@@ -93,6 +93,12 @@ These are the conflicts with main's newer code, and how they were settled:
 `tests/arthurian_faction_test.gd` (headless) and `tests/arthurian_skirmish_runtime_check.gd` (rendered) were made
 with the faction. The full headless suite runs on the branch.
 
+## Wording: Keeps, never Depots
+
+The Knights have Keeps (and pitched Hearth-Wains) and workers, never Depots, Cargo trucks or Deforesters (play-test of 2026-12-10: a Knights Railhead's placement said "No Depot range here"). Text a side sees names its own supply building through `SupplySource.store_name(tree, team)` ("Keep" or "Depot"); `SupplySource.knights()` reads the faction the menu started the match with, or, on a map loaded straight, whether the side owns a Keep or Knights units. The HUD's `store()`, `payers_text()` and `builders_text()` wrap it. This covers plan previews and spacing notices, production, Forge and site status lines, the build page, Pin, Load/Unload, worker orders, train and rail notices, and the crate hover card. The Knights' plan previews show their stock as Food, Iron, Wood and Coal, with no Energy. Saved tooltips shared by both sides say "workers" or "stockpile".
+
+`tests/knights_no_depot_text_test.gd` plays the Knights on `arthurian_skirmish`. It selects their buildings inside and outside the Keep's range, their units and vehicles (Load, Unload, a misclick), the build page, Pin and each plan's preview. It reads every card, hint, state line, tile and notice, about 380 lines, and fails on any Depot, Cargo truck or Deforester.
+
 ## Next
 
 All three items from the original report are now in: the Farm and House (Round 2), the Air Balloon (`docs/AIR_BALLOON.md`) and the Chapterhouse model. Since 2026-11-29 the building is shown as the Academy (`Blender/Buildings/Chapterhouse/README.md`), built from the owner's Arthurian-Academy outputs. It replaced the Marine armory yard, which had replaced the chapel-barracks of PR #143 earlier that day.

@@ -289,7 +289,10 @@ func command_unload(node: Node3D = null, point = null) -> void:
 func _start_job(kind: String, node: Node3D, point = null) -> void:
 	if _crate_stop(node) and kind == "unload": point = node.global_position; node = null
 	if not stop_valid(kind,node,point):
-		game.notify("Trains load and unload at friendly Depots." if is_in_group("rail_trains") else ("Choose a crate or a Depot." if kind == "load" else "Choose a Depot, a deployed Cargo vehicle, or open ground."))
+		# Named as this side has them: the Knights have Keeps, Railheads and pitched Hearth-Wains (play-test of 2026-12-10).
+		var store := SupplySource.store_name(get_tree(),team)
+		var vehicle := "a pitched Hearth-Wain" if store == "Keep" else "a deployed Cargo vehicle"
+		game.notify(("Trains load and unload at friendly Keeps and Railheads." if store == "Keep" else "Trains load and unload at friendly Depots.") if is_in_group("rail_trains") else ("Choose a crate or a %s." % store if kind == "load" else "Choose a %s, %s, or open ground." % [store,vehicle]))
 		return
 	pack_supplies()
 	cancel_supply_route()
@@ -519,7 +522,7 @@ func command_return(target: Node3D = null) -> void:
 		# Only loose cargo aboard and crates on the manifest: unload it, then load the crates.
 		if crates.is_empty() and loose_to_depot and not manifest.is_empty() and order == "unload": order_queue.push_front({kind = "load", target = target, point = null, requires_target = true})
 	elif _site_stop(target) and not is_in_group("rail_trains"): command_fetch(target)
-	else: game.notify("Load a crate, or unload at a friendly Depot, a build site or on open ground.")
+	else: game.notify("Load a crate, or unload at a friendly %s, a build site or on open ground." % SupplySource.store_name(get_tree(),team))
 
 ## Fetch (docs/TRUCK_WORKSITES.md): brings a build site exactly what it still lacks. Materials aboard
 ## go first; the rest is loaded at the nearest Depot or deployed vehicle holding it. Trucks fetching

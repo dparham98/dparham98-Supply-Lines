@@ -736,7 +736,7 @@ shortcut = SubResource("shortcut_command_global_build")
 custom_minimum_size = Vector2(0,26)
 layout_mode = 2
 text = "Build…"
-tooltip_text = "Place unpaid construction plans anywhere on valid terrain. Deforesters and Depots no longer have their own build menus."
+tooltip_text = "Place unpaid construction plans anywhere on valid terrain."
 [node name="Focus" type="Button" parent="Bottom/Body/Header"]
 shortcut = SubResource("shortcut_camera_focus_selection")
 custom_minimum_size = Vector2(0,26)
@@ -4259,7 +4259,7 @@ theme_override_font_sizes/font_size = 11
 text = "?"
 [node name="Gather" type="Button" parent="Bottom/Body/Row/Commands/Main"]
 theme_type_variation = &"CommandCard"
-tooltip_text = "Click iron, wood or a material pile. Delivers to a friendly Depot."
+tooltip_text = "Click iron, wood or a material pile. Delivers to your nearest stockpile."
 shortcut = SubResource("shortcut_command_gather")
 layout_mode = 0
 custom_minimum_size = Vector2(46,46)
@@ -4284,7 +4284,7 @@ theme_override_font_sizes/font_size = 11
 text = "?"
 [node name="Fell" type="Button" parent="Bottom/Body/Row/Commands/Main"]
 theme_type_variation = &"CommandCard"
-tooltip_text = "Click a forest. Deforesters cut down the trees there and round it, and keep no wood.\nRight-click: autocast. Idle Deforesters fell the trees round where they are left."
+tooltip_text = "Click a forest. Workers cut down the trees there and round it, and keep no wood.\nRight-click: autocast. Idle workers fell the trees round where they are left."
 shortcut = SubResource("shortcut_command_fell")
 layout_mode = 0
 custom_minimum_size = Vector2(46,46)
@@ -4426,7 +4426,7 @@ theme_override_font_sizes/font_size = 11
 text = "?"
 [node name="DropMaterials" type="Button" parent="Bottom/Body/Row/Commands/Main"]
 theme_type_variation = &"CommandCard"
-tooltip_text = "Drop carried materials as a pile any Deforester can gather."
+tooltip_text = "Drop carried materials as a pile any worker can gather."
 shortcut = SubResource("shortcut_command_drop")
 layout_mode = 0
 custom_minimum_size = Vector2(46,46)
@@ -5393,7 +5393,7 @@ theme_override_font_sizes/font_size = 11
 text = "?"
 [node name="DeployCargo" type="Button" parent="Bottom/Body/Row/Commands/Main"]
 theme_type_variation = &"CommandCard"
-tooltip_text = "Deploy supplies for 2 s so Deforesters deliver here and crates can be prepared. Moving packs first."
+tooltip_text = "Deploy supplies for 2 s so workers deliver here and crates can be prepared. Moving packs first."
 shortcut = SubResource("shortcut_command_deploy")
 layout_mode = 0
 visible = false
@@ -5419,7 +5419,7 @@ theme_override_font_sizes/font_size = 11
 text = "?"
 [node name="Load" type="Button" parent="Bottom/Body/Row/Commands/Main"]
 theme_type_variation = &"CommandCard"
-tooltip_text = "Click a friendly Depot or deployed Cargo vehicle to collect its prepared crates. Shift queues."
+tooltip_text = "Click a friendly stockpile or deployed vehicle to collect its prepared crates. Shift queues."
 shortcut = SubResource("shortcut_command_load")
 layout_mode = 0
 visible = false
@@ -5471,7 +5471,7 @@ theme_override_font_sizes/font_size = 11
 text = "?"
 [node name="Unload" type="Button" parent="Bottom/Body/Row/Commands/Main"]
 theme_type_variation = &"CommandCard"
-tooltip_text = "Click a friendly Depot or deployed Cargo vehicle to unpack the carried crates. Shift queues."
+tooltip_text = "Click a friendly stockpile or deployed vehicle to unpack the carried crates. Shift queues."
 shortcut = SubResource("shortcut_command_unload")
 layout_mode = 0
 visible = false
@@ -5549,7 +5549,7 @@ theme_override_font_sizes/font_size = 11
 text = "?"
 [node name="MakeCrates" type="Button" parent="Bottom/Body/Row/Commands/Main"]
 theme_type_variation = &"CommandCard"
-tooltip_text = "Opens the crate page. Each resource tile sets down a full 25-unit crate beside this Depot."
+tooltip_text = "Opens the crate page. Each resource tile sets down a full 25-unit crate beside this building."
 shortcut = SubResource("shortcut_command_make_crates")
 layout_mode = 0
 custom_minimum_size = Vector2(46,46)

@@ -290,7 +290,8 @@ func refresh_state() -> void:
 	elif not materials_covered(): state = "Waiting for materials on site"
 	elif cost > energy_paid and energy_payer(energy_due(0)) == null:
 		state = "Waiting for %s · needs a %s whose range covers its centre, with %d %s" % [str(pay_kind),"Keep or Depot" if pay_kind == &"food" else "Depot",cost-energy_paid,"F" if pay_kind == &"food" else "E"]
-	else: state = "Materials on site · order %s to construct" % ("workers" if kind in [&"keep",&"chapterhouse",&"forge",&"dragon_yard"] else "Deforesters")
+	# The Knights' sites (any a Knights side plans) are built by workers; only the Cyborgs have Deforesters.
+	else: state = "Materials on site · order %s to construct" % ("workers" if kind in [&"keep",&"chapterhouse",&"forge",&"dragon_yard"] or SupplySource.knights(get_tree(),team) else "Deforesters")
 	refresh_label()
 func finish() -> Node3D:
 	var building = network.finish_plan(self)
@@ -321,7 +322,7 @@ func complete_from_stock() -> Node3D:
 		state = spacing_state(); refresh_label(); return null
 	var source = network.plan_payer(self)
 	if source == null:
-		state = "Waiting for pinned Depot coverage / funds" if pinned else "Waiting for friendly Depot coverage / funds"
+		state = "Waiting for %s %s coverage / funds" % ["pinned" if pinned else "friendly",SupplySource.store_name(get_tree(),team)]
 		refresh_label(); return null
 	var building = network.complete_plan(self,source)
 	if building != null:
@@ -337,7 +338,7 @@ func complete_from_stock() -> Node3D:
 	return building
 ## A Depot site now too close to a friendly Depot, for example one captured nearby: it waits, and can be cancelled.
 func spacing_state() -> String:
-	return "Blocked · a new %s must stand %s" % ["Keep" if kind == &"keep" else "Depot",network.spacing_reason()]
+	return "Blocked · a new %s must stand %s" % ["Keep" if kind == &"keep" else "Depot",network.spacing_reason(team)]
 ## Site line for labels and panels, for example "Iron on site 25/45 · built 0/45".
 func site_text() -> String:
 	var parts: PackedStringArray = []

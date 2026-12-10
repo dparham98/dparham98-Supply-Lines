@@ -559,7 +559,7 @@ func update_hover_card(mouse: Vector2) -> void:
 	var line := ""
 	var ratio := -1.0
 	if node.is_in_group("supply_crates"):
-		line = "%d / %d · not Depot storage\nVehicles load it · workers fill or gather" % [node.amount,node.CAPACITY]
+		line = "%d / %d · not %s storage\nVehicles load it · workers fill or gather" % [node.amount,node.CAPACITY,SupplySource.store_name(get_tree(),"player")]
 		ratio = float(node.amount)/node.CAPACITY
 	elif node.is_in_group("coal_cells"):
 		line = "%d left here · %d in this field" % [node.remaining,node.field_remaining()]

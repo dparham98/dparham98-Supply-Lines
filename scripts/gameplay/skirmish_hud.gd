@@ -106,7 +106,7 @@ const UNIT_BUTTONS := {
 	&"azure_dragon": "ProduceAzureDragon",
 	&"hearth_wain": "ProduceHearthWain",
 }
-const ARTHURIAN_UNIT_IDS := [&"forester_maiden",&"warhound",&"round_table_marine",&"grail_sentinel",&"questing_marine",&"azure_dragon"]
+const ARTHURIAN_UNIT_IDS := SupplySource.KNIGHTS_UNIT_IDS
 func production_button_id(unit_id: StringName) -> String:
 	return UNIT_BUTTONS.get(unit_id, "Produce"+str(unit_id).capitalize())
 ## Command cards: the ruby set, and the Knights' cobalt copies that match their HUD frame (docs/COMMAND_CARDS.md).
@@ -115,6 +115,11 @@ const KNIGHTS_CARD_FOLDER := "res://assets/ui/command_cards/knights/"
 const KNIGHTS_SLOT: StyleBox = preload("res://assets/ui/knights_slot_empty.tres")
 ## Where set_card() looks first: the Knights' folder in a Knights match.
 var card_folder := CARD_FOLDER
+## Text names the player's own supply buildings: the Knights have Keeps (and pitched Hearth-Wains) and workers,
+## never Depots, Cargo trucks or Deforesters (play-test of 2026-12-10).
+func store() -> String: return SupplySource.store_name(get_tree(),"player") if is_inside_tree() else "Depot"
+func payers_text() -> String: return "Keep or pitched Hearth-Wain" if store() == "Keep" else "Depot or deployed Cargo truck"
+func builders_text() -> String: return "workers" if store() == "Keep" else "Deforesters"
 func has_arthurian_faction() -> bool:
 	if not is_inside_tree(): return false
 	for node in get_tree().get_nodes_in_group("keeps"):
@@ -1706,8 +1711,8 @@ func _fill_contents() -> void:
 		name_label.text = "Construction plans"
 		_set_state(bank_line)
 		info.get_node("HealthText").text = "%d pending" % get_tree().get_nodes_in_group("construction_plans").filter(func(p): return p.team == "player").size()
-		info.get_node("Details").text = "Place on valid terrain, or on a pile.\nDeliver iron to the footprint, then\norder Deforesters to construct; a covering\nstockpile pays the energy as they build."
-		hint_text = "B opens this page; each tile's key places that plan. Pin (P) makes new plans pay only from one Depot or deployed Cargo truck you pick on the map or minimap.\n"+bank_hint
+		info.get_node("Details").text = "Place on valid terrain, or on a pile.\nDeliver wood and iron to the footprint,\nthen order workers to construct it." if store() == "Keep" else "Place on valid terrain, or on a pile.\nDeliver iron to the footprint, then\norder Deforesters to construct; a covering\nstockpile pays the energy as they build."
+		hint_text = "B opens this page; each tile's key places that plan. Pin (P) makes new plans pay only from one %s you pick on the map or minimap.\n" % payers_text()+bank_hint
 		return
 	if is_instance_valid(node) and (node.is_in_group("forest_cells") or node.is_in_group("coal_cells")):
 		show_cell(node)
@@ -1723,7 +1728,7 @@ func _fill_contents() -> void:
 		if node.kind == &"rail":
 			info.get_node("HealthText").text = "Unpaid · no resources reserved"
 			info.get_node("Details").text = "%s\nCost %d E / %d I\nPayer: %s\nDoes not block movement" % [node.state,node.spec.energy,node.spec.iron,payer_text]
-			hint_text = "Rail completes when the tile is clear and one covering Depot can pay. Cancel is free."
+			hint_text = "Rail completes when the tile is clear and one covering %s can pay. Cancel is free." % store()
 		else:
 			info.get_node("HealthText").text = ("Materials on site" if node.materials_covered() else "Needs materials on site") if not node.state.begins_with("Constructing") else node.state
 			# A line a material, and the energy only when it costs any, so a two-material plan fits (docs/HUD_EXTRAS.md).
@@ -1816,7 +1821,7 @@ func _fill_contents() -> void:
 	elif node.is_in_group("production_buildings"):
 		commands.get_node("Title").text = node.stats.display_name.to_upper()+" · PRODUCTION"
 		var payer = node.assigned_depot
-		_set_state("%s · %s" % [team_label(node),("pays from "+str(payer.name)) if node.source_friendly() else "no friendly Depot in range"])
+		_set_state("%s · %s" % [team_label(node),("pays from "+str(payer.name)) if node.source_friendly() else "no friendly %s in range" % store()])
 		if node.queue > 0 and not node.pending.is_empty():
 			var waiting: bool = not node.waiting_for.is_empty()
 			var value := short_wait(node.waiting_for) if waiting else "%d%% · %s s left" % [roundi(node.fraction()*100),_seconds(ceilf(node.seconds_left()))]
@@ -1837,7 +1842,7 @@ func _fill_contents() -> void:
 			var rows := [primary,["Iron",grouped(payer.iron)],["Queue","%d / %d" % [node.queue,node.stats.queue_limit]]]
 			if payer.is_in_group("keeps"): rows.append(["Housing",KnightHousing.text(get_tree(),node.team)])
 			set_stats(rows)
-		info.get_node("Details").text = "Pays from a friendly Depot or Keep whose range covers it:
+		info.get_node("Details").text = "Pays from a friendly "+store()+" whose range covers it:
 the one shown while it can, else another that can."
 		if node.source_friendly():
 			for scene in node.stats.unit_scenes:
@@ -1860,7 +1865,7 @@ the one shown while it can, else another that can."
 			train_tile.disabled = not train_refusal.is_empty()
 			if train_tile.disabled: explain(train_tile,true,train_refusal)
 			else: train_tile.tooltip_text += "\nBuilt at %s and leaves on its track." % train_at.name
-		hint_text = "Production pays from a friendly Depot (or Keep) whose range covers this building, picked for you: the one it has while that one can pay, otherwise the nearest covering one that can."
+		hint_text = "Production pays from a friendly "+store()+" whose range covers this building, picked for you: the one it has while that one can pay, otherwise the nearest covering one that can."
 		_brazier_tile(node)
 	elif node.is_in_group("energy_generators"):
 		commands.get_node("Title").text = "GENERATOR · LOCAL POWER"
@@ -1969,7 +1974,8 @@ Flies only where its Keep sent it" % node.cargo_text()
 				else:
 					card.get_node("Disembark").set_meta("detail","Sets every rider down on open ground round the train. Only while it is stopped at a friendly Depot, Keep or Railhead.")
 					explain(card.get_node("Disembark"),node.station() == null,"Stop at a friendly Depot, Keep or Railhead first.")
-			hint_text = "Worksite places a building and fetches exactly its materials. Right-click a build site to fetch for it. Load sets a manifest of crates, then picks a Depot. Unload at a Depot to unpack, or on open ground to set crates down. Shift queues stops. Trips: %s." % TRIP_LABELS[node.trips]
+			var stop_name := ("Keep or Railhead" if node.is_in_group("rail_trains") else "Keep") if store() == "Keep" else "Depot"
+			hint_text = "Worksite places a building and fetches exactly its materials. Right-click a build site to fetch for it. Load sets a manifest of crates, then picks a %s. Unload at a %s to unpack, or on open ground to set crates down. Shift queues stops. Trips: %s." % [stop_name,stop_name,TRIP_LABELS[node.trips]]
 			if wain:
 				var r := KnightHousing.rules()
 				card.get_node("DeployCargo").set_meta("detail","Pitched (%s s), it is a Knights supply of %.0f m paid from its hold: plans, Academy and Forge costs, Stoke Braziers and drop-offs. Farms may stand and work in its range, and Grail Sentinels within %.0f m refill their mana from its Food: %d mana for %d Food." % [_seconds(node.mobile_rules.deploy_seconds),r.hearth_radius,r.hearth_medic_radius,r.hearth_medic_points,r.hearth_medic_food])
@@ -2025,7 +2031,7 @@ Flies only where its Keep sent it" % node.cargo_text()
 					var blocker: String = node.lay_mine_blocker()
 					explain(lay,not blocker.is_empty(),blocker)
 					if blocker.is_empty(): lay.tooltip_text = "Lay mine (E): click a point, track included. %d of %d mines aboard. It arms after %.0f s and is then hidden from the other side except near its detectors (Depots, Keeps, Drones, Warhounds). An enemy ground unit within %.0f m sets it off for %d damage; a train on it derails." % [node.mines,node.mine_rules.capacity,node.mine_rules.arm_seconds,node.mine_rules.trigger_radius,node.mine_rules.damage]
-			hint_text = "Right-click to move, gather or attack. Workers pay from and deliver to the nearest stockpile unless you right-click a Depot. Build plans with B."
+			hint_text = "Right-click to move, gather or attack. Workers pay from and deliver to the nearest stockpile unless you right-click a %s. Build plans with B." % store()
 			if node.get("farmer") == true: hint_text = "A Farmer works its Farm for good and carries the Food to the nearest Keep. It does not build, fell or fight. If its Farm is lost, right-click an empty Farm."
 # Card art that follows the state of a button. Unchanged art is not reassigned, so buttons do not redraw each frame.
 func set_card(button: Button, id: String) -> void:
@@ -2128,7 +2134,7 @@ func show_research_building(node: Node3D) -> void:
 	commands.get_node("Title").text = node.stats.display_name.to_upper()+" · RESEARCH"
 	if node.research.any(func(r): return r.level > 0): show_upgrade_building(node); return
 	var payer = node.assigned_depot
-	_set_state("%s · %s" % [team_label(node),("pays from "+str(payer.name)) if node.source_friendly() else "no friendly Depot in range"])
+	_set_state("%s · %s" % [team_label(node),("pays from "+str(payer.name)) if node.source_friendly() else "no friendly %s in range" % store()])
 	if node.researching != null: show_progress("Researching · "+node.researching.display_name,"%d%% · %s s left%s" % [roundi(node.fraction()*100),_seconds(ceilf(node.seconds_left())),node.brazier_note()],node.fraction())
 	if is_instance_valid(payer): set_stats([["Energy",grouped(payer.energy)],["Iron",grouped(payer.iron)]])
 	var done_names: Array[String] = []
@@ -2292,7 +2298,7 @@ func show_production(id: String, title: String, energy_cost: int, iron_cost: int
 	tile_costs[id] = {parts = parts, text = cost_text}
 	if missing.is_empty():
 		untint(button,"icon_normal_color")
-		set_tile(button,title,"%s · from %s" % [cost_text,payer.name if is_instance_valid(payer) else "the paying Depot"])
+		set_tile(button,title,"%s · from %s" % [cost_text,payer.name if is_instance_valid(payer) else "the paying "+store()])
 	else:
 		tint(button,"icon_normal_color",UNAFFORDABLE)
 		set_tile(button,title,"%s · needs %s" % [cost_text," and ".join(missing)])
@@ -2377,7 +2383,7 @@ func update_manifest_panel() -> void:
 		return
 	var vehicle := selected_cargo()
 	manifest_panel.get_node("Head/Label").text = "Load manifest"
-	manifest_panel.get_node("Hint").text = "Add crates, then left-click a Depot on the map or minimap. Click a crate to pick it up instead. Shift queues."
+	manifest_panel.get_node("Hint").text = "Add crates, then left-click a %s on the map or minimap. Click a crate to pick it up instead. Shift queues." % store()
 	manifest_panel.get_node("Head/Value").text = "%d / %d crates" % [vehicle.manifest_total(),vehicle.crate_slots()]
 	var planned: Array[Dictionary] = []
 	for kind in ResourceStockpile.KINDS:
@@ -2474,7 +2480,7 @@ func begin_global_placement(kind: StringName) -> void:
 	if kind == &"rail":
 		# Track connects two buildings: the player picks them and the game suggests the path (docs/RAIL_PLANNING.md).
 		game.placing_rail = true
-		game.notify(game.RAIL_HELP)
+		game.notify(game.rail_help())
 		return
 	game.global_plan_kind = kind
 	game.notify("Click valid terrain to place an unpaid %s plan. Esc cancels placement; existing plans remain." % network.plan_spec(kind).title)
@@ -2511,18 +2517,18 @@ func refresh_global_menu() -> void:
 	if not global_pinned: bank_line = "Pays: Auto (nearest)"
 	elif pin_name.is_empty(): bank_line = "Pays: pin lost · plans wait"
 	else: bank_line = "Pays: %s only" % pin_name
-	bank_hint = "One covering Depot or deployed Cargo truck pays each plan's energy as Deforesters build it. Iron must be delivered to the footprint first. Rails pay fully from Depots. No pooled resources."
+	bank_hint = "Wood and iron must be delivered to the footprint first; then workers build it. Track pays fully from a covering Keep. No pooled resources." if store() == "Keep" else "One covering Depot or deployed Cargo truck pays each plan's energy as Deforesters build it. Iron must be delivered to the footprint first. Rails pay fully from Depots. No pooled resources."
 	var road_rules := KnightHousing.rules()
 	set_tile(build_menu.get_node("Actions/Road"),"King's Road","1 W per %s m · from a Keep covering either end · your ground units go %d%% faster on it" % [RoadNetwork.metres_per_wood(road_rules),roundi((road_rules.road_speed_scale-1.0)*100.0)])
 	set_card(build_menu.get_node("Actions/Pin"),"unpin_payer" if global_pinned else "pin_payer")
-	set_tile(build_menu.get_node("Actions/Pin"),"Unpin payer (back to Auto)" if global_pinned else "Pin payer","New plans pay from the nearest covering stockpile that can pay." if global_pinned else "Pick one Depot or deployed Cargo truck on the map or minimap; new plans pay only from it.")
+	set_tile(build_menu.get_node("Actions/Pin"),"Unpin payer (back to Auto)" if global_pinned else "Pin payer","New plans pay from the nearest covering stockpile that can pay." if global_pinned else "Pick one %s on the map or minimap; new plans pay only from it." % payers_text())
 	for pair in [[&"depot","Depot"],[&"generator","Generator"],[&"hydro_dam","HydroDam"],[&"barracks","Barracks"],[&"tank_factory","TankFactory"],[&"temple_of_science","Temple"],[&"foundry","Foundry"],[&"iron_mine","Mine"],[&"coal_mine","CoalMine"],[&"rail","Rail"],[&"keep","Keep"],[&"chapterhouse","Chapterhouse"],[&"farm","Farm"],[&"house","House"],[&"forge","Forge"],[&"dragon_yard","DragonYard"],[&"railhead","Railhead"]]:
 		var spec: Dictionary = network.plan_spec(pair[0])
 		var button: Button = build_menu.get_node("Actions/"+pair[1])
 		button.disabled = false
 		if pair[0] == &"rail":
 			var rails = game.get_node("RailNetwork")
-			set_tile(button,"Maglev track","%d I straight · %d I curve · laid end to end, Depot-paid" % [rails.cost("straight"),rails.cost("curve")])
+			set_tile(button,"Maglev track","%d I straight · %d I curve · laid end to end, %s-paid" % [rails.cost("straight"),rails.cost("curve"),store()])
 		elif pair[0] == &"keep":
 			set_tile(button,spec.title,"%d W · %d I · site materials only, no Keep range needed" % [spec.wood,spec.iron])
 		elif pair[0] == &"chapterhouse":
@@ -2549,10 +2555,10 @@ func toggle_pin() -> void:
 	if not global_pinned:
 		game.global_plan_kind = &""
 		game.pending_unit_command = "pin"
-		game.notify("Pin: choose a paying Depot or deployed Cargo truck on the map or minimap.")
+		game.notify("Pin: choose a paying %s on the map or minimap." % payers_text())
 		return
 	global_pinned = false; global_payer = null
-	game.notify("New plans pay from the nearest covering Depot or deployed Cargo truck that can pay.")
+	game.notify("New plans pay from the nearest covering %s that can pay." % payers_text())
 
 # Map picking for Load, Unload and Pin: the card becomes a prompt, and eligible stops pulse on the minimap.
 func pick_prompt() -> String:
@@ -2565,9 +2571,9 @@ func pick_prompt() -> String:
 		"launch_balloon":
 			if balloon_keep() != null: return "LAUNCH BALLOON · CHOOSE A POINT"
 		"unload":
-			if selected_cargo() != null: return "UNLOAD · CHOOSE A STOP\nLeft-click a Depot on the map or minimap to unpack there, a build site to deliver its materials, or open ground to set crates down. Shift queues. Right-click or Esc cancels."
+			if selected_cargo() != null: return "UNLOAD · CHOOSE A STOP\nLeft-click a "+store()+" on the map or minimap to unpack there, a build site to deliver its materials, or open ground to set crates down. Shift queues. Right-click or Esc cancels."
 		"pin":
-			if global_build_open: return "PIN A PAYER\nLeft-click a Depot or deployed Cargo truck on the map or minimap. New plans pay only from it. Right-click or Esc cancels."
+			if global_build_open: return "PIN A PAYER\nLeft-click a "+payers_text()+" on the map or minimap. New plans pay only from it. Right-click or Esc cancels."
 	return ""
 func pick_stops() -> Array[Node3D]:
 	var stops: Array[Node3D] = []
@@ -2586,7 +2592,8 @@ func pick_stops() -> Array[Node3D]:
 func pick_stop(stop: Node3D, queued := false) -> void:
 	var mode: String = game.pending_unit_command
 	if not pick_stops().has(stop):
-		game.notify("Pick a friendly Depot%s." % (" or deployed Cargo truck" if mode == "pin" or not selected_cargo().is_in_group("rail_trains") else ", Keep or Railhead"))
+		var train: bool = mode != "pin" and selected_cargo() != null and selected_cargo().is_in_group("rail_trains")
+		game.notify("Pick a friendly %s." % (("Keep or Railhead" if store() == "Keep" else "Depot, Keep or Railhead") if train else payers_text()))
 		return
 	if mode == "pin":
 		global_payer = stop; global_pinned = true

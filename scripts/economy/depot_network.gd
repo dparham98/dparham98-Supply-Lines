@@ -168,11 +168,11 @@ func deploy_sites(unit: Node3D) -> Array[Vector3]:
 		if entry.get("kind","") == "deploy" and entry.get("point") is Vector3: sites.append(entry.point)
 	return sites
 ## The spacing rule in words, for every notice and status line that names it.
-func spacing_reason() -> String:
-	return "at least %s m from every other friendly Depot, so the ranges don't overlap" % String.num(depot_rules().min_depot_spacing(),1)
+func spacing_reason(team := "player") -> String:
+	return "at least %s m from every other friendly %s, so the ranges don't overlap" % [String.num(depot_rules().min_depot_spacing(),1),SupplySource.store_name(get_tree(),team)]
 ## The notice for a Depot site that fails on spacing, or "" when spacing is not the problem.
 func spacing_notice(point: Vector3, team := "player", ignore: Node = null) -> String:
-	return "" if depot_spacing_ok(point,team,ignore) else "A new Depot must stand %s." % spacing_reason()
+	return "" if depot_spacing_ok(point,team,ignore) else "A new %s must stand %s." % [SupplySource.store_name(get_tree(),team),spacing_reason(team)]
 ## Whether a Depot or Keep plan still keeps its spacing; other plans always do.
 func plan_spacing_ok(plan: Node3D) -> bool:
 	return plan.kind not in [&"depot",&"keep"] or depot_spacing_ok(plan.global_position,plan.team,plan)
@@ -326,7 +326,9 @@ func area_stock(sources: Array) -> Dictionary:
 		for kind in STOCK_KINDS: total[kind] += source.stockpile.amount(kind)
 	return total
 ## One line of stock for the placement label, such as "In range: 120 E · 60 I · 40 W · 60 C".
-func stock_line(stock: Dictionary, label := "In range") -> String:
+## `knights`: the Knights hold no Energy, so their line leads with Food and shows no E.
+func stock_line(stock: Dictionary, label := "In range", knights := false) -> String:
+	if knights: return "%s: %d F · %d I · %d W · %d C" % [label,stock.get(&"food",0),stock[&"iron"],stock[&"wood"],stock[&"coal"]]
 	var line := "%s: %d E · %d I · %d W · %d C" % [label,stock[&"energy"],stock[&"iron"],stock[&"wood"],stock[&"coal"]]
 	if stock.get(&"food",0) > 0: line += " · %d F" % stock[&"food"]
 	return line
@@ -591,7 +593,7 @@ func queue_plan(point: Vector3, kind: StringName, payer: Node3D = null, pin_paye
 	plan.payer = payer; plan.pinned = pin_payer or payer != null
 	plan.position = game.ground.tile_to_world(start+spec.size/2)
 	game.get_node("Entities/Buildings").add_child(plan,true)
-	if kind == &"rail": game.notify("Rail plan placed. A covering Depot pays it when the tile is clear.",team)
+	if kind == &"rail": game.notify("Rail plan placed. A covering %s pays it when the tile is clear." % SupplySource.store_name(get_tree(),team),team)
 	elif kind == &"keep": game.notify("Keep plan placed. Deliver 50 wood and 50 iron to its footprint, then order a worker to construct (no Keep range needed).",team)
 	elif spec.get("wood",0) > 0 or spec.get("food",0) > 0: game.notify("%s plan placed. Deliver materials to its footprint, then order a worker to construct; a covering stockpile pays as they build." % spec.title,team)
 	else: game.notify("%s plan placed. Deliver %d iron to its footprint, then order Deforesters to construct; a covering stockpile pays the energy as they build." % [spec.title,spec.iron],team)
@@ -684,6 +686,9 @@ func update_global_preview(point: Vector3) -> bool:
 	var energy_cost := int(spec.get("energy",0))
 	var labor_cost := food_cost if food_cost > 0 else energy_cost
 	var labor_kind: StringName = &"food" if food_cost > 0 else &"energy"
+	# The supply building the preview names: the Knights have Keeps, never Depots, whatever the plan costs (play-test of
+	# 2026-12-10: a Knights Railhead said "No Depot range here").
+	var supplier := "Keep" if labor_kind == &"food" else SupplySource.store_name(get_tree(),"player")
 	var covered: bool = game.global_plan_kind != &"rail" and (iron_cost > 0 or wood_cost > 0) and on_site.get(&"iron",0) >= iron_cost and on_site.get(&"wood",0) >= wood_cost
 	var sources := covering_sources(start,spec.size)
 	var stock := area_stock(sources)
@@ -707,7 +712,7 @@ func update_global_preview(point: Vector3) -> bool:
 	elif not seen: site_line = " · out of sight: plans need vision of the whole site"
 	elif not valid and game.global_plan_kind == &"hydro_dam": site_line = " · must stand within 4 m of water, 30 m from other turbines"
 	elif not valid and not strip_notice(point,spec.size,game.global_plan_kind).is_empty(): site_line = " · keep the Depot Truck strip clear"
-	elif valid and labor_cost > 0 and sources.is_empty(): site_line += " · no Keep range covers it: nothing pays its food yet" if labor_kind == &"food" else " · no Depot range covers it: nothing pays its energy yet"
+	elif valid and labor_cost > 0 and sources.is_empty(): site_line += " · no %s range covers it: nothing pays its %s yet" % [supplier,"food" if labor_kind == &"food" else "energy"]
 	elif valid and not labor_ok: site_line += " · no %s in range has %d %s" % ["pinned payer" if pinned != null else "stockpile",labor_cost,"F" if labor_kind == &"food" else "E"]
 	elif valid and not iron_ok: site_line += " · %d iron short in range" % (iron_cost-on_site.get(&"iron",0)-stock[&"iron"])
 	elif valid and not wood_ok: site_line += " · %d wood short in range" % (wood_cost-on_site.get(&"wood",0)-stock[&"wood"])
@@ -715,8 +720,8 @@ func update_global_preview(point: Vector3) -> bool:
 	if game.global_plan_kind == &"farm" and valid and FarmScript.lakeside_at(game.ground,start,spec.size):
 		var r := KnightHousing.rules()
 		site_line += " · Lakeside bonus: +%d%% Food" % roundi(100.0*(r.lakeside_food_per_beat-r.farm_food_per_beat)/r.farm_food_per_beat)
-	var area := stock_line(stock) if not sources.is_empty() else ("No Keep range here" if labor_kind == &"food" else "No Depot range here")
-	var cost_str := "%d E / %d I" % [energy_cost,iron_cost] if wood_cost == 0 and food_cost == 0 else "%d F / %d W / %d I" % [food_cost,wood_cost,iron_cost]
+	var area := stock_line(stock,"In range",supplier == "Keep") if not sources.is_empty() else "No %s range here" % supplier
+	var cost_str := "%d E / %d I" % [energy_cost,iron_cost] if wood_cost == 0 and food_cost == 0 and supplier == "Depot" else "%d F / %d W / %d I" % [food_cost,wood_cost,iron_cost]
 	_set_placement("PLAN "+str(spec.title).to_upper(),"%s · %s · %s%s\n%s" % [placement_word(valid,affordable),spec.title,cost_str,site_line,area],valid,affordable)
 	return valid
 ## Piles and crates inside a footprint that still hold something (docs/SITE_CONSTRUCTION.md).
