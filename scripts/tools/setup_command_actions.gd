@@ -10,7 +10,7 @@ func _initialize() -> void:
 		"playtest_tools": KEY_F10, "map_show_all": KEY_ALT,
 		"command_load": KEY_E, "command_unload": KEY_V, "command_disembark": KEY_U, "command_found_keep": KEY_P, "command_trips": KEY_C,
 		# The Load and Make crates pages, and the Generator card's fuel tiles.
-		"resource_iron": KEY_A, "resource_energy": KEY_E, "resource_wood": KEY_W, "resource_coal": KEY_C,
+		"resource_iron": KEY_A, "resource_wood": KEY_W, "resource_coal": KEY_C,
 		# The Temple of Science's research and the train's Mine iron order (docs/TEMPLE_OF_SCIENCE.md).
 		"research_mining_trains": KEY_R, "research_minelaying": KEY_N, "research_depot_storage": KEY_S, "command_lay_mine": KEY_E, "command_buy_mine": KEY_Q, "command_mine_iron": KEY_I,
 		# The Foundry's and Forge's upgrade lines (docs/UPGRADES.md), one tile per line.

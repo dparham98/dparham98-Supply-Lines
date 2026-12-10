@@ -55,7 +55,7 @@ Part of item 7 of the Round 3 balance handoff (2026-11-25), for both sides. Stac
 
 ## Food on trains
 
-A train's Load page shows the Food tile on either side, as well as Iron, Energy, Wood and Coal. A Cyborg train can now haul the Food a captured Keep holds. Other vehicles offer Food to the Knights only.
+A train's Load page shows the Food tile on either side, as well as Iron, Wood and Coal. A Cyborg train can now haul the Food a captured Keep holds. Other vehicles offer Food to the Knights only.
 
 ## Numbers
 

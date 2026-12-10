@@ -86,9 +86,8 @@ const CARDS := {
 		]},
 		{"name": "Crate page", "group": "Pages", "icon": "", "tiles": [
 			[0, &"resource_iron", "res://assets/ui/command_cards/sl_crate_resource_iron.png", "Iron crate"],
-			[1, &"resource_energy", "res://assets/ui/command_cards/sl_crate_resource_energy.png", "Energy crate"],
-			[2, &"resource_wood", "res://assets/ui/command_cards/sl_crate_resource_wood.png", "Wood crate"],
-			[3, &"resource_coal", "res://assets/ui/command_cards/sl_crate_resource_coal.png", "Coal crate"],
+			[1, &"resource_wood", "res://assets/ui/command_cards/sl_crate_resource_wood.png", "Wood crate"],
+			[2, &"resource_coal", "res://assets/ui/command_cards/sl_crate_resource_coal.png", "Coal crate"],
 			[15, &"build_back", "res://assets/ui/command_cards/sl_cancel_target_pick.png", "Cancel this command. Right-click on the map also cancels."],
 		]},
 		{"name": "Barracks", "group": "Buildings", "icon": "res://assets/ui/renders/barracks.png", "tiles": [
@@ -121,10 +120,9 @@ const CARDS := {
 		]},
 		{"name": "Load page", "group": "Pages", "icon": "", "tiles": [
 			[0, &"resource_iron", "res://assets/ui/command_cards/sl_crate_resource_iron.png", "Iron crate"],
-			[1, &"resource_energy", "res://assets/ui/command_cards/sl_crate_resource_energy.png", "Energy crate"],
-			[2, &"resource_wood", "res://assets/ui/command_cards/sl_crate_resource_wood.png", "Wood crate"],
-			[3, &"resource_coal", "res://assets/ui/command_cards/sl_crate_resource_coal.png", "Coal crate"],
-			[4, &"command_cancel", "res://assets/ui/command_cards/sl_create_empty_crate.png", "Clear manifest"],
+			[1, &"resource_wood", "res://assets/ui/command_cards/sl_crate_resource_wood.png", "Wood crate"],
+			[2, &"resource_coal", "res://assets/ui/command_cards/sl_crate_resource_coal.png", "Coal crate"],
+			[3, &"command_cancel", "res://assets/ui/command_cards/sl_create_empty_crate.png", "Clear manifest"],
 			[15, &"build_back", "res://assets/ui/command_cards/sl_cancel_target_pick.png", "Cancel this command. Right-click on the map also cancels."],
 		]},
 		{"name": "Build page", "group": "Pages", "icon": "", "tiles": [
@@ -237,11 +235,10 @@ const CARDS := {
 		]},
 		{"name": "Load page", "group": "Pages", "icon": "", "tiles": [
 			[0, &"resource_iron", "res://assets/ui/command_cards/knights/sl_crate_resource_iron.png", "Iron crate"],
-			[1, &"resource_energy", "res://assets/ui/command_cards/knights/sl_crate_resource_energy.png", "Energy crate"],
-			[2, &"resource_wood", "res://assets/ui/command_cards/knights/sl_crate_resource_wood.png", "Wood crate"],
-			[3, &"resource_coal", "res://assets/ui/command_cards/knights/sl_crate_resource_coal.png", "Coal crate"],
-			[4, &"resource_food", "res://assets/ui/command_cards/knights/sl_crate_resource_wood.png", "Food crate"],
-			[5, &"command_cancel", "res://assets/ui/command_cards/knights/sl_create_empty_crate.png", "Clear manifest"],
+			[1, &"resource_wood", "res://assets/ui/command_cards/knights/sl_crate_resource_wood.png", "Wood crate"],
+			[2, &"resource_coal", "res://assets/ui/command_cards/knights/sl_crate_resource_coal.png", "Coal crate"],
+			[3, &"resource_food", "res://assets/ui/command_cards/knights/sl_crate_resource_wood.png", "Food crate"],
+			[4, &"command_cancel", "res://assets/ui/command_cards/knights/sl_create_empty_crate.png", "Clear manifest"],
 			[15, &"build_back", "res://assets/ui/command_cards/knights/sl_cancel_target_pick.png", "Cancel this command. Right-click on the map also cancels."],
 		]},
 		{"name": "Build page", "group": "Pages", "icon": "", "tiles": [

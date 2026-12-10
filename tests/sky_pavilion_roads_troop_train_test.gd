@@ -354,7 +354,7 @@ func balloon() -> bool:
 	hud._process(0.0)
 	if not check(game.pending_unit_command == "launch_balloon" and hud.balloon_keep() == keep,"Launch balloon should arm for the Keep"): return false
 	if not check(hud.pick_prompt().begins_with("LAUNCH BALLOON") and hud.load_tiles.visible and hud.manifest_panel.visible,"The Load tiles and manifest should show"): return false
-	if not check(not hud.load_tiles.get_node("Energy").visible and hud.load_tiles.get_node("Food").visible and hud.load_tiles.get_node("Coal").visible,"Food, Wood, Iron and Coal fly; Energy doesn't"): return false
+	if not check(not hud.load_tiles.has_node("Energy") and hud.load_tiles.get_node("Food").visible and hud.load_tiles.get_node("Coal").visible,"Food, Wood, Iron and Coal fly; Energy doesn't"): return false
 	hud.edit_manifest(&"food")
 	hud.edit_manifest(&"coal")
 	hud.edit_manifest(&"iron",true)

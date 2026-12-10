@@ -242,7 +242,7 @@ func _ready() -> void:
 			for unit in selected_units():
 				if unit.is_cargo_vehicle: unit.trips = mode
 			game.notify("Trips: %s." % TRIP_LABELS[mode]))
-	for pair in [["Iron",&"iron"],["Energy",&"energy"],["Wood",&"wood"],["Coal",&"coal"],["Food",&"food"]]:
+	for pair in [["Iron",&"iron"],["Wood",&"wood"],["Coal",&"coal"],["Food",&"food"]]:
 		load_tiles.get_node(pair[0]).pressed.connect(func():
 			if crate_page_open: make_crates(pair[1],Input.is_key_pressed(KEY_SHIFT))
 			else: edit_manifest(pair[1],Input.is_key_pressed(KEY_SHIFT)))
@@ -2383,7 +2383,7 @@ func update_manifest_panel() -> void:
 	for kind in ResourceStockpile.KINDS:
 		for i in range(vehicle.manifest.get(kind,0)): planned.append({kind = kind, amount = ResourceStockpile.CRATE})
 	manifest_panel.get_node("Pips").show_crates(planned,vehicle.crate_slots())
-	for pair in [["Iron","Iron"],["Energy","Energy"],["Wood","Wood"],["Coal","Coal"],["Food","Food"]]:
+	for pair in [["Iron","Iron"],["Wood","Wood"],["Coal","Coal"],["Food","Food"]]:
 		set_tile(load_tiles.get_node(pair[0]),pair[1]+" crate","Adds one crate to the manifest. Shift fills every free slot.\nRight-click takes one off; Shift+right-click takes them all off.")
 		load_tiles.get_node(pair[0]).disabled = false
 		load_tiles.get_node(pair[0]).visible = true
@@ -2406,7 +2406,6 @@ func _update_balloon_manifest(keep: Node3D) -> void:
 		set_tile(tile,"%s crate" % str(pair[1]).capitalize(),"Puts a crate of 25 %s from %s's stock (%d) on the balloon. Shift fills every free slot.\nRight-click takes one off; Shift+right-click takes them all off." % [str(pair[1]).capitalize(),keep.name,keep.stockpile.amount(pair[1])])
 		tile.disabled = false
 		tile.visible = true
-	load_tiles.get_node("Energy").visible = false
 	set_tile(load_tiles.get_node("Clear"),"Clear manifest","Empties the balloon's manifest: it then takes the full crates packed beside the Keep.")
 func show_fuel_tile(id: String, label: String, mode: String, current: String) -> void:
 	show_button(id,label)
@@ -2450,13 +2449,10 @@ func make_crates(kind: StringName, batch := false) -> int:
 	if made > 0: game.notify("%d %s crate%s set down beside %s." % [made,kind,"" if made == 1 else "s",shown.name])
 	return made
 func update_crate_page() -> void:
-	for pair in [["Iron",&"iron"],["Energy",&"energy"],["Wood",&"wood"],["Coal",&"coal"],["Food",&"food"]]:
+	for pair in [["Iron",&"iron"],["Wood",&"wood"],["Coal",&"coal"],["Food",&"food"]]:
 		var button: Button = load_tiles.get_node(pair[0])
 		if pair[1] == &"food":
 			button.visible = has_arthurian_faction() or (is_instance_valid(shown) and shown.stockpile.amount(&"food") > 0)
-		# A Keep holds no Energy.
-		if pair[1] == &"energy":
-			button.visible = not (is_instance_valid(shown) and shown.is_in_group("keeps"))
 		var short: bool = shown.stockpile.amount(pair[1]) < ResourceStockpile.CRATE
 		set_tile(button,pair[0]+" crate","Sets down a full %d-unit %s crate beside the %s. Shift makes %d." % [ResourceStockpile.CRATE,pair[1],"Keep" if is_instance_valid(shown) and shown.is_in_group("keeps") else "Depot",CRATE_BATCH])
 		explain(button,short,"Needs %d %s here." % [ResourceStockpile.CRATE,pair[1]])
