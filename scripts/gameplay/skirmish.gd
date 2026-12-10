@@ -819,7 +819,6 @@ func issue_card_order(screen, queued := false) -> void:
 		if target == null: target = pick_target(screen,"selectable_buildings",50)
 	elif pending_unit_command == "heal":
 		target = pick_unit_to_heal(screen)
-	elif pending_unit_command == "capture": target = pick_target(screen,"capturable_buildings",50)
 	elif pending_unit_command == "mine_rail":
 		# Mine iron (docs/TEMPLE_OF_SCIENCE.md) takes an Iron Mine; trains only.
 		target = pick_target(screen,"mines",50)

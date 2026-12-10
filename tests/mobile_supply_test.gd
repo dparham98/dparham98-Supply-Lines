@@ -62,7 +62,8 @@ func run() -> void:
 	worker.command_repair(mine,truck); worker._repair(1)
 	if not check(mine.health == 980 and truck.energy == 8 and truck.iron == 9,"Mobile repair payment failed"): return
 	# Build plans: a deployed Cargo truck pays from its own stock; rails need a Depot.
-	truck.carried_energy = 40; truck.carried_iron = 40
+	# 20 of each left over once it pays a worker-built Depot (Phase 2: 0 E / 55 I).
+	truck.carried_energy = 20+depot.rules.depot_energy_cost; truck.carried_iron = 20+depot.rules.depot_iron_cost
 	var site := Vector3.ZERO
 	for x in range(-12,13,4):
 		for z in range(-12,13,4):
@@ -159,7 +160,9 @@ func run() -> void:
 	# A train can fund structures from its larger inventory; operating funds stay Depot-bound.
 	train._stop_route(); train.order = "idle"; train.deploy_supplies(); step(train,2.1)
 	train.stockpile.withdraw(&"energy",train.energy); train.stockpile.withdraw(&"iron",train.iron)
-	train.carried_energy = 200; train.carried_iron = 90
+	# 120 E and 30 I left over once it pays a Barracks (Phase 2: 0 E / 100 I).
+	var barracks_stats: Resource = load("res://assets/buildings/barracks.tres")
+	train.carried_energy = 120+barracks_stats.energy_cost; train.carried_iron = 30+barracks_stats.iron_cost
 	near(worker,train,Vector3(0,0,4)); worker.set_selected(true)
 	network.bind_builder(worker,train)
 	var building_point := Vector3.ZERO

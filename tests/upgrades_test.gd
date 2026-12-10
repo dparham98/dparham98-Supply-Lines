@@ -37,7 +37,7 @@ func run() -> void:
 	var network = game.get_node("DepotNetwork")
 	var depot: Node3D = game.depot
 	var spec: Dictionary = network.plan_spec(&"foundry")
-	if not check(spec.get("title") == "Foundry" and spec.get("energy") == 120 and spec.get("iron") == 100 and spec.get("size") == Vector2i(6,6),"Foundry plan spec should be 6 x 6 for 120 E / 100 I: %s" % spec): return
+	if not check(spec.get("title") == "Foundry" and spec.get("energy") == 0 and spec.get("iron") == 150 and spec.get("size") == Vector2i(6,6),"Foundry plan spec should be 6 x 6 for 0 E / 150 I (Phase 2): %s" % spec): return
 	var hud = game.get_node("Interface")
 	if not check(hud.build_menu.get_node_or_null("Actions/Foundry") != null and hud.build_menu.get_node_or_null("Actions/Forge") != null,"The Build page needs Foundry and Forge tiles"): return
 	var plan = place(network,&"foundry",depot)

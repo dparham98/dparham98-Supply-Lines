@@ -4,7 +4,7 @@ extends SceneTree
 #   a 1.2 s beat to a Sentinel on or beside it, each such Sentinel taking 1 Food off the Farm's next payout. An
 #   unmanned or raided Farm gives nothing.
 # - The Dragon Yard trains a Hearth-Wain. It drives to a lakeshore and pitches (2 s): a 15 m Knights supply that pays
-#   a Farm plan from its hold. A Forester Maiden builds a Forward Lakeside Farm there (3 Food a beat) and works it
+#   a Farm plan from its hold. A Forester Maiden builds a Forward Lakeside Farm there (4 Food a beat since Phase 2) and works it
 #   into the Wain's hold. The Wain refills a Sentinel within 9 m from its Food, 10 points for 1 Food. Packed up, it
 #   leaves the Farm dormant: no Food, and its label says so.
 # - The Knights AI sends an idle Sentinel short of reserve to stand on a working Farm, keeps it off the rally point
@@ -139,9 +139,10 @@ func draught() -> bool:
 	for unit in [sentinel,second]: unit._med_refill_timer = 0.0
 	step([sentinel,second],1.25)
 	if not check(sentinel.med_reserve == 65 and second.med_reserve == 65,"One beat should give each Sentinel 15 points: %d / %d" % [sentinel.med_reserve,second.med_reserve]): return false
-	# Two Sentinels drew on it: its next payout is 2 Food short; the one after is whole again.
+	# Two Sentinels drew on it: its next payout is 2 Food short (never below nothing: a desert Farm gives 1 a beat since
+	# Phase 2); the one after is whole again.
 	var beat: int = farm.food_per_beat()
-	if not check(farm.extract(10,"player") == beat-2 and farm.extract(10,"player") == beat,"Each Sentinel should take a Food off the next payout"): return false
+	if not check(farm.extract(10,"player") == maxi(0,beat-2) and farm.extract(10,"player") == beat,"Each Sentinel should take a Food off the next payout (%d a beat)" % beat): return false
 	farm.update_label()
 	if not check(farm.get_node("Label").text.contains("Provisioning Grail"),"The Farm's label should say it provisions: '%s'" % farm.get_node("Label").text): return false
 	sentinel._med_refill_timer = 0.0
@@ -237,7 +238,7 @@ func hearth() -> bool:
 	farm.set_process(false)
 	var rules: KnightsRules = load("res://assets/economy/knights_rules.tres")
 	if not check(wood_before-wain.wood == rules.farm_wood_cost,"The Farm should take %d wood from the Wain's hold: %d" % [rules.farm_wood_cost,wood_before-wain.wood]): return false
-	if not check(farm.lakeside and farm.food_per_beat() == 3 and farm.covered(),"A Forward Lakeside Farm: 3 Food a beat, covered by the Wain"): return false
+	if not check(farm.lakeside and farm.food_per_beat() == 4 and farm.covered(),"A Forward Lakeside Farm: 4 Food a beat, covered by the Wain"): return false
 	# She works it into the Wain's hold.
 	maiden.command_gather(farm)
 	if not check(maiden.farmer,"The Maiden should become its Farmer"): return false

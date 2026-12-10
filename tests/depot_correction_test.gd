@@ -15,7 +15,8 @@ func run() -> void:
 	# A funded Depot can still recover through new construction's one-time grant.
 	for unit in get_nodes_in_group("units"):
 		if unit.team == "player": unit.free()
-	depot.energy = 20; depot.iron = 20
+	# Exactly one worker-built Depot's cost (Phase 2: 0 E / 55 I).
+	depot.energy = depot.rules.depot_energy_cost; depot.iron = depot.rules.depot_iron_cost
 	game._process(0)
 	assert(game.outcome.is_empty())
 	depot.energy = 0; depot.iron = 0

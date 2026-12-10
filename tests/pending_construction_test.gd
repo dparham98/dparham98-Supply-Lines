@@ -96,7 +96,9 @@ func run() -> void:
 	var split_point := site(&"tank_factory",new_depot.global_position)
 	var split = network.queue_plan(split_point,&"tank_factory")
 	split.set_process(false)
-	depot.energy = 149; new_depot.energy = 149
+	# Each Depot holds one less of each resource than the Tank Factory costs (Phase 2: 0 E / 175 I); together they hold enough.
+	depot.energy = maxi(split.spec.energy-1,0); new_depot.energy = maxi(split.spec.energy-1,0)
+	depot.iron = split.spec.iron-1; new_depot.iron = split.spec.iron-1
 	if not check(split.complete_from_stock() == null,"Construction pooled insufficient stockpiles"): return
 	split.cancel()
 	# Creation validity for every menu kind and no reservation or payment on cancellation.

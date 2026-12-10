@@ -3,7 +3,8 @@ extends SceneTree
 # - Forge research and the Dragon Yard's Azure Dragon cost Coal from the Keep, and wait without it.
 # - A Stoke Brazier finishes a 15 s Round Table Marine in 9.375 s, burning 1 Coal every 4 s; with no Coal it
 #   prints at 1x and says so, and once the Coal runs out it goes on at 1x.
-# - A Farm within 8 m of lake water gives 3 Food a beat, an inland one 2, and the placement preview says so.
+# - A Farm within 8 m of lake water gives 4 Food a beat, an inland one 2 (1 on dry desert), and the placement preview
+#   says so (Phase 2 Farm yields).
 # - The Knights AI opens a Coal Mine once it has a Forge (not before), gathers toward the next research's Coal
 #   plus the Braziers' floor, and lights its Braziers while the Keep holds more than 100 Coal.
 var game: Node3D
@@ -88,7 +89,7 @@ func data() -> bool:
 	for id in ["barracks","tank_factory"]:
 		if not check(not load("res://assets/buildings/%s.tres" % id).can_stoke_brazier,"The Cyborgs' %s has no brazier" % id): return false
 	var rules: KnightsRules = load("res://assets/economy/knights_rules.tres")
-	if not check(rules.lakeside_water_distance == 8.0 and rules.lakeside_food_per_beat == 3 and rules.farm_food_per_beat == 2,"Lakeside: within 8 m, 3 Food a beat (inland 2)"): return false
+	if not check(rules.lakeside_water_distance == 8.0 and rules.lakeside_food_per_beat == 4 and rules.farm_food_per_beat == 2 and rules.desert_food_per_beat == 1,"Lakeside: within 8 m, 4 Food a beat (inland 2, desert 1)"): return false
 	return true
 func forge_and_dragon() -> bool:
 	await open("res://scenes/maps/arthurian_skirmish.tscn")
@@ -192,10 +193,10 @@ func lakeside() -> bool:
 	if not check(lake_farm.lakeside and not inland_farm.lakeside,"Only the field by the lake is lakeside"): return false
 	# Since item 6 a Farm with no Keep or pitched Hearth-Wain over it lies dormant and pays nothing
 	# (tests/hearth_wain_and_forward_farm_test.gd); the starting Keep covers the inland field.
-	if not check(lake_farm.food_per_beat() == 3 and lake_farm.extract(10,"player") == (3 if lake_farm.covered() else 0),"A lakeside Farm gives 3 Food a beat"): return false
+	if not check(lake_farm.food_per_beat() == 4 and lake_farm.extract(10,"player") == (4 if lake_farm.covered() else 0),"A lakeside Farm gives 4 Food a beat"): return false
 	if not check(inland_farm.food_per_beat() == 2 and inland_farm.extract(10,"player") == 2,"An inland Farm gives 2 Food a beat"): return false
 	lake_farm.update_label(); inland_farm.update_label()
-	if not check(lake_farm.get_node("Label").text.begins_with("LAKESIDE FARM · 3 Food/beat") and inland_farm.get_node("Label").text.begins_with("FARM ·"),"Labels: '%s' / '%s'" % [lake_farm.get_node("Label").text,inland_farm.get_node("Label").text]): return false
+	if not check(lake_farm.get_node("Label").text.begins_with("LAKESIDE FARM · 4 Food/beat") and inland_farm.get_node("Label").text.begins_with("FARM ·"),"Labels: '%s' / '%s'" % [lake_farm.get_node("Label").text,inland_farm.get_node("Label").text]): return false
 	# Water just past 8 m from the field's edge does not count.
 	var reach: int = 8
 	var beyond := false
@@ -223,7 +224,7 @@ func lakeside() -> bool:
 		texts[spot] = network.placement_text
 		if helper != null: helper.queue_free(); await process_frame
 	game.global_plan_kind = &""
-	if not check(texts[wet].contains("Lakeside bonus: +50% Food"),"The lakeside preview names the bonus: %s" % texts[wet]): return false
+	if not check(texts[wet].contains("Lakeside bonus: +100% Food"),"The lakeside preview names the bonus: %s" % texts[wet]): return false
 	if not check(not texts[dry].contains("Lakeside"),"The inland preview does not: %s" % texts[dry]): return false
 	return true
 func ai() -> bool:

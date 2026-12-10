@@ -81,7 +81,14 @@ func run() -> void:
 	for plan in get_nodes_in_group("construction_plans"): plan.complete_from_stock()
 	if not check(get_nodes_in_group("energy_generators").size() == 1 and first.energy >= 400 and first.iron == 480,"World click failed to build the generator plan"): return
 	for generator in get_nodes_in_group("energy_generators"): generator.set_process(false)
-	var expected_depot_energy: int = first.energy-20
+	# A worker-built Depot costs 0 E / 55 I since Phase 2, paid by the nearest player Depot that holds it.
+	var payers: Array = get_nodes_in_group("depots").filter(func(depot): return depot.team == "player")
+	var stock := func(kind: String) -> int:
+		var total := 0
+		for depot in payers: total += depot.get(kind)
+		return total
+	var expected_depot_energy: int = stock.call("energy")-first.rules.depot_energy_cost
+	var expected_depot_iron: int = stock.call("iron")-first.rules.depot_iron_cost
 	await click(hud.build_menu.get_node("Actions/Depot"))
 	if not check(game.global_plan_kind == &"depot","Real GUI click failed: Depot plan command"): return
 	point = Vector3.ZERO
@@ -93,7 +100,7 @@ func run() -> void:
 	if not check(point != Vector3.ZERO,"No Depot placement point for GUI check"): return
 	await click_at(rig.camera.unproject_position(point))
 	for plan in get_nodes_in_group("construction_plans"): plan.complete_from_stock()
-	if not check(get_nodes_in_group("depots").size() == 4 and first.energy == expected_depot_energy and first.iron == 460,"World click failed to build the Depot plan"): return
+	if not check(get_nodes_in_group("depots").size() == 4 and stock.call("energy") == expected_depot_energy and stock.call("iron") == expected_depot_iron,"World click failed to build the Depot plan"): return
 	await click(hud.build_menu.get_node("Actions/Back"))
 	if not check(not hud.global_build_open and hud.card.visible,"Real GUI click failed: Back from build menu"): return
 	await click(hud.card.get_node("Move"))

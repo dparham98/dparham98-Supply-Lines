@@ -62,7 +62,7 @@ var _tip_since := 0.0
 const SLOTS := {"Move": 0, "Stop": 1, "Attack": 2, "ToggleRefuel": 3, "Gather": 4, "Return": 5, "DropMaterials": 6, "Build": 7,
 	"BurnWood": 4, "BurnCoal": 5, "BurnEither": 6, "MakeCrates": 3, "Worksite": 7,
 	"Mist": 4, "Slow": 5, "Stimulus": 6,
-	"Repair": 8, "Heal": 8, "Derail": 8, "Capture": 9, "LayMine": 9, "BuyMine": 10, "DeployTruck": 10, "Fell": 10, "CancelPlan": 15,
+	"Repair": 8, "Heal": 8, "Derail": 8, "LayMine": 9, "BuyMine": 10, "DeployTruck": 10, "Fell": 10, "CancelPlan": 15,
 	"DeployCargo": 2, "Load": 4, "Unload": 5, "Trips": 6, "Disembark": 9,
 	"PrintTruck": 0, "PrintCargo": 1, "PrintTrain": 2, "DepotStorage": 4,
 	"TrainForester": 0, "TrainWarhound": 1, "LaunchBalloon": 2, "FoundKeep": 5, "KeepTrain": 4,
@@ -272,7 +272,7 @@ func _ready() -> void:
 				unit._stop_route(); unit.order = "idle"; unit.source = null
 				game.drop_material(unit)
 		game.notify("Materials dropped. Any Deforester can gather the pile before spending it."))
-	for mode in ["move","attack","gather","fell","repair","heal","capture","derail"]:
+	for mode in ["move","attack","gather","fell","repair","heal","derail"]:
 		card.get_node(mode.capitalize()).pressed.connect(func(): game.pending_unit_command = mode; game.notify("Click a target for %s. Esc cancels." % mode))
 	card.get_node("Stop").pressed.connect(stop_units)
 	# Lay mine (docs/MINES.md): arms a click on the map for the selected Derailers that carry mines.
@@ -1769,7 +1769,7 @@ func _fill_contents() -> void:
 			_set_state("%s · territory %.0f · %d Food · housing %s" % [team_label(node),node.rules.construction_radius,node.food,KnightHousing.text(get_tree(),node.team)])
 			if node.team != "player": show_storage("Loose storage",node.stockpile)
 			if node.queue > 0 and not node.pending.is_empty(): show_hub_queue(node,"Researching · " if node.pending[0] == node.STORAGE_JOB else "Training · ")
-			info.get_node("Details").text = "Queue %d / %d%s%s" % [node.queue,node.queue_limit," · Expanded Storage: stores %s" % grouped(node.storage_capacity) if node.storage_researched else ""," · capture %d%%" % roundi(node.capture_progress/node.rules.capture_seconds*100) if node.capture_progress > 0 else ""]
+			info.get_node("Details").text = "Queue %d / %d%s" % [node.queue,node.queue_limit," · Expanded Storage: stores %s" % grouped(node.storage_capacity) if node.storage_researched else ""]
 			if node.team == "player":
 				show_button("MakeCrates","Make crates")
 				if node.can_cancel(): show_button("CancelPlan","Cancel production")
@@ -1794,7 +1794,7 @@ func _fill_contents() -> void:
 			# Your own Depot's storage shows in the top-right panel instead.
 			if node.team != "player": show_storage("Loose storage",node.stockpile)
 			if node.queue > 0 and not node.pending.is_empty(): show_hub_queue(node,"Producing · ")
-			info.get_node("Details").text = "Queue %d / %d%s%s" % [node.queue,node.queue_limit," · Expanded Storage: stores %s" % grouped(node.storage_capacity) if node.storage_researched else ""," · capture %d%%" % roundi(node.capture_progress/node.rules.capture_seconds*100) if node.capture_progress > 0 else ""]
+			info.get_node("Details").text = "Queue %d / %d%s" % [node.queue,node.queue_limit," · Expanded Storage: stores %s" % grouped(node.storage_capacity) if node.storage_researched else ""]
 			if node.team == "player":
 				show_button("MakeCrates","Make crates")
 				if node.can_cancel(): show_button("CancelPlan","Cancel production")

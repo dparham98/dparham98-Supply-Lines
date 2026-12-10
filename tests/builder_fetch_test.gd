@@ -75,7 +75,9 @@ func run() -> void:
 		await process_frame
 	print("BUILDER_FETCH Barracks: %.1f s with one builder, %.1f s with two; %d energy each time" % [times[0],times[1],energies[0]])
 	if not check(times[1] <= times[0]*0.6,"Two builders should build about twice as fast: %.1f s alone, %.1f s together" % [times[0],times[1]]): return
-	if not check(energies[0] == energies[1] and energies[0] > 0,"Building together should cost no more energy: %d alone, %d together" % [energies[0],energies[1]]): return
+	# Two builders pay the Barracks' energy price once, as one does (0 since Phase 2's pure-material buildings).
+	var price: int = load("res://assets/buildings/barracks.tres").energy_cost
+	if not check(energies[0] == price and energies[1] == price,"Building together should cost the Barracks' %d energy, as alone: %d alone, %d together" % [price,energies[0],energies[1]]): return
 	# Fetching: an empty Generator site, a crate of iron 8 m off it, and a Depot full of iron.
 	var plan := plan_near(&"generator",16.0)
 	if not check(plan != null,"No Generator site"): return
