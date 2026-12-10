@@ -2151,6 +2151,36 @@ func command_hold() -> void:
 	order = "hold"
 	state = "Holding position"
 	_update_display()
+## Drops carried cargo into an instant field crate right where the worker stands (or tops up an adjacent crate).
+func command_drop_crate() -> Node3D:
+	if _farmer_refuses() or not can_gather or cargo <= 0 or cargo_kind.is_empty(): return null
+	for near in CrateYard.crates_near(get_tree(),global_position,2.5,team):
+		if near.resource_kind == cargo_kind and near.amount < ResourceStockpile.CRATE:
+			var room: int = ResourceStockpile.CRATE - int(near.amount)
+			var put := mini(cargo,room)
+			near.amount += put
+			cargo -= put
+			if cargo <= 0: cargo_kind = &""
+			state = "Dropped field crate"
+			_update_display()
+			return near
+	var cell = CrateYard.free_cell(get_tree(),global_position,0,3)
+	if cell == null: return null
+	var faction: StringName = &"arthurian_knights" if unit_stats != null and unit_stats.unit_id == &"forester_maiden" else &"cyborgs"
+	var crate := CrateYard.spawn(get_tree(),cell,cargo_kind,cargo,team,faction)
+	cargo = 0
+	cargo_kind = &""
+	state = "Dropped field crate"
+	_update_display()
+	return crate
+## Dedicated single-resource "Gather for Site" command: fetches `material` from nearest crate/node directly onto `plan`.
+func command_gather_for_site(plan: Node3D, material: StringName = &"") -> bool:
+	if _farmer_refuses() or not can_construct or not is_instance_valid(plan) or plan.finished: return false
+	var wanted: StringName = material if not material.is_empty() else plan.next_material()
+	if wanted.is_empty() or plan.needed(wanted) <= 0: return false
+	_fetch_kind = wanted
+	command_construct(plan)
+	return true
 func command_capture(target: Node3D) -> void:
 	# Capture removed: redirect to attack if hostile.
 	if is_instance_valid(target) and CombatResolver.can_hit(self,target):
@@ -2379,12 +2409,15 @@ func is_stopped() -> bool:
 	return out_of_fuel or (_route.is_empty() and _moving_to.x < 0)
 ## How near a stopped vehicle must be to a coal crate on the ground to refuel from it.
 const CRATE_REFUEL_RANGE := 4.0
-## Fuel sources (docs/FUEL_BATCH.md): a covering Depot's coal; a deployed Cargo vehicle's coal, its coal crates
-## and then its own tank (take_coal); or a friendly coal crate on the ground beside the vehicle.
+const TRUCK_REFUEL_RANGE := 8.0
+## Fuel sources: a covering Depot's coal; a deployed Cargo vehicle or stopped/following Cargo Truck within 8 m;
+## or a friendly coal crate on the ground beside the vehicle.
 func can_refuel_from(node) -> bool:
 	if not is_instance_valid(node) or node == self: return false
 	if node.is_in_group("supply_crates"):
 		return node.team == team and node.resource_kind == &"coal" and node.amount > 0 and node.global_position.distance_to(global_position) <= CRATE_REFUEL_RANGE
+	if node.is_in_group("mobile_supplies") and not node.is_in_group("rail_trains") and node.team == team and node.health > 0 and (node.is_stopped() or node.order == "follow") and node.global_position.distance_to(global_position) <= TRUCK_REFUEL_RANGE:
+		return (node.coal_on_hand() if node.has_method("coal_on_hand") else node.stockpile.amount(&"coal")) > 0
 	if not SupplySource.covers(node,global_position,team): return false
 	return (node.coal_on_hand() if node.has_method("coal_on_hand") else node.stockpile.amount(&"coal")) > 0
 func _draw_fuel(node) -> bool:

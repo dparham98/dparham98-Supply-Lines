@@ -437,10 +437,27 @@ func station() -> Node3D:
 ## Crate slots left for riders: those its crates and riders don't fill, as far as its cargo space allows.
 func free_slots() -> int:
 	return mini(crate_slots()-crates.size()-passengers.size(),stockpile.space()/ResourceStockpile.CRATE)
+const TANK_FLATBED_LIMIT := 2
+func _passenger_slots() -> int:
+	var slots := 0
+	for p in passengers:
+		slots += 2 if TroopCars.is_tank_flatbed(p) else 1
+	return slots
+func _tank_count() -> int:
+	var n := 0
+	for p in passengers:
+		if TroopCars.is_tank_flatbed(p): n += 1
+	return n
+func tank_flatbed_refusal() -> String:
+	if derailed: return "This train is derailed."
+	if station() == null: return "A train takes Tank flatbeds only while stopped at a friendly Depot or Railhead."
+	if _tank_count() >= TANK_FLATBED_LIMIT: return "%s already carries %d Tanks." % [name,TANK_FLATBED_LIMIT]
+	if free_slots() < 2: return "%s needs 2 free crate slots for a Tank flatbed." % name
+	return ""
 func _sync_reserved() -> void:
-	stockpile.reserved = (crates.size()+passengers.size())*ResourceStockpile.CRATE
+	stockpile.reserved = (crates.size()+_passenger_slots())*ResourceStockpile.CRATE
 func _has_crate_slot() -> bool:
-	return crates.size()+passengers.size() < crate_slots() and stockpile.space() >= ResourceStockpile.CRATE
+	return crates.size()+_passenger_slots() < crate_slots() and stockpile.space() >= ResourceStockpile.CRATE
 ## Why a unit can't board now, or "".
 func board_refusal() -> String:
 	if derailed: return "This train is derailed."

@@ -8,5 +8,5 @@ cargo_energy_cost = 150
 cargo_iron_cost = 30
 cargo_capacity = 300
 cargo_speed = 16.0
-cargo_health = 80
+cargo_health = 145
 transfer_seconds = 2.0
