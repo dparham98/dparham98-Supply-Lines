@@ -2148,6 +2148,8 @@ func _storage_tile(node: Node3D) -> void:
 	var entry: ResearchStats = node.storage_entry()
 	if entry == null: return
 	var button: Button = card.get_node("DepotStorage")
+	# The card shows the building whose store it adds to: a Keep's shows the Keep.
+	set_card(button,"research_keep_storage" if node.is_in_group("keeps") else "research_depot_storage")
 	if node.storage_researched:
 		desired_buttons.append("DepotStorage")
 		tint(button,"icon_normal_color",UNAFFORDABLE)
