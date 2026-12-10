@@ -204,7 +204,7 @@ const CARDS := {
 			[1, &"produce_warhound", "res://assets/ui/command_cards/knights/sl_produce_warhound.png", "Warhound"],
 			[2, &"command_launch_balloon", "res://assets/ui/command_cards/knights/sl_launch_balloon.png", "Launch balloon"],
 			[3, &"command_make_crates", "res://assets/ui/command_cards/knights/sl_pack_one_crate.png", "Make crates"],
-			[4, &"research_depot_storage", "res://assets/ui/command_cards/knights/sl_research_depot_storage.png", "Research Expanded Storage (45 s)"],
+			[4, &"research_depot_storage", "res://assets/ui/command_cards/knights/sl_research_keep_storage.png", "Research Expanded Storage (45 s)"],
 			[5, &"command_found_keep", "res://assets/ui/command_cards/knights/sl_produce_sky_pavilion.png", "Found Keep"],
 		]},
 		{"name": "Balloon manifest", "group": "Pages", "icon": "", "tiles": [

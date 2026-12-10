@@ -67,11 +67,13 @@ const ENTRIES := {
 	"forge_brazier": ["res://scenes/gameplay/forge.tscn","","stoke_brazier",215.0,1.0],
 	# Expanded Storage (docs/DEPOT_STORAGE.md): the Depot whose storage it adds to, from its far side.
 	"depot_storage": ["res://scenes/gameplay/depot.tscn","","research_depot_storage",215.0,1.0],
+	# A Keep's Expanded Storage: the Keep whose store it adds to, from its far side (play-test of 2026-12-10).
+	"keep_storage": ["res://scenes/gameplay/keep.tscn","","research_keep_storage",35.0,1.0,1.02],
 	# King's Roads (docs/KINGS_ROADS.md): a bend of road in its own stone, on grass.
 	"road": ["res://scenes/models/road_card_view.tscn","","build_road",35.0,1.0],
 }
 ## Entries shot only for their cards: no selection icon or portrait is written for them.
-const CARD_ONLY := ["derailer_mines","derailer_buy_mine","sentinel_stimulus","questing_sundering","warhound_camouflage","forge_brazier","road","depot_storage"]
+const CARD_ONLY := ["derailer_mines","derailer_buy_mine","sentinel_stimulus","questing_sundering","warhound_camouflage","forge_brazier","road","depot_storage","keep_storage"]
 ## Portraits made in Blender for a model that has not changed since: the tool writes their render and card but keeps
 ## the portrait (the Warhound's, the Azure Dragon's, the Grail Sentinel's, and the two Marines' from their export scripts).
 const BLENDER_PORTRAITS := ["warhound","azure_dragon","grail_sentinel","round_table_marine","questing_marine"]

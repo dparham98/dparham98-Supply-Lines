@@ -35,7 +35,7 @@ The cost and time are a play-test starting point.
 - **What it does:** the paying Keep stores 1,000 more, 2,000 becoming 3,000. A Keep's ceiling is its whole store, so its ceiling rises with it: drop-offs wait only at 3,000. Other Keeps keep their store until they research it.
 - **Once per Keep:** greyed out once done, and the details line says how much it stores.
 - **Found Keep moved:** the Keep card had Found Keep and Make crates on the same slot (3), one drawn over the other. Found Keep is now on slot 5, beside Expanded Storage.
-- **The card art** is the Depot's tile art in the Knights' cobalt, as the other shared tiles are. A Keep picture for it can come later.
+- **The card art** shows the Keep, from its far side, in the Knights' cobalt (`sl_research_keep_storage.png`). Until the play-test of 2026-12-10 it showed the Depot's art, which reads as a Cyborg building on a Knights card.
 
 ## Code and checks
 
@@ -55,7 +55,7 @@ The cost and time are a play-test starting point.
   - `research_storage()` picks the Depot for a click;
   - `hub_job_name()` names it in the queue.
 - **The tile:** `DepotStorage` in `scenes/ui/skirmish_hud.tscn`, slot 4, action `research_depot_storage`.
-- **The card art:** `sl_research_depot_storage.png`, rendered from the Depot's far side by `render_hud_images.gd -- depot_storage`.
+- **The card art:** `sl_research_depot_storage.png`, rendered from the Depot's far side by `render_hud_images.gd -- depot_storage`; a Keep's is `sl_research_keep_storage.png`, from the Keep's far side (`-- keep_storage`), with its cobalt copy from `make_knights_command_cards.gd`. `_storage_tile()` shows the one for the selected building.
 - **`tests/depot_storage_test.gd`** (headless, First Contact) checks:
   - the tile, its key, art and price;
   - payment by this Depot only, and no second queueing;
@@ -65,7 +65,7 @@ The cost and time are a play-test starting point.
   - stock past the old storage;
   - once per Depot;
   - the order going to the Depot that can take it when two are selected.
-- **`tests/keep_storage_test.gd`** (headless, the Knights map) checks the same at a Keep: the Food and Iron price, payment by this Keep only, the queue, the refund, the 45 s, 1,000 more store and ceiling on the paying Keep only, and no two tiles on the Keep card sharing a slot.
+- **`tests/keep_storage_test.gd`** (headless, the Knights map) checks the same at a Keep: the Food and Iron price, the Keep's cobalt card, payment by this Keep only, the queue, the refund, the 45 s, 1,000 more store and ceiling on the paying Keep only, and no two tiles on the Keep card sharing a slot.
 
 ## Not done
 
