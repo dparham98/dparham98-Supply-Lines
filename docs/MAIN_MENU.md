@@ -21,7 +21,8 @@ preferences the player can save (docs/SETTINGS.md, Gameplay), and replays with a
 The game opens on `scenes/ui/main_menu.tscn` (the project's main scene, so **F5** opens the menu). Two Lakes still
 runs straight from its scene with **F6**, playing as saved: you against the East AI.
 
-The front screen is the title over five framed tiles, after StarCraft's menu hotspots. Each tile has a render, a line
+The front screen is the title over six framed tiles, after StarCraft's menu hotspots (five in an exported game, which
+has no map editor). Each tile has a render, a line
 on what it opens and its key. Pointing at a tile or focusing it lights it: the glow behind comes up, the art lifts and
 the title brightens (`scripts/ui/menu_tile.gd`). The frames are the HUD's art-deco frame, `assets/ui/hud_frame.png`,
 drawn by `scenes/ui/deco_frame.tscn` in two nine-patch halves so the corners and the emblem keep their shape at any
@@ -34,12 +35,18 @@ size.
 | Custom games | C | The list of lobbies to join, and Create game to host one. |
 | Replays | R | The saved replays, to watch, rename or delete (docs/REPLAYS.md). |
 | Options | O | Graphics…, Gameplay…, Hotkeys… and the volumes. |
+| Map editor | E | The map editor on Two Lakes (docs/MAP_EDITOR.md). Only in a run from the Godot editor: the editor writes the project's own files, which an exported game can't. |
 
 **Exit** closes the game. A line at the bottom says the online services aren't connected yet.
 
 Every other screen has its title and a line under it at the top, Back at the bottom left and its main action at the
 bottom right. **Back** or **Esc** returns: to the front screen, or from a lobby to the list of games. Returning to the
 front focuses the tile that was used.
+
+**Map editor:** the owner asked on 2026-12-10 for the map editor (from its own branch) to be part of this menu. Its
+tile sits beside Options. The editor's Exit (or File > Exit to Main Menu) comes back to the front screen with the Map
+editor tile focused. Its Test Map plays the map in the sandbox; leaving that test (the pause menu's **Back to
+editor**) goes back to the editor, not the menu, and the test isn't recorded as a replay (`MatchSetup.test_map`).
 
 **Your unit:** VS AI, the ladder and the lobby show your faction's unit on a pedestal in a card
 (`scenes/ui/faction_card.tscn`, which holds `scenes/ui/faction_preview.tscn`):
@@ -211,6 +218,9 @@ Under its buttons, AUDIO has the Master, Music and Voice sliders, the same as th
 
 - the menu opens on its front screen, each tile and the L key open their screens, and Esc and Back come back to the
   front, focusing the tile;
+- the Map editor tile (key E) opens the map editor, and its Exit comes back to the front screen with the tile focused;
+  the editor's Test Map starts the sandbox with the pause menu's Back to editor, records no replay, and leaving it
+  opens the editor again;
 - your card shows the Deforester for the Cyborgs and the Round Table Marine for the Knights, in the Knights' frame; the
   Marine's flourish fires a shot with its muzzle flash, and the Deforester's revs its chainsaw; spectating, the card
   is the West AI's;

@@ -8,6 +8,8 @@ extends Control
 ##   hosts a lobby. A lobby whose other slot is the Computer or Closed starts at once, as VS AI or the sandbox.
 ## - Replays: the saved replays (docs/REPLAYS.md), newest first, to watch, rename or delete.
 ## - Options: the Graphics, Gameplay and Hotkeys panels, shown in the menu's place, and the volumes.
+## - Map editor (docs/MAP_EDITOR.md): Two Lakes in the map editor. It writes the project's own files, which only a run
+##   from the Godot editor can, so only such a run shows its tile. Leaving the editor comes back to it.
 ## Every match starts through MatchSetup, which keeps what the menu showed (`MatchSetup.menu_state`), so the menu opens
 ## again on the screen the last match was started from. The choices are kept in the settings file too (GameSettings
 ## `remembered`), so the next time the game opens, the menu shows them again.
@@ -37,6 +39,7 @@ const TILES := {"Skirmish": "VsAITile", "Ladder": "LadderTile", "Custom": "Custo
 ## The control each screen focuses when it opens.
 const FOCUS := {"Skirmish": "Start", "Ladder": "FindMatch", "Custom": "CreateGame", "Lobby": "LobbyStart", "Replays": "ReplayList", "Options": "GraphicsOpen"}
 const ReplayFile := preload("res://scripts/replay/replay_file.gd")
+const MAP_EDITOR := "res://scenes/editor/map_editor.tscn"
 ## The Replays list's columns.
 const REPLAY_COLUMNS := ["Name","Players","Length","Result","Date"]
 ## The Gameplay panel's choices summed up on the Options screen.
@@ -70,6 +73,8 @@ func _ready() -> void:
 	# The front screen.
 	for target in TILES: get_node("%"+TILES[target]).pressed.connect(show_screen.bind(target))
 	%Quit.pressed.connect(func(): get_tree().quit())
+	%MapEditorTile.visible = OS.has_feature("editor")
+	%MapEditorTile.pressed.connect(open_map_editor)
 	for back_button in ["SkirmishBack","LadderBack","CustomBack","LobbyBack","ReplaysBack","OptionsBack"]: get_node("%"+back_button).pressed.connect(back)
 	# VS AI.
 	%ModeAI.toggled.connect(_on_mode.bind("ai"))
@@ -153,6 +158,10 @@ func _ready() -> void:
 	refresh()
 	show_lobbies(lobbies)
 	show_screen(opening if opening in SCREENS else "Front",true)
+	# Back from the map editor, its tile has the focus.
+	var tile: String = setup.menu_state.get("tile","") if setup != null else ""
+	if setup != null: setup.menu_state.erase("tile")
+	if screen == "Front" and tile != "" and has_node("%"+tile) and get_node("%"+tile).is_visible_in_tree(): get_node("%"+tile).grab_focus()
 ## Shows one screen and focuses its main control. A screen opened from a tile focuses that tile when it is left.
 func show_screen(target: String, instant := false) -> void:
 	if screen == "Ladder" and target != "Ladder": set_searching(false)
@@ -262,6 +271,13 @@ func start() -> bool:
 	if setup == null: return false
 	_remember("Skirmish")
 	return setup.start(mode,faction(%PlayerFaction),faction(%EnemyFaction))
+## Opens the map editor (docs/MAP_EDITOR.md). Its Exit comes back to the front screen, with this tile focused.
+func open_map_editor() -> void:
+	if setup != null:
+		_remember("Front")
+		setup.menu_state.tile = "MapEditorTile"
+		setup.replay_path = ""
+	get_tree().change_scene_to_file(MAP_EDITOR)
 ## Keeps the screen a match starts from and the choices that aren't part of the match, so the menu opens the same way
 ## after it.
 func _remember(from: String) -> void:

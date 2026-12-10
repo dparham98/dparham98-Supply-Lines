@@ -43,7 +43,7 @@ It is saved, compressed, in `user://replays` as `<map> <date> <time>.slreplay`, 
 
 ## Not included
 
-- **Only menu matches** are recorded. A map run straight from the editor, or from a test, isn't.
+- **Only menu matches** are recorded. A map run straight from the Godot editor, a test of a map from the map editor (docs/MAP_EDITOR.md), or a headless test isn't.
 - **Trees felled later stay down** when the replay goes back: a felled forest can't grow back yet.
 - **No sound or speech** plays in a replay yet, and no messages.
 - **Hidden stocks:** the stocks are each side's Depots and Keeps; what a worker carries isn't counted until it is delivered.

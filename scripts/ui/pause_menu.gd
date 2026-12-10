@@ -4,7 +4,8 @@ extends Control
 ## Main menu, Quit game. A game already paused from the playtest panel stays paused when it closes. While it is open
 ## the cursor is free to leave the window (docs/WINDOW_CONTROLS.md), so the window can be moved, resized or closed.
 ## Hotkeys… opens the Hotkeys screen in its place (docs/CUSTOM_HOTKEYS.md), and Gameplay… the gameplay preferences
-## (docs/SETTINGS.md, Gameplay); their Done or Esc comes back here.
+## (docs/SETTINGS.md, Gameplay); their Done or Esc comes back here. In a test of a map from the map editor, Main menu
+## is Back to editor (MatchSetup.test_map, docs/MAP_EDITOR.md).
 @onready var game = get_tree().get_first_node_in_group("skirmish")
 @onready var setup = get_node_or_null("/root/MatchSetup")
 ## Whether the tree was paused before the menu opened.
@@ -16,6 +17,9 @@ func _ready() -> void:
 	%Resume.pressed.connect(close)
 	%Restart.pressed.connect(restart)
 	%MainMenu.pressed.connect(main_menu)
+	if setup != null and setup.return_scene != "":
+		%MainMenu.text = "Back to editor"
+		%MainMenu.tooltip_text = "Leave this test and go back to the map editor."
 	%Quit.pressed.connect(func(): get_tree().quit())
 	%Hotkeys.visible = get_node_or_null("/root/GameSettings") != null
 	%Gameplay.visible = %Hotkeys.visible

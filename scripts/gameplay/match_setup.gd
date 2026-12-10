@@ -36,6 +36,9 @@ var factions := {"player": &"cyborgs", "enemy": &"cyborgs"}
 ## What the main menu showed when the match was started (its screen, the ladder's faction, the lobby's slots), so it
 ## opens the same way when the match is left. The menu writes and reads it; nothing else does.
 var menu_state := {}
+## The scene a match goes back to when it is left, in place of the main menu: the map editor's, while it tests its map
+## (`test_map`, docs/MAP_EDITOR.md). "" goes to the main menu. A match started any other way clears it.
+var return_scene := ""
 ## The number of AI opponents the menu shows for the mode: 1, 0, or both sides played by AI.
 func ai_opponents() -> int:
 	return 0 if mode == "sandbox" else 1
@@ -45,6 +48,12 @@ func map_path() -> String:
 	return MAPS[map_id].path
 ## Sets the match and loads its map.
 func start(new_mode: String, player_faction: StringName = &"cyborgs", enemy_faction: StringName = &"cyborgs", new_map := "two_lakes") -> bool:
+	return _start(new_mode,player_faction,enemy_faction,new_map,"")
+## Tests a map from `editor_scene` (the map editor's): Two Lakes as last baked, in the sandbox with no opponent. Leaving
+## the match (the pause menu's Back to editor) opens `editor_scene` again, and no replay is kept of it.
+func test_map(editor_scene: String) -> bool:
+	return _start("sandbox",&"cyborgs",&"cyborgs","two_lakes",editor_scene)
+func _start(new_mode: String, player_faction: StringName, enemy_faction: StringName, new_map: String, back: String) -> bool:
 	if not new_mode in MODES or not MAPS.has(new_map) or not playable(player_faction) or not ai_playable(enemy_faction): return false
 	# Spectating, the West start is an AI's too.
 	if new_mode == "spectate" and not ai_playable(player_faction): return false
@@ -52,6 +61,7 @@ func start(new_mode: String, player_faction: StringName = &"cyborgs", enemy_fact
 	map_id = new_map
 	factions = {"player": player_faction, "enemy": enemy_faction}
 	configured = true
+	return_scene = back
 	_load_map()
 	return true
 ## Starts the same match again. A match from the menu loads again behind the loading screen; a map run straight from
@@ -111,12 +121,18 @@ func summary() -> String:
 		"sandbox": return "%s · No opponent · You: %s" % [map_name,faction_name("player")]
 		"spectate": return "%s · Spectating · West AI (%s) vs East AI (%s)" % [map_name,faction_name("player"),faction_name("enemy")]
 	return "%s · You (%s) vs 1 AI (%s)" % [map_name,faction_name("player"),faction_name("enemy")]
-## Back to the main menu, unpaused.
+## Back to the main menu, unpaused, or to the map editor from a test of its map. A test is over once it is left: the
+## menu, opened later from the editor, shows the choices of the last match it started itself.
 func to_menu() -> void:
 	_drop_screen()
 	get_tree().paused = false
 	Engine.time_scale = 1.0
-	get_tree().change_scene_to_file(MENU)
+	var target := MENU
+	if return_scene != "":
+		target = return_scene
+		return_scene = ""
+		configured = false
+	get_tree().change_scene_to_file(target)
 ## Sets up a map that has just loaded (called from the skirmish's `_ready`). Does nothing unless the menu chose
 ## the match.
 ## - sandbox: the enemy player is switched off and the other side's start is cleared away;
@@ -129,7 +145,7 @@ func apply(game: Node) -> void:
 	var settings: Node = get_node_or_null("/root/GameSettings")
 	if settings != null: settings.apply(game)
 	game.factions = factions.duplicate()
-	if settings != null and settings.preference("save_replays") == "on" and (Engine.get_main_loop().get_script() == null or record_in_tests): _record(game)
+	if settings != null and settings.preference("save_replays") == "on" and return_scene == "" and (Engine.get_main_loop().get_script() == null or record_in_tests): _record(game)
 	if factions.player == &"arthurian_knights": _knights_start(game)
 	if factions.enemy == &"arthurian_knights": _knights_start(game,"enemy")
 	var east: Node = game.enemy_player()
