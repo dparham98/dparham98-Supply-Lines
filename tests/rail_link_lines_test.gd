@@ -17,29 +17,19 @@ func site_near(point: Vector3) -> Node3D:
 			var plan = network.queue_plan(point+offset,&"generator",null,false,false)
 			if plan != null: return plan
 	return null
-## Lays the suggested track from `from` to `to`, or returns [] when none is suggested.
-## A suggested piece whose own cells round onto blocked ground is not laid (rail_router.gd, forbidden), which would leave
-## a gap in the line. As the enemy player does, such a line is taken up and searched again with that piece's cells
-## kept clear of; the player's planner itself does not do this yet.
+## Lays the suggested track from `from` to `to`, or returns [] when none is suggested. Every suggested piece is laid
+## (rail_plan_layable_test.gd); a gap is noted in `gaps` and fails the test.
+var gaps: Array[String] = []
 func lay(from: Node3D, to: Node3D) -> Array[Node3D]:
 	var laid: Array[Node3D] = []
-	for attempt in range(3):
-		rails.drop_route()
-		rails.pick_target(from)
-		rails.pick_target(to)
-		if rails.pending.is_empty() or not rails.plan_blocker().is_empty(): break
-		var plan: Array = rails.pending.duplicate()
-		laid = rails.commit_plan()
-		rails.drop_route()
-		if laid.size() == plan.size(): break
-		var standing := laid.map(func(piece): return piece.transform.origin)
-		for entry in plan:
-			if not standing.has(entry.transform.origin):
-				for cell in rails.cells_for(entry.kind,entry.transform): rails._router.blocked[cell] = true
-		take_up(laid)
-		laid = []
 	rails.drop_route()
-	rails._router.blocked = {}
+	rails.pick_target(from)
+	rails.pick_target(to)
+	if not rails.pending.is_empty() and rails.plan_blocker().is_empty():
+		var planned: int = rails.pending.size()
+		laid = rails.commit_plan()
+		if laid.size() != planned: gaps.append("%s to %s: %d of %d laid" % [from.name,to.name,laid.size(),planned])
+	rails.drop_route()
 	return laid
 ## Takes up a laid line the test turned down, so it stands in no later search's way.
 func take_up(line: Array[Node3D]) -> void:
@@ -101,6 +91,7 @@ func run() -> void:
 		if not line_b.is_empty(): break
 		take_up(line_a)
 		line_a = []
+	if not check(gaps.is_empty(),"Every suggested piece should be laid: %s" % ", ".join(gaps)): return
 	if not check(not line_a.is_empty() and not line_b.is_empty(),"Could not lay the two lines: %d and %d pieces" % [line_a.size(),line_b.size()]): return
 	if not check(not line_of(line_a[0]).has(line_b[0]),"The two lines should start apart"): return
 	# Every move keeps the class, and track between buildings keeps to the planner's class.

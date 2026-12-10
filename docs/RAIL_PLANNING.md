@@ -119,6 +119,7 @@ The Derailer breaks a piece of track, derailing a train on it and leaving a wrec
 - **Search:** A* by track length, with the straight-line distance to the second ring as the estimate, up to 60,000 states.
 - **Dragging:** with a point to pass through, each state also records whether the track has passed it yet, and the estimate runs by way of the point until it has. The result is the shortest track through the point overall, not just the shortest way to reach it.
 - **Open land:** each move's cells are worked out once for each alignment of the lattice against the 1 m cell grid. Each cell is read with the network's own rule the first time a move needs it.
+- **Pieces that can't be laid:** a tile centre exactly on a piece's edge can round either way, so a move's cells, worked out once per alignment, can differ by a tile from the laid piece's own. A found path is checked piece by piece against the laid piece's cells (`RailNetwork.unfit_moves`); the moves that fail are forbidden (`rail_router.gd`, `forbidden`) and the search runs again, up to five times, as for the enemy player's track (docs/ENEMY_AI.md). Before this, such a piece was suggested and then left out when the track was laid, leaving a gap ("1 could not be laid").
 - **Speed:** a link to the starter mine takes about 20 ms. A path across the whole balanced map, 66 pieces, takes about half a second.
 
 ## Preview size
@@ -205,10 +206,12 @@ So a 100 m line costs 0.1 E/s idle and 0.3 E/s with two trains running. This is 
   - the line still runs end to end, and trains can run both ways between the line and the branch;
   - a train drives from the Depot to the end of the branch and back, reversing at the fork where it faces away;
   - track beyond the line's free end carries on from it, on the same line.
-- **`tests/rail_link_lines_test.gd`** (headless, Two Lakes) checks:
+- **`tests/rail_link_lines_test.gd`** (headless, First Contact) checks:
+  - every suggested piece of each line is laid;
   - every move keeps the lattice class;
   - a line from the Depot and a line between two build sites 40 m beside it are both of the planner's class;
   - a click on each suggests the track between them, and once laid the two lines and the link are one line;
   - a line of another class, laid by hand, is turned down at once with the out-of-step message.
+- **`tests/rail_plan_layable_test.gd`** (headless, Two Lakes) links two build sites north-east of the West start whose shortest track used to hold a straight touching the mountain. It checks that every suggested piece can be laid and all are, both when suggested at once and when the cursor's search finds it a slice a frame, and that no forbidden move is left on the router afterwards.
 - **`tests/rail_join_runtime_check.gd`** (rendered) saves the planned fork and branch (`rail_join_plan`) and the laid one (`rail_join_laid`).
 - **`tests/train_line_test.gd`** queues trains at a Depot with one line, then two: it checks the click on a line, the refusal off the lines, and that each train is printed on its chosen line.
