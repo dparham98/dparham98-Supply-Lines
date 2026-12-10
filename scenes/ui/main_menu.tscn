@@ -1062,7 +1062,7 @@ text = "MAP"
 layout_mode = 2
 custom_minimum_size = Vector2(300,300)
 mouse_filter = 2
-texture = ExtResource("map")
+texture = ExtResource("lakes_map")
 expand_mode = 1
 stretch_mode = 6
 [node name="MapName" type="Label" parent="Center/Skirmish/Body/Settings/Columns/MapInfo"]
@@ -1483,7 +1483,7 @@ layout_mode = 2
 custom_minimum_size = Vector2(0,300)
 mouse_filter = 2
 modulate = Color(0.55,0.52,0.48,1)
-texture = ExtResource("map")
+texture = ExtResource("lakes_map")
 expand_mode = 1
 stretch_mode = 6
 [node name="DetailName" type="Label" parent="Center/Custom/Body/Detail/Body"]
@@ -1643,7 +1643,7 @@ layout_mode = 2
 custom_minimum_size = Vector2(0,230)
 size_flags_vertical = 3
 mouse_filter = 2
-texture = ExtResource("map")
+texture = ExtResource("lakes_map")
 expand_mode = 1
 stretch_mode = 6
 [node name="LobbyMapInfo" type="Label" parent="Center/Lobby/Body/Setup/Body"]
