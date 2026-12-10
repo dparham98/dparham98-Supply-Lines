@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/replay/replay_viewer.gd" id="viewer"]
+[ext_resource type="PackedScene" path="res://scenes/maps/lakes_terrain.tscn" id="terrain"]
+[ext_resource type="PackedScene" path="res://scenes/maps/lakes_lighting.tscn" id="lights"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/fog_of_war.tscn" id="fog"]
+[ext_resource type="PackedScene" path="res://scenes/camera/rts_camera.tscn" id="camera"]
+[ext_resource type="PackedScene" path="res://scenes/replay/replay_hud.tscn" id="hud"]
+[ext_resource type="Texture2D" path="res://assets/maps/lakes/minimap.png" id="layout"]
+
+[node name="LakesReplay" type="Node3D" groups=["replay_viewer"]]
+process_mode = 3
+script = ExtResource("viewer")
+editor_description = "The replay viewer for Two Lakes (docs/REPLAYS.md): the map's terrain, lighting, fog of war and camera, and the replay HUD. replay_viewer.gd fills Actors with stand-ins built from each unit's own actor scene and poses them from the replay; shots and wrecks go in Effects."
+[node name="Terrain" parent="." instance=ExtResource("terrain")]
+process_mode = 1
+[node name="Lighting" parent="." instance=ExtResource("lights")]
+[node name="FogOfWar" parent="." instance=ExtResource("fog")]
+process_mode = 1
+[node name="CameraRig" parent="." instance=ExtResource("camera")]
+process_mode = 3
+position = Vector3(-184,0,0)
+startup_focus = 0
+default_zoom = 72.0
+preview_zoom = 72.0
+[node name="Actors" type="Node3D" parent="."]
+process_mode = 1
+[node name="Effects" type="Node3D" parent="."]
+process_mode = 1
+[node name="Interface" type="CanvasLayer" parent="."]
+[node name="ReplayHud" parent="Interface" instance=ExtResource("hud")]
+[node name="Terrain" parent="Interface/ReplayHud/MapFrame/Minimap" index="0"]
+texture = ExtResource("layout")

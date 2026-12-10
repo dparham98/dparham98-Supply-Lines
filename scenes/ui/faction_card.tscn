@@ -1,0 +1,133 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://scripts/ui/faction_card.gd" id="card_script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/faction_preview.tscn" id="preview"]
+[ext_resource type="PackedScene" path="res://scenes/ui/deco_frame.tscn" id="frame"]
+[sub_resource type="StyleBoxFlat" id="backing"]
+bg_color = Color(0.045,0.04,0.035,0.94)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+[sub_resource type="Gradient" id="spot_gradient"]
+offsets = PackedFloat32Array(0,1)
+colors = PackedColorArray(1,1,1,1,1,1,1,0)
+[sub_resource type="GradientTexture2D" id="spot"]
+gradient = SubResource("spot_gradient")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5,0.62)
+fill_to = Vector2(0.5,0.02)
+[sub_resource type="FontVariation" id="display_font"]
+spacing_glyph = 3
+variation_embolden = 0.6
+[node name="FactionCard" type="Control"]
+editor_description = "A player's card in the main menu (docs/MAIN_MENU.md): the faction's unit on its pedestal (faction_preview.tscn) inside the game's frame, the side above it and the faction's name below. faction_card.gd sets the faction; the Knights get their own frame."
+custom_minimum_size = Vector2(420,540)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 440.0
+offset_bottom = 560.0
+script = ExtResource("card_script")
+[node name="Backing" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("backing")
+[node name="Spotlight" type="TextureRect" parent="."]
+unique_name_in_owner = true
+self_modulate = Color(1,0.34,0.22,0.3)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 30.0
+offset_right = -24.0
+offset_bottom = -90.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("spot")
+expand_mode = 1
+[node name="Preview" parent="." instance=ExtResource("preview")]
+unique_name_in_owner = true
+layout_mode = 1
+offset_left = 26.0
+offset_top = 50.0
+offset_right = -26.0
+offset_bottom = -104.0
+[node name="Unknown" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+modulate = Color(0.95,0.7,0.3,0.8)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 40.0
+offset_bottom = -150.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 12
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 150
+text = "?"
+horizontal_alignment = 1
+vertical_alignment = 1
+[node name="Side" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 60.0
+offset_bottom = 82.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.85,0.69,0.4,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 14
+text = "YOU"
+horizontal_alignment = 1
+[node name="Nameplate" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = -104.0
+offset_right = -40.0
+offset_bottom = -44.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 2
+alignment = 1
+[node name="FactionName" type="Label" parent="Nameplate"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 26
+text = "CYBORGS"
+horizontal_alignment = 1
+[node name="Detail" type="Label" parent="Nameplate"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 13
+text = "Deforester"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+[node name="Frame" parent="." instance=ExtResource("frame")]
+unique_name_in_owner = true
+layout_mode = 1

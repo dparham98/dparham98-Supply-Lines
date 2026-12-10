@@ -5,6 +5,11 @@ extends SceneTree
 # first. The sandbox clears the East start and switches its AI off. Spectating switches on the West AI, lifts the
 # fog for the view and leaves the HUD only inspecting. The pause menu's Main menu goes back to the menu. Choosing the
 # Knights puts a Keep and two Forester Maidens at the West start in place of the Cyborg start.
+# The menu opens on its front screen, whose tiles (and their keys) open VS AI, the ladder, custom games and the options;
+# Esc goes back. Your side's card shows the Deforester for the Cyborgs and the Round Table Marine for the Knights. The
+# ladder searches without finding anyone, its faction locked while it does, and Practice vs AI plays the queued faction.
+# Custom games list no lobbies; a hosted lobby waits on an open slot and starts with the computer or a closed slot, and
+# the menu opens on the screen a match was started from.
 var setup: Node
 func _initialize() -> void: call_deferred("run")
 func check(value: bool, message: String) -> bool:
@@ -27,6 +32,9 @@ func key(node: Node, code: Key, unhandled := true) -> InputEventKey:
 func start_from_menu(menu: Control, mode_button: String) -> Node:
 	menu.get_node("%"+mode_button).button_pressed = true
 	if not menu.start(): return null
+	return await wait_for_map()
+## Waits for a match that has been started to load.
+func wait_for_map() -> Node:
 	# The match loads, builds and warms up behind the loading screen (docs/LOADING_SCREEN.md).
 	for frame in range(1200):
 		await process_frame
@@ -35,10 +43,102 @@ func start_from_menu(menu: Control, mode_button: String) -> Node:
 	return current_scene if current_scene != null and current_scene.is_in_group("skirmish") else null
 func open_menu() -> Control:
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	return await menu_opened()
+func menu_opened() -> Control:
 	for frame in range(10):
 		await process_frame
 		if current_scene != null and current_scene.name == "MainMenu": break
 	return current_scene as Control
+func select(option: OptionButton, index: int) -> void:
+	option.select(index)
+	option.item_selected.emit(index)
+## The front screen and the screens its tiles open, each one's card, the ladder's search and the lobbies.
+func check_screens(menu: Control) -> bool:
+	if not check(menu.screen == "Front" and menu.get_node("%Front").visible and not menu.get_node("%Skirmish").visible,"The menu opens on its front screen"): return false
+	for target in menu.TILES:
+		var tile: Button = menu.get_node("%"+menu.TILES[target])
+		tile.pressed.emit()
+		if not check(menu.screen == target and menu.get_node("%"+target).visible and not menu.get_node("%Front").visible,"%s should open %s" % [tile.name,target]): return false
+		key(menu,KEY_ESCAPE)
+		if not check(menu.screen == "Front" and menu.get_node("%Front").visible and tile.has_focus(),"Esc should go back from %s to the front, on its tile" % target): return false
+	# A tile's key opens it too.
+	var l := InputEventKey.new()
+	l.keycode = KEY_L; l.physical_keycode = KEY_L; l.pressed = true
+	root.push_input(l)
+	if not check(menu.screen == "Ladder","L should open the ladder"): return false
+	menu.get_node("%LadderBack").pressed.emit()
+	if not check(menu.screen == "Front","Back should return to the front"): return false
+	# VS AI: your card shows your faction's unit, in its frame.
+	menu.get_node("%VsAITile").pressed.emit()
+	var card: Control = menu.get_node("%SkirmishCard")
+	var preview: Control = card.preview()
+	if not check(preview.shown == "Deforester" and preview.model("Deforester").is_visible_in_tree() and not preview.model("Marine").visible,"The Cyborgs' card shows the Deforester"): return false
+	select(menu.get_node("%PlayerFaction"),1)
+	if not check(preview.shown == "Marine" and preview.model("Marine").is_visible_in_tree() and not preview.model("Deforester").visible and card.get_node("%Frame/Knights").visible,"The Knights' card shows the Round Table Marine, in the Knights' frame"): return false
+	# Its flourish: the Marine fires a shot, with its muzzle flash.
+	preview.flourish()
+	if not check(preview.model().acting(),"The Marine should fire a shot"): return false
+	preview._process(0.3)
+	if not check(preview.model().get_node(preview.MARINE_SOCKET).get_child_count() == 1,"The Marine's shot should show its muzzle flash"): return false
+	select(menu.get_node("%PlayerFaction"),0)
+	if not check(preview.shown == "Deforester" and card.get_node("%Frame/Cyborgs").visible,"Back to the Cyborgs, the Deforester"): return false
+	preview._process(0.1)
+	if not check(preview.model().motion() == &"work","Chosen, the Deforester revs its chainsaw"): return false
+	menu.get_node("%ModeSpectate").button_pressed = true
+	if not check(card.side == "WEST AI","Spectating, the card is the West AI's"): return false
+	menu.get_node("%ModeAI").button_pressed = true
+	key(menu,KEY_ESCAPE)
+	# The ladder: your unit on your side, the opponent unknown.
+	menu.get_node("%LadderTile").pressed.emit()
+	var you: Control = menu.get_node("%LadderYou")
+	var them: Control = menu.get_node("%LadderOpponent")
+	if not check(you.preview().shown == "Deforester" and you.preview().model("Deforester").is_visible_in_tree() and them.preview().cycling() and them.get_node("%Unknown").visible,"Queuing as the Cyborgs shows the Deforester against an unknown opponent"): return false
+	menu.get_node("%LadderKnights").button_pressed = true
+	if not check(menu.ladder_faction == &"arthurian_knights" and you.preview().shown == "Marine" and you.preview().model("Marine").is_visible_in_tree(),"Queuing as the Knights shows the Round Table Marine"): return false
+	menu.get_node("%LadderRandom").button_pressed = true
+	if not check(you.preview().cycling() and you.get_node("%Unknown").visible and you.get_node("%FactionName").text == "RANDOM","Random shows both units as silhouettes"): return false
+	menu.get_node("%LadderKnights").button_pressed = true
+	# Find match: the clock runs, the faction is locked, the opponent's silhouettes turn over; none is found.
+	if not check(them.preview().still and not menu.searching,"Before searching, the opponent stands still"): return false
+	menu.get_node("%FindMatch").pressed.emit()
+	if not check(menu.searching and menu.get_node("%LadderCyborgs").disabled and menu.get_node("%FindMatch").text == "Cancel search" and not them.preview().still,"Find match should search, the faction locked"): return false
+	menu._process(2.5)
+	if not check(menu.get_node("%QueueTime").text == "0:02" and menu.get_node("%QueueStatus").text.begins_with("Searching"),"The queue clock should run: %s" % menu.get_node("%QueueTime").text): return false
+	var shown_before: String = them.preview().shown
+	them.preview()._process(them.preview().cycle_every+0.1)
+	if not check(them.preview().shown != shown_before,"The unknown opponent's silhouette should turn over while searching"): return false
+	key(menu,KEY_ESCAPE)
+	if not check(not menu.searching and menu.screen == "Ladder" and not menu.get_node("%LadderCyborgs").disabled and menu.get_node("%QueueTime").text == "0:00","Esc should stop the search first"): return false
+	menu.set_searching(true)
+	key(menu,KEY_ESCAPE)
+	key(menu,KEY_ESCAPE)
+	if not check(menu.screen == "Front" and not menu.searching,"A second Esc leaves the ladder"): return false
+	# Custom games: no lobbies are listed; a listed one shows its details but can't be joined yet.
+	menu.get_node("%CustomTile").pressed.emit()
+	if not check(menu.get_node("%LobbiesEmpty").visible and not menu.get_node("%Lobbies").visible and menu.get_node("%JoinGame").disabled,"No lobbies: the empty state shows"): return false
+	var listed: Array[Dictionary] = [{name = "Lake test", host = "Someone", map = "Two Lakes", players = "1/2"}]
+	menu.show_lobbies(listed)
+	var lobbies: Tree = menu.get_node("%Lobbies")
+	if not check(lobbies.visible and not menu.get_node("%LobbiesEmpty").visible and lobbies.get_root().get_child_count() == 1,"A listed lobby shows as a row"): return false
+	lobbies.get_root().get_first_child().select(0)
+	menu._show_lobby()
+	if not check(menu.get_node("%DetailName").text == "Lake test" and menu.get_node("%JoinGame").disabled,"Selecting a lobby shows it; joining waits for the online service"): return false
+	menu.show_lobbies([] as Array[Dictionary])
+	# Hosting: an open slot waits for a player; Computer and Closed can start.
+	menu.get_node("%CreateFromEmpty").pressed.emit()
+	if not check(menu.screen == "Lobby" and menu.get_node("%SlotType").selected == 0 and not menu.get_node("%LobbyStart").disabled,"Create game hosts a lobby, the computer in the other slot"): return false
+	select(menu.get_node("%SlotType"),1)
+	if not check(menu.get_node("%LobbyStart").disabled and not menu.start_lobby() and not setup.configured and menu.get_node("%SlotWaiting").visible and not menu.get_node("%SlotFaction").visible,"An open slot waits for a player"): return false
+	select(menu.get_node("%SlotType"),2)
+	if not check(not menu.get_node("%LobbyStart").disabled and menu.get_node("%SlotWaiting").text == "—","A closed slot can start"): return false
+	select(menu.get_node("%SlotType"),0)
+	select(menu.get_node("%HostFaction"),1)
+	if not check(menu.get_node("%LobbyCard").preview().shown == "Marine","The lobby's card shows your faction's unit"): return false
+	select(menu.get_node("%HostFaction"),0)
+	key(menu,KEY_ESCAPE)
+	if not check(menu.screen == "Custom","Esc in the lobby goes back to the list"): return false
+	key(menu,KEY_ESCAPE)
+	return check(menu.screen == "Front","and Esc again to the front")
 func team_nodes(team: String) -> int:
 	var count := 0
 	for group in ["units","selectable_buildings","construction_plans"]:
@@ -54,6 +154,7 @@ func run() -> void:
 	var menu := await open_menu()
 	if not check(menu != null and menu.name == "MainMenu","The menu should open"): return
 	if not check(menu.mode == "ai" and menu.get_node("%ModeAI").button_pressed,"The menu starts on one AI opponent"): return
+	if not await check_screens(menu): return
 	# The factions: Cyborgs first, chosen; the Knights open on both rows, since the Knights AI plays them.
 	for name in ["PlayerFaction","EnemyFaction"]:
 		var option: OptionButton = menu.get_node("%"+name)
@@ -201,6 +302,30 @@ func run() -> void:
 	if not check(is_instance_valid(east_keep) and east_keep.is_in_group("keeps") and east_keep.global_position.distance_to(game.get_node("Sites/EnemyStart").global_position) < 0.1,"A Keep should stand on the East start"): return
 	var east_units := get_nodes_in_group("units").filter(func(u): return u.team == "enemy" and not u.is_queued_for_deletion())
 	if not check(east_units.size() == 2 and east_units.all(func(u): return u.unit_stats != null and u.unit_stats.unit_id == &"forester_maiden"),"The East's units should be two Forester Maidens: %s" % [east_units.map(func(u): return u.name)]): return
+	# A lobby with its other slot closed starts the sandbox, and the menu opens on the lobby again, as it was left.
+	setup.to_menu()
+	menu = await menu_opened()
+	if not check(menu.screen == "Skirmish" and menu.get_node("%Skirmish").visible,"The menu opens on VS AI, where the match was started"): return
+	menu.show_screen("Lobby")
+	menu.get_node("%GameName").text = "Lake test"
+	select(menu.get_node("%HostFaction"),1)
+	select(menu.get_node("%SlotType"),2)
+	if not check(menu.start_lobby(),"The lobby should start"): return
+	game = await wait_for_map()
+	if not check(game != null and game.sandbox and setup.mode == "sandbox" and game.factions.player == &"arthurian_knights","A closed slot plays the sandbox, as the Knights"): return
+	setup.to_menu()
+	menu = await menu_opened()
+	if not check(menu.screen == "Lobby" and menu.get_node("%SlotType").selected == 2 and menu.get_node("%HostFaction").selected == 1 and menu.get_node("%GameName").text == "Lake test","The menu opens on the lobby as it was left"): return
+	# Practice vs AI from the ladder: the queued faction against the computer, the search stopped.
+	menu.show_screen("Ladder")
+	menu.get_node("%LadderKnights").button_pressed = true
+	menu.set_searching(true)
+	if not check(menu.practice() and not menu.searching,"Practice vs AI should start, ending the search"): return
+	game = await wait_for_map()
+	if not check(game != null and setup.mode == "ai" and game.factions.player == &"arthurian_knights" and game.enemy_player().can_process(),"Practice plays the Knights against the computer"): return
+	setup.to_menu()
+	menu = await menu_opened()
+	if not check(menu.screen == "Ladder" and menu.ladder_faction == &"arthurian_knights" and menu.get_node("%LadderKnights").button_pressed and not menu.searching,"The menu opens on the ladder, the Knights queued, not searching"): return
 	setup.configured = false
 	print("MAIN_MENU_TEST_PASSED")
 	quit(0)

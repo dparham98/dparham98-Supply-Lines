@@ -17,6 +17,13 @@ The owner's note from 2026-11-29: add a loading screen, even if the start takes 
 
 Until the match starts, the screen takes every key and click, so nothing reaches the paused match behind it.
 
+**Dropped mid-load** (`MatchSetup.to_menu()` or another start while the screen is up), the screen first takes the map
+it began loading, waiting for it on the main thread (`LoadingScreen.settle()`), and only then does the next scene
+load. A background load left running would build the map's unit models while the menu loads the same ones for its
+faction cards. Godot 4.7 with Terrain3D does not survive two loads building one scene at once: a CI run logged broken
+meshes, and repeating the drop and a reload of Two Lakes crashed in Terrain3D within a few rounds, on main as well.
+The game itself can't drop a load, since the screen takes every key, but tests do.
+
 ## Why these steps
 
 Each was measured stalling the first time it happened in a match:
@@ -73,5 +80,5 @@ The scenes it reads stay loaded for the match (`DepotNetwork._facts` keeps them)
   - the Build page is opened and closed again, and keys stop at the screen;
   - the match then starts unpaused and the screen fades and goes;
   - both Restarts load again behind the screen;
-  - going back to the menu mid-load drops the screen.
+  - going back to the menu mid-load drops the screen and leaves nothing loading in the background.
 - `main_menu_test`, `shortfall_warnings_test` and `hud_steady_layout_test` start their matches through the menu, so they now wait for `MatchSetup.loading` to clear.

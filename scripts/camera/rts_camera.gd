@@ -39,6 +39,21 @@ enum StartupFocus { AUTHORED_POSITION, HEADQUARTERS, WHOLE_MAP }
 		if _starting_on_hq and value > 0:
 			if _focus_target.is_equal_approx(_hq_focus): focus_hq()
 			else: _starting_on_hq = false
+		_refit_overview()
+## Pixels at the window's left, top and right covered by panels round the view: the map editor's docks, menus and
+## toolbar. As with the HUD's strip, the map's edges may come up to them instead of stopping behind them.
+@export_range(0, 1200, 1) var screen_left_inset: float = 0.0:
+	set(value):
+		screen_left_inset = value
+		_refit_overview()
+@export_range(0, 600, 1) var screen_top_inset: float = 0.0:
+	set(value):
+		screen_top_inset = value
+		_refit_overview()
+@export_range(0, 1200, 1) var screen_right_inset: float = 0.0:
+	set(value):
+		screen_right_inset = value
+		_refit_overview()
 ## Set from start-up while the view is still on the headquarters, so it follows the HUD's height.
 var _starting_on_hq := false
 var _hq_focus := Vector3.INF
@@ -67,15 +82,19 @@ var _editor_signature := Vector4(-1, -1, -1, -1)
 ## True after the pointer left the window, where it must not keep panning from its last position.
 var _pointer_outside := false
 var _cursor_confined := false
+## Saved views, as in StarCraft II (docs/CAMERA_RIG.md): the camera location keys (F5 to F8 by default) jump to one,
+## and with Ctrl held save the view there. Number → the view as `current_view()` gives it.
+const LOCATION_ACTIONS: Array[StringName] = [&"camera_location_1",&"camera_location_2",&"camera_location_3",&"camera_location_4"]
+var locations := {}
+## Sent when a location is saved, and when the view jumps to one (`saved` false).
+signal location_used(number: int, saved: bool)
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		_apply_editor_preview()
 		return
 	set_view(global_position, default_zoom, yaw_degrees, pitch_degrees)
-	if wants_cursor_confined():
-		Input.mouse_mode = Input.MOUSE_MODE_CONFINED
-		_cursor_confined = true
+	update_cursor_confinement()
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	if startup_focus == StartupFocus.HEADQUARTERS:
 		_starting_on_hq = true
@@ -88,6 +107,17 @@ func _exit_tree() -> void:
 ## Only in a real run. Test scripts add scenes to the tree without making them the current scene.
 func wants_cursor_confined() -> bool:
 	return confine_cursor and edge_pan_enabled and get_tree().current_scene != null
+
+## Holds the cursor in the window, or lets it go, as Confine Cursor and edge panning now want: at start, and when the
+## player changes them (GameSettings preferences, docs/SETTINGS.md).
+func update_cursor_confinement() -> void:
+	if not is_inside_tree(): return
+	if wants_cursor_confined() and not _cursor_confined:
+		Input.mouse_mode = Input.MOUSE_MODE_CONFINED
+		_cursor_confined = true
+	elif not wants_cursor_confined() and _cursor_confined:
+		if Input.mouse_mode == Input.MOUSE_MODE_CONFINED: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		_cursor_confined = false
 
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
@@ -136,6 +166,13 @@ func gui_wants_space() -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if Engine.is_editor_hint(): return
 	if event is InputEventKey and event.echo: return
+	if event is InputEventKey and event.pressed:
+		for number in range(LOCATION_ACTIONS.size()):
+			if not event.is_action_pressed(LOCATION_ACTIONS[number]): continue
+			if event.ctrl_pressed: save_location(number+1)
+			else: jump_to_location(number+1)
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed("camera_overview"):
 		if overview: return_from_overview()
 		else: show_overview()
@@ -238,20 +275,36 @@ func _aspect() -> float:
 	var viewport_size := get_viewport().get_visible_rect().size
 	return viewport_size.x / maxf(1, viewport_size.y)
 
-## The share of the window's height that is not covered by the HUD.
-func _visible_fraction() -> float:
-	var height := get_viewport().get_visible_rect().size.y
-	return clampf(1.0 - screen_bottom_inset / maxf(1, height), 0.2, 1.0)
+## The part of the window that nothing covers (the HUD's strip, the editor's panels), in shares of its width and
+## height, from its top left.
+func _uncovered() -> Rect2:
+	var window := get_viewport().get_visible_rect().size
+	var width := maxf(1, window.x)
+	var height := maxf(1, window.y)
+	var part := Rect2(screen_left_inset / width, screen_top_inset / height, 0, 0)
+	part.size = Vector2(clampf(1.0 - part.position.x - screen_right_inset / width, 0.2, 1.0), clampf(1.0 - part.position.y - screen_bottom_inset / height, 0.2, 1.0))
+	part.position = part.position.min(Vector2.ONE - part.size)
+	return part
 
-## Keeps the uncovered part of the view inside the map. The HUD covers the bottom of the window, so
-## that part's middle sits ahead of the focus, toward the top of the screen.
+## The share of the window's height that is not covered.
+func _visible_fraction() -> float:
+	return _uncovered().size.y
+
+## From the focus to the middle of the uncovered part of the view, on the ground. The HUD covers the bottom of the
+## window, so that middle sits ahead of the focus, toward the top of the screen; the editor's docks move it sideways.
+func _uncovered_shift(zoom: float, yaw: float, pitch: float) -> Vector3:
+	var middle := _uncovered().get_center()
+	var ahead := Vector3(-sin(yaw), 0, -cos(yaw)) * zoom * 0.5 / sin(deg_to_rad(pitch)) * (1.0 - 2.0 * middle.y)
+	var aside := Vector3(cos(yaw), 0, -sin(yaw)) * zoom * 0.5 * _aspect() * (2.0 * middle.x - 1.0)
+	return ahead + aside
+
+## Keeps the uncovered part of the view inside the map.
 func _clamp_focus(focus: Vector3, zoom: float, yaw: float, pitch: float) -> Vector3:
 	if not constrain_view_to_map: return Vector3(focus.x, 0, focus.z)
-	var fraction := _visible_fraction()
-	var half_width := zoom * 0.5 * _aspect()
-	var full_half_depth := zoom * 0.5 / sin(deg_to_rad(pitch))
-	var half_depth := full_half_depth * fraction
-	var ahead := Vector3(-sin(yaw), 0, -cos(yaw)) * full_half_depth * (1.0 - fraction)
+	var part := _uncovered()
+	var half_width := zoom * 0.5 * _aspect() * part.size.x
+	var half_depth := zoom * 0.5 / sin(deg_to_rad(pitch)) * part.size.y
+	var ahead := _uncovered_shift(zoom, yaw, pitch)
 	var visible := focus + ahead
 	var x := absf(cos(yaw)) * half_width + absf(sin(yaw)) * half_depth
 	var z := absf(sin(yaw)) * half_width + absf(cos(yaw)) * half_depth
@@ -317,10 +370,10 @@ func focus_hq() -> void:
 	# Centred in the part of the window the HUD leaves uncovered, rather than at the window's middle near its top.
 	focus_position((hq.global_position if hq else Vector3.ZERO)-uncovered_offset(default_zoom), default_zoom)
 	_hq_focus = _focus_target
-## How far ahead of the focus, on the ground, the middle of the view the HUD leaves uncovered lies at `zoom`.
+## How far from the focus, on the ground, the middle of the view the HUD (or the editor's panels) leaves uncovered
+## lies at `zoom`.
 func uncovered_offset(zoom: float) -> Vector3:
-	var ahead := Vector3(-sin(_yaw_target), 0, -cos(_yaw_target))
-	return ahead*zoom*0.5/sin(deg_to_rad(pitch_degrees))*(1.0-_visible_fraction())
+	return _uncovered_shift(zoom, _yaw_target, pitch_degrees)
 
 func focus_selection() -> void:
 	var targets: Array[Vector3] = []
@@ -340,6 +393,38 @@ func focus_selection() -> void:
 	var depth := absf(sin(_yaw_target)) * span.x + absf(cos(_yaw_target)) * span.z
 	focus_position(center, maxf(default_zoom, maxf(width / _aspect(), depth * sin(deg_to_rad(pitch_degrees))) * 1.3))
 
+## Saves the view as camera location `number` (1 to 4).
+func save_location(number: int) -> void:
+	locations[number] = current_view()
+	location_used.emit(number,true)
+	_tell("Camera location %d saved. %s jumps back to it." % [number,_location_key(number)])
+
+## Moves the view to camera location `number`, smoothly. False when nothing is saved there.
+func jump_to_location(number: int) -> bool:
+	if not locations.has(number):
+		_tell("No camera location %d yet: Ctrl+%s saves the view there." % [number,_location_key(number)])
+		return false
+	var view: Dictionary = locations[number]
+	overview = false
+	cancel_pointer_navigation()
+	_pan_velocity = Vector3.ZERO
+	_focus_target = view.focus
+	_zoom_target = clampf(view.zoom, min_zoom, max_zoom)
+	_yaw_target = deg_to_rad(view.yaw)
+	_pitch_target = view.pitch
+	location_used.emit(number,false)
+	return true
+
+func _location_key(number: int) -> String:
+	for event in InputMap.action_get_events(LOCATION_ACTIONS[number-1]):
+		if event is InputEventKey: return event.as_text_physical_keycode()
+	return "its key"
+
+## A line on the match's message bar, where there is one.
+func _tell(text: String) -> void:
+	var game := get_tree().get_first_node_in_group("skirmish")
+	if game != null and game.has_method("notify"): game.notify(text)
+
 ## The view as set_view takes it: where the camera is headed, its zoom, and its yaw and pitch in degrees.
 func current_view() -> Dictionary:
 	return {"focus": _focus_target, "zoom": _zoom_target, "yaw": rad_to_deg(_yaw_target), "pitch": _pitch_target}
@@ -349,8 +434,13 @@ func overview_view() -> Dictionary:
 	var center := map_bounds.get_center()
 	return {"focus": Vector3(center.x, 0, center.y), "zoom": overview_zoom(), "yaw": 0.0, "pitch": overview_pitch_degrees}
 func overview_zoom() -> float:
-	var vertical := map_bounds.size.y * sin(deg_to_rad(overview_pitch_degrees)) / _visible_fraction()
-	return maxf(vertical, map_bounds.size.x / _aspect()) * (1 + overview_padding)
+	var part := _uncovered()
+	var vertical := map_bounds.size.y * sin(deg_to_rad(overview_pitch_degrees)) / part.size.y
+	return maxf(vertical, map_bounds.size.x / (_aspect() * part.size.x)) * (1 + overview_padding)
+
+# The overview fits the uncovered part of the window: when that changes, it is fitted again.
+func _refit_overview() -> void:
+	if overview and is_inside_tree(): _zoom_target = overview_zoom()
 
 func show_overview() -> void:
 	if not overview: _return_view = {"focus": _focus_target, "zoom": _zoom_target, "yaw": _yaw_target, "pitch": _pitch_target}

@@ -1,0 +1,321 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/preferences_panel.gd" id="script"]
+[ext_resource type="Theme" path="res://assets/ui/supply_lines_theme.tres" id="ui_theme"]
+
+[sub_resource type="StyleBoxFlat" id="panel"]
+content_margin_left = 30.0
+content_margin_top = 30.0
+content_margin_right = 30.0
+content_margin_bottom = 30.0
+bg_color = Color(0.09,0.075,0.06,0.97)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.72,0.52,0.26,1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+shadow_color = Color(0,0,0,0.55)
+shadow_size = 16
+[sub_resource type="FontVariation" id="display_font"]
+spacing_glyph = 3
+variation_embolden = 0.6
+
+[node name="PreferencesPanel" type="PanelContainer"]
+editor_description = "The Gameplay preferences panel (docs/SETTINGS.md, Gameplay): camera speed and scrolling, health bars, hint delay and saving replays. Each change is kept at once, and reaches a match from the menu at once."
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -390.0
+offset_top = -340.0
+offset_right = 390.0
+offset_bottom = 340.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("ui_theme")
+theme_override_styles/panel = SubResource("panel")
+script = ExtResource("script")
+[node name="Body" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+[node name="Title" type="Label" parent="Body"]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0,0,0,0.85)
+theme_override_constants/outline_size = 5
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 28
+text = "GAMEPLAY"
+[node name="Subtitle" type="Label" parent="Body"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 14
+text = "Kept for next time. A change reaches a match at once."
+[node name="Rule" type="ColorRect" parent="Body"]
+layout_mode = 2
+custom_minimum_size = Vector2(0,1)
+mouse_filter = 2
+color = Color(0.72,0.52,0.26,0.45)
+[node name="CameraGap" type="Control" parent="Body"]
+layout_mode = 2
+custom_minimum_size = Vector2(0,2)
+mouse_filter = 2
+[node name="CameraHeading" type="Label" parent="Body"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 13
+text = "CAMERA"
+[node name="ScrollSpeedRow" type="HBoxContainer" parent="Body"]
+layout_mode = 2
+theme_override_constants/separation = 16
+[node name="Text" type="VBoxContainer" parent="Body/ScrollSpeedRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+[node name="Name" type="Label" parent="Body/ScrollSpeedRow/Text"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 16
+text = "Scroll speed"
+[node name="Hint" type="Label" parent="Body/ScrollSpeedRow/Text"]
+layout_mode = 2
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 12
+text = "How fast the arrow keys and the window's edge move the camera."
+[node name="Speed" type="HBoxContainer" parent="Body/ScrollSpeedRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(300,0)
+size_flags_vertical = 4
+theme_override_constants/separation = 10
+[node name="ScrollSpeed" type="HSlider" parent="Body/ScrollSpeedRow/Speed"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 5.0
+value = 2.0
+tick_count = 6
+ticks_on_borders = true
+[node name="ScrollValue" type="Label" parent="Body/ScrollSpeedRow/Speed"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(54,0)
+horizontal_alignment = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 15
+text = "100%"
+[node name="EdgeScrollRow" type="HBoxContainer" parent="Body"]
+layout_mode = 2
+theme_override_constants/separation = 16
+[node name="Text" type="VBoxContainer" parent="Body/EdgeScrollRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+[node name="Name" type="Label" parent="Body/EdgeScrollRow/Text"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 16
+text = "Edge scrolling"
+[node name="Hint" type="Label" parent="Body/EdgeScrollRow/Text"]
+layout_mode = 2
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 12
+text = "The cursor at the window's edge pans the camera."
+[node name="EdgeScroll" type="CheckButton" parent="Body/EdgeScrollRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+button_pressed = true
+[node name="ConfineCursorRow" type="HBoxContainer" parent="Body"]
+layout_mode = 2
+theme_override_constants/separation = 16
+[node name="Text" type="VBoxContainer" parent="Body/ConfineCursorRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+[node name="Name" type="Label" parent="Body/ConfineCursorRow/Text"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 16
+text = "Keep the cursor in the window"
+[node name="Hint" type="Label" parent="Body/ConfineCursorRow/Text"]
+layout_mode = 2
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 12
+text = "While the game has focus the cursor stops at the window's edge."
+[node name="ConfineCursor" type="CheckButton" parent="Body/ConfineCursorRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+button_pressed = true
+[node name="ZoomToCursorRow" type="HBoxContainer" parent="Body"]
+layout_mode = 2
+theme_override_constants/separation = 16
+[node name="Text" type="VBoxContainer" parent="Body/ZoomToCursorRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+[node name="Name" type="Label" parent="Body/ZoomToCursorRow/Text"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 16
+text = "Zoom toward the cursor"
+[node name="Hint" type="Label" parent="Body/ZoomToCursorRow/Text"]
+layout_mode = 2
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 12
+text = "The wheel zooms on the ground under the cursor, else on the middle of the view."
+[node name="ZoomToCursor" type="CheckButton" parent="Body/ZoomToCursorRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+button_pressed = true
+[node name="DisplayGap" type="Control" parent="Body"]
+layout_mode = 2
+custom_minimum_size = Vector2(0,2)
+mouse_filter = 2
+[node name="DisplayHeading" type="Label" parent="Body"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 13
+text = "DISPLAY"
+[node name="HealthBarsRow" type="HBoxContainer" parent="Body"]
+layout_mode = 2
+theme_override_constants/separation = 16
+[node name="Text" type="VBoxContainer" parent="Body/HealthBarsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+[node name="Name" type="Label" parent="Body/HealthBarsRow/Text"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 16
+text = "Health bars"
+[node name="Hint" type="Label" parent="Body/HealthBarsRow/Text"]
+layout_mode = 2
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 12
+text = "Alt shows every bar and name either way."
+[node name="HealthBars" type="OptionButton" parent="Body/HealthBarsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(260,36)
+size_flags_vertical = 4
+selected = 0
+item_count = 2
+popup/item_0/text = "Damaged and selected"
+popup/item_0/id = 0
+popup/item_1/text = "Always"
+popup/item_1/id = 1
+[node name="TooltipDelayRow" type="HBoxContainer" parent="Body"]
+layout_mode = 2
+theme_override_constants/separation = 16
+[node name="Text" type="VBoxContainer" parent="Body/TooltipDelayRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+[node name="Name" type="Label" parent="Body/TooltipDelayRow/Text"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 16
+text = "Tile hints"
+[node name="Hint" type="Label" parent="Body/TooltipDelayRow/Text"]
+layout_mode = 2
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 12
+text = "How long the pointer rests on a tile before its hint shows."
+[node name="TooltipDelay" type="OptionButton" parent="Body/TooltipDelayRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(260,36)
+size_flags_vertical = 4
+selected = 0
+item_count = 4
+popup/item_0/text = "Normal"
+popup/item_0/id = 0
+popup/item_1/text = "Quick"
+popup/item_1/id = 1
+popup/item_2/text = "Slow"
+popup/item_2/id = 2
+popup/item_3/text = "Off"
+popup/item_3/id = 3
+[node name="ReplaysGap" type="Control" parent="Body"]
+layout_mode = 2
+custom_minimum_size = Vector2(0,2)
+mouse_filter = 2
+[node name="ReplaysHeading" type="Label" parent="Body"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("display_font")
+theme_override_font_sizes/font_size = 13
+text = "REPLAYS"
+[node name="SaveReplaysRow" type="HBoxContainer" parent="Body"]
+layout_mode = 2
+theme_override_constants/separation = 16
+[node name="Text" type="VBoxContainer" parent="Body/SaveReplaysRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+[node name="Name" type="Label" parent="Body/SaveReplaysRow/Text"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 16
+text = "Save replays"
+[node name="Hint" type="Label" parent="Body/SaveReplaysRow/Text"]
+layout_mode = 2
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 12
+text = "Each match started from the menu is kept for the Replays screen."
+[node name="SaveReplays" type="CheckButton" parent="Body/SaveReplaysRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+button_pressed = true
+[node name="Push" type="Control" parent="Body"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+[node name="FootRule" type="ColorRect" parent="Body"]
+layout_mode = 2
+custom_minimum_size = Vector2(0,1)
+mouse_filter = 2
+color = Color(0.72,0.52,0.26,0.45)
+[node name="Foot" type="HBoxContainer" parent="Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+[node name="Status" type="Label" parent="Body/Foot"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 14
+text = "Every preference is on its default."
+[node name="Reset" type="Button" parent="Body/Foot"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(180,42)
+tooltip_text = "Put every gameplay preference back on its default."
+text = "Reset to defaults"
+[node name="Close" type="Button" parent="Body/Foot"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(140,42)
+tooltip_text = "Back (Esc). Every change is already kept."
+text = "Done"
