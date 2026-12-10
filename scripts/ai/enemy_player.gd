@@ -387,26 +387,26 @@ func building_site(depot: Node3D, size: Vector2i) -> Variant:
 			if mine != null and _off_way(point,centre,mine.global_position) < maxf(size.x,size.y)*0.5+4.0: continue
 			return ground.tile_to_world(start+size/2)
 	return null
-## Where to plan a Hydro Dam: the middle of a dam channel that one of its Depots' range covers, with no dam across it
-## and no plan on it yet. Null when there is none (docs/ROUND3_CYBORG_ECONOMY.md).
+## Where to plan a Shoreline Hydro-Turbine: open land within `shore_distance` of water inside a friendly Depot's range,
+## keeping `min_spacing` from other turbines and plans. Null when there is none.
 func dam_site() -> Variant:
-	var channels = ground.get("dam_channels")
-	if channels == null or channels.is_empty(): return null
 	var size: Vector2i = network.HYDRO_DAM_STATS.footprint
+	var reach: float = network.HYDRO_DAM_STATS.shore_distance
 	var depots := get_tree().get_nodes_in_group("depots").filter(func(depot): return _own_depot(depot) and not depot.is_in_group("keeps"))
-	for channel: Rect2i in channels:
-		if _dammed(channel): continue
-		var start := Vector2i(channel.position.x+(channel.size.x-size.x)/2,channel.position.y+(channel.size.y-size.y)/2)
-		if not ground.dam_site_valid(start,size) or network.plan_overlaps(start,size): continue
-		for depot in depots:
-			if network.range_covers_footprint(depot,start,size): return ground.tile_to_world(start+size/2)
+	for depot in depots:
+		var centre = ground.get_tile_at_position(depot.global_position)
+		if centre == null: continue
+		var rad := int(SupplySource.radius(depot))
+		for dz in range(-rad,rad+1,3):
+			for dx in range(-rad,rad+1,3):
+				var start := Vector2i(centre.x+dx,centre.y+dz)-size/2
+				if not network.range_covers_footprint(depot,start,size): continue
+				if not network.HYDRO_DAM_SCRIPT.shore_valid(ground,start,size,reach): continue
+				if network.plan_overlaps(start,size): continue
+				var point: Vector3 = ground.tile_to_world(start+size/2)
+				if not network.hydro_spacing_ok(point,team): continue
+				return point
 	return null
-## Whether a Hydro Dam, anyone's, already stands across `channel`.
-func _dammed(channel: Rect2i) -> bool:
-	for node in get_tree().get_nodes_in_group("hydro_dams"):
-		var cell = ground.get_tile_at_position(node.global_position)
-		if cell != null and channel.has_point(cell): return true
-	return false
 ## How far `point` is from the way between two places.
 func _off_way(point: Vector3, from: Vector3, to: Vector3) -> float:
 	var a := Vector2(from.x,from.z); var b := Vector2(to.x,to.z); var p := Vector2(point.x,point.z)

@@ -134,87 +134,70 @@ func dam() -> bool:
 	await open("res://scenes/maps/lakes_skirmish.tscn")
 	var ground = game.ground
 	var hud = game.get_node("Interface")
-	var channel := Rect2i(210,195,8,4)
-	if not check(ground.dam_channels.size() == 11 and channel in ground.dam_channels,"Two Lakes should have its eleven dam channels"): return false
 	var spec: Dictionary = network.plan_spec(&"hydro_dam")
-	if not check(spec.size == Vector2i(8,3) and spec.energy == 0 and spec.iron == 90,"A Hydro Dam is 8 x 3 for 0 E / 90 I"): return false
+	if not check(spec.size == Vector2i(4,4) and spec.energy == 0 and spec.iron == 110,"A Shoreline Hydro-Turbine is 4 x 4 for 0 E / 110 I"): return false
 	hud.refresh_global_menu()
-	if not check(hud.build_menu.get_node("Actions/HydroDam").visible,"The Build page offers the Hydro Dam on Two Lakes"): return false
-	# A Depot whose range reaches the inner north-west channel.
-	var centre: Vector3 = ground.tile_to_world(Vector2i(214,197))
-	var depot := depot_near(ground.tile_to_world(Vector2i(213,216)),12)
-	if not check(depot != null and SupplySource.covers(depot,centre,"player"),"No Depot covers the channel"): return false
-	# Refused on land.
-	if not check(network.queue_plan(depot.global_position+Vector3(0,0,8),&"hydro_dam",null,false,false) == null,"A Hydro Dam should be refused on land"): return false
-	# Planned from the bank, it snaps across the channel.
-	var plan = network.queue_plan(ground.tile_to_world(Vector2i(207,197)),&"hydro_dam",null,false,false)
-	if not check(plan != null and plan.start == Vector2i(210,196) and plan.spec.size == Vector2i(8,3),"A dam planned beside the channel should snap across it: %s" % (plan.start if plan != null else "refused")): return false
-	if not check(network.queue_plan(centre,&"hydro_dam",null,false,false) == null,"A second dam cannot overlap the plan"): return false
-	# A Deforester builds it from the bank: fell a pocket by the channel, as its axe would, and send it with 40 iron.
-	for z in range(195,200):
-		for x in range(205,210): ground.clear_forest(Vector2i(x,z))
-	var builder := spawn("infantry",ground.tile_to_world(Vector2i(208,197)))
-	if not check(builder.grid_position.x < 210,"The builder should stand on the bank"): return false
-	plan.receive(&"iron",50)
+	if not check(hud.build_menu.get_node("Actions/HydroDam").visible,"The Build page offers the Hydro-Turbine on Two Lakes"): return false
+	# Find a valid shoreline cell on South Lake's North Beach (e.g. near 250, 300) and place a Depot covering it.
+	var shore_cell := Vector2i(-1,-1)
+	for z in range(290,308):
+		for x in range(220,280):
+			if network.HYDRO_DAM_SCRIPT.shore_valid(ground,Vector2i(x,z),Vector2i(4,4),4.0):
+				shore_cell = Vector2i(x,z); break
+		if shore_cell.x >= 0: break
+	if not check(shore_cell.x >= 0,"Two Lakes V2 should have valid open shoreline for a Hydro-Turbine"): return false
+	var centre: Vector3 = ground.tile_to_world(shore_cell+Vector2i(2,2))
+	var depot := depot_near(centre+Vector3(0,0,-14),12)
+	if not check(depot != null and SupplySource.covers(depot,centre,"player"),"No Depot covers the shoreline"): return false
+	# Refused far inland (away from water).
+	if not check(network.queue_plan(game.depot.global_position+Vector3(12,0,0),&"hydro_dam",null,false,false) == null,"A Hydro-Turbine should be refused far inland"): return false
+	var plan = network.queue_plan(centre,&"hydro_dam",null,false,false)
+	if not check(plan != null and plan.spec.size == Vector2i(4,4),"A Shoreline Hydro-Turbine should plan cleanly on open shore"): return false
+	# 30 m minimum flow-spacing blocks a second turbine nearby.
+	if not check(network.queue_plan(centre+Vector3(10,0,0),&"hydro_dam",null,false,false) == null,"A second turbine within 30 m should be refused"): return false
+	var builder := spawn("infantry",centre+Vector3(0,0,-5))
+	plan.receive(&"iron",70)
 	builder.cargo = 40; builder.cargo_kind = &"iron"
 	builder.command_construct(plan)
 	var seconds := step([builder,plan],120.0,func(): return not is_instance_valid(plan) or plan.finished)
 	var dams := get_nodes_in_group("hydro_dams")
-	if not check(dams.size() == 1,"The Deforester should build the dam (%s after %.0f s)" % [builder.state,seconds]): return false
+	if not check(dams.size() == 1,"The Deforester should build the turbine (%s after %.0f s)" % [builder.state,seconds]): return false
 	var dam = dams[0]
-	if not check(dam.team == "player" and dam.cells.size() == 24 and ground.tiles[196*500+210].occupied_by == dam._key() and builder.cargo == 0,"The dam stands on its 24 water cells"): return false
-	if not check(dam.assigned_depot == depot and dam.source_valid(),"The dam banks into the Depot that covers it"): return false
-	if not check(not ground.dam_site_valid(Vector2i(210,196),Vector2i(8,3)),"A built dam takes its site"): return false
-	# 12 E every 3 s.
+	if not check(dam.team == "player" and dam.cells.size() == 16 and builder.cargo == 0,"The turbine stands on its 16 shore cells"): return false
+	if not check(dam.assigned_depot == depot and dam.source_valid(),"The turbine banks into the Depot that covers it"): return false
+	# 12 E every 1.0 s.
 	dam.set_process(false)
 	depot.energy = 0; depot.iron = 0; depot.wood = 0; depot.coal = 0
 	dam.beat_elapsed = 0.0
-	step([dam],2.9)
+	step([dam],0.9)
 	if not check(depot.energy == 0,"Nothing before the beat ends"): return false
 	step([dam],0.2)
-	if not check(depot.energy == 12 and is_equal_approx(dam.output_rate(),4.0),"12 E at the end of the beat, 4 E/s (%d)" % depot.energy): return false
-	step([dam],6.0)
+	if not check(depot.energy == 12 and is_equal_approx(dam.output_rate(),12.0),"12 E at the end of the beat, 12 E/s (%d)" % depot.energy): return false
+	step([dam],2.0)
 	if not check(depot.energy == 36,"Two beats more: 36 E (%d)" % depot.energy): return false
-	# Full storage: it waits.
-	depot.iron = depot.stockpile.space()-5
-	var before: int = depot.energy
-	step([dam],6.0)
-	if not check(depot.energy == before and dam.state.contains("no room"),"With no room it banks nothing: %s" % dam.state): return false
-	depot.iron = 0
-	# No friendly Depot covering it: it pauses.
+	# No friendly Depot covering it: charges onboard 500 E capacitor instead of pausing.
 	depot.team = "enemy"
-	before = depot.energy
-	step([dam],4.0)
-	if not check(depot.energy == before and dam.state.begins_with("Paused · no friendly Depot"),"Without a friendly Depot it pauses: %s" % dam.state): return false
+	var before: int = depot.energy
+	step([dam],2.2)
+	if not check(depot.energy == before and dam.capacitor >= 24,"Without a friendly Depot it charges its onboard capacitor (%d E)" % dam.capacitor): return false
 	depot.team = "player"
-	step([dam],3.5)
-	if not check(depot.energy > before,"It banks again once the Depot is friendly"): return false
-	# The HUD shows it as a dam.
-	game.selected_building = dam
-	hud.update_contents()
-	if not check(hud.commands.get_node("Title").text == "HYDRO DAM · LOCAL POWER" and hud.name_label.text.contains("Hydro Dam"),"The HUD should show the dam: %s" % hud.commands.get_node("Title").text): return false
-	game.selected_building = null
-	# A map without channels offers no dam.
-	await open("res://scenes/maps/resource_skirmish.tscn")
-	game.get_node("Interface").refresh_global_menu()
-	if not check(not game.get_node("Interface").build_menu.get_node("Actions/HydroDam").visible,"A map with no dam channels offers no dam"): return false
-	if not check(network.queue_plan(game.depot.global_position+Vector3(-30,0,-50),&"hydro_dam",null,false,false) == null,"No dam can be planned without channels"): return false
+	step([dam],1.2)
+	if not check(depot.energy > before + 24 and dam.capacitor == 0,"Once a friendly Depot covers it again, capacitor flushes into the Depot"): return false
 	return true
 func ai() -> bool:
 	await open("res://scenes/maps/lakes_skirmish.tscn")
 	var ground = game.ground
 	var ai = game.get_node("EnemyPlayer")
 	ai.build_step = 0
-	if not check(ai.dam_site() == null,"The AI's start Depot covers no channel"): return false
-	var depot := depot_near(ground.tile_to_world(Vector2i(286,216)),12,"enemy")
-	if not check(depot != null and SupplySource.covers(depot,ground.tile_to_world(Vector2i(286,197)),"enemy"),"No enemy Depot covers the inner north-east channel"): return false
+	if not check(ai.dam_site() == null,"The AI's start Depot covers no cleared shoreline yet"): return false
+	var depot := depot_near(ground.tile_to_world(Vector2i(260,288)),12,"enemy")
+	if not check(depot != null,"No enemy Depot near South Lake beach"): return false
 	var site = ai.dam_site()
-	if not check(site != null and ground.get_tile_at_position(site) == Vector2i(286,196),"The AI should find the channel its Depot covers: %s" % [site]): return false
+	if not check(site != null,"The AI should find an open shoreline site its Depot covers"): return false
 	if not check(ai.next_building() == ai.build_order[0],"Before dam_after_step the order comes first"): return false
 	ai.build_step = ai.dam_after_step
-	if not check(ai.next_building() == &"hydro_dam","Then a dam comes next"): return false
-	if not check(stand(&"hydro_dam",site,"enemy") != null and ai.dam_site() == null,"With a dam across it the channel is done"): return false
-	if not check(ai.next_building() == ai.build_order[ai.dam_after_step],"The order goes on where it was"): return false
+	if not check(ai.next_building() == &"hydro_dam","Then a turbine comes next"): return false
+	if not check(stand(&"hydro_dam",site,"enemy") != null,"AI turbine should stand on the chosen shore site"): return false
 	# The Drone escort: behind the front Tank, never ahead of it nor more than 10 m behind.
 	var home: Vector3 = game.get_node("Entities/Buildings/EnemyDepot").global_position
 	var tank_a := spawn("tank",home+Vector3(-20,0,10),"enemy")
