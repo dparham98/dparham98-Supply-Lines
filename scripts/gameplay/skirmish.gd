@@ -615,7 +615,6 @@ func issue_order(screen, queued := false) -> void:
 		elif resource: give_order(unit,{kind = "gather", target = resource},queued)
 		elif dropoff and dropoff.team == unit.team and unit.cargo > 0: give_order(unit,{kind = "return", target = dropoff},queued)
 		elif building and building.team == unit.team and building.health < building.max_health and unit.can_repair: give_order(unit,{kind = "repair", target = building},queued)
-		elif building and building.is_in_group("capturable_buildings") and building.team != unit.team and unit.can_capture_depots: give_order(unit,{kind = "capture", target = building},queued)
 		elif building and CombatResolver.can_hit(unit,building): give_order(unit,{kind = "attack", target = building},queued)
 		elif dropoff and dropoff.team == unit.team and not from_map: give_order(unit,{kind = "return", target = dropoff},queued)
 		elif point != null and unit.can_gather and ground.get_tile_at_position(point) != null and ground.get_terrain(ground.get_tile_at_position(point)) in [5,7]:

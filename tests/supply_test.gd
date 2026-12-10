@@ -71,9 +71,9 @@ func run() -> void:
 	generator._process(1)
 	assert(outpost.energy == 20 and outpost.wood == 40 and first.energy == 380)
 	generator._process(1)
-	assert(outpost.energy == 30 and outpost.wood == 39)
-	generator._process(18)
-	assert(outpost.energy == 120 and outpost.wood == 30 and outpost.request_cargo())
+	assert(outpost.energy == 25 and outpost.wood == 39)
+	generator._process(38)
+	assert(outpost.energy == 120 and outpost.wood == 20 and outpost.request_cargo())
 	outpost._process(3.1)
 	assert(game.units_printed == 0 and outpost.queue == 0)
 	# Capturing the assigned Depot never feeds its new owner.

@@ -4,7 +4,7 @@
 script = ExtResource("stats")
 building_id = &"temple_of_science"
 display_name = "Temple of Science"
-energy_cost = 150
-iron_cost = 60
+energy_cost = 0
+iron_cost = 120
 footprint = Vector2i(6,6)
 queue_limit = 1

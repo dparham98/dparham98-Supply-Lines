@@ -150,7 +150,7 @@ func _knights_start(game: Node, team := "player") -> void:
 		var offset: Vector3 = child.position
 		start.remove_child(child)
 		child.owner = null
-		var parent := "Buildings" if child.is_in_group("keeps") or child.name == "Keep" else ("Resources" if child.name.begins_with("Starter") else "Units")
+		var parent := "Buildings" if child.is_in_group("keeps") or child.name in ["Keep","Farm"] else ("Resources" if child.name.begins_with("Starter") else "Units")
 		if child.get("team") != null: child.team = team
 		if team != "player": child.name = "Enemy"+child.name
 		# Placed before it enters the tree: a Keep claims its footprint, and a unit its cell, in _ready, so one

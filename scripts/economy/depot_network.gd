@@ -455,19 +455,23 @@ const RAILHEAD_SCENE = preload("res://scenes/gameplay/railhead.tscn")
 const RAILHEAD_NOTICE := "A Railhead must stand beside your track."
 const FarmScript = preload("res://scripts/economy/farm.gd")
 const HYDRO_DAM_SCENE = preload("res://scenes/gameplay/hydro_dam.tscn")
+const HYDRO_DAM_SCRIPT = preload("res://scripts/economy/hydro_dam.gd")
 const HYDRO_DAM_STATS: HydroDamStats = preload("res://assets/buildings/hydro_dam.tres")
-## How many cells off a dam channel the cursor may be and still snap a Hydro Dam plan onto it.
-const DAM_SNAP := 4
-const DAM_NOTICE := "A Hydro Dam stands across a dam channel: the narrow water between two lakes, with nothing built on it."
-## Where a Hydro Dam planned at `point` stands: across the dam channel under or beside the point, centred on its
-## width and kept inside its length (TerrainGrid.dam_channels). Off every channel, the usual footprint.
+const DAM_NOTICE := "A Shoreline Hydro-Turbine must stand on open land within 4 m of water, at least 30 m from other turbines."
 func dam_start(point: Vector3, size: Vector2i) -> Vector2i:
-	var start := footprint_start(point,size)
-	var cell = game.ground.get_tile_at_position(point)
-	if cell == null or not game.ground.has_method("dam_channel_at"): return start
-	var channel: Rect2i = game.ground.dam_channel_at(cell,DAM_SNAP)
-	if channel.size == Vector2i.ZERO: return start
-	return Vector2i(channel.position.x+(channel.size.x-size.x)/2,clampi(cell.y-size.y/2,channel.position.y,channel.end.y-size.y))
+	return footprint_start(point,size)
+## Whether a Shoreline Hydro-Turbine at `point` keeps `min_spacing` from other friendly turbines and plans.
+func hydro_spacing_ok(point: Vector3, team := "player", ignore: Node = null) -> bool:
+	var spacing: float = HYDRO_DAM_STATS.min_spacing
+	if spacing <= 0.0: return true
+	var at := Vector2(point.x,point.z)
+	for turbine in get_tree().get_nodes_in_group("hydro_dams"):
+		if turbine == ignore or turbine.team != team or turbine.is_queued_for_deletion(): continue
+		if at.distance_to(Vector2(turbine.global_position.x,turbine.global_position.z)) < spacing: return false
+	for plan in get_tree().get_nodes_in_group("construction_plans"):
+		if plan == ignore or plan.finished or plan.kind != &"hydro_dam" or plan.team != team: continue
+		if at.distance_to(Vector2(plan.global_position.x,plan.global_position.z)) < spacing: return false
+	return true
 func plan_spec(kind: StringName) -> Dictionary:
 	if kind == &"depot":
 		return {"title":"Depot","size":_scene_facts(depot_scene).footprint,"energy":depot_rules().depot_energy_cost,"iron":depot_rules().depot_iron_cost,"scene":depot_scene,"makes_units":true}
@@ -522,7 +526,7 @@ static func is_mine_kind(kind: StringName) -> bool:
 ## A Depot plan also needs the strip it will keep clear to be free (strip_clear). A Farm's field is walkable, so units
 ## crossing its plan do not hold it up.
 func plan_terrain_valid(start: Vector2i, size: Vector2i, kind: StringName, ignore: Node = null) -> bool:
-	if kind == &"hydro_dam": return game.ground.has_method("dam_site_valid") and game.ground.dam_site_valid(start,size)
+	if kind == &"hydro_dam": return HYDRO_DAM_SCRIPT.shore_valid(game.ground,start,size,HYDRO_DAM_STATS.shore_distance)
 	if is_mine_kind(kind):
 		var on_coal: bool = game.ground.is_tile_in_bounds(start) and game.ground.get_terrain(start) == game.ground.Terrain.COAL
 		return game.ground.ore_footprint_valid(start,size) and on_coal == (kind == &"coal_mine")
@@ -572,6 +576,9 @@ func queue_plan(point: Vector3, kind: StringName, payer: Node3D = null, pin_paye
 		return null
 	if kind in [&"depot",&"keep"] and not depot_spacing_ok(point,team):
 		game.notify(spacing_notice(point,team),team)
+		return null
+	if kind == &"hydro_dam" and not hydro_spacing_ok(point,team):
+		game.notify(DAM_NOTICE,team)
 		return null
 	if kind == &"railhead" and not game.get_node("RailNetwork").track_beside(start,spec.size,team):
 		game.notify(RAILHEAD_NOTICE,team)
@@ -698,7 +705,7 @@ func update_global_preview(point: Vector3) -> bool:
 	if not spaced: site_line = " · "+spacing_reason()
 	elif not in_keep_range: site_line = " · must stand inside one of your Keeps' range"+(" or a pitched Hearth-Wain's" if game.global_plan_kind == &"farm" else "")
 	elif not seen: site_line = " · out of sight: plans need vision of the whole site"
-	elif not valid and game.global_plan_kind == &"hydro_dam": site_line = " · only across a dam channel between lakes"
+	elif not valid and game.global_plan_kind == &"hydro_dam": site_line = " · must stand within 4 m of water, 30 m from other turbines"
 	elif not valid and not strip_notice(point,spec.size,game.global_plan_kind).is_empty(): site_line = " · keep the Depot Truck strip clear"
 	elif valid and labor_cost > 0 and sources.is_empty(): site_line += " · no Keep range covers it: nothing pays its food yet" if labor_kind == &"food" else " · no Depot range covers it: nothing pays its energy yet"
 	elif valid and not labor_ok: site_line += " · no %s in range has %d %s" % ["pinned payer" if pinned != null else "stockpile",labor_cost,"F" if labor_kind == &"food" else "E"]

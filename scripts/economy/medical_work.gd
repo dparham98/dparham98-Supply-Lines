@@ -8,7 +8,10 @@ extends RefCounted
 const KNIGHTS := preload("res://assets/economy/knights_rules.tres")
 
 static func can_heal(target: Node, team: String) -> bool:
-	return is_instance_valid(target) and not target.is_queued_for_deletion() and target.is_in_group("units") and target.get("team") == team and target.health > 0 and target.health < target.max_health and not EngineeringWork.is_vehicle(target)
+	if not is_instance_valid(target) or target.is_queued_for_deletion() or not target.is_in_group("units") or target.get("team") != team or target.health <= 0 or target.health >= target.max_health or EngineeringWork.is_vehicle(target): return false
+	# A Hearth-Wain cannot be healed while moving; it must be pitched first.
+	if target.is_in_group("hearth_wains") and (not target.has_method("pitched") or not target.pitched()): return false
+	return true
 
 ## The most hurt friend (lowest share of its health) within the healer's heal range, or null.
 static func most_hurt(healer: Node3D) -> Node3D:
@@ -65,7 +68,8 @@ static func refill_tick(healer: Node3D, delta: float) -> void:
 		healer._med_refill_timer += delta
 		if healer._med_refill_timer < KNIGHTS.draught_beat_seconds: return
 		healer._med_refill_timer = 0.0
-		healer.med_reserve = mini(healer.med_reserve_capacity,healer.med_reserve+KNIGHTS.draught_points)
+		var pts: int = farm.draught_points() if farm.has_method("draught_points") else KNIGHTS.draught_points
+		healer.med_reserve = mini(healer.med_reserve_capacity,healer.med_reserve+pts)
 		farm.provision(healer)
 		return
 	var wain := hearth_for(healer)

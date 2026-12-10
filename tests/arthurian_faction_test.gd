@@ -151,7 +151,7 @@ func run() -> void:
 	var dragon := game.get_node("Entities/Units/AzureDragon")
 	var tank := game.get_node("Entities/Units/EnemyTank")
 
-	if not check(keep.is_in_group("keeps") and keep.is_in_group("depots") and keep.food == 150, "Keep missing group or initial Food (150, docs/KNIGHTS_ECONOMY.md)"): return
+	if not check(keep.is_in_group("keeps") and keep.is_in_group("depots") and keep.food == 120, "Keep missing group or initial Food (120)"): return
 	if not check(chapterhouse.assigned_depot == keep and chapterhouse.source_friendly(), "Chapterhouse should be assigned to Keep"): return
 	if not check(forester.can_gather and forester.can_construct and forester._attack_enabled and forester.unit_stats.defensive_only, "Forester Maiden should be a gather/builder worker who fights only when ordered (Round 3)"): return
 	if not check(warhound.mobility_layer() == MobilityRules.Layer.FOREST, "Warhound should use FOREST mobility"): return

@@ -150,7 +150,7 @@ func request_infantry() -> bool:
 func _process(delta: float) -> void:
 	update_capture(delta)
 	try_construction_infantry()
-	if queue <= 0: progress = 0; head_paid = false; waiting_for = ""; $Progress.text = "%s DEPOT · E %d / I %d · capture %d%%" % [team,energy,iron,roundi(capture_progress/rules.capture_seconds*100)]; return
+	if queue <= 0: progress = 0; head_paid = false; waiting_for = ""; $Progress.text = "%s DEPOT · E %d / I %d" % [team,energy,iron]; return
 	if not SupplySource.plays(team): return
 	if cancelling: _step_cancel(delta); return
 	if not _pay_head(): $Progress.text = "Waiting for %s" % waiting_for; return
@@ -392,36 +392,10 @@ func peak_generation_rate() -> float:
 		var rules = generator.fuel_rules
 		total += maxf(float(rules.wood_output)/rules.wood_seconds,float(rules.coal_output)/rules.coal_seconds)
 	return total
-func update_capture(delta: float) -> void:
-	var teams: Array[String] = []
-	for unit in get_tree().get_nodes_in_group("units"):
-		if unit.health <= 0 or unit.is_depot_truck or unit.is_cargo_vehicle or not unit.can_capture_depots: continue
-		if unit.global_position.distance_to(global_position) <= rules.capture_radius and not teams.has(unit.team): teams.append(unit.team)
-	if teams.size() != 1 or teams[0] == team:
-		capture_progress = 0
-		capture_team = ""
-		return
-	if capture_team != teams[0]: capture_team = teams[0]; capture_progress = 0
-	capture_progress += delta
-	if capture_progress >= rules.capture_seconds:
-		construction_infantry_pending = false
-		team = capture_team
-		ownership_changed.emit()
-		capture_progress = 0
-		capture_team = ""
-		# Inventory changes hands intact; paid production is cancelled without refund.
-		if not truck_cells.is_empty():
-			_release_truck_side()
-			$Visuals/Model.show_truck(0.0)
-		cancelling = false
-		pending.clear()
-		train_lines.clear()
-		queue = 0
-		progress = 0
-		head_paid = false
-		waiting_for = ""
-		game.get_node("DepotNetwork").select_depot(game.get_node("DepotNetwork").selected)
-		game.notify("Depot captured by %s; local inventory retained, queue cancelled." % team)
+func update_capture(_delta: float) -> void:
+	# Depot/Keep capture mechanic removed; hubs are destroyed rather than captured.
+	capture_progress = 0.0
+	capture_team = ""
 func _exit_tree() -> void:
 	if not is_instance_valid(ground): return
 	_release_truck_side()

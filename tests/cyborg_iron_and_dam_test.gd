@@ -79,7 +79,7 @@ func prices() -> bool:
 	for id in units:
 		var stats: UnitStats = load("res://assets/units/%s.tres" % id)
 		if not check(stats.energy_cost == units[id][0] and stats.iron_cost == units[id][1],"%s costs %d E / %d I, not %d / %d" % [id,stats.energy_cost,stats.iron_cost,units[id][0],units[id][1]]): return false
-	var buildings := {"barracks":[80,60],"tank_factory":[150,100],"foundry":[120,100]}
+	var buildings := {"barracks":[0,100],"tank_factory":[0,175],"foundry":[0,150]}
 	for id in buildings:
 		var stats = load("res://assets/buildings/%s.tres" % id)
 		if not check(stats.energy_cost == buildings[id][0] and stats.iron_cost == buildings[id][1],"%s costs %d E / %d I" % [id,stats.energy_cost,stats.iron_cost]): return false

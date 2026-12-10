@@ -19,8 +19,8 @@ extends Resource
 ## Testing grant applied once at spawn to every Depot. -1 restores normal inventories.
 @export var testing_starting_iron := -1
 @export var initial_iron := 0
-@export var depot_energy_cost := 20
-@export var depot_iron_cost := 20
+@export var depot_energy_cost := 0
+@export var depot_iron_cost := 55
 @export var truck_energy_cost := 150
 @export var truck_iron_cost := 30
 @export var deployed_energy := 100

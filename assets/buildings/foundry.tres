@@ -4,7 +4,7 @@
 script = ExtResource("stats")
 building_id = &"foundry"
 display_name = "Foundry"
-energy_cost = 120
-iron_cost = 100
+energy_cost = 0
+iron_cost = 150
 footprint = Vector2i(6,6)
 queue_limit = 1

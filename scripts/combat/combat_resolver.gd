@@ -55,10 +55,11 @@ static func strike(attacker: Node3D, primary: Node3D, forced := false) -> void:
 	var radius: float = attacker.unit_stats.splash_radius if attacker.unit_stats != null else 0.0
 	if radius > 0:
 		for target in targets(attacker):
-			if target != primary and target.global_position.distance_to(primary.global_position) <= radius: victims.append(target)
+			if target != primary and not is_instance_valid(target.get("boarded_transport")) and target.global_position.distance_to(primary.global_position) <= radius: victims.append(target)
 	for victim in victims:
 		if can_hit(attacker,victim) or (forced and victim == primary and can_force(attacker,victim)):
 			if victim.has_method("provoked_by"): victim.provoked_by(attacker)
+			elif victim.is_in_group("selectable_buildings"): call_building_defenders(victim,attacker)
 			Narrator.hit(victim,attacker.get("team"))
 			victim.take_damage(splash_damage(attacker,victim,primary))
 			sunder(attacker,victim)
@@ -85,10 +86,23 @@ static func strike_at(attacker: Node3D, primary, point: Vector3, forced := false
 	var radius: float = attacker.unit_stats.splash_radius if attacker.unit_stats != null else 0.0
 	if radius > 0:
 		for target in targets(attacker):
-			if target != primary and Vector2(target.global_position.x-point.x,target.global_position.z-point.z).length() <= radius: victims.append(target)
+			if target != primary and not is_instance_valid(target.get("boarded_transport")) and Vector2(target.global_position.x-point.x,target.global_position.z-point.z).length() <= radius: victims.append(target)
 	for victim in victims:
 		if can_hit(attacker,victim) or (forced and victim == primary and can_force(attacker,victim)):
 			if victim.has_method("provoked_by"): victim.provoked_by(attacker)
+			elif victim.is_in_group("selectable_buildings"): call_building_defenders(victim,attacker)
 			Narrator.hit(victim,attacker.get("team"))
 			victim.take_damage(splash_damage(attacker,victim,primary))
 			sunder(attacker,victim)
+## A hit building calls nearby idle friendly units to defend it.
+const BUILDING_HELP_RADIUS := 22.0
+static func call_building_defenders(building: Node3D, attacker: Node3D) -> void:
+	if not is_instance_valid(building) or not is_instance_valid(attacker): return
+	var team = building.get("team")
+	if team in [null,"neutral"] or attacker.get("team") in [null,team,"neutral"]: return
+	var game = building.get_tree().get_first_node_in_group("skirmish")
+	if not is_instance_valid(game) or not game.has_method("units_near"): return
+	for ally in game.units_near(building.global_position,BUILDING_HELP_RADIUS):
+		if not is_instance_valid(ally) or ally.get("team") != team or not ally.has_method("answer_call"): continue
+		if ally.global_position.distance_to(building.global_position) <= BUILDING_HELP_RADIUS:
+			ally.answer_call(attacker)

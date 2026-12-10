@@ -2013,7 +2013,6 @@ Flies only where its Keep sent it" % node.cargo_text()
 				show_button("Stimulus","Stimulus")
 				card.get_node("Stimulus").set_meta("detail","Stimulus · %d mana: your units within %.0f m that aren't vehicles, the Dragon too, move and attack %d%% faster for %.0f s. Another Stimulus restarts the time. Cast up to %.0f m away." % [spells.stimulus_cost,spells.stimulus_radius,roundi(spells.stimulus_boost*100),spells.stimulus_seconds,spells.stimulus_cast_range])
 				explain(card.get_node("Stimulus"),not node.spell_blocker("stimulus").is_empty(),node.spell_blocker("stimulus"))
-			if node.can_capture_depots: show_button("Capture","Capture")
 			if node.has_ability(&"derail"):
 				show_button("Derail","Derail")
 				explain(card.get_node("Derail"),node.derail_cooldown > 0.0,"Recharging: %d s" % ceili(node.derail_cooldown))

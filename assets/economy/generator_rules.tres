@@ -2,7 +2,7 @@
 [ext_resource type="Script" path="res://scripts/economy/generator_rules.gd" id="script"]
 [resource]
 script = ExtResource("script")
-wood_output = 10
+wood_output = 5
 wood_seconds = 2.0
 coal_output = 30
 coal_seconds = 3.0

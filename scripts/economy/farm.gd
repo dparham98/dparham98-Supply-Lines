@@ -56,6 +56,8 @@ var dormant := false
 ## Lake water lies within `lakeside_water_distance` of its field: it gives `lakeside_food_per_beat` a beat
 ## (Round 3, docs/ROUND3_KNIGHTS_COAL.md). Set when it is built.
 var lakeside := false
+## Dry inland desert soil gives `desert_food_per_beat` when not lakeside.
+var desert := false
 @onready var ground = get_tree().get_first_node_in_group("terrain_grid")
 func _ready() -> void:
 	resource_kind = &"food"; resource_name = "Farm"
@@ -72,6 +74,7 @@ func _ready() -> void:
 			ground.set_field(cell,_key(),true)
 	_rect = Rect2i(start,size)
 	lakeside = lakeside_at(ground,start,size)
+	desert = not lakeside and desert_at(ground,start,size)
 	add_to_group("farms"); add_to_group("selectable_buildings")
 	super._ready()
 	remove_from_group("iron_deposits")
@@ -91,9 +94,23 @@ static func lakeside_at(grid: Node, start: Vector2i, size: Vector2i) -> bool:
 			var dz := maxi(0,maxi(start.y-z,z-(start.y+size.y-1)))
 			if Vector2(dx,dz).length()*tile <= reach: return true
 	return false
-## Food a work beat gives: more on a lakeside Farm.
+## Whether at least half of the field's tiles sit on dry desert.
+static func desert_at(grid: Node, start: Vector2i, size: Vector2i) -> bool:
+	var dry := 0
+	var total := size.x * size.y
+	for z in range(start.y,start.y+size.y):
+		for x in range(start.x,start.x+size.x):
+			var cell := Vector2i(x,z)
+			if grid.is_tile_in_bounds(cell) and grid.get_terrain(cell) == grid.Terrain.DESERT: dry += 1
+	return dry * 2 >= total
+## Food a work beat gives: 2x on a lakeside Farm, reduced on dry inland desert.
 func food_per_beat() -> int:
-	return RULES.lakeside_food_per_beat if lakeside else RULES.farm_food_per_beat
+	if lakeside: return RULES.lakeside_food_per_beat
+	if desert: return RULES.desert_food_per_beat
+	return RULES.farm_food_per_beat
+## Mana granted per Living Draught beat: stronger on a lakeside Farm.
+func draught_points() -> int:
+	return RULES.lakeside_draught_points if lakeside else RULES.draught_points
 ## Why `unit` may not work it, or "" when it may: a Forester Maiden of its own side, while no other worker is on it
 ## (PR #136).
 func worker_refusal(unit: Node3D) -> String:

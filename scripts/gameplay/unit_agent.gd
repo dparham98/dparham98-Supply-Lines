@@ -638,8 +638,8 @@ func _order_process(delta: float) -> void:
 	elif boarded_transport != null:
 		boarded_transport = null
 		boarded_slot = -1
-	# A big unit standing idle, or firing where it stands, keeps its room round it.
-	if body_cells() > 0 and _route.is_empty() and _moving_to.x < 0 and (order == "idle" or (order == "attack" and is_instance_valid(order_target) and in_attack_range(order_target))):
+	# A big unit standing idle, holding position, or firing where it stands, keeps its room round it.
+	if body_cells() > 0 and _route.is_empty() and _moving_to.x < 0 and (order in ["idle","hold"] or (order == "attack" and is_instance_valid(order_target) and in_attack_range(order_target))):
 		_body_wait -= delta
 		if _body_wait <= 0.0: _body_wait = BODY_RECHECK_SECONDS; _claim_body()
 	_flee_left = maxf(0,_flee_left-delta)
@@ -750,6 +750,10 @@ func _order_process(delta: float) -> void:
 		"follow": _follow_order()
 		"lay_mine": _lay_mine_order(delta)
 		"mist", "slow", "stimulus": _spell_order()
+		"hold":
+			state = "Holding position"
+			var enemy = _acquire() if not carrying() else null
+			if enemy: _shoot(enemy)
 		_:
 			var unreachable := state == "Trees unreachable"
 			state = "Out of fuel · landed" if fuel_landed else "Idle"
@@ -788,6 +792,7 @@ func run_order(entry: Dictionary) -> void:
 		"slow": command_spell("slow",entry.point)
 		"stimulus": command_spell("stimulus",entry.point)
 		"attack_move": command_attack_move(entry.point)
+		"hold": command_hold()
 		"deploy": command_deploy_at(entry.point)
 		"deploy_supplies":
 			if has_method("deploy_supplies"): call("deploy_supplies")
@@ -2137,23 +2142,21 @@ func _fetch_step() -> void:
 		state = "Bringing %s to the site" % cargo_kind
 	_end_fetch()
 	_retry = 0
-func command_capture(target: Node3D) -> void:
+func command_hold() -> void:
 	if _farmer_refuses(): return
-	if not can_capture_depots or is_depot_truck or is_cargo_vehicle or not is_instance_valid(target) or not target.is_in_group("capturable_buildings"): return
 	_stop_route()
-	source = null
-	order_target = target
-	order = "capture"
-	state = "To capture target"
+	order_queue.clear()
+	order_target = null
+	_aggro_target = null
+	order = "hold"
+	state = "Holding position"
+	_update_display()
+func command_capture(target: Node3D) -> void:
+	# Capture removed: redirect to attack if hostile.
+	if is_instance_valid(target) and CombatResolver.can_hit(self,target):
+		command_attack(target)
 func _capture_order() -> void:
-	if not is_instance_valid(order_target) or order_target.health <= 0: order = "idle"; state = "Capture target lost"; return
-	if order_target.team == team:
-		order = "idle"; state = "Capture complete"
-		return
-	var radius: float = order_target.rules.capture_radius
-	if global_position.distance_to(order_target.global_position) > radius:
-		if _retry <= 0 and not _route_near(order_target,radius): state = "Capture target unreachable"
-	else: state = "Capturing · stay uncontested"
+	order = "idle"; state = "Idle"
 
 ## Minelaying (item 9 of the balance handoff, docs/MINES.md). Once its side has researched Minelaying at a Temple
 ## of Science, a Derailer carries up to `mine_rules.capacity` mines. Each is bought with Buy mine, for

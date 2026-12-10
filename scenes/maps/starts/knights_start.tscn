@@ -1,12 +1,16 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/gameplay/keep.tscn" id="keep"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/farm.tscn" id="farm"]
 [ext_resource type="PackedScene" path="res://scenes/gameplay/forester_maiden.tscn" id="forester"]
 
 [node name="KnightsStart" type="Node3D"]
-editor_description = "An Arthurian Knights start (docs/MAIN_MENU.md): when You choose the Knights, MatchSetup puts this at Two Lakes' West start in place of the Cyborg Depot, Deforester and Cargo truck. Positions are from the start marker; the Deforester stood 2.5 m east and 9.5 m south of the Depot. The Keep keeps its own stock (150 Food, 100 wood, 50 iron, docs/KNIGHTS_ECONOMY.md). No Food crate."
+editor_description = "An Arthurian Knights start (docs/MAIN_MENU.md): a Keep on the start marker, one pre-built Inland Farm, and two Forester Maidens. Keep starts with 120 Food, 70 Wood, 50 Iron."
 
 [node name="Keep" parent="." instance=ExtResource("keep")]
+
+[node name="Farm" parent="." instance=ExtResource("farm")]
+position = Vector3(0, 0, 14)
 
 [node name="ForesterMaiden1" parent="." instance=ExtResource("forester")]
 position = Vector3(2.5, 0, 9.5)

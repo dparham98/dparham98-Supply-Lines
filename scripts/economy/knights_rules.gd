@@ -8,11 +8,12 @@ extends Resource
 @export var farm_footprint := Vector2i(10,10)
 ## Food gathered at each vine, and the time spent reaching for the bunch.
 @export_range(1,100) var farm_food_per_beat := 2
-@export_range(0.1,3.0,0.05) var farm_pick_seconds := 0.5
+@export_range(1,100) var desert_food_per_beat := 1
+@export_range(0.1,3.0,0.05) var farm_pick_seconds := 0.7
 ## Round 3 (docs/ROUND3_KNIGHTS_COAL.md): a Farm with lake water within this many metres of its field is lakeside,
 ## and gives `lakeside_food_per_beat` a pick instead.
 @export_range(0.0,50.0,0.5) var lakeside_water_distance := 8.0
-@export_range(1,100) var lakeside_food_per_beat := 3
+@export_range(1,100) var lakeside_food_per_beat := 4
 @export_range(1,100000) var farm_health := 300
 ## A Forester sent to a Farm becomes its Farmer for good: it works only a Farm, and builds, fells and goes nowhere
 ## else. When its Farm is lost it may take over an empty Farm and nothing else.
@@ -44,6 +45,7 @@ extends Resource
 ## `draught_food` Food.
 @export_range(0.0,20.0,0.5) var draught_reach := 3.0
 @export_range(1,100) var draught_points := 15
+@export_range(1,100) var lakeside_draught_points := 24
 @export_range(0.1,10.0,0.1) var draught_beat_seconds := 1.2
 @export_range(0,10) var draught_food := 1
 @export_group("Housing")

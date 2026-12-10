@@ -270,7 +270,7 @@ func _process(delta: float) -> void:
 		head_paid = false
 		waiting_for = ""
 		if model != null and model.has_method("show_idle"): model.show_idle()
-		$Progress.text = "%s KEEP · F %d / W %d / I %d · capture %d%%" % [team, food, wood, iron, roundi(capture_progress / rules.capture_seconds * 100)]
+		$Progress.text = "%s KEEP · F %d / W %d / I %d" % [team, food, wood, iron]
 		return
 	if not SupplySource.plays(team): return
 	if not _pay_head():
