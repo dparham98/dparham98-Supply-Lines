@@ -1324,10 +1324,6 @@ func update_portraits(units: Array[Node3D]) -> void:
 		var site: bool = unit.is_in_group("construction_plans")
 		health.max_value = 100 if site else unit.max_health
 		health.value = unit.progress_percent() if site else unit.health
-		var ratio := float(unit.health)/maxf(unit.max_health,1)
-		var health_colour := Color(0.364,0.674,0.469) if ratio > 0.6 else (Color(1,0.72,0.2) if ratio > 0.3 else Color(0.95,0.3,0.25))
-		var health_fill: StyleBoxFlat = health.get_theme_stylebox("fill")
-		if health_fill.bg_color != health_colour: health_fill.bg_color = health_colour
 		# The health as a number too (docs/SELECTION_PORTRAITS.md).
 		var number := str(unit.health)
 		if button.get_node("HealthText").text != number: button.get_node("HealthText").text = number
