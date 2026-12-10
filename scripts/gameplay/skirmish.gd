@@ -227,14 +227,22 @@ func lay_route() -> void:
 	var laid: Array[Node3D] = $RailNetwork.commit_plan(_rail_pin())
 	if not laid.is_empty():
 		placing_rail = false
+## Whether the armed Build-page plan would go down on the ground under `screen`: its footprint there shows green or
+## yellow (docs/PLACEMENT_GUIDE.md). Such a click places the plan even when a model stands in front of that ground,
+## as a Keep's towers do in front of the land just behind it (play-test of 2026-12-10).
+func _plan_fits_at(screen: Vector2) -> bool:
+	if global_plan_kind.is_empty() or global_plan_kind == &"rail": return false
+	var camera := get_viewport().get_camera_3d()
+	var point = Plane(Vector3.UP,0).intersects_ray(camera.project_ray_origin(screen),camera.project_ray_normal(screen))
+	return point != null and $DepotNetwork.update_global_preview(point)
 ## The pinned payer for track, or null.
 func _rail_pin():
 	return hud.global_payer if hud.global_pinned and is_instance_valid(hud.global_payer) else null
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE: cancel_armed()
-	# Actor selection takes precedence over armed world actions.
+	# Actor selection takes precedence over armed world actions, except where the armed plan would go down.
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if (not global_plan_kind.is_empty() or placing_depot or placing_generator or not placing_structure.is_empty() or pending_unit_command == "move") and get_node("/root/SelectionManager").switch_at(event.position):
+		if (not global_plan_kind.is_empty() or placing_depot or placing_generator or not placing_structure.is_empty() or pending_unit_command == "move") and not _plan_fits_at(event.position) and get_node("/root/SelectionManager").switch_at(event.position):
 			get_viewport().set_input_as_handled()
 			return
 	if not global_plan_kind.is_empty() and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:

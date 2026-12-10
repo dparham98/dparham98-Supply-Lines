@@ -34,6 +34,10 @@ over the cursor are gone, and so is a first version of this panel at the top of 
 | Red | can't go here |
 
 - **The colour under the cursor is lit**, so the key always matches the footprint.
+- **Green or yellow means a click places it.** The click goes to the plan even when a building's model stands in
+  front of that ground, such as a Keep's towers in front of the land just behind it (play-test of 2026-12-10). On
+  red, a click on a unit or building selects it and puts the Build page away, as before
+  (`docs/SELECTION_USABILITY.md`).
 - **Under the key:** the line about the spot (cost, payer, stock in range, or why it is blocked), then the keys.
 
 ## Where it sits
@@ -60,6 +64,9 @@ the command card beside it.
   - the rail steps lighting in turn;
   - the placement key lighting the state under the cursor;
   - clicks passing through.
+- `tests/plan_click_behind_building_test.gd` (headless, Two Lakes as the Knights) clicks a green Farm spot behind
+  the Keep where the Keep's model is in front: the Farm plan goes down and the Keep isn't selected. A click on the
+  Keep itself still selects it.
 - `tests/placement_guide_runtime_check.gd` (rendered) checks the guide sits inside the bottom panel, off the map,
   and saves `guide_rail_start`, `guide_rail_lay` and `guide_place`.
 - Your Depots' stock plates are in `docs/DEPOT_STOCK_PLATE.md`.
