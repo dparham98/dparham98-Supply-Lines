@@ -34,6 +34,10 @@ const MAX_RADIUS := 40.0
 ## A texture brush held still keeps laying paint down, this often.
 const SPRAY_SECONDS := 0.06
 const CHANNEL_COLOUR := Color(0.35,0.85,1.0)
+## Frames a second while the editor's window has the focus, and while it is in the background. The whole map's
+## forest is often in view, so an uncapped editor would keep the graphics card and a core busy for nothing.
+const FOCUSED_FPS := 60
+const BACKGROUND_FPS := 15
 const ERASE_COLOUR := Color(1.0,0.45,0.4)
 
 ## What the menus do. Each has a menu entry in MENUS, most with a shortcut.
@@ -121,6 +125,8 @@ var _versions: Array[Dictionary] = []
 var _version_pictures := {}
 ## Which menu holds each command.
 var _menu_of := {}
+# The frame cap the editor found, put back when it closes.
+var _fps_before := 0
 
 func _ready() -> void:
 	_build_menus()
@@ -138,8 +144,16 @@ func _ready() -> void:
 	_select_tile(Kind.GRASS)
 	# The game's camera is orthographic and stands far back: Terrain3D keeps its finest mesh where it looks.
 	terrain.set_clipmap_target(rig)
+	_fps_before = Engine.max_fps
+	Engine.max_fps = FOCUSED_FPS if get_window().has_focus() or DisplayServer.get_name() == "headless" else BACKGROUND_FPS
+
+func _notification(what: int) -> void:
+	if not is_node_ready(): return
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN: Engine.max_fps = FOCUSED_FPS
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT: Engine.max_fps = BACKGROUND_FPS
 
 func _exit_tree() -> void:
+	Engine.max_fps = _fps_before
 	get_window().title = str(ProjectSettings.get_setting("application/config/name","Supply Lines"))
 
 ## Opens a map from MapDocument.MAPS.
@@ -368,7 +382,7 @@ func _choose_channel(index: int, look := false) -> void:
 	if layer != Layer.REGIONS: _set_layer(Layer.REGIONS)
 	if look and chosen_channel >= 0:
 		var channel: Rect2i = doc.dam_channels[chosen_channel]
-		rig.focus_position(_world(Vector2(channel.position)+Vector2(channel.size)*0.5),90.0)
+		look_at_ground(_world(Vector2(channel.position)+Vector2(channel.size)*0.5),90.0)
 	_sync_ui()
 
 func _delete_channel() -> void:
@@ -585,6 +599,21 @@ func _process(delta: float) -> void:
 		_note_left -= delta
 		if _note_left <= 0.0: _refresh_status()
 	%Minimap.queue_redraw()
+	_fit_camera()
+
+# The docks, menus, toolbar and status bar cover the window round the view: the camera keeps the map's edges out
+# from under them, so every cell can be brought into the view and brushed.
+func _fit_camera() -> void:
+	var view: Rect2 = %View.get_global_rect()
+	var window := get_viewport().get_visible_rect().size
+	var insets := [view.position.x, view.position.y, window.x-view.end.x, window.y-view.end.y]
+	for i in range(4):
+		var key: String = ["screen_left_inset","screen_top_inset","screen_right_inset","screen_bottom_inset"][i]
+		if not is_equal_approx(rig.get(key),insets[i]): rig.set(key,insets[i])
+
+## Brings `point` to the middle of the view, between the docks, at `zoom` (the current zoom if not given).
+func look_at_ground(point: Vector3, zoom := -1.0) -> void:
+	rig.focus_position(point-rig.uncovered_offset(zoom if zoom > 0 else rig._zoom_target),zoom)
 
 # Right-click, or the Pick tool: what is under the pointer becomes the brush's.
 func _pick_up() -> void:
@@ -1000,7 +1029,7 @@ func _refresh_problems() -> void:
 func _go_to_problem(index: int) -> void:
 	if index < 0 or index >= _problems.size(): return
 	var cell: Vector2i = _problems[index].cell
-	if cell.x >= 0: rig.focus_position(_world(Vector2(cell)+Vector2(0.5,0.5)),70.0)
+	if cell.x >= 0: look_at_ground(_world(Vector2(cell)+Vector2(0.5,0.5)),70.0)
 
 func _message(title: String, text: String) -> void:
 	%Message.title = title
@@ -1032,7 +1061,7 @@ func _on_minimap_input(event: InputEvent) -> void:
 	var held: bool = event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT
 	if (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or held:
 		var point: Vector2 = (event.position/%Minimap.size).clamp(Vector2.ZERO,Vector2.ONE)*MapDocument.SIZE
-		rig.focus_position(_world(point))
+		look_at_ground(_world(point))
 		%Minimap.accept_event()
 
 # Over the tile colours: the dam channels, the starts, and the camera's view, where the corners of the part of the

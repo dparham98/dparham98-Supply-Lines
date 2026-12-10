@@ -231,12 +231,13 @@ script = ExtResource("18_xwfs8")
 label_layer = NodePath("../UI/Screen/Names")
 
 [node name="CameraRig" type="Node3D" parent="." unique_id=1602357723 groups=["camera_rig"] instance=ExtResource("19_do374")]
-editor_description = "Ground focus pivot. Tune navigation, zoom, rotation, bounds and preview here."
+editor_description = "The game's camera. Its bounds reach 10 m past the map's edge, and the editor keeps them clear of its docks, menus and status bar (map_editor.gd _fit_camera), so the edge cells can be brushed."
 script = ExtResource("20_13dkc")
 startup_focus = 2
 edge_pan_enabled = false
 confine_cursor = false
 max_zoom = 620.0
+map_bounds = Rect2(-260, -260, 520, 520)
 
 [node name="Preview" type="Node" parent="." unique_id=1824920083 node_paths=PackedStringArray("terrain")]
 editor_description = "Brings the ground up to date with the tiles and the paint, a patch at a time, in the background."

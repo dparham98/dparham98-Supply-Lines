@@ -39,6 +39,21 @@ enum StartupFocus { AUTHORED_POSITION, HEADQUARTERS, WHOLE_MAP }
 		if _starting_on_hq and value > 0:
 			if _focus_target.is_equal_approx(_hq_focus): focus_hq()
 			else: _starting_on_hq = false
+		_refit_overview()
+## Pixels at the window's left, top and right covered by panels round the view: the map editor's docks, menus and
+## toolbar. As with the HUD's strip, the map's edges may come up to them instead of stopping behind them.
+@export_range(0, 1200, 1) var screen_left_inset: float = 0.0:
+	set(value):
+		screen_left_inset = value
+		_refit_overview()
+@export_range(0, 600, 1) var screen_top_inset: float = 0.0:
+	set(value):
+		screen_top_inset = value
+		_refit_overview()
+@export_range(0, 1200, 1) var screen_right_inset: float = 0.0:
+	set(value):
+		screen_right_inset = value
+		_refit_overview()
 ## Set from start-up while the view is still on the headquarters, so it follows the HUD's height.
 var _starting_on_hq := false
 var _hq_focus := Vector3.INF
@@ -260,20 +275,36 @@ func _aspect() -> float:
 	var viewport_size := get_viewport().get_visible_rect().size
 	return viewport_size.x / maxf(1, viewport_size.y)
 
-## The share of the window's height that is not covered by the HUD.
-func _visible_fraction() -> float:
-	var height := get_viewport().get_visible_rect().size.y
-	return clampf(1.0 - screen_bottom_inset / maxf(1, height), 0.2, 1.0)
+## The part of the window that nothing covers (the HUD's strip, the editor's panels), in shares of its width and
+## height, from its top left.
+func _uncovered() -> Rect2:
+	var window := get_viewport().get_visible_rect().size
+	var width := maxf(1, window.x)
+	var height := maxf(1, window.y)
+	var part := Rect2(screen_left_inset / width, screen_top_inset / height, 0, 0)
+	part.size = Vector2(clampf(1.0 - part.position.x - screen_right_inset / width, 0.2, 1.0), clampf(1.0 - part.position.y - screen_bottom_inset / height, 0.2, 1.0))
+	part.position = part.position.min(Vector2.ONE - part.size)
+	return part
 
-## Keeps the uncovered part of the view inside the map. The HUD covers the bottom of the window, so
-## that part's middle sits ahead of the focus, toward the top of the screen.
+## The share of the window's height that is not covered.
+func _visible_fraction() -> float:
+	return _uncovered().size.y
+
+## From the focus to the middle of the uncovered part of the view, on the ground. The HUD covers the bottom of the
+## window, so that middle sits ahead of the focus, toward the top of the screen; the editor's docks move it sideways.
+func _uncovered_shift(zoom: float, yaw: float, pitch: float) -> Vector3:
+	var middle := _uncovered().get_center()
+	var ahead := Vector3(-sin(yaw), 0, -cos(yaw)) * zoom * 0.5 / sin(deg_to_rad(pitch)) * (1.0 - 2.0 * middle.y)
+	var aside := Vector3(cos(yaw), 0, -sin(yaw)) * zoom * 0.5 * _aspect() * (2.0 * middle.x - 1.0)
+	return ahead + aside
+
+## Keeps the uncovered part of the view inside the map.
 func _clamp_focus(focus: Vector3, zoom: float, yaw: float, pitch: float) -> Vector3:
 	if not constrain_view_to_map: return Vector3(focus.x, 0, focus.z)
-	var fraction := _visible_fraction()
-	var half_width := zoom * 0.5 * _aspect()
-	var full_half_depth := zoom * 0.5 / sin(deg_to_rad(pitch))
-	var half_depth := full_half_depth * fraction
-	var ahead := Vector3(-sin(yaw), 0, -cos(yaw)) * full_half_depth * (1.0 - fraction)
+	var part := _uncovered()
+	var half_width := zoom * 0.5 * _aspect() * part.size.x
+	var half_depth := zoom * 0.5 / sin(deg_to_rad(pitch)) * part.size.y
+	var ahead := _uncovered_shift(zoom, yaw, pitch)
 	var visible := focus + ahead
 	var x := absf(cos(yaw)) * half_width + absf(sin(yaw)) * half_depth
 	var z := absf(sin(yaw)) * half_width + absf(cos(yaw)) * half_depth
@@ -339,10 +370,10 @@ func focus_hq() -> void:
 	# Centred in the part of the window the HUD leaves uncovered, rather than at the window's middle near its top.
 	focus_position((hq.global_position if hq else Vector3.ZERO)-uncovered_offset(default_zoom), default_zoom)
 	_hq_focus = _focus_target
-## How far ahead of the focus, on the ground, the middle of the view the HUD leaves uncovered lies at `zoom`.
+## How far from the focus, on the ground, the middle of the view the HUD (or the editor's panels) leaves uncovered
+## lies at `zoom`.
 func uncovered_offset(zoom: float) -> Vector3:
-	var ahead := Vector3(-sin(_yaw_target), 0, -cos(_yaw_target))
-	return ahead*zoom*0.5/sin(deg_to_rad(pitch_degrees))*(1.0-_visible_fraction())
+	return _uncovered_shift(zoom, _yaw_target, pitch_degrees)
 
 func focus_selection() -> void:
 	var targets: Array[Vector3] = []
@@ -403,8 +434,13 @@ func overview_view() -> Dictionary:
 	var center := map_bounds.get_center()
 	return {"focus": Vector3(center.x, 0, center.y), "zoom": overview_zoom(), "yaw": 0.0, "pitch": overview_pitch_degrees}
 func overview_zoom() -> float:
-	var vertical := map_bounds.size.y * sin(deg_to_rad(overview_pitch_degrees)) / _visible_fraction()
-	return maxf(vertical, map_bounds.size.x / _aspect()) * (1 + overview_padding)
+	var part := _uncovered()
+	var vertical := map_bounds.size.y * sin(deg_to_rad(overview_pitch_degrees)) / part.size.y
+	return maxf(vertical, map_bounds.size.x / (_aspect() * part.size.x)) * (1 + overview_padding)
+
+# The overview fits the uncovered part of the window: when that changes, it is fitted again.
+func _refit_overview() -> void:
+	if overview and is_inside_tree(): _zoom_target = overview_zoom()
 
 func show_overview() -> void:
 	if not overview: _return_view = {"focus": _focus_target, "zoom": _zoom_target, "yaw": _yaw_target, "pitch": _pitch_target}

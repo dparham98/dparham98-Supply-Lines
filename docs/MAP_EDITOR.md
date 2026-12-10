@@ -128,7 +128,15 @@ fills, mine sites, mines' iron, paint and dam channels are all mirrored.
 ## Moving round
 
 The camera is the game's: the wheel zooms to the pointer, the middle button drags the ground, the arrows pan (Shift
-faster), and O shows the whole map. The minimap moves the view too. **G** shows the grid of cells round the pointer,
+faster), and O shows the whole map. The minimap moves the view too. The camera counts the palette, the side panels,
+the menus and the status bar as covering the window, as the game counts its HUD (docs/CAMERA_RIG.md): each edge of
+the map comes up to the panel beside it, 10 m past the last cell, so the cells along the edges can be zoomed in on
+and brushed, and O fits the whole map between the panels. A point looked at from the minimap, Map Problems or the
+channel list lands in the middle of that part of the window.
+
+The editor draws at most 60 frames a second, and 15 while its window is in the background: at the overview the whole
+map's forest is on screen, and an uncapped editor would keep the graphics card and a core busy. It puts the game's
+own frame rate back when it closes. **G** shows the grid of cells round the pointer,
 **P** the tile colours over the ground, and **L** the labels (starts, mines' iron and dam channels).
 
 **F1** (Help > Keyboard Shortcuts) lists every shortcut; the menus are where they are set

@@ -316,6 +316,15 @@ func editor_checks() -> bool:
 	if not check(editor.get_node("%Tiles").get_child_count() == 7 and editor.get_node("%Textures").get_child_count() == 12 and editor.get_node("%Tiers").get_child_count() == 4,"The palette lacks tiles, textures or mine tiers"): return false
 	if not check(editor.get_node("%Minimap").texture != null and editor.overlay.texture_albedo != null,"The minimap or the tile overlay has no picture"): return false
 	if not check(editor.get_node("%Channels").item_count == editor.doc.dam_channels.size(),"The Regions layer does not list the dam channels"): return false
+	# The docks round the view count as covered: the camera brings the map's west edge up to the palette, not behind it.
+	var view: Rect2 = editor.get_node("%View").get_global_rect()
+	if not check(view.position.x > 0 and is_equal_approx(editor.rig.screen_left_inset,view.position.x) and is_equal_approx(editor.rig.screen_right_inset,editor.get_viewport().get_visible_rect().size.x-view.end.x),"The camera does not know where the docks are"): return false
+	var rig = editor.rig
+	editor.look_at_ground(Vector3(-250,0,0),rig.min_zoom)
+	for i in range(600): rig.advance_camera(1.0/60)
+	var west: Vector3 = rig.ground_point(Vector2(view.position.x+0.5,view.get_center().y))
+	if not check(west.x <= -250.0,"The map's west edge stays behind the palette: %.2f" % west.x): return false
+	rig.show_overview()
 	# The menus carry the editor's commands with their shortcuts.
 	var file: PopupMenu = editor.get_node("%Menu/File")
 	var save_index := file.get_item_index(editor.Command.SAVE)
@@ -473,8 +482,14 @@ func editor_checks() -> bool:
 	tip._show("Save (Ctrl+S)\nSaves the tiles, the paint, the mines and the dam channels, and a good deal more besides.")
 	if not check(tip.visible and tip.title.text == "Save (Ctrl+S)" and tip.body.visible and tip.body.autowrap_mode != TextServer.AUTOWRAP_OFF,"The tooltip does not lay out its title and text"): return false
 	tip.dismiss()
+	# The editor caps its frame rate, lower in the background, and puts the game's own back when it closes.
+	if not check(Engine.max_fps == editor.FOCUSED_FPS,"The editor does not cap its frame rate: %d" % Engine.max_fps): return false
+	editor.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	if not check(Engine.max_fps == editor.BACKGROUND_FPS,"The editor does not slow down in the background"): return false
+	editor.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	editor.queue_free()
 	await process_frame
+	if not check(Engine.max_fps == 0,"The editor leaves its frame cap behind: %d" % Engine.max_fps): return false
 	return true
 
 func version_checks() -> bool:
