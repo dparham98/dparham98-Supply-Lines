@@ -58,6 +58,8 @@ spectating):
   Knights' frame; and a cobalt chosen tab. The styles are the scene's `knights_panel`, `knights_page` and
   `knights_pressed`, which `end_screen.gd` puts in place of the scene's own.
 
+![The Knights' score screen](images/end_knights_summary.jpg)
+
 ## The score screen
 
 ![The score screen's Summary](images/end_summary.jpg)
