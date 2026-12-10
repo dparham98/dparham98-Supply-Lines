@@ -80,6 +80,28 @@ under its buttons, show the same three sliders (`scenes/ui/volume_settings.tscn`
   little too quiet (2026-12-02). At full volume now, the theme (docs/MUSIC.md) is about 2.5 dB louder than the Cyborg
   narrator and level with the Knights'. Music at about 85% puts it level with the Cyborg voice.
 
+## Gameplay
+
+The owner asked on 2026-12-10 for a way to save certain preferences. The Options screen's **GAMEPLAY** row and the pause menu's **Gameplay…** button open the Gameplay panel (`scenes/ui/preferences_panel.tscn`) in the menu's place; Done or Esc comes back. The Options row sums it up ("Scrolling normal, health bars when damaged, replays saved.").
+
+| Preference | Levels (the first is the default) | What it does |
+|---|---|---|
+| **Scroll speed** | 100%, then 50, 75, 125, 150, 200% on the slider | The camera's pan speed, arrow keys and edge alike, as a share of the map's own (docs/CAMERA_RIG.md) |
+| **Edge scrolling** | On, Off | The cursor at the window's edge pans the camera |
+| **Keep the cursor in the window** | On, Off | Confine Cursor: the cursor can't leave the window while it has focus |
+| **Zoom toward the cursor** | On, Off | The wheel zooms toward the cursor, or toward the middle of the view |
+| **Health bars** | Damaged and selected, Always | Bars on damaged, selected and hovered things, or on every unit and building. Alt shows them all either way |
+| **Tile hints** | Normal (0.25 s), Quick, Slow, Off | How long the pointer rests on a tile before its hint shows |
+| **Save replays** | On, Off | Each match played from the menu is saved for the Replays screen (docs/REPLAYS.md) |
+
+- **Saved at once, in force at once:** each change is saved in `settings.cfg`'s `[gameplay]` section, only while off its default. It is set on every map loaded from the menu, and on the map it was changed in from the pause menu, at once.
+- **A map run straight from the editor or a test** keeps the camera it was saved with.
+- **Reset** puts every preference back.
+
+### The menu remembers
+
+The main menu keeps its last choices in `settings.cfg`'s `[menu]` section, so the next time the game opens it shows them again: VS AI's mode, your faction and the AI's, the ladder's faction, and the custom game's name, faction and open slot. They are saved when a match, a ladder search, a lobby or a replay starts from the menu. A test that runs on the player's own settings file neither reads nor writes them (`keeps_memory()`).
+
 ## Code
 
 - `scripts/gameplay/game_settings.gd` is the `GameSettings` autoload:
@@ -87,6 +109,7 @@ under its buttons, show the same three sliders (`scenes/ui/volume_settings.tscn`
   - `apply_shadows(scene, level)`. It sets the Sun's cascades and shadow, plus the renderer's sun shadow map size (`RenderingServer.directional_shadow_atlas_set_size`) and edge filter (`directional_soft_shadow_filter_set_quality`). High puts back what the map saved, kept on the Sun as `saved_shadow` meta.
 - `MatchSetup.apply` calls `apply` (which calls `apply_shadows`) for a menu match, before the loading screen warms up. So the right shaders are compiled before play (`LOADING_SCREEN.md`).
 - `scripts/ui/main_menu.gd` and `scenes/ui/main_menu.tscn`: `%ShadowQuality` and `%ShadowNote`.
+- Gameplay: `GameSettings.PREFERENCES` lists each preference and its levels; `preference(key)`, `set_preference(key, level)` (saves, and sets the map it was last applied to), `reset_preferences()`, and `apply_preferences(scene)`. That sets the rig's `pan_speed` (its own speed times the scroll speed) and `edge_pan_enabled`, `confine_cursor` and `zoom_to_cursor` (`CAMERA_TOGGLES`: a preference can turn one off, but never on where the scene or a test has it off), the HUD's `tip_delay`, and each map overlay's `always_health`. `preferences_changed` tells the menus. The panel is `scripts/ui/preferences_panel.gd`. `remember(key, value)` and `remembered` keep the menu's choices.
 - Volumes: `GameSettings.volume(bus)`, `set_volume(bus, level)` (snaps, applies, saves), `apply_volumes()` (at
   start-up and on every change), `volume_db(level)`. The sliders are `scripts/ui/volume_settings.gd`; the main menu's
   instance is `%Volume`, the pause menu's `PauseMenu/Center/Panel/Body/Volume`. `tests/audio_settings_test.gd`
@@ -99,3 +122,9 @@ under its buttons, show the same three sliders (`scenes/ui/volume_settings.tscn`
 - choosing Medium on the menu saves it and shows its note, and it's read back on the next load;
 - a menu match gets two cascades on Medium, none on Off, and four on High (as saved);
 - a map run directly keeps its saved Sun when Off is chosen.
+
+`tests/preferences_test.gd` keeps its own settings file. It checks:
+- every preference starts on its default, refuses a level it doesn't have, is saved only off its default, and is read back; junk in the file is ignored;
+- the main menu's Gameplay panel shows the defaults, its toggles, slider and lists set the preferences, Esc closes it and the Options summary follows;
+- a match takes the scroll speed, edge scrolling, zoom, health bars and tooltip delay, follows a change made while it runs, and the pause menu's panel switches edge scrolling off at once;
+- the menu's choices are saved under `[menu]` and a new menu opens on them, and a test on the player's own file keeps no menu memory.

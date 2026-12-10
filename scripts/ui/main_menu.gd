@@ -6,9 +6,11 @@ extends Control
 ##   ladder server yet, so a search runs its clock and never finds an opponent; Practice vs AI plays the computer now.
 ## - Custom games: the list of lobbies to join (always empty until custom games are online), and Create game, which
 ##   hosts a lobby. A lobby whose other slot is the Computer or Closed starts at once, as VS AI or the sandbox.
-## - Options: the Graphics and Hotkeys panels, shown in the menu's place, and the volumes.
+## - Replays: the saved replays (docs/REPLAYS.md), newest first, to watch, rename or delete.
+## - Options: the Graphics, Gameplay and Hotkeys panels, shown in the menu's place, and the volumes.
 ## Every match starts through MatchSetup, which keeps what the menu showed (`MatchSetup.menu_state`), so the menu opens
-## again on the screen the last match was started from.
+## again on the screen the last match was started from. The choices are kept in the settings file too (GameSettings
+## `remembered`), so the next time the game opens, the menu shows them again.
 ## The faction lists are saved in the scenes in this order.
 const FACTION_ORDER: Array[StringName] = [&"cyborgs",&"arthurian_knights"]
 const NOTES := {
@@ -28,12 +30,17 @@ const SHADOW_NOTES := {
 const GRAPHICS := {"Antialiasing": "antialiasing", "RenderScale": "render_scale", "AmbientOcclusion": "ambient_occlusion",
 	"Glow": "glow", "SceneryMotion": "scenery_motion", "GroundMarks": "ground_marks", "Vsync": "vsync"}
 ## The screens under Center, and where Back (Esc) goes from each.
-const SCREENS: Array[String] = ["Front","Skirmish","Ladder","Custom","Lobby","Options"]
-const BACK := {"Skirmish": "Front", "Ladder": "Front", "Custom": "Front", "Lobby": "Custom", "Options": "Front"}
+const SCREENS: Array[String] = ["Front","Skirmish","Ladder","Custom","Lobby","Replays","Options"]
+const BACK := {"Skirmish": "Front", "Ladder": "Front", "Custom": "Front", "Lobby": "Custom", "Replays": "Front", "Options": "Front"}
 ## The front screen's tile for each screen it opens, focused again on the way back.
-const TILES := {"Skirmish": "VsAITile", "Ladder": "LadderTile", "Custom": "CustomTile", "Options": "OptionsTile"}
+const TILES := {"Skirmish": "VsAITile", "Ladder": "LadderTile", "Custom": "CustomTile", "Replays": "ReplaysTile", "Options": "OptionsTile"}
 ## The control each screen focuses when it opens.
-const FOCUS := {"Skirmish": "Start", "Ladder": "FindMatch", "Custom": "CreateGame", "Lobby": "LobbyStart", "Options": "GraphicsOpen"}
+const FOCUS := {"Skirmish": "Start", "Ladder": "FindMatch", "Custom": "CreateGame", "Lobby": "LobbyStart", "Replays": "ReplayList", "Options": "GraphicsOpen"}
+const ReplayFile := preload("res://scripts/replay/replay_file.gd")
+## The Replays list's columns.
+const REPLAY_COLUMNS := ["Name","Players","Length","Result","Date"]
+## The Gameplay panel's choices summed up on the Options screen.
+const SCROLL_NAMES := {"50": "slowest", "75": "slow", "100": "normal", "125": "fast", "150": "faster", "200": "fastest"}
 ## The ladder's faction buttons, in this order; Random picks a faction when a match starts.
 const LADDER_FACTIONS: Array[StringName] = [&"cyborgs",&"arthurian_knights",&"random"]
 const LADDER_BUTTONS: Array[String] = ["LadderCyborgs","LadderKnights","LadderRandom"]
@@ -53,6 +60,8 @@ var searching := false
 var search_time := 0.0
 ## The lobbies listed to join, each a Dictionary of name, host, map and players. None until custom games are online.
 var lobbies: Array[Dictionary] = []
+## The saved replays listed, each its header with `path` and `title` (ReplayFile.list).
+var replays: Array[Dictionary] = []
 var _fade: Tween
 @onready var setup = get_node_or_null("/root/MatchSetup")
 @onready var settings = get_node_or_null("/root/GameSettings")
@@ -61,7 +70,7 @@ func _ready() -> void:
 	# The front screen.
 	for target in TILES: get_node("%"+TILES[target]).pressed.connect(show_screen.bind(target))
 	%Quit.pressed.connect(func(): get_tree().quit())
-	for back_button in ["SkirmishBack","LadderBack","CustomBack","LobbyBack","OptionsBack"]: get_node("%"+back_button).pressed.connect(back)
+	for back_button in ["SkirmishBack","LadderBack","CustomBack","LobbyBack","ReplaysBack","OptionsBack"]: get_node("%"+back_button).pressed.connect(back)
 	# VS AI.
 	%ModeAI.toggled.connect(_on_mode.bind("ai"))
 	%ModeSandbox.toggled.connect(_on_mode.bind("sandbox"))
@@ -79,6 +88,24 @@ func _ready() -> void:
 	for list in ["HostFaction","SlotType","SlotFaction"]: get_node("%"+list).item_selected.connect(func(_index: int) -> void: refresh_lobby())
 	%LobbyStart.pressed.connect(start_lobby)
 	%LobbyMaps.select(0)
+	# Replays.
+	for i in range(REPLAY_COLUMNS.size()):
+		%ReplayList.set_column_title(i,REPLAY_COLUMNS[i])
+		%ReplayList.set_column_title_alignment(i,HORIZONTAL_ALIGNMENT_LEFT)
+		%ReplayList.set_column_expand(i,i == 0 or i == 1)
+		%ReplayList.set_column_custom_minimum_width(i,[220,220,80,140,150][i])
+	%ReplayList.item_selected.connect(_show_replay)
+	%ReplayList.item_activated.connect(watch_replay)
+	%WatchReplay.pressed.connect(watch_replay)
+	%PlayFromEmpty.pressed.connect(show_screen.bind("Skirmish"))
+	%RenameReplay.pressed.connect(rename_replay)
+	%ReplayTitle.text_submitted.connect(func(_text: String) -> void: rename_replay())
+	%DeleteReplay.pressed.connect(func() -> void: _confirm_delete(true))
+	%ConfirmDeleteNo.pressed.connect(func() -> void: _confirm_delete(false))
+	%ConfirmDeleteYes.pressed.connect(delete_replay)
+	%ReplaysFolder.pressed.connect(func() -> void:
+		DirAccess.make_dir_recursive_absolute(ReplayFile.folder)
+		OS.shell_open(ProjectSettings.globalize_path(ReplayFile.folder)))
 	# Graphics: saved as soon as they're chosen, and set on the map when it loads.
 	%GraphicsOpen.visible = settings != null
 	%GraphicsOpen.pressed.connect(open_graphics)
@@ -90,20 +117,39 @@ func _ready() -> void:
 	%HotkeysOpen.visible = settings != null
 	%HotkeysOpen.pressed.connect(open_hotkeys)
 	%HotkeySettings.closed.connect(close_hotkeys)
+	# Gameplay preferences (docs/SETTINGS.md): saved as soon as they're chosen.
+	%GameplayOpen.visible = settings != null
+	%GameplayOpen.pressed.connect(open_preferences)
+	%PreferencesPanel.closed.connect(close_preferences)
 	# The menu opens as the last match left it: the screen, the match and the choices on the ladder and in the lobby.
+	# A fresh start of the game shows the choices kept in the settings file, on the front screen.
 	var opening := "Front"
+	var match_mode := ""
+	var factions := {}
+	var state := {}
 	if setup != null and setup.configured:
-		{"ai": %ModeAI, "sandbox": %ModeSandbox, "spectate": %ModeSpectate}[setup.mode].button_pressed = true
-		%PlayerFaction.select(maxi(0,FACTION_ORDER.find(setup.factions.player)))
-		%EnemyFaction.select(maxi(0,FACTION_ORDER.find(setup.factions.enemy)))
-		var state: Dictionary = setup.menu_state
+		match_mode = setup.mode
+		factions = setup.factions
+		state = setup.menu_state
 		opening = state.get("screen","Front")
+	elif settings != null and settings.remembered.has("mode"):
+		match_mode = str(settings.remembered.mode)
+		factions = {"player": StringName(str(settings.remembered.get("player_faction","cyborgs"))), "enemy": StringName(str(settings.remembered.get("enemy_faction","cyborgs")))}
+		state = settings.remembered.duplicate()
+		state.ladder_faction = StringName(str(state.get("ladder_faction","cyborgs")))
+	# Back from a replay, the Replays screen shows again.
+	if setup != null and setup.replay_path != "": opening = "Replays"
+	if match_mode in ["ai","sandbox","spectate"]:
+		{"ai": %ModeAI, "sandbox": %ModeSandbox, "spectate": %ModeSpectate}[match_mode].button_pressed = true
+		%PlayerFaction.select(maxi(0,FACTION_ORDER.find(factions.get("player",&"cyborgs"))))
+		%EnemyFaction.select(maxi(0,FACTION_ORDER.find(factions.get("enemy",&"cyborgs"))))
+	if not state.is_empty():
 		var ladder_index := LADDER_FACTIONS.find(state.get("ladder_faction",&"cyborgs"))
 		if ladder_index >= 0: get_node("%"+LADDER_BUTTONS[ladder_index]).button_pressed = true
-		%GameName.text = state.get("game_name",%GameName.text)
-		%HostFaction.select(clampi(state.get("host_faction",0),0,%HostFaction.item_count-1))
-		%SlotType.select(clampi(state.get("slot_type",0),0,%SlotType.item_count-1))
-		%SlotFaction.select(clampi(state.get("slot_faction",0),0,%SlotFaction.item_count-1))
+		%GameName.text = str(state.get("game_name",%GameName.text))
+		%HostFaction.select(clampi(int(state.get("host_faction",0)),0,%HostFaction.item_count-1))
+		%SlotType.select(clampi(int(state.get("slot_type",0)),0,%SlotType.item_count-1))
+		%SlotFaction.select(clampi(int(state.get("slot_faction",0)),0,%SlotFaction.item_count-1))
 	refresh()
 	show_lobbies(lobbies)
 	show_screen(opening if opening in SCREENS else "Front",true)
@@ -114,6 +160,7 @@ func show_screen(target: String, instant := false) -> void:
 	screen = target
 	for each in SCREENS: get_node("%"+each).visible = each == target
 	refresh()
+	if target == "Replays": list_replays()
 	var shown: Control = get_node("%"+target)
 	if _fade: _fade.kill()
 	if instant: shown.modulate.a = 1.0
@@ -123,6 +170,7 @@ func show_screen(target: String, instant := false) -> void:
 		_fade.tween_property(shown,"modulate:a",1.0,0.16)
 	if target == "Front": get_node("%"+TILES.get(from,"VsAITile")).grab_focus()
 	elif FOCUS.has(target) and get_node("%"+FOCUS[target]).is_visible_in_tree(): get_node("%"+FOCUS[target]).grab_focus()
+	elif target == "Replays": %PlayFromEmpty.grab_focus()
 func back() -> void:
 	if BACK.has(screen): show_screen(BACK[screen])
 func _on_shadow_quality(index: int) -> void:
@@ -150,11 +198,20 @@ func close_hotkeys() -> void:
 	$Center.visible = true
 	refresh()
 	%HotkeysOpen.grab_focus()
+func open_preferences() -> void:
+	$Center.visible = false
+	%PreferencesPanel.open()
+func close_preferences() -> void:
+	%PreferencesPanel.visible = false
+	$Center.visible = true
+	refresh()
+	%GameplayOpen.grab_focus()
 ## Esc closes the Graphics panel, then stops a ladder search, then goes back a screen. The Hotkeys panel takes its
 ## own Esc first.
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("ui_cancel"): return
 	if %GraphicsPanel.visible: close_graphics()
+	elif %ConfirmDelete.visible: _confirm_delete(false)
 	elif searching: set_searching(false)
 	elif BACK.has(screen) and $Center.visible: back()
 	else: return
@@ -175,10 +232,10 @@ func refresh() -> void:
 		%Preset.select(settings.PRESETS.find(preset) if preset != "custom" else settings.PRESETS.size())
 		%Preset.set_item_disabled(settings.PRESETS.size(),true)
 		%GraphicsSummary.text = "Preset: "+%Preset.get_item_text(%Preset.selected)
-		var changed: int = settings.hotkeys.size()
-		var keys := "Every key is on its default." if changed == 0 else "%d %s changed." % [changed,"key" if changed == 1 else "keys"]
-		%HotkeysOpen.tooltip_text = "Rebind the command, build and camera keys. Kept for next time.\n"+keys
+		var keys: String = %HotkeySettings.changed_text()
+		%HotkeysOpen.tooltip_text = "Rebind the command, build and camera keys in profiles of your own. Kept for next time.\n"+keys
 		%HotkeysSummary.text = keys
+		%GameplaySummary.text = gameplay_summary()
 	%EnemyRow.visible = mode != "sandbox"
 	%PlayerSide.text = "West AI" if mode == "spectate" else "You"
 	%EnemySide.text = "East AI" if mode == "spectate" else "AI opponent"
@@ -211,6 +268,19 @@ func _remember(from: String) -> void:
 	if setup == null: return
 	setup.menu_state = {"screen": from, "ladder_faction": ladder_faction, "game_name": %GameName.text,
 		"host_faction": %HostFaction.selected, "slot_type": %SlotType.selected, "slot_faction": %SlotFaction.selected}
+	if settings == null: return
+	for key in setup.menu_state:
+		if key != "screen": settings.remember(key,str(setup.menu_state[key]) if setup.menu_state[key] is StringName else setup.menu_state[key])
+	settings.remember("mode",mode)
+	settings.remember("player_faction",str(faction(%PlayerFaction)))
+	settings.remember("enemy_faction",str(faction(%EnemyFaction)))
+## One line on the Options screen for the Gameplay panel's choices.
+func gameplay_summary() -> String:
+	var parts: Array[String] = ["Scrolling %s" % SCROLL_NAMES.get(settings.preference("scroll_speed"),"normal")]
+	if settings.preference("edge_scroll") == "off": parts.append("no edge scrolling")
+	parts.append("health bars %s" % ("always" if settings.preference("health_bars") == "always" else "when damaged"))
+	parts.append("replays saved" if settings.preference("save_replays") == "on" else "replays not saved")
+	return ", ".join(parts)+"."
 
 # The ranked ladder.
 func _on_ladder_faction(on: bool, id: StringName) -> void:
@@ -294,3 +364,97 @@ func start_lobby() -> bool:
 	if setup == null or lobby_mode == "": return false
 	_remember("Lobby")
 	return setup.start(lobby_mode,faction(%HostFaction),faction(%SlotFaction))
+
+# Replays.
+## Lists the saved replays, newest first, and selects the first.
+func list_replays() -> void:
+	replays = ReplayFile.list()
+	var tree: Tree = %ReplayList
+	tree.clear()
+	var top := tree.create_item()
+	for replay in replays:
+		var row := tree.create_item(top)
+		var cells := [replay.title,_players_line(replay),ReplayFile.clock(float(replay.get("length",0.0))),_result_line(replay),str(replay.get("date","")).replace("T"," ").left(16)]
+		for column in range(cells.size()): row.set_text(column,cells[column])
+		row.set_tooltip_text(0,str(replay.get("outcome","")))
+	tree.visible = not replays.is_empty()
+	%ReplaysEmpty.visible = replays.is_empty()
+	%ReplayDetail.visible = not replays.is_empty()
+	_confirm_delete(false)
+	if not replays.is_empty():
+		top.get_child(0).select(0)
+		_show_replay()
+	else: _show_replay()
+## The replay selected in the list, or {}.
+func selected_replay() -> Dictionary:
+	var row: TreeItem = %ReplayList.get_selected() if %ReplayList.visible else null
+	return replays[row.get_index()] if row != null and row.get_index() < replays.size() else {}
+func _show_replay() -> void:
+	var replay := selected_replay()
+	%WatchReplay.disabled = replay.is_empty()
+	%RenameRow.visible = not replay.is_empty()
+	%DeleteRow.visible = not replay.is_empty()
+	%ReplayStatus.text = ""
+	_confirm_delete(false)
+	if replay.is_empty():
+		%ReplayName.text = "No replay selected"
+		%ReplayInfo.text = "Select a replay to see its map, players, length and result."
+		return
+	%ReplayName.text = replay.title
+	var lines: Array[String] = ["%s · %s" % [replay.get("map_name","?"),{"ai": "against the AI", "sandbox": "sandbox", "spectate": "AI against AI"}.get(replay.get("mode",""),"skirmish")]]
+	for player in replay.get("players",[]): lines.append("%s: %s, %s start" % [player.name,player.faction_name,"West" if player.team == "player" else "East"])
+	lines.append("Length %s · %s" % [ReplayFile.clock(float(replay.get("length",0.0))),str(replay.get("date","")).replace("T"," ").left(16)])
+	var outcome := str(replay.get("outcome",""))
+	lines.append(outcome if outcome != "" else "Left before either side won.")
+	%ReplayInfo.text = "\n".join(lines)
+	%ReplayTitle.text = replay.title
+static func _players_line(replay: Dictionary) -> String:
+	var names: Array[String] = []
+	for player in replay.get("players",[]): names.append("%s (%s)" % [player.name,player.faction_name])
+	return " vs ".join(names)
+static func _result_line(replay: Dictionary) -> String:
+	match str(replay.get("winner","")):
+		"player": return "West won" if replay.get("mode","") == "spectate" else "Victory"
+		"enemy": return "East won" if replay.get("mode","") == "spectate" else "Defeat"
+	return "Not finished"
+## Watches the selected replay in its map's viewer.
+func watch_replay() -> bool:
+	var replay := selected_replay()
+	if setup == null or replay.is_empty(): return false
+	_remember("Replays")
+	if setup.watch_replay(replay.path): return true
+	%ReplayStatus.text = "This replay can't be played: it was saved by another version of the game, or on a map this one doesn't have."
+	return false
+func rename_replay() -> bool:
+	var replay := selected_replay()
+	if replay.is_empty(): return false
+	var path := ReplayFile.rename(replay.path,%ReplayTitle.text)
+	if path == "":
+		%ReplayStatus.text = "Pick another name: that one is empty or another replay has it."
+		return false
+	var index: int = %ReplayList.get_selected().get_index()
+	list_replays()
+	for i in range(replays.size()):
+		if replays[i].path == path: index = i
+	if index < replays.size(): %ReplayList.get_root().get_child(index).select(0)
+	_show_replay()
+	%ReplayStatus.text = "Renamed."
+	return true
+## Asks before a replay is deleted, naming it.
+func _confirm_delete(on: bool) -> void:
+	var replay := selected_replay()
+	on = on and not replay.is_empty()
+	%ConfirmDelete.visible = on
+	%DeleteRow.visible = not on and not replay.is_empty()
+	if on:
+		%ConfirmText.text = "Delete \"%s\"? This can't be undone." % replay.title
+		%ConfirmDeleteNo.grab_focus()
+func delete_replay() -> bool:
+	var replay := selected_replay()
+	if replay.is_empty() or not ReplayFile.remove(replay.path): return false
+	var index: int = %ReplayList.get_selected().get_index()
+	list_replays()
+	if not replays.is_empty(): %ReplayList.get_root().get_child(mini(index,replays.size()-1)).select(0)
+	_show_replay()
+	%ReplayStatus.text = "Deleted \"%s\"." % replay.title
+	return true

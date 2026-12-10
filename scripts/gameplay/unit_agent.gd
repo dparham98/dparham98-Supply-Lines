@@ -1443,6 +1443,7 @@ func _shoot(target: Node3D) -> void:
 	var muzzle: Vector3 = model.muzzle_position() if model != null and model.has_method("muzzle_position") else global_position+Vector3.UP*1.7+$Visuals.position
 	if turret and turret.has_method("fire"): turret.fire()
 	var shot := _show_weapon_shot(model,muzzle,target)
+	_note_shot(muzzle,target)
 	var forced := _forced_on(target)
 	# A shell or grenade hurts when it gets there; a shooter gone by then takes its shot with it.
 	if shot != null and shot.get("damage_on_impact") == true:
@@ -1452,6 +1453,14 @@ func _shoot(target: Node3D) -> void:
 	if is_instance_valid(target) and game.has_method("mark_attacked"): game.mark_attacked(target)
 	if is_instance_valid(target) and target.is_in_group("selectable_buildings") and target.get("team") == "player" and team != "player" and game.has_method("alert"):
 		game.alert("%s under attack" % target.name,target.global_position,"attack:%d" % target.get_instance_id(),"attack")
+## Shots fired so far and the last one's line, from the muzzle to where it lands. Only a replay reads them: the recorder
+## (docs/REPLAYS.md) draws each shot again from these.
+var shots_fired := 0
+var last_shot := PackedVector3Array()
+func _note_shot(muzzle: Vector3, target: Node3D) -> void:
+	shots_fired += 1
+	var height: Vector3 = target.get_node("Visuals").position if target.has_node("Visuals") else Vector3.ZERO
+	last_shot = PackedVector3Array([muzzle,_shot_end(muzzle,target,target.global_position+Vector3.UP*1.7+height)])
 ## Returns the visual projectile if the weapon uses one. An instantaneous attack can return null.
 func _show_weapon_shot(model: Node3D, muzzle: Vector3, target: Node3D) -> Node3D:
 	var target_height: Vector3 = target.get_node("Visuals").position if target.has_node("Visuals") else Vector3.ZERO

@@ -3,6 +3,9 @@ extends Control
 # progress, status icons, capture rings, carried cargo, route lines, queue paths and delivery pop-ups above
 # actors, replacing their always-on text labels at runtime. Hold Alt to show everything.
 const Bounds = preload("res://scripts/units/selection_bounds.gd")
+## Health bars on every unit and building, not only the damaged, selected and hovered: the Health bars preference
+## (docs/SETTINGS.md, Gameplay), set by GameSettings.
+var always_health := false
 const Cursor = preload("res://scripts/ui/game_cursor.gd")
 const TEAM_COLORS := preload("res://scripts/units/team_colors.gd").COLORS
 const RESOURCE_COLORS := {&"energy": Color(0.818,0.771,0.652), &"iron": Color(0.604,0.655,0.678), &"wood": Color(0.435,0.682,0.353), &"coal": Color(0.788,0.541,0.29), &"food": Color(0.9,0.72,0.24)}
@@ -149,7 +152,7 @@ func status_for(node: Node3D) -> Dictionary:
 	var max_health = node.get("max_health")
 	if health != null and max_health != null and max_health > 0:
 		var damaged: bool = health < max_health
-		if damaged or is_selected(node) or node == hovered or show_all(): entry.health = float(health)/max_health
+		if damaged or always_health or is_selected(node) or node == hovered or show_all(): entry.health = float(health)/max_health
 		# Selected actors also show their health as a number beside the bar.
 		if is_selected(node): entry.health_text = str(health)
 	if node.is_in_group("depots"):

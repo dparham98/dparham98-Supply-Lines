@@ -3,8 +3,9 @@ extends Node
 ## `MatchSetup` autoload. A map run straight from the editor or a test is not `configured`, and plays as its scene
 ## was saved.
 const MENU := "res://scenes/ui/main_menu.tscn"
-## Maps the menu offers. Only Two Lakes has a start for each side and an enemy player.
-const MAPS := {"two_lakes": {name = "Two Lakes", path = "res://scenes/maps/lakes_skirmish.tscn"}}
+## Maps the menu offers. Only Two Lakes has a start for each side and an enemy player. `replay` is the map's replay
+## viewer (docs/REPLAYS.md).
+const MAPS := {"two_lakes": {name = "Two Lakes", path = "res://scenes/maps/lakes_skirmish.tscn", replay = "res://scenes/replay/lakes_replay.tscn"}}
 ## Factions by id. Only a playable one can be chosen; `ai` says whether an AI can play it. The AI only knows the
 ## Cyborgs, so the Knights are for You alone (against the AI or with no opponent), never an AI's side.
 const FACTIONS := {
@@ -17,6 +18,8 @@ const KNIGHTS_START := "res://scenes/maps/starts/knights_start.tscn"
 const KNIGHTS_AI := "res://scripts/ai/knights_player.gd"
 ## Shown while a match loads, builds and warms up (docs/LOADING_SCREEN.md).
 const LOADING_SCREEN := "res://scenes/ui/loading_screen.tscn"
+## Records each match started from the menu while "Save replays" is on, and plays replays back (docs/REPLAYS.md).
+const REPLAY_RECORDER := "res://scripts/replay/replay_recorder.gd"
 ## Emitted when a match started from the menu, or restarted, has loaded and begins.
 signal match_ready
 ## True from Start (or Restart) until the match begins: the map is loading, or built and held paused behind the
@@ -59,6 +62,9 @@ func restart() -> void:
 	if configured: _load_map()
 	else: get_tree().reload_current_scene()
 func _load_map() -> void:
+	replay_path = ""
+	_show_loading(map_path(),summary())
+func _show_loading(path: String, line: String) -> void:
 	_drop_screen()
 	get_tree().paused = false
 	Engine.time_scale = 1.0
@@ -66,7 +72,24 @@ func _load_map() -> void:
 	_screen = load(LOADING_SCREEN).instantiate()
 	get_tree().root.add_child(_screen)
 	_screen.finished.connect(_loaded,CONNECT_ONE_SHOT)
-	_screen.begin(map_path(),summary())
+	_screen.begin(path,line)
+## Tests run as scripts of their own (`-s`) and record replays only when they set this, so a test run never fills the
+## player's replay folder.
+var record_in_tests := false
+## The replay being watched, or "" in a match. The replay viewer reads it when it opens.
+var replay_path := ""
+## Opens its map's replay viewer on a saved replay (docs/REPLAYS.md), behind the loading screen. Returns false for a
+## file that is not a replay this game can play, or one on a map with no viewer.
+func watch_replay(path: String) -> bool:
+	var header: Dictionary = load("res://scripts/replay/replay_file.gd").read_header(path)
+	if header.is_empty() or not MAPS.has(header.get("map","")) or not MAPS[header.map].has("replay"): return false
+	replay_path = path
+	_show_loading(MAPS[header.map].replay,"Replay · %s · %s" % [header.get("map_name","?"),_players_line(header)])
+	return true
+static func _players_line(header: Dictionary) -> String:
+	var names: Array[String] = []
+	for player in header.get("players",[]): names.append("%s (%s)" % [player.name,player.faction_name])
+	return " vs ".join(names)
 func _loaded() -> void:
 	loading = false
 	match_ready.emit()
@@ -106,6 +129,7 @@ func apply(game: Node) -> void:
 	var settings: Node = get_node_or_null("/root/GameSettings")
 	if settings != null: settings.apply(game)
 	game.factions = factions.duplicate()
+	if settings != null and settings.preference("save_replays") == "on" and (Engine.get_main_loop().get_script() == null or record_in_tests): _record(game)
 	if factions.player == &"arthurian_knights": _knights_start(game)
 	if factions.enemy == &"arthurian_knights": _knights_start(game,"enemy")
 	var east: Node = game.enemy_player()
@@ -129,6 +153,14 @@ func apply(game: Node) -> void:
 			var fog = game.fog_of_war()
 			if fog != null: fog.viewer = "spectator"
 			game.message = "Spectating: the West AI against the East AI. Esc for the menu."
+## Adds a replay recorder to the match. It is added once the map has finished setting up, so it starts with the
+## sides as they begin.
+func _record(game: Node) -> void:
+	var recorder := Node.new()
+	recorder.name = "ReplayRecorder"
+	recorder.set_script(load(REPLAY_RECORDER))
+	recorder.game = game
+	game.add_child.call_deferred(recorder)
 func _team(node: Node):
 	if node.is_in_group("rails"):
 		var depot = node.get("assigned_depot")

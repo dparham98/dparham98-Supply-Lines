@@ -67,15 +67,19 @@ var _editor_signature := Vector4(-1, -1, -1, -1)
 ## True after the pointer left the window, where it must not keep panning from its last position.
 var _pointer_outside := false
 var _cursor_confined := false
+## Saved views, as in StarCraft II (docs/CAMERA_RIG.md): the camera location keys (F5 to F8 by default) jump to one,
+## and with Ctrl held save the view there. Number → the view as `current_view()` gives it.
+const LOCATION_ACTIONS: Array[StringName] = [&"camera_location_1",&"camera_location_2",&"camera_location_3",&"camera_location_4"]
+var locations := {}
+## Sent when a location is saved, and when the view jumps to one (`saved` false).
+signal location_used(number: int, saved: bool)
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		_apply_editor_preview()
 		return
 	set_view(global_position, default_zoom, yaw_degrees, pitch_degrees)
-	if wants_cursor_confined():
-		Input.mouse_mode = Input.MOUSE_MODE_CONFINED
-		_cursor_confined = true
+	update_cursor_confinement()
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	if startup_focus == StartupFocus.HEADQUARTERS:
 		_starting_on_hq = true
@@ -88,6 +92,17 @@ func _exit_tree() -> void:
 ## Only in a real run. Test scripts add scenes to the tree without making them the current scene.
 func wants_cursor_confined() -> bool:
 	return confine_cursor and edge_pan_enabled and get_tree().current_scene != null
+
+## Holds the cursor in the window, or lets it go, as Confine Cursor and edge panning now want: at start, and when the
+## player changes them (GameSettings preferences, docs/SETTINGS.md).
+func update_cursor_confinement() -> void:
+	if not is_inside_tree(): return
+	if wants_cursor_confined() and not _cursor_confined:
+		Input.mouse_mode = Input.MOUSE_MODE_CONFINED
+		_cursor_confined = true
+	elif not wants_cursor_confined() and _cursor_confined:
+		if Input.mouse_mode == Input.MOUSE_MODE_CONFINED: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		_cursor_confined = false
 
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
@@ -136,6 +151,13 @@ func gui_wants_space() -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if Engine.is_editor_hint(): return
 	if event is InputEventKey and event.echo: return
+	if event is InputEventKey and event.pressed:
+		for number in range(LOCATION_ACTIONS.size()):
+			if not event.is_action_pressed(LOCATION_ACTIONS[number]): continue
+			if event.ctrl_pressed: save_location(number+1)
+			else: jump_to_location(number+1)
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed("camera_overview"):
 		if overview: return_from_overview()
 		else: show_overview()
@@ -339,6 +361,38 @@ func focus_selection() -> void:
 	var width := absf(cos(_yaw_target)) * span.x + absf(sin(_yaw_target)) * span.z
 	var depth := absf(sin(_yaw_target)) * span.x + absf(cos(_yaw_target)) * span.z
 	focus_position(center, maxf(default_zoom, maxf(width / _aspect(), depth * sin(deg_to_rad(pitch_degrees))) * 1.3))
+
+## Saves the view as camera location `number` (1 to 4).
+func save_location(number: int) -> void:
+	locations[number] = current_view()
+	location_used.emit(number,true)
+	_tell("Camera location %d saved. %s jumps back to it." % [number,_location_key(number)])
+
+## Moves the view to camera location `number`, smoothly. False when nothing is saved there.
+func jump_to_location(number: int) -> bool:
+	if not locations.has(number):
+		_tell("No camera location %d yet: Ctrl+%s saves the view there." % [number,_location_key(number)])
+		return false
+	var view: Dictionary = locations[number]
+	overview = false
+	cancel_pointer_navigation()
+	_pan_velocity = Vector3.ZERO
+	_focus_target = view.focus
+	_zoom_target = clampf(view.zoom, min_zoom, max_zoom)
+	_yaw_target = deg_to_rad(view.yaw)
+	_pitch_target = view.pitch
+	location_used.emit(number,false)
+	return true
+
+func _location_key(number: int) -> String:
+	for event in InputMap.action_get_events(LOCATION_ACTIONS[number-1]):
+		if event is InputEventKey: return event.as_text_physical_keycode()
+	return "its key"
+
+## A line on the match's message bar, where there is one.
+func _tell(text: String) -> void:
+	var game := get_tree().get_first_node_in_group("skirmish")
+	if game != null and game.has_method("notify"): game.notify(text)
 
 ## The view as set_view takes it: where the camera is headed, its zoom, and its yaw and pitch in degrees.
 func current_view() -> Dictionary:

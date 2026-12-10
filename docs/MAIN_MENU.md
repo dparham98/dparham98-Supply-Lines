@@ -12,12 +12,16 @@ Asked for on 2026-12-09: a StarCraft-style front screen that leads to every way 
 an online ladder, and custom games where a player joins or creates a lobby. While queuing, your side shows your
 faction's unit, the Deforester or a Marine, and this can be seen before any online matchmaking exists.
 
+Asked for on 2026-12-10: the Hotkeys menu redone in StarCraft II's style with the camera keys (docs/CUSTOM_HOTKEYS.md),
+preferences the player can save (docs/SETTINGS.md, Gameplay), and replays with a StarCraft II-like replay viewer
+(docs/REPLAYS.md).
+
 ## The front screen
 
 The game opens on `scenes/ui/main_menu.tscn` (the project's main scene, so **F5** opens the menu). Two Lakes still
 runs straight from its scene with **F6**, playing as saved: you against the East AI.
 
-The front screen is the title over four framed tiles, after StarCraft's menu hotspots. Each tile has a render, a line
+The front screen is the title over five framed tiles, after StarCraft's menu hotspots. Each tile has a render, a line
 on what it opens and its key. Pointing at a tile or focusing it lights it: the glow behind comes up, the art lifts and
 the title brightens (`scripts/ui/menu_tile.gd`). The frames are the HUD's art-deco frame, `assets/ui/hud_frame.png`,
 drawn by `scenes/ui/deco_frame.tscn` in two nine-patch halves so the corners and the emblem keep their shape at any
@@ -28,7 +32,8 @@ size.
 | VS AI | V | A match against the computer, the sandbox, or two AIs to watch (below). |
 | Ranked ladder | L | The 1 v 1 queue (a preview: see below). |
 | Custom games | C | The list of lobbies to join, and Create game to host one. |
-| Options | O | Graphics…, Hotkeys… and the volumes. |
+| Replays | R | The saved replays, to watch, rename or delete (docs/REPLAYS.md). |
+| Options | O | Graphics…, Gameplay…, Hotkeys… and the volumes. |
 
 **Exit** closes the game. A line at the bottom says the online services aren't connected yet.
 
@@ -120,20 +125,34 @@ lobby. Until custom games are online no lobby is listed. The empty list says so 
 - **Your card** shows your faction's unit beside the slots.
 - **Cancel** (Esc) goes back to the list.
 
+## Replays
+
+The Replays screen lists every saved replay, newest first: its name, players, length, result and date. Choosing one
+shows its details on the right; there it can be renamed, or deleted after a confirm that names it. **Watch** (Enter
+or a double-click) opens it in the replay viewer behind the loading screen, and leaving the viewer comes back here.
+**Open folder** shows the replays' folder. With none saved yet, the screen says so and offers VS AI. See
+docs/REPLAYS.md for the recording and the viewer.
+
 ## Options
 
-**Graphics…** and **Hotkeys…** open their panels in the menu's place, and their Done or Esc comes back. Each
-button has a line beside it: the graphics preset, and how many keys are changed. Under them are the Master, Music
-and Voice volumes.
+**Graphics…**, **Gameplay…** and **Hotkeys…** open their panels in the menu's place, and their Done or Esc comes
+back. Each button has a line beside it: the graphics preset, the gameplay preferences in a few words, and the hotkey
+profile with how many keys it changes. Under them are the Master, Music and Voice volumes.
 
 - **Graphics:** the Shadows choice (High, Medium, Low or Off) and the rest are saved at once and set on the map when
   a match loads (docs/SETTINGS.md).
-- **Hotkeys:** saved as soon as they are set, and in force at once (docs/CUSTOM_HOTKEYS.md).
+- **Gameplay:** scroll speed, edge scrolling, the cursor, zoom, health bars, tooltip delay and whether replays are
+  saved, kept at once (docs/SETTINGS.md, Gameplay).
+- **Hotkeys:** profiles of keys in StarCraft II's style, saved as soon as they are set, and in force at once
+  (docs/CUSTOM_HOTKEYS.md).
+
+**The menu remembers:** the last choices made on it (VS AI's mode and factions, the ladder's faction, the custom game's
+settings) are kept in the settings file, so it opens on them the next time the game runs (docs/SETTINGS.md).
 
 **Code:**
 
 - `scripts/ui/main_menu.gd` drives the menu. Its screens are the children of `Center`, shown one at a time by
-  `show_screen()`. The Graphics and Hotkeys panels hide `Center` while they are open.
+  `show_screen()`. The Graphics, Gameplay and Hotkeys panels hide `Center` while they are open.
 - `scripts/ui/faction_card.gd` and `scripts/ui/faction_preview.gd` are the cards and their units;
   `scripts/ui/deco_frame.gd` picks a card's frame; `scripts/ui/menu_tile.gd` lights the front screen's tiles.
 - `scripts/gameplay/match_setup.gd` is the `MatchSetup` autoload. It keeps the choice across scene changes and
@@ -162,7 +181,7 @@ still offers both factions' buildings.
 
 ## The pause menu
 
-Under its buttons, AUDIO has the Master, Music and Voice sliders, the same as the main menu's (docs/SETTINGS.md). Below them, **Hotkeys…** opens the Hotkeys panel in the menu's place, and its Done or Esc comes back to the menu (docs/CUSTOM_HOTKEYS.md).
+Under its buttons, AUDIO has the Master, Music and Voice sliders, the same as the main menu's (docs/SETTINGS.md). Below them, **Hotkeys…** opens the Hotkeys screen and **Gameplay…** the gameplay preferences in the menu's place, and their Done or Esc comes back to the menu (docs/CUSTOM_HOTKEYS.md, docs/SETTINGS.md). A preference changed there reaches the match at once.
 
 **Opening it:**
 

@@ -125,6 +125,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/icons/stimulus.svg" id="icon_stimulus"]
 [ext_resource type="PackedScene" path="res://scenes/ui/volume_settings.tscn" id="volume"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hotkey_settings.tscn" id="hotkeys"]
+[ext_resource type="PackedScene" path="res://scenes/ui/preferences_panel.tscn" id="preferences"]
 [ext_resource type="Script" path="res://scripts/ui/faction_music.gd" id="music_script"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/cyborgs_theme.ogg" id="music_cyborgs_theme"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/cyborgs_theme_2.ogg" id="music_cyborgs_theme_2"]
@@ -7821,13 +7822,27 @@ layout_mode = 2
 custom_minimum_size = Vector2(0,6)
 layout_mode = 2
 mouse_filter = 2
-[node name="Hotkeys" type="Button" parent="PauseMenu/Center/Panel/Body"]
+[node name="Settings" type="HBoxContainer" parent="PauseMenu/Center/Panel/Body"]
+layout_mode = 2
+theme_override_constants/separation = 10
+[node name="Hotkeys" type="Button" parent="PauseMenu/Center/Panel/Body/Settings"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0,40)
 layout_mode = 2
-tooltip_text = "Rebind the command, build and camera keys. Kept for next time."
+size_flags_horizontal = 3
+tooltip_text = "Rebind the command, build and camera keys, in profiles. Kept for next time."
 text = "Hotkeys…"
+[node name="Gameplay" type="Button" parent="PauseMenu/Center/Panel/Body/Settings"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,40)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Camera speed and scrolling, health bars, tile hints and saving replays. Kept for next time."
+text = "Gameplay…"
 [node name="HotkeySettings" parent="PauseMenu" instance=ExtResource("hotkeys")]
+unique_name_in_owner = true
+layout_mode = 1
+[node name="PreferencesPanel" parent="PauseMenu" instance=ExtResource("preferences")]
 unique_name_in_owner = true
 layout_mode = 1
 [node name="Narrator" type="AudioStreamPlayer" parent="."]

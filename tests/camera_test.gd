@@ -5,6 +5,15 @@ var rig: Node3D
 func _initialize() -> void: call_deferred("test_camera")
 func settle(frames: int = 180) -> void:
 	for i in range(frames): rig.advance_camera(1.0 / 60.0)
+## A key pressed and let go through the window, as the player would, with Ctrl held if `ctrl`.
+func press_key(keycode: int, ctrl := false) -> void:
+	for pressed in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = keycode
+		event.keycode = keycode
+		event.ctrl_pressed = ctrl
+		event.pressed = pressed
+		root.push_input(event)
 func check_bounds() -> void:
 	var size := root.get_visible_rect().size
 	for point in [Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]:
@@ -118,7 +127,28 @@ func test_camera() -> void:
 	rig.focus_selection()
 	settle()
 	assert(rig.global_position.length() < 0.02 and rig.camera.size > 95)
-	var result := {"cursor_anchor_error": cursor_error, "pan_30_vs_120_fps_target_error": frame_rate_error, "zoom_limits": true, "rotated_view_bounds": true, "camera_relative_pan": true, "rotation_release": true, "drag_and_focus_loss": true, "overview_fit_three_aspects_and_restore": true, "focus_hq_and_selection": true}
+	# Camera locations, as in StarCraft II: Ctrl+F5 saves the view, F5 comes back to it, smoothly; an empty one stays.
+	rig.set_view(Vector3(-60, 0, 40), 70, 0, 50)
+	settle()
+	press_key(KEY_F5, true)
+	assert(rig.locations.has(1), "Ctrl+F5 should save camera location 1")
+	rig.set_view(Vector3(80, 0, -50), 110, 0, 50)
+	settle()
+	press_key(KEY_F6)
+	assert(rig.global_position.distance_to(Vector3(80, 0, -50)) < 0.02, "An empty location leaves the view")
+	press_key(KEY_F5)
+	settle()
+	assert(rig.global_position.distance_to(Vector3(-60, 0, 40)) < 0.02 and absf(rig.camera.size - 70) < 0.01, "F5 should come back to the saved view")
+	# Page Up and Page Down zoom from the keyboard.
+	var zoom_before: float = rig.camera.size
+	press_key(KEY_PAGEUP)
+	settle()
+	assert(rig.camera.size < zoom_before - 1, "Page Up should zoom in")
+	press_key(KEY_PAGEDOWN)
+	press_key(KEY_PAGEDOWN)
+	settle()
+	assert(rig.camera.size > zoom_before + 1, "Page Down should zoom out")
+	var result := {"cursor_anchor_error": cursor_error, "pan_30_vs_120_fps_target_error": frame_rate_error, "zoom_limits": true, "rotated_view_bounds": true, "camera_relative_pan": true, "rotation_release": true, "drag_and_focus_loss": true, "overview_fit_three_aspects_and_restore": true, "focus_hq_and_selection": true, "camera_locations_and_keyboard_zoom": true}
 	if not TestOutput.write_text(self, OUTPUT + "camera_results.json", JSON.stringify(result, "\t")): return
 	print("CAMERA_CHECKS_PASSED")
 	quit(TestOutput.exit_code())

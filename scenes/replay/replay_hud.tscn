@@ -1,0 +1,2691 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/replay/replay_hud.gd" id="hud"]
+[ext_resource type="Script" path="res://scripts/replay/replay_minimap.gd" id="minimap"]
+[ext_resource type="Script" path="res://scripts/replay/replay_glyph.gd" id="glyph"]
+[ext_resource type="Theme" path="res://assets/ui/supply_lines_theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/res_energy.svg" id="res_energy"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/res_iron.svg" id="res_iron"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/res_wood.svg" id="res_wood"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/res_coal.svg" id="res_coal"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/res_food.svg" id="res_food"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/gather.svg" id="icon_workers"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/attack.svg" id="icon_army"]
+
+[sub_resource type="StyleBoxFlat" id="panel"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+bg_color = Color(0.09,0.075,0.06,0.97)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.72,0.52,0.26,1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+shadow_color = Color(0,0,0,0.55)
+shadow_size = 16
+[sub_resource type="StyleBoxFlat" id="bar"]
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+bg_color = Color(0.06,0.052,0.042,0.94)
+border_width_bottom = 2
+border_color = Color(0.72,0.52,0.26,1)
+shadow_color = Color(0,0,0,0.45)
+shadow_size = 10
+[sub_resource type="StyleBoxFlat" id="slot"]
+bg_color = Color(0.11,0.1,0.085,0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.451,0.42,0.349,0.8)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+[sub_resource type="StyleBoxFlat" id="frame"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.06,0.052,0.042,0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.72,0.52,0.26,1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+[sub_resource type="StyleBoxFlat" id="bar_fill"]
+bg_color = Color(0.95,0.7,0.3,1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+[sub_resource type="StyleBoxFlat" id="bar_back"]
+bg_color = Color(0,0,0,0.7)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+[sub_resource type="StyleBoxFlat" id="health_fill"]
+bg_color = Color(0.33,0.72,0.35,1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+[sub_resource type="StyleBoxFlat" id="portrait"]
+bg_color = Color(0.11,0.1,0.085,1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.451,0.42,0.349,1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+[sub_resource type="FontVariation" id="bold"]
+variation_embolden = 0.6
+
+[node name="ReplayHud" type="Control"]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("theme")
+script = ExtResource("hud")
+editor_description = "The replay viewer's HUD (docs/REPLAYS.md): players along the top, the observer panel under them, the minimap, the selected unit and the playback controls along the bottom. replay_hud.gd fills it in from the viewer."
+[node name="TopBar" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 64.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("bar")
+[node name="Row" type="HBoxContainer" parent="TopBar"]
+layout_mode = 2
+theme_override_constants/separation = 18
+[node name="West" type="HBoxContainer" parent="TopBar/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+[node name="WestStripe" type="ColorRect" parent="TopBar/Row/West"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(6,46)
+mouse_filter = 2
+color = Color(0.3,0.55,1,1)
+[node name="Names" type="VBoxContainer" parent="TopBar/Row/West"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 0
+[node name="WestName" type="Label" parent="TopBar/Row/West/Names"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_fonts/font = SubResource("bold")
+theme_override_font_sizes/font_size = 19
+text = "West"
+[node name="WestFaction" type="Label" parent="TopBar/Row/West/Names"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 12
+text = "Cyborgs"
+[node name="Gap" type="Control" parent="TopBar/Row/West"]
+layout_mode = 2
+custom_minimum_size = Vector2(10,0)
+mouse_filter = 2
+[node name="Stock" type="HBoxContainer" parent="TopBar/Row/West"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 4
+[node name="Icon0" type="TextureRect" parent="TopBar/Row/West/Stock"]
+layout_mode = 2
+custom_minimum_size = Vector2(20,20)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+texture = ExtResource("res_energy")
+tooltip_text = "Energy"
+[node name="WestRes0" type="Label" parent="TopBar/Row/West/Stock"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(46,0)
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 15
+text = "0"
+[node name="Icon1" type="TextureRect" parent="TopBar/Row/West/Stock"]
+layout_mode = 2
+custom_minimum_size = Vector2(20,20)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+texture = ExtResource("res_iron")
+tooltip_text = "Iron"
+[node name="WestRes1" type="Label" parent="TopBar/Row/West/Stock"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(46,0)
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 15
+text = "0"
+[node name="Icon2" type="TextureRect" parent="TopBar/Row/West/Stock"]
+layout_mode = 2
+custom_minimum_size = Vector2(20,20)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+texture = ExtResource("res_wood")
+tooltip_text = "Wood"
+[node name="WestRes2" type="Label" parent="TopBar/Row/West/Stock"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(46,0)
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 15
+text = "0"
+[node name="Icon3" type="TextureRect" parent="TopBar/Row/West/Stock"]
+layout_mode = 2
+custom_minimum_size = Vector2(20,20)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+texture = ExtResource("res_coal")
+tooltip_text = "Coal"
+[node name="WestRes3" type="Label" parent="TopBar/Row/West/Stock"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(46,0)
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 15
+text = "0"
+[node name="Icon4" type="TextureRect" parent="TopBar/Row/West/Stock"]
+layout_mode = 2
+custom_minimum_size = Vector2(20,20)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+texture = ExtResource("res_food")
+tooltip_text = "Food"
+[node name="WestRes4" type="Label" parent="TopBar/Row/West/Stock"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(46,0)
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 15
+text = "0"
+[node name="Gap" type="Control" parent="TopBar/Row/West/Stock"]
+layout_mode = 2
+custom_minimum_size = Vector2(8,0)
+mouse_filter = 2
+[node name="WorkersIcon" type="TextureRect" parent="TopBar/Row/West/Stock"]
+layout_mode = 2
+custom_minimum_size = Vector2(20,20)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+texture = ExtResource("icon_workers")
+[node name="WestWorkers" type="Label" parent="TopBar/Row/West/Stock"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(30,0)
+size_flags_vertical = 4
+tooltip_text = "Workers"
+mouse_filter = 0
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 15
+text = "0"
+[node name="ArmyIcon" type="TextureRect" parent="TopBar/Row/West/Stock"]
+layout_mode = 2
+custom_minimum_size = Vector2(20,20)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+texture = ExtResource("icon_army")
+[node name="WestArmy" type="Label" parent="TopBar/Row/West/Stock"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(30,0)
+size_flags_vertical = 4
+tooltip_text = "Army units"
+mouse_filter = 0
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 15
+text = "0"
+[node name="Center" type="VBoxContainer" parent="TopBar/Row"]
+layout_mode = 2
+custom_minimum_size = Vector2(240,0)
+alignment = 1
+theme_override_constants/separation = 0
+[node name="Clock" type="Label" parent="TopBar/Row/Center"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("bold")
+theme_override_font_sizes/font_size = 26
+text = "0:00"
+[node name="MapName" type="Label" parent="TopBar/Row/Center"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 12
+text = "Two Lakes"
+[node name="East" type="HBoxContainer" parent="TopBar/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+layout_direction = 3
+theme_override_constants/separation = 10
+[node name="EastStripe" type="ColorRect" parent="TopBar/Row/East"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(6,46)
+mouse_filter = 2
+color = Color(0.3,0.55,1,1)
+[node name="Names" type="VBoxContainer" parent="TopBar/Row/East"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 0
+[node name="EastName" type="Label" parent="TopBar/Row/East/Names"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_fonts/font = SubResource("bold")
+theme_override_font_sizes/font_size = 19
+text = "East"
+[node name="EastFaction" type="Label" parent="TopBar/Row/East/Names"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 2
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 12
+text = "Cyborgs"
+[node name="Gap" type="Control" parent="TopBar/Row/East"]
+layout_mode = 2
+custom_minimum_size = Vector2(10,0)
+mouse_filter = 2
+[node name="Stock" type="HBoxContainer" parent="TopBar/Row/East"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 4
+[node name="Icon0" type="TextureRect" parent="TopBar/Row/East/Stock"]
+layout_mode = 2
+custom_minimum_size = Vector2(20,20)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+texture = ExtResource("res_energy")
+tooltip_text = "Energy"
+[node name="EastRes0" type="Label" parent="TopBar/Row/East/Stock"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(46,0)
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 15
+text = "0"
+[node name="Icon1" type="TextureRect" parent="TopBar/Row/East/Stock"]
+layout_mode = 2
+custom_minimum_size = Vector2(20,20)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+texture = ExtResource("res_iron")
+tooltip_text = "Iron"
+[node name="EastRes1" type="Label" parent="TopBar/Row/East/Stock"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(46,0)
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 15
+text = "0"
+[node name="Icon2" type="TextureRect" parent="TopBar/Row/East/Stock"]
+layout_mode = 2
+custom_minimum_size = Vector2(20,20)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+texture = ExtResource("res_wood")
+tooltip_text = "Wood"
+[node name="EastRes2" type="Label" parent="TopBar/Row/East/Stock"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(46,0)
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 15
+text = "0"
+[node name="Icon3" type="TextureRect" parent="TopBar/Row/East/Stock"]
+layout_mode = 2
+custom_minimum_size = Vector2(20,20)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+texture = ExtResource("res_coal")
+tooltip_text = "Coal"
+[node name="EastRes3" type="Label" parent="TopBar/Row/East/Stock"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(46,0)
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 15
+text = "0"
+[node name="Icon4" type="TextureRect" parent="TopBar/Row/East/Stock"]
+layout_mode = 2
+custom_minimum_size = Vector2(20,20)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+texture = ExtResource("res_food")
+tooltip_text = "Food"
+[node name="EastRes4" type="Label" parent="TopBar/Row/East/Stock"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(46,0)
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 15
+text = "0"
+[node name="Gap" type="Control" parent="TopBar/Row/East/Stock"]
+layout_mode = 2
+custom_minimum_size = Vector2(8,0)
+mouse_filter = 2
+[node name="WorkersIcon" type="TextureRect" parent="TopBar/Row/East/Stock"]
+layout_mode = 2
+custom_minimum_size = Vector2(20,20)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+texture = ExtResource("icon_workers")
+[node name="EastWorkers" type="Label" parent="TopBar/Row/East/Stock"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(30,0)
+size_flags_vertical = 4
+tooltip_text = "Workers"
+mouse_filter = 0
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 15
+text = "0"
+[node name="ArmyIcon" type="TextureRect" parent="TopBar/Row/East/Stock"]
+layout_mode = 2
+custom_minimum_size = Vector2(20,20)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+texture = ExtResource("icon_army")
+[node name="EastArmy" type="Label" parent="TopBar/Row/East/Stock"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(30,0)
+size_flags_vertical = 4
+tooltip_text = "Army units"
+mouse_filter = 0
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 15
+text = "0"
+[node name="VisionBox" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -275.0
+offset_top = 72.0
+offset_right = -12.0
+offset_bottom = 104.0
+grow_horizontal = 0
+alignment = 2
+theme_override_constants/separation = 8
+[node name="VisionLabel" type="Label" parent="VisionBox"]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 14
+text = "Vision"
+[node name="Vision" type="OptionButton" parent="VisionBox"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(150,32)
+tooltip_text = "Whose view to watch: everyone's, or one side's through its fog of war (V)"
+selected = 0
+item_count = 3
+popup/item_0/text = "Everyone"
+popup/item_0/id = 0
+popup/item_1/text = "West"
+popup/item_1/id = 1
+popup/item_2/text = "East"
+popup/item_2/id = 2
+[node name="Observer" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -515.0
+offset_top = 72.0
+offset_right = 515.0
+offset_bottom = 248.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("panel")
+[node name="Body" type="VBoxContainer" parent="Observer"]
+layout_mode = 2
+theme_override_constants/separation = 6
+[node name="Head" type="HBoxContainer" parent="Observer/Body"]
+layout_mode = 2
+theme_override_constants/separation = 6
+[node name="ObserverTitle" type="Label" parent="Observer/Body/Head"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("bold")
+theme_override_font_sizes/font_size = 16
+text = "Resources"
+[node name="TabResources" type="Button" parent="Observer/Body/Head"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0,30)
+tooltip_text = "Resources panel (R). The same key again hides it."
+theme_override_font_sizes/font_size = 13
+toggle_mode = true
+focus_mode = 0
+text = "Resources (R)"
+[node name="TabArmy" type="Button" parent="Observer/Body/Head"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0,30)
+tooltip_text = "Army panel (A). The same key again hides it."
+theme_override_font_sizes/font_size = 13
+toggle_mode = true
+focus_mode = 0
+text = "Army (A)"
+[node name="TabUnits" type="Button" parent="Observer/Body/Head"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0,30)
+tooltip_text = "Units panel (U). The same key again hides it."
+theme_override_font_sizes/font_size = 13
+toggle_mode = true
+focus_mode = 0
+text = "Units (U)"
+[node name="TabProduction" type="Button" parent="Observer/Body/Head"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0,30)
+tooltip_text = "Production panel (D). The same key again hides it."
+theme_override_font_sizes/font_size = 13
+toggle_mode = true
+focus_mode = 0
+text = "Production (D)"
+[node name="TabLost" type="Button" parent="Observer/Body/Head"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0,30)
+tooltip_text = "Lost panel (L). The same key again hides it."
+theme_override_font_sizes/font_size = 13
+toggle_mode = true
+focus_mode = 0
+text = "Lost (L)"
+[node name="Rule" type="ColorRect" parent="Observer/Body"]
+layout_mode = 2
+custom_minimum_size = Vector2(0,1)
+mouse_filter = 2
+color = Color(0.72,0.52,0.26,0.45)
+[node name="WestRow" type="HBoxContainer" parent="Observer/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0,60)
+theme_override_constants/separation = 8
+[node name="WestRowName" type="Label" parent="Observer/Body/WestRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(132,0)
+size_flags_vertical = 4
+clip_text = true
+text_overrun_behavior = 3
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_fonts/font = SubResource("bold")
+theme_override_font_sizes/font_size = 15
+text = "West"
+[node name="WestSlots" type="HBoxContainer" parent="Observer/Body/WestRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+[node name="Slot0" type="Control" parent="Observer/Body/WestRow/WestSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/WestRow/WestSlots/Slot0"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/WestRow/WestSlots/Slot0"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot0"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot0"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/WestRow/WestSlots/Slot0"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="Slot1" type="Control" parent="Observer/Body/WestRow/WestSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/WestRow/WestSlots/Slot1"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/WestRow/WestSlots/Slot1"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot1"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot1"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/WestRow/WestSlots/Slot1"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="Slot2" type="Control" parent="Observer/Body/WestRow/WestSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/WestRow/WestSlots/Slot2"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/WestRow/WestSlots/Slot2"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot2"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot2"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/WestRow/WestSlots/Slot2"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="Slot3" type="Control" parent="Observer/Body/WestRow/WestSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/WestRow/WestSlots/Slot3"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/WestRow/WestSlots/Slot3"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot3"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot3"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/WestRow/WestSlots/Slot3"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="Slot4" type="Control" parent="Observer/Body/WestRow/WestSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/WestRow/WestSlots/Slot4"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/WestRow/WestSlots/Slot4"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot4"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot4"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/WestRow/WestSlots/Slot4"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="Slot5" type="Control" parent="Observer/Body/WestRow/WestSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/WestRow/WestSlots/Slot5"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/WestRow/WestSlots/Slot5"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot5"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot5"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/WestRow/WestSlots/Slot5"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="Slot6" type="Control" parent="Observer/Body/WestRow/WestSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/WestRow/WestSlots/Slot6"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/WestRow/WestSlots/Slot6"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot6"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot6"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/WestRow/WestSlots/Slot6"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="Slot7" type="Control" parent="Observer/Body/WestRow/WestSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/WestRow/WestSlots/Slot7"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/WestRow/WestSlots/Slot7"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot7"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot7"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/WestRow/WestSlots/Slot7"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="Slot8" type="Control" parent="Observer/Body/WestRow/WestSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/WestRow/WestSlots/Slot8"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/WestRow/WestSlots/Slot8"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot8"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot8"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/WestRow/WestSlots/Slot8"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="Slot9" type="Control" parent="Observer/Body/WestRow/WestSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/WestRow/WestSlots/Slot9"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/WestRow/WestSlots/Slot9"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot9"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot9"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/WestRow/WestSlots/Slot9"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="Slot10" type="Control" parent="Observer/Body/WestRow/WestSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/WestRow/WestSlots/Slot10"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/WestRow/WestSlots/Slot10"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot10"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot10"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/WestRow/WestSlots/Slot10"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="Slot11" type="Control" parent="Observer/Body/WestRow/WestSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/WestRow/WestSlots/Slot11"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/WestRow/WestSlots/Slot11"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot11"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot11"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/WestRow/WestSlots/Slot11"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="Slot12" type="Control" parent="Observer/Body/WestRow/WestSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/WestRow/WestSlots/Slot12"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/WestRow/WestSlots/Slot12"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot12"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot12"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/WestRow/WestSlots/Slot12"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="Slot13" type="Control" parent="Observer/Body/WestRow/WestSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/WestRow/WestSlots/Slot13"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/WestRow/WestSlots/Slot13"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot13"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/WestRow/WestSlots/Slot13"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/WestRow/WestSlots/Slot13"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="WestEmpty" type="Label" parent="Observer/Body/WestRow"]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 13
+text = "Nothing yet"
+[node name="EastRow" type="HBoxContainer" parent="Observer/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0,60)
+theme_override_constants/separation = 8
+[node name="EastRowName" type="Label" parent="Observer/Body/EastRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(132,0)
+size_flags_vertical = 4
+clip_text = true
+text_overrun_behavior = 3
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_fonts/font = SubResource("bold")
+theme_override_font_sizes/font_size = 15
+text = "East"
+[node name="EastSlots" type="HBoxContainer" parent="Observer/Body/EastRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+[node name="Slot0" type="Control" parent="Observer/Body/EastRow/EastSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/EastRow/EastSlots/Slot0"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/EastRow/EastSlots/Slot0"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot0"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot0"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/EastRow/EastSlots/Slot0"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="Slot1" type="Control" parent="Observer/Body/EastRow/EastSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/EastRow/EastSlots/Slot1"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/EastRow/EastSlots/Slot1"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot1"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot1"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/EastRow/EastSlots/Slot1"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="Slot2" type="Control" parent="Observer/Body/EastRow/EastSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/EastRow/EastSlots/Slot2"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/EastRow/EastSlots/Slot2"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot2"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot2"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/EastRow/EastSlots/Slot2"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="Slot3" type="Control" parent="Observer/Body/EastRow/EastSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/EastRow/EastSlots/Slot3"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/EastRow/EastSlots/Slot3"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot3"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot3"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/EastRow/EastSlots/Slot3"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="Slot4" type="Control" parent="Observer/Body/EastRow/EastSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/EastRow/EastSlots/Slot4"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/EastRow/EastSlots/Slot4"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot4"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot4"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/EastRow/EastSlots/Slot4"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="Slot5" type="Control" parent="Observer/Body/EastRow/EastSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/EastRow/EastSlots/Slot5"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/EastRow/EastSlots/Slot5"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot5"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot5"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/EastRow/EastSlots/Slot5"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="Slot6" type="Control" parent="Observer/Body/EastRow/EastSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/EastRow/EastSlots/Slot6"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/EastRow/EastSlots/Slot6"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot6"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot6"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/EastRow/EastSlots/Slot6"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="Slot7" type="Control" parent="Observer/Body/EastRow/EastSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/EastRow/EastSlots/Slot7"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/EastRow/EastSlots/Slot7"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot7"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot7"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/EastRow/EastSlots/Slot7"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="Slot8" type="Control" parent="Observer/Body/EastRow/EastSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/EastRow/EastSlots/Slot8"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/EastRow/EastSlots/Slot8"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot8"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot8"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/EastRow/EastSlots/Slot8"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="Slot9" type="Control" parent="Observer/Body/EastRow/EastSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/EastRow/EastSlots/Slot9"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/EastRow/EastSlots/Slot9"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot9"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot9"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/EastRow/EastSlots/Slot9"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="Slot10" type="Control" parent="Observer/Body/EastRow/EastSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/EastRow/EastSlots/Slot10"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/EastRow/EastSlots/Slot10"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot10"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot10"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/EastRow/EastSlots/Slot10"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="Slot11" type="Control" parent="Observer/Body/EastRow/EastSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/EastRow/EastSlots/Slot11"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/EastRow/EastSlots/Slot11"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot11"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot11"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/EastRow/EastSlots/Slot11"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="Slot12" type="Control" parent="Observer/Body/EastRow/EastSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/EastRow/EastSlots/Slot12"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/EastRow/EastSlots/Slot12"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot12"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot12"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/EastRow/EastSlots/Slot12"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="Slot13" type="Control" parent="Observer/Body/EastRow/EastSlots"]
+layout_mode = 2
+custom_minimum_size = Vector2(58,58)
+[node name="Back" type="Panel" parent="Observer/Body/EastRow/EastSlots/Slot13"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot")
+[node name="Icon" type="TextureRect" parent="Observer/Body/EastRow/EastSlots/Slot13"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 43.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Value" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot13"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 39.0
+offset_right = 58.0
+offset_bottom = 57.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "0"
+[node name="Count" type="Label" parent="Observer/Body/EastRow/EastSlots/Slot13"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = ""
+[node name="Bar" type="ProgressBar" parent="Observer/Body/EastRow/EastSlots/Slot13"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 47.0
+offset_right = 53.0
+offset_bottom = 54.0
+mouse_filter = 2
+visible = false
+max_value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("bar_fill")
+[node name="EastEmpty" type="Label" parent="Observer/Body/EastRow"]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 13
+text = "Nothing yet"
+[node name="MapFrame" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = -258.0
+offset_right = 258.0
+offset_bottom = -8.0
+grow_vertical = 0
+theme_override_styles/panel = SubResource("frame")
+[node name="Minimap" type="Control" parent="MapFrame"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(242,242)
+clip_contents = true
+script = ExtResource("minimap")
+tooltip_text = "MINIMAP · Click or drag to move the camera. Blue: West · Red: East · squares are buildings"
+[node name="Terrain" type="TextureRect" parent="MapFrame/Minimap"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+show_behind_parent = true
+expand_mode = 1
+stretch_mode = 0
+[node name="Info" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -300.0
+offset_top = -150.0
+offset_right = 196.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("panel")
+[node name="Body" type="VBoxContainer" parent="Info"]
+layout_mode = 2
+theme_override_constants/separation = 0
+[node name="InfoHint" type="Label" parent="Info/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+autowrap_mode = 3
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 13
+text = "Click a unit or building to see it.
+R A U D L: observer panels · V: vision · P: pause · + and −: speed · comma and full stop: skip 10 s"
+[node name="Unit" type="HBoxContainer" parent="Info/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+theme_override_constants/separation = 14
+[node name="PortraitFrame" type="PanelContainer" parent="Info/Body/Unit"]
+layout_mode = 2
+custom_minimum_size = Vector2(112,112)
+mouse_filter = 2
+theme_override_styles/panel = SubResource("portrait")
+[node name="Portrait" type="TextureRect" parent="Info/Body/Unit/PortraitFrame"]
+unique_name_in_owner = true
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+[node name="Text" type="VBoxContainer" parent="Info/Body/Unit"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+[node name="InfoName" type="Label" parent="Info/Body/Unit/Text"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_fonts/font = SubResource("bold")
+theme_override_font_sizes/font_size = 20
+text = "Deforester"
+[node name="InfoOwner" type="Label" parent="Info/Body/Unit/Text"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 13
+text = "West AI · Cyborgs"
+[node name="HealthRow" type="Control" parent="Info/Body/Unit/Text"]
+layout_mode = 2
+custom_minimum_size = Vector2(0,20)
+[node name="InfoHealth" type="ProgressBar" parent="Info/Body/Unit/Text/HealthRow"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+max_value = 100.0
+value = 100.0
+show_percentage = false
+theme_override_styles/background = SubResource("bar_back")
+theme_override_styles/fill = SubResource("health_fill")
+[node name="InfoHealthText" type="Label" parent="Info/Body/Unit/Text/HealthRow"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "100 / 100"
+[node name="InfoState" type="Label" parent="Info/Body/Unit/Text"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 13
+text = "Idle"
+[node name="Follow" type="Button" parent="Info/Body/Unit/Text"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(150,30)
+tooltip_text = "Keep the camera on it (F). Moving the camera yourself stops following."
+theme_override_font_sizes/font_size = 13
+focus_mode = 0
+text = "Follow (F)"
+[node name="Controls" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -560.0
+offset_top = -150.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_styles/panel = SubResource("panel")
+[node name="Body" type="VBoxContainer" parent="Controls"]
+layout_mode = 2
+theme_override_constants/separation = 8
+[node name="Time" type="HBoxContainer" parent="Controls/Body"]
+layout_mode = 2
+theme_override_constants/separation = 10
+[node name="Elapsed" type="Label" parent="Controls/Body/Time"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(56,0)
+horizontal_alignment = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 15
+text = "0:00"
+[node name="Timeline" type="HSlider" parent="Controls/Body/Time"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.05
+focus_mode = 0
+scrollable = false
+tooltip_text = "Click or drag to jump through the replay"
+[node name="Total" type="Label" parent="Controls/Body/Time"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(56,0)
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 15
+text = "0:00"
+[node name="Buttons" type="HBoxContainer" parent="Controls/Body"]
+layout_mode = 2
+theme_override_constants/separation = 6
+[node name="Restart" type="Button" parent="Controls/Body/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(46,38)
+tooltip_text = "Watch from the start"
+focus_mode = 0
+text = ""
+[node name="Glyph" type="Control" parent="Controls/Body/Buttons/Restart"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("glyph")
+glyph = "restart"
+[node name="Back" type="Button" parent="Controls/Body/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(46,38)
+tooltip_text = "Back 10 seconds (,)"
+focus_mode = 0
+text = ""
+[node name="Glyph" type="Control" parent="Controls/Body/Buttons/Back"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("glyph")
+glyph = "back"
+[node name="Play" type="Button" parent="Controls/Body/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(46,38)
+tooltip_text = "Pause (P)"
+focus_mode = 0
+text = ""
+[node name="PlayGlyph" type="Control" parent="Controls/Body/Buttons/Play"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("glyph")
+glyph = "pause"
+[node name="Forward" type="Button" parent="Controls/Body/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(46,38)
+tooltip_text = "Forward 10 seconds (.)"
+focus_mode = 0
+text = ""
+[node name="Glyph" type="Control" parent="Controls/Body/Buttons/Forward"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("glyph")
+glyph = "forward"
+[node name="Gap" type="Control" parent="Controls/Body/Buttons"]
+layout_mode = 2
+custom_minimum_size = Vector2(10,0)
+mouse_filter = 2
+[node name="Slower" type="Button" parent="Controls/Body/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(46,38)
+tooltip_text = "Slower (−)"
+focus_mode = 0
+text = ""
+[node name="Glyph" type="Control" parent="Controls/Body/Buttons/Slower"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("glyph")
+glyph = "slower"
+[node name="Speed" type="Label" parent="Controls/Body/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(52,0)
+horizontal_alignment = 1
+size_flags_vertical = 4
+tooltip_text = "Replay speed"
+mouse_filter = 0
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("bold")
+theme_override_font_sizes/font_size = 18
+text = "1×"
+[node name="Faster" type="Button" parent="Controls/Body/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(46,38)
+tooltip_text = "Faster (+)"
+focus_mode = 0
+text = ""
+[node name="Glyph" type="Control" parent="Controls/Body/Buttons/Faster"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("glyph")
+glyph = "faster"
+[node name="Spacer" type="Control" parent="Controls/Body/Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+[node name="Leave" type="Button" parent="Controls/Body/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(140,38)
+tooltip_text = "Back to the main menu"
+focus_mode = 0
+text = "Leave replay"
+[node name="Status" type="Label" parent="Controls/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+clip_text = true
+text_overrun_behavior = 3
+theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_font_sizes/font_size = 13
+text = "Watching: everyone"
+[node name="Menu" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -190.0
+offset_top = -130.0
+offset_right = 190.0
+offset_bottom = 130.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("panel")
+[node name="Body" type="VBoxContainer" parent="Menu"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 12
+[node name="Title" type="Label" parent="Menu/Body"]
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("bold")
+theme_override_font_sizes/font_size = 24
+text = "Replay"
+[node name="Resume" type="Button" parent="Menu/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0,44)
+text = "Resume (Esc)"
+[node name="FromStart" type="Button" parent="Menu/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0,44)
+text = "Watch from the start"
+[node name="MenuLeave" type="Button" parent="Menu/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0,44)
+text = "Leave replay"
+[node name="Problem" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240.0
+offset_top = -110.0
+offset_right = 240.0
+offset_bottom = 110.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("panel")
+[node name="Body" type="VBoxContainer" parent="Problem"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 14
+[node name="Title" type="Label" parent="Problem/Body"]
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_fonts/font = SubResource("bold")
+theme_override_font_sizes/font_size = 24
+text = "Replays"
+[node name="ProblemText" type="Label" parent="Problem/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_font_sizes/font_size = 15
+text = "No replay chosen."
+[node name="ProblemLeave" type="Button" parent="Problem/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0,44)
+text = "Back to the menu"
