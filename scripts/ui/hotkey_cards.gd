@@ -13,7 +13,6 @@ const CARDS := {
 			[5, &"command_return", "res://assets/ui/command_cards/sl_deliver.png", "Deliver"],
 			[6, &"command_drop", "res://assets/ui/command_cards/sl_drop.png", "Drop"],
 			[8, &"command_repair", "res://assets/ui/command_cards/sl_repair.png", "Repair"],
-			[9, &"command_capture", "res://assets/ui/command_cards/sl_capture.png", "Capture"],
 			[10, &"command_fell", "res://assets/ui/command_cards/sl_fell.png", "Fell"],
 		]},
 		{"name": "Cargo Vehicle", "group": "Units", "icon": "res://assets/ui/renders/cargo.png", "tiles": [
@@ -131,7 +130,7 @@ const CARDS := {
 		{"name": "Build page", "group": "Pages", "icon": "", "tiles": [
 			[0, &"build_depot", "res://assets/ui/command_cards/sl_build_depot.png", "Depot"],
 			[1, &"build_generator", "res://assets/ui/command_cards/sl_build_generator.png", "Generator"],
-			[2, &"build_hydro_dam", "res://assets/ui/command_cards/sl_build_hydro_dam.png", "Hydro Dam"],
+			[2, &"build_hydro_dam", "res://assets/ui/command_cards/sl_build_hydro_dam.png", "Hydro-Turbine"],
 			[3, &"build_barracks", "res://assets/ui/command_cards/sl_build_barracks.png", "Barracks"],
 			[4, &"build_tank_factory", "res://assets/ui/command_cards/sl_build_factory.png", "Tank Factory"],
 			[5, &"build_temple", "res://assets/ui/command_cards/sl_build_temple.png", "Temple of Science"],
@@ -151,7 +150,6 @@ const CARDS := {
 			[4, &"command_gather", "res://assets/ui/command_cards/knights/sl_gather.png", "Gather"],
 			[5, &"command_return", "res://assets/ui/command_cards/knights/sl_deliver.png", "Deliver"],
 			[6, &"command_drop", "res://assets/ui/command_cards/knights/sl_drop.png", "Drop"],
-			[9, &"command_capture", "res://assets/ui/command_cards/knights/sl_capture.png", "Capture"],
 			[10, &"command_fell", "res://assets/ui/command_cards/knights/sl_fell.png", "Fell"],
 		]},
 		{"name": "Warhound", "group": "Units", "icon": "res://assets/ui/renders/warhound.png", "tiles": [
@@ -163,7 +161,6 @@ const CARDS := {
 			[0, &"command_move", "res://assets/ui/command_cards/knights/sl_move.png", "Move"],
 			[1, &"command_stop", "res://assets/ui/command_cards/knights/sl_stop.png", "Stop"],
 			[2, &"command_attack", "res://assets/ui/command_cards/knights/sl_attack.png", "Attack"],
-			[9, &"command_capture", "res://assets/ui/command_cards/knights/sl_capture.png", "Capture"],
 		]},
 		{"name": "Grail Sentinel", "group": "Units", "icon": "res://assets/ui/renders/grail_sentinel.png", "tiles": [
 			[0, &"command_move", "res://assets/ui/command_cards/knights/sl_move.png", "Move"],
@@ -173,13 +170,11 @@ const CARDS := {
 			[5, &"command_slow", "res://assets/ui/command_cards/knights/sl_slow.png", "Slow"],
 			[6, &"command_stimulus", "res://assets/ui/command_cards/knights/sl_stimulus.png", "Stimulus"],
 			[8, &"command_heal", "res://assets/ui/command_cards/knights/sl_repair.png", "Heal"],
-			[9, &"command_capture", "res://assets/ui/command_cards/knights/sl_capture.png", "Capture"],
 		]},
 		{"name": "Questing Marine", "group": "Units", "icon": "res://assets/ui/renders/questing_marine.png", "tiles": [
 			[0, &"command_move", "res://assets/ui/command_cards/knights/sl_move.png", "Move"],
 			[1, &"command_stop", "res://assets/ui/command_cards/knights/sl_stop.png", "Stop"],
 			[2, &"command_attack", "res://assets/ui/command_cards/knights/sl_attack.png", "Attack"],
-			[9, &"command_capture", "res://assets/ui/command_cards/knights/sl_capture.png", "Capture"],
 		]},
 		{"name": "Azure Dragon", "group": "Units", "icon": "res://assets/ui/renders/azure_dragon.png", "tiles": [
 			[0, &"command_move", "res://assets/ui/command_cards/knights/sl_move.png", "Move"],

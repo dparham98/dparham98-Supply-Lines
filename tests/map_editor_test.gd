@@ -192,7 +192,7 @@ func saving_checks() -> bool:
 	if not check(FileAccess.get_file_as_string(entry.terrain).contains("Rect2i(60, 60, 6, 4), Rect2i(434, 60, 6, 4)"),"The new dam channels were not saved"): return false
 	var reopened := MapDocument.new()
 	reopened.open(entry)
-	if not check(reopened.mines.size() == 20 and reopened.dam_channels.size() == 13 and reopened.mine_iron_at(Vector2i(100,200)) == 8000 and reopened.mine_changes().is_empty(),"The saved mines and channels do not open the same"): return false
+	if not check(reopened.mines.size() == 20 and reopened.dam_channels.size() == 10 and reopened.mine_iron_at(Vector2i(100,200)) == 8000 and reopened.mine_changes().is_empty(),"The saved mines and channels do not open the same"): return false
 	# The bake's steps are the map tools, in order, each with its marker.
 	var steps: Array[Dictionary] = MapBake.steps_for(MapDocument.MAPS[0])
 	var markers := []

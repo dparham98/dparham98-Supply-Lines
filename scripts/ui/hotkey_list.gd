@@ -27,7 +27,7 @@ const NAMES := {
 	&"control_group_7": "Group 7", &"control_group_8": "Group 8", &"control_group_9": "Group 9",
 	&"command_move": "Move", &"command_stop": "Stop", &"command_attack": "Attack", &"command_gather": "Gather",
 	&"command_fell": "Fell", &"command_return": "Deliver", &"command_drop": "Drop materials",
-	&"command_repair": "Repair", &"command_heal": "Heal", &"command_capture": "Capture",
+	&"command_repair": "Repair", &"command_heal": "Heal",
 	&"command_derail": "Derail", &"command_lay_mine": "Lay mine", &"command_buy_mine": "Buy mine",
 	&"command_mist": "Mist", &"command_slow": "Slow", &"command_stimulus": "Stimulus",
 	&"command_refuel": "Auto-refuel",
