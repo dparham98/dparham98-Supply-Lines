@@ -906,18 +906,19 @@ func follow_cursor(point: Vector3, delta: float) -> void:
 	_follow_start(flat)
 ## Starts the cursor's search: the shortest track, or with `via` the track through it, as drag_route() would.
 func _follow_start(via) -> void:
-	_follow_search = {search = _route_search(route_from,route_to,via), via = via}
+	_follow_search = _search_state(route_from,route_to,via)
 	_follow_left = 0.05
 	_follow_step()
 func _follow_step() -> void:
-	var search: Dictionary = _follow_search.search
-	if search.has("job") and not _router.advance(search.job,FOLLOW_SLICE_USEC): return
-	var via = _follow_search.via
+	var state := _follow_search
+	_router.forbidden = state.forbidden
+	if state.search.has("job") and not _router.advance(state.search.job,FOLLOW_SLICE_USEC): return
+	if _retry_unfit(state): return
 	_follow_search = {}
-	var pieces := _route_found(search)
-	if via == null: return
+	var pieces := _route_done(state)
+	if state.via == null: return
 	route_blocked = pieces == 0
-	if pieces > 0: route_via = via
+	if pieces > 0: route_via = state.via
 ## The rail target whose ring holds `point`, the nearest centre first, or null.
 func target_at(point: Vector3, team := "player") -> Node3D:
 	var best: Node3D = null
@@ -960,13 +961,43 @@ var route_out_of_step := false
 ## no path through `via`, the plan is left as it was.
 func suggest_route(from, to, via = null) -> int:
 	_follow_search = {}
-	var search := _route_search(from,to,via)
-	if search.has("job"): _router.advance(search.job,-1)
-	return _route_found(search)
+	var state := _search_state(from,to,via)
+	while true:
+		if state.search.has("job"): _router.advance(state.search.job,-1)
+		if not _retry_unfit(state): break
+	return _route_done(state)
+## How many times a player's search is run again round pieces that can't be laid (_retry_unfit) before there is
+## said to be no open path, as for the enemy player's track (enemy_player.gd, rail).
+const UNFIT_RETRIES := 5
+## A player's search, worked on by suggest_route() at once or by _follow_step() a slice a frame:
+## {search, from, to, via, forbidden, tries}.
+func _search_state(from, to, via) -> Dictionary:
+	return {search = _route_search(from,to,via), from = from, to = to, via = via, forbidden = {}, tries = 0}
+## Once `state`'s search is done: when its path holds pieces whose own cells, worked out as the laid piece works
+## them out, are not clear (a tile centre on a piece's edge rounds either way: rail_router.gd, forbidden), starts it
+## again without those moves and returns true, so commit_plan() lays every piece it was shown. After UNFIT_RETRIES
+## the search counts as finding no path.
+func _retry_unfit(state: Dictionary) -> bool:
+	if state.search.has("result"): return false
+	var unfit := unfit_moves(state.search.job.found.get("path",[]),{})
+	if unfit.is_empty(): return false
+	state.tries += 1
+	if state.tries > UNFIT_RETRIES:
+		if state.via == null: _set_plan([])
+		state.search = {result = 0}
+		return false
+	state.forbidden.merge(unfit)
+	state.search = _route_search(state.from,state.to,state.via,state.forbidden)
+	return true
+## Plans what `state`'s finished search found and lifts its forbidden moves. Returns the number of pieces.
+func _route_done(state: Dictionary) -> int:
+	_router.forbidden = {}
+	return _route_found(state.search)
 ## Sets up the search for suggest_route(): {job, via, ...} for the router to work on, or {result} when there is
-## nothing to search.
-func _route_search(from, to, via) -> Dictionary:
+## nothing to search. The router leaves out the `forbidden` moves (rail_router.gd).
+func _route_search(from, to, via, forbidden := {}) -> Dictionary:
 	if _router == null: _router = preload("res://scripts/rails/rail_router.gd").new(self)
+	_router.forbidden = forbidden
 	var width: float = probe("straight").half_width()
 	if not from is RailAnchor and not to is RailAnchor:
 		var ring: Array = _router.ring_starts(from.global_position,target_reach(from)+width,true)
@@ -1283,10 +1314,11 @@ func advance_link(job: Dictionary, usec: int) -> bool:
 	var router = job.get("router")
 	return router.advance(job,usec) if router != null else true
 ## The `move`s of a found path's pieces whose ground, worked out as the laid piece works it out, is not clear:
-## the ones lay_link() would leave out. Empty when every piece can be laid.
-func unfit_moves(path: Array) -> Dictionary:
+## the ones lay_link() would leave out. Empty when every piece can be laid. `sites` are cells to keep clear besides:
+## by default the enemy player's unfinished build sites (site_cells); the player's planner passes none.
+func unfit_moves(path: Array, sites = null) -> Dictionary:
 	var result := {}
-	var sites := site_cells()
+	if sites == null: sites = site_cells()
 	for entry in path:
 		if not _link_clear(cells_for(entry.kind,entry.transform),sites): result[entry.move] = true
 	return result
