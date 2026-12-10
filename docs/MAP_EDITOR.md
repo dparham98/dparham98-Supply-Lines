@@ -136,7 +136,11 @@ channel list lands in the middle of that part of the window.
 
 The editor draws at most 60 frames a second, and 15 while its window is in the background: at the overview the whole
 map's forest is on screen, and an uncapped editor would keep the graphics card and a core busy. It puts the game's
-own frame rate back when it closes. **G** shows the grid of cells round the pointer,
+own frame rate back when it closes. Zoomed out past 160 m (the camera's size), the trees cast no shadows: at the overview they
+were most of what the editor drew (16.8 million triangles in 4,000 draw calls, against 6.4 million in 1,100 without
+them), for shadows too small there to see. Zoom in and they come back (`shadow_zoom` on the Forest node).
+
+**G** shows the grid of cells round the pointer,
 **P** the tile colours over the ground, and **L** the labels (starts, mines' iron and dam channels).
 
 **F1** (Help > Keyboard Shortcuts) lists every shortcut; the menus are where they are set

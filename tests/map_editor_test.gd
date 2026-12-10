@@ -324,7 +324,15 @@ func editor_checks() -> bool:
 	for i in range(600): rig.advance_camera(1.0/60)
 	var west: Vector3 = rig.ground_point(Vector2(view.position.x+0.5,view.get_center().y))
 	if not check(west.x <= -250.0,"The map's west edge stays behind the palette: %.2f" % west.x): return false
+	# Zoomed in, the trees cast shadows; zoomed out, where the whole forest is in view, they do not.
+	var forest = editor.forest
+	forest._process(0.0)
+	var batch: MultiMeshInstance3D = forest.get_child(0)
+	if not check(forest.shadows and batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,"Zoomed in, the trees cast no shadows"): return false
 	rig.show_overview()
+	for i in range(600): rig.advance_camera(1.0/60)
+	forest._process(0.0)
+	if not check(not forest.shadows and batch.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,"Zoomed out, the trees still cast shadows"): return false
 	# The menus carry the editor's commands with their shortcuts.
 	var file: PopupMenu = editor.get_node("%Menu/File")
 	var save_index := file.get_item_index(editor.Command.SAVE)
