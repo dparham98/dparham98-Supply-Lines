@@ -179,8 +179,10 @@ func _paint_team() -> void:
 		marker.set_instance_shader_parameter(&"team_color",preload("res://scripts/units/team_colors.gd").of(team))
 		marker.visible = is_selected
 	preload("res://scripts/components/team_paint.gd").apply(get_node_or_null("Visuals/Model"),team)
+## A unit aboard a Hearth-Wain isn't selected by itself: it takes no orders there, so a box or control group leaves it
+## out and a click on it picks the Wain (SelectionManager.pick_object; play-test of 2026-12-10).
 func set_selected(value: bool) -> void:
-	is_selected = value and team == "player"
+	is_selected = value and team == "player" and not is_instance_valid(boarded_transport)
 	var marker := get_node_or_null("Visuals/TeamMarker") as Node3D
 	if marker: marker.visible = is_selected
 ## The name it claims cells under. Built once: movement asks for it hundreds of times a frame.
