@@ -147,10 +147,10 @@ func run() -> void:
 	if not check(end.get_node("Score").visible and end.get_node("%GraphsPage").visible,"The Score screen button should bring the numbers back on the last tab"): return
 
 	# A defeat reads as one, in red.
-	stats.outcome = "DEFEAT — no units or local production funds remaining."
+	stats.outcome = "DEFEAT — you have no buildings left."
 	end._on_finished()
 	end.show_banner()
-	if not check(end.get_node("%Title").text == "DEFEAT" and end.get_node("%Title").get_theme_color(&"font_color") == EndScreen.LOSS_COLOUR and end.get_node("%Reason").text == "No units or local production funds remaining.","A DEFEAT line should read as a defeat, in red"): return
+	if not check(end.get_node("%Title").text == "DEFEAT" and end.get_node("%Title").get_theme_color(&"font_color") == EndScreen.LOSS_COLOUR and end.get_node("%Reason").text == "You have no buildings left.","A DEFEAT line should read as a defeat, in red"): return
 	print("END_SCREEN_TEST_PASSED")
 	quit(0)
 static func MatchStatsTotal(tally: Dictionary) -> int:

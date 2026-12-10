@@ -27,7 +27,7 @@ The rules:
 ## The AI and defeat
 
 - **The AI counts queued jobs as spent.** Before, a queued job's price left the stockpile at once, so the AI's next "can I afford it?" saw less. Now queued jobs wait to be paid, so both AIs ask `spare(source, kind)`: the stock less what its own queue and the production buildings it pays for still owe (`unpaid_cost()`). It still leaves the iron its next building needs.
-- **Defeat counts only paid jobs.** A side with no units isn't beaten while a paid job is coming. A job waiting to be paid counts only if the side could pay for something, through the same funds checks as before (`skirmish.gd`). Otherwise a stuck queue would keep a beaten side in the game.
+- **Defeat.** Until 2026-12-10 a side with no units was beaten unless a paid job was coming. Since then the official win conditions are a side's last building lost, or a concession ([END_SCREEN.md](END_SCREEN.md#win-conditions)), so queued jobs no longer bear on defeat.
 
 ## Taking a job out
 
@@ -63,7 +63,6 @@ The progress line above it reads "62% · 4 s left" (with the brazier's note, whe
 - **`scripts/gameplay/keep.gd`:** the same for the Keep's units, trains and Sky-Pavilions; `_forget_job` also drops a pavilion site.
 - **`unpaid_cost()`** on production buildings, Depots and Keeps: what their queued jobs still owe.
 - **`scripts/ai/enemy_player.gd`:** `spare`, used by both AIs (`knights_player.gd` too) before they queue.
-- **`scripts/gameplay/skirmish.gd`:** the defeat check counts a queued job only once it is paid for.
 - **`scripts/gameplay/skirmish_hud.gd`:**
   - `show_hub_queue` and `show_queue` fill the strip;
   - the strip's `slot_pressed` calls `cancel_queued`.

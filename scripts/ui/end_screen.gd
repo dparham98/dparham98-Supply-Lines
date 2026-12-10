@@ -10,6 +10,9 @@ extends Control
 ## replay (the match's replay, saved there and then), Rematch, Keep playing and the main menu. Kept playing, a Score
 ## screen button at the top of the window brings it back. The numbers come from MatchStats (`$Stats`), which stops
 ## with the outcome.
+##
+## Each faction has its own look: the Cyborgs' bronze panels and frame, or the Knights' cobalt and navy panels, their
+## silver-gold border and frame (the styles are the scene's `knights_*` StyleBoxes), and a motto under the title.
 const TeamColors := preload("res://scripts/units/team_colors.gd")
 const MatchStats := preload("res://scripts/gameplay/match_stats.gd")
 const RENDER_PATH := "res://assets/ui/renders/%s.png"
@@ -24,12 +27,21 @@ const LOSS_COLOUR := Color(0.93,0.36,0.3)
 const BETTER_COLOUR := Color(1.0,0.93,0.72)
 const PLAIN_COLOUR := Color(0.78,0.75,0.66)
 const HEADING_COLOUR := Color(0.95,0.7,0.3)
+const KNIGHTS := &"arthurian_knights"
+const KNIGHTS_WIN_COLOUR := Color(0.95,0.88,0.62)
+## The motto under the title, by faction: [won, lost].
+const MOTTOS := {&"cyborgs": ["DIRECTIVE COMPLETE","SYSTEMS LOST"], KNIGHTS: ["THE REALM PREVAILS","THE REALM HAS FALLEN"]}
 ## Summary rows: the title, how to read it from a side, and whether more is better.
 const SUMMARY: Array = [
 	["Units made", "made", true], ["Units lost", "lost", false], ["Units killed", "killed", true],
 	["Buildings built", "built", true], ["Buildings lost", "buildings_lost", false], ["Buildings razed", "razed", true],
 	["Resources collected", "collected", true], ["Resources spent", "spent", true],
 	["Largest army", "army_peak", true], ["Most workers", "workers_peak", true]]
+
+## The Knights' panels, score-screen pages and chosen tab; the scene's own styles are the Cyborgs'.
+@export var knights_panel: StyleBox
+@export var knights_page: StyleBox
+@export var knights_pressed: StyleBox
 
 @onready var stats = $Stats
 @onready var setup = get_node_or_null("/root/MatchSetup")
@@ -39,6 +51,8 @@ var winner := ""
 var tab := "Summary"
 var _banner_left := INF
 var _icons := {}
+## The scene's own (Cyborg) panel styles, kept while the Knights' are shown.
+var _own_styles := {}
 
 func _ready() -> void:
 	visible = false
@@ -156,7 +170,7 @@ func title() -> String:
 	if _spectating(): return "WEST WINS" if winner == "player" else ("EAST WINS" if winner == "enemy" else "MATCH OVER")
 	return "VICTORY" if winner == "player" else ("DEFEAT" if winner == "enemy" else "MATCH OVER")
 
-## The outcome line without its title: "The enemy has nothing left."
+## The outcome line without its title: "The enemy has no buildings left."
 func reason() -> String:
 	var line: String = stats.outcome
 	var at := line.find("—")
@@ -181,19 +195,50 @@ static func clock(seconds: float) -> String:
 	var whole := int(seconds)
 	return "%d:%02d:%02d" % [whole/3600,whole/60%60,whole%60] if whole >= 3600 else "%d:%02d" % [whole/60,whole%60]
 
+## Whose look the screens take: the player's faction, or the winner's when spectating.
+func faction() -> StringName:
+	if setup == null or not setup.configured: return &"cyborgs"
+	var team := winner if _spectating() and winner != "" else "player"
+	return setup.factions.get(team,&"cyborgs")
+
+## The motto under the title: the faction's for a win or a loss, none for an outcome that names no winner.
+func motto() -> String:
+	if winner == "": return ""
+	var lines: Array = MOTTOS.get(faction(),MOTTOS[&"cyborgs"])
+	return lines[1] if winner == "enemy" and not _spectating() else lines[0]
+
 func _fill_heading() -> void:
-	var faction: StringName = setup.factions.get("player",&"cyborgs") if setup != null and setup.configured else &"cyborgs"
-	%Frame.style = faction
-	%ScoreFrame.style = faction
-	var colour := LOSS_COLOUR if winner == "enemy" and not _spectating() else WIN_COLOUR
+	var look := faction()
+	var knights := look == KNIGHTS
+	%Frame.style = look
+	%ScoreFrame.style = look
+	var panels := {$Banner/Panel: knights_panel, $Score/Panel: knights_panel, %Pages: knights_page}
+	for panel in panels:
+		if not _own_styles.has(panel): _own_styles[panel] = panel.get_theme_stylebox(&"panel")
+		panel.add_theme_stylebox_override(&"panel",panels[panel] if knights else _own_styles[panel])
+	for button in _toggles():
+		if knights: button.add_theme_stylebox_override(&"pressed",knights_pressed)
+		else: button.remove_theme_stylebox_override(&"pressed")
+	var lost := winner == "enemy" and not _spectating()
+	var colour := LOSS_COLOUR if lost else (KNIGHTS_WIN_COLOUR if knights else WIN_COLOUR)
 	for label in [%Title,%ScoreTitle]:
 		label.text = title()
 		label.add_theme_color_override(&"font_color",colour)
+	%Motto.text = motto()
+	%Motto.visible = %Motto.text != ""
+	%Motto.add_theme_color_override(&"font_color",colour.darkened(0.15))
 	%Reason.text = reason()
 	%MatchLine.text = match_line()
 	%ScoreLine.text = match_line()
 	%WatchReplay.visible = _recorder() != null and setup != null
 	%Rematch.visible = setup != null and setup.return_scene == ""
+
+## The tab and graph-series buttons, which show the faction's pressed style.
+func _toggles() -> Array:
+	var buttons: Array = []
+	for name_ in TABS: buttons.append(get_node("%Tab"+name_))
+	for series in %Graph.SERIES: buttons.append(get_node("%Series"+series.capitalize()))
+	return buttons
 
 func _fill() -> void:
 	%PlayerName.text = side_name("player")

@@ -3,9 +3,39 @@
 Asked for on 2026-12-10: a victory and a defeat screen, and the match's important numbers at the end of the game.
 It follows StarCraft: a banner over the game when the match is decided, then a score screen with tabs for both sides.
 
+Also asked for on 2026-12-10: the Knights' own banner and score screen, tabs without numbers, and the official win
+conditions below.
+
 ![The victory banner](images/end_victory.jpg)
 
+![The Knights' victory banner](images/end_knights_victory.jpg)
+
 (The numbers in these pictures were filled in by hand.)
+
+## Win conditions
+
+These are the official ways a match ends (`skirmish.gd`, `lose` and `concede`):
+
+- **No buildings left.** A side loses when its last building is gone: a building counts while it has health, as does
+  a construction site. A side that has never had a building (the enemy on the balanced map, before its Depot Truck
+  deploys) is not beaten for having none.
+- **Conceding.**
+  - The player surrenders from the pause menu (Esc). **Surrender** asks once more ("Surrender? Click again to
+    concede"); the second click concedes. It is offered only in an undecided match against an AI.
+  - An AI concedes when the match is lost in all but name: no Depot or Keep, no Depot Truck or worker to found one,
+    and no more than two fighting units (`enemy_player.gd`, `should_concede`). Both the Cyborg and the Knights AI do.
+
+The first outcome stands. The lines:
+
+| | Concedes | No buildings left |
+| --- | --- | --- |
+| The enemy | VICTORY — the enemy concedes. | VICTORY — the enemy has no buildings left. |
+| The player | DEFEAT — you surrendered. | DEFEAT — you have no buildings left. |
+| Spectating, the West | EAST AI WINS — the West concedes. | EAST AI WINS — the West has no buildings left. |
+| Spectating, the East | WEST AI WINS — the East concedes. | WEST AI WINS — the East has no buildings left. |
+
+The old rule, a side with no units and no funds to make one is beaten, is gone. First Contact (resource_skirmish,
+with no enemy player) keeps its own gather, print and fight victory as well.
 
 ## The banner
 
@@ -13,19 +43,27 @@ A moment (1.5 s) after the skirmish has an outcome, the banner comes up over the
 
 - **VICTORY** in gold or **DEFEAT** in red, from the player's side. In a spectated match it is **WEST WINS** or
   **EAST WINS**; an outcome line that names neither side reads **MATCH OVER**.
-- Why: the outcome line without its title ("The enemy has nothing left.").
+- A motto for the player's faction (the winner's, spectating): the Cyborgs' **DIRECTIVE COMPLETE** or
+  **SYSTEMS LOST**, the Knights' **THE REALM PREVAILS** or **THE REALM HAS FALLEN**.
+- Why: the outcome line without its title ("The enemy has no buildings left.").
 - The map and how long the match took ("Two Lakes · 14:52").
 - **Score screen** (S), **Keep playing** (Esc) and **Main menu**. In a test of a map from the map editor the last is
   **Back to editor** (docs/MAP_EDITOR.md).
 
-The frame is the player's faction's, as on the main menu.
+Each faction has its own look, on the banner and the score screen alike, from the player's faction (the winner's,
+spectating):
+
+- **Cyborgs:** bronze-brown panels, an amber title and the Cyborg frame.
+- **Knights:** cobalt and navy panels with a silver-gold border, as their HUD's command cards; a pale gold title; the
+  Knights' frame; and a cobalt chosen tab. The styles are the scene's `knights_panel`, `knights_page` and
+  `knights_pressed`, which `end_screen.gd` puts in place of the scene's own.
 
 ## The score screen
 
 ![The score screen's Summary](images/end_summary.jpg)
 
 Both sides side by side, each in its team colour, under the title, with the sides' names and factions and the
-match's length. The tabs, chosen by clicking or with the keys **1** to **5**:
+match's length. The tabs, chosen by clicking or with the keys **1** to **5** (named in each tab's tooltip, not on it):
 
 | Tab | Shows |
 | --- | --- |
@@ -78,3 +116,13 @@ collected, iron spent is spent, iron moved into a worker's hands is neither; the
 clock, and the banner follows with VICTORY, the reason and the length; S opens the Summary with the kill counted, the
 Units tab lists the kinds, keys 1 to 5 show one tab each, the graph has its points and its series buttons work; Esc
 keeps playing with the Score screen button, which brings the numbers back; a DEFEAT line reads as a defeat, in red.
+
+`tests/win_conditions_test.gd`: a side that never had a building is not beaten; the enemy losing its last building
+(a mine it took) is VICTORY and the player losing theirs is DEFEAT; the first outcome stands; on Two Lakes, the AI
+plays on with its Depot gone but workers left, and concedes with neither; Surrender asks again, starts over when the
+menu reopens, concedes on the second click and is gone once the match is decided; the end screen shows the Cyborg and
+the Knights mottos, the Knights' panels, tabs and frame, and the Cyborgs' again afterwards; the tabs read without
+numbers, with their keys in the tooltips; spectating, the lines name the winning AI.
+
+`depot_correction_test`, `production_batch_test`, `production_queue_test` and `main_menu_test` check the same rule
+where they used to check the old one: a side with no units or funds stays in while a building stands.

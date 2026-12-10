@@ -7773,6 +7773,12 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0,40)
 layout_mode = 2
 text = "Main menu"
+[node name="Surrender" type="Button" parent="PauseMenu/Center/Panel/Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,40)
+layout_mode = 2
+tooltip_text = "Concede the match: it ends as a defeat, with the score screen (docs/END_SCREEN.md). Asks again first."
+text = "Surrender"
 [node name="Quit" type="Button" parent="PauseMenu/Center/Panel/Body"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0,40)
