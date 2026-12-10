@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/hydro_dam_spray.gdshader" id="1_shader"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/spray_intensity = 1.0
+shader_parameter/mist_color = Color(0.88, 0.95, 0.98, 1)
