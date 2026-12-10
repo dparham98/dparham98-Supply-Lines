@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/components/burst_effect.gd" id="burst"]
+[ext_resource type="PackedScene" path="res://assets/models/effects/hydro_dam_death_fx.glb" id="model"]
+[ext_resource type="Material" path="res://assets/materials/buildings/hydro_dam_cascade.tres" id="mat_cascade"]
+
+[sub_resource type="StandardMaterial3D" id="flash_hot"]
+shading_mode = 0
+albedo_color = Color(1, 0.86, 0.52, 1)
+
+[node name="HydroDamDeathFx" type="Node3D"]
+script = ExtResource("burst")
+clip = &"Death"
+flash_path = NodePath("Model/Flash_Dam")
+light_path = NodePath("Light")
+light_energy = 3.2
+one_shot = true
+
+[node name="Model" parent="." instance=ExtResource("model")]
+
+[node name="Flash_Dam" parent="Model"]
+material_override = SubResource("flash_hot")
+
+[node name="fx_surge_wave" parent="Model"]
+material_override = ExtResource("mat_cascade")
+
+[node name="fx_geyser_1" parent="Model"]
+material_override = ExtResource("mat_cascade")
+
+[node name="fx_geyser_2" parent="Model"]
+material_override = ExtResource("mat_cascade")
+
+[node name="fx_geyser_3" parent="Model"]
+material_override = ExtResource("mat_cascade")
+
+[node name="Light" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 1.85, 0.35)
+visible = false
+light_color = Color(1, 0.68, 0.35, 1)
+omni_range = 8.5
+omni_attenuation = 1.0
+
+[editable path="Model"]
