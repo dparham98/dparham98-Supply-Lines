@@ -75,12 +75,12 @@ func run() -> void:
 	if not check(not hud.info.get_node("Details").visible and not hud.info.get_node("Health").visible,"Portraits should replace the single unit's health and details"): return
 	if not check(shown[0].get_node("Primary").visible and shown.slice(1).all(func(p): return not p.get_node("Primary").visible),"Only the card's unit should be outlined, first"): return
 	if not check(hud.portrait_units[0] == hud.selected_object() and shown.all(func(p): return p.icon != null),"Portraits should start with the card's unit and show icons"): return
-	# Health on the portrait follows the unit, coloured by how hurt it is.
+	# Health on the portrait follows the unit, and stays green however hurt it is (play-test of 2026-12-10).
 	var hurt: Node3D = hud.portrait_units[1]
 	hurt.health = int(hurt.max_health*0.2)
 	hud._process(0)
 	var bar: ProgressBar = shown[1].get_node("Health")
-	if not check(bar.value == hurt.health and bar.get_theme_stylebox("fill").bg_color.r > 0.9 and shown[0].get_node("Health").get_theme_stylebox("fill").bg_color.g > 0.6,"A badly hurt unit's portrait bar should be red, the others green"): return
+	if not check(bar.value == hurt.health and bar.get_theme_stylebox("fill").bg_color.is_equal_approx(preload("res://scripts/ui/map_overlay.gd").HEALTH) and shown[0].get_node("Health").get_theme_stylebox("fill").bg_color.is_equal_approx(preload("res://scripts/ui/map_overlay.gd").HEALTH),"Every portrait's health bar should be green, a badly hurt unit's too"): return
 	if not check(shown[1].tooltip_text.begins_with(hud.object_name(hurt)),"The portrait tooltip should name the unit: "+shown[1].tooltip_text): return
 	if not check(shown[1].get_node("HealthText").text == str(hurt.health),"The portrait should show its health as a number: "+shown[1].get_node("HealthText").text): return
 	# Shift-click removes one unit; a click keeps only that unit.
