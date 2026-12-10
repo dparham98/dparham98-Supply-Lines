@@ -105,7 +105,7 @@ The numbers are on `assets/buildings/hydro_dam.tres` (`HydroDamStats`); the scri
 
 **On Two Lakes, a Depot has to be near.** A Depot's range is 26.25 m, and no start Depot is within range of a channel. Only four channels have open ground for a Depot within range: the outer north-west and north-east, and the two inner north. The rest need forest felled first.
 
-**Art.** `scenes/models/hydro_dam_model.tscn` is a placeholder of boxes in the Visuals slot: a concrete wall, a turbine house in team paint and a spillway. The icon, portrait and Build card (`sl_build_hydro_dam.png`) are rendered from it by `render_hud_images.gd -- hydro_dam`.
+**Art.** `scenes/models/hydro_dam_model.tscn` holds the modeled Three Gorges–inspired Yangtze Surge-Lift Bastion (`assets/models/buildings/hydro_dam.glb`, `docs/HYDRO_DAM_MODEL.md`) with baked PBR concrete/armor (`hydro_dam_painted_pbr`), `team_color` shields & piers, dedicated animated waterfall/tailrace/spray shaders driven by `hydro_dam_rig.gd` via `show_running(active())`, automatic shoreline water-facing orientation, and a structural breach `Die` + `HydroDamDeathFx` clip. The icon, portrait and Build card (`sl_build_hydro_dam.png`) are rendered from it by `render_hud_images.gd -- hydro_dam`.
 
 ## AI
 
@@ -152,7 +152,7 @@ Existing tests updated:
 
 ## Not done
 
-- **Dam art:** the model is a placeholder. There's no water flow, and no animation when it runs.
+- **Dam art (done 2026-12-10):** Replaced placeholder with the Three Gorges–inspired Yangtze Surge-Lift Bastion, custom animated cascade/pool/spray water shaders, `Idle`/`Run`/`Build`/`Die` clips, breach death FX, and automatic shoreline facing (`docs/HYDRO_DAM_MODEL.md`).
 - **AI dams in play:** the AI's dam hasn't been watched being built. Its Cargo truck must reach the site through the lane its builder fells.
 - **Keep ceiling:** the Keep's ceiling (Iron and Wood only, 2,000) is covered by `tests/round3_playtest_fixes_test.gd`.
 - **Not played by a person:** the new economy's feel.

@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/hydro_dam_cascade.gdshader" id="1_shader"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/flow_intensity = 1.0
+shader_parameter/deep_teal = Color(0.055, 0.245, 0.34, 1)
+shader_parameter/rapid_cyan = Color(0.185, 0.485, 0.515, 1)
+shader_parameter/foam_color = Color(0.88, 0.945, 0.965, 1)

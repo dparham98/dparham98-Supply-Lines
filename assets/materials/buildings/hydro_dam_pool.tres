@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/hydro_dam_pool.gdshader" id="1_shader"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/turbulence = 1.0
+shader_parameter/is_tailrace = 1.0
+shader_parameter/water_shallow = Color(0.2, 0.47, 0.46, 1)
+shader_parameter/water_deep = Color(0.075, 0.235, 0.32, 1)
+shader_parameter/foam_color = Color(0.86, 0.93, 0.95, 1)

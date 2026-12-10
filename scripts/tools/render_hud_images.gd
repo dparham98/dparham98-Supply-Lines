@@ -30,7 +30,7 @@ const ENTRIES := {
 	"barracks": ["res://scenes/gameplay/barracks.tscn","","build_barracks",35.0,1.0],
 	"tank_factory": ["res://scenes/gameplay/tank_factory.tscn","","build_factory",35.0,1.0],
 	"generator": ["res://scenes/gameplay/energy_generator.tscn","","build_generator",35.0,1.0],
-	"hydro_dam": ["res://scenes/gameplay/hydro_dam.tscn","","build_hydro_dam",35.0,1.0], # docs/ROUND3_CYBORG_ECONOMY.md; placeholder model
+	"hydro_dam": ["res://scenes/gameplay/hydro_dam.tscn","","build_hydro_dam",215.0,1.0], # docs/ROUND3_CYBORG_ECONOMY.md; Three Gorges model
 	# The Arthurian Knights (docs/ARTHURIAN_KNIGHTS.md): the Keep, Chapterhouse and House face +Z, toward the RTS camera.
 	"keep": ["res://scenes/gameplay/keep.tscn","","build_keep",215.0,1.0,1.02],
 	"chapterhouse": ["res://scenes/gameplay/chapterhouse.tscn","","build_chapterhouse",215.0,1.0],

@@ -8,6 +8,7 @@ const MODELS := {
 	"dragon_yard": {"team": true, "clips": ["Idle", "Build", "Die", "Work"]},
 	"foundry": {"team": true, "clips": ["Idle", "Build", "Die", "Research"]},
 	"generator": {"team": false, "clips": ["Idle", "Build", "Die", "Run"]},
+	"hydro_dam": {"team": true, "clips": ["Idle", "Build", "Die", "Run"]},
 	"tank_factory": {"team": false, "clips": ["Idle", "Build", "Die", "Produce"]},
 	"temple_of_science": {"team": true, "clips": []},
 	# Batch 2. The train scene holds the cargo car's model, whose baked material carries the car's name.

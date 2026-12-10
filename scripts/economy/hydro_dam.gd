@@ -48,10 +48,32 @@ func _ready() -> void:
 			var cell := Vector2i(x,z)
 			cells.append(cell)
 			ground.set_tile_feature(cell,"occupied_by",_key())
+	# Face the spillway & tailrace (+Z local) toward the nearest shoreline water tile.
+	_face_nearest_water(start)
 	# Its team_color surfaces take its side's paint (docs/TEAM_MARKERS.md).
 	preload("res://scripts/components/team_paint.gd").apply(get_node_or_null("Visuals/Model"),team)
 	if not source_valid(): find_source()
 	_update_display()
+## Rotates Visuals to face the nearest cardinal water direction beside the shoreline footprint.
+func _face_nearest_water(start: Vector2i) -> void:
+	var visuals := get_node_or_null("Visuals") as Node3D
+	if visuals == null or ground == null: return
+	var margin := ceili((stats.shore_distance + 2.0) / ground.tile_size)
+	var best_dist := INF
+	var best_dir := Vector3.ZERO
+	for z in range(start.y - margin, start.y + stats.footprint.y + margin):
+		for x in range(start.x - margin, start.x + stats.footprint.x + margin):
+			var cell := Vector2i(x, z)
+			if not ground.is_tile_in_bounds(cell) or ground.get_terrain(cell) != ground.Terrain.WATER: continue
+			var w: Vector3 = ground.tile_to_world(cell)
+			var d := Vector3(w.x - global_position.x, 0.0, w.z - global_position.z)
+			var len_sq := d.length_squared()
+			if len_sq > 0.01 and len_sq < best_dist:
+				best_dist = len_sq
+				best_dir = d
+	if best_dir.length_squared() > 0.01:
+		var yaw := atan2(best_dir.x, best_dir.z)
+		visuals.rotation.y = roundf(yaw / (PI * 0.5)) * (PI * 0.5)
 ## Takes the nearest friendly Depot whose range covers it, as a Generator does (docs/DEPOT_RANGE.md).
 func find_source() -> bool:
 	var best: Node3D = null
@@ -115,9 +137,15 @@ func _exit_tree() -> void:
 	if not is_instance_valid(ground): return
 	for cell in cells:
 		if ground.tiles[cell.y*ground.grid_size.x+cell.x].occupied_by == _key(): ground.set_tile_feature(cell,"occupied_by",null)
+func _leave_wreck() -> void:
+	var model := get_node_or_null("Visuals/Model")
+	if model == null or not model.has_method("has_death_clip") or not model.has_death_clip() or get_parent() == null: return
+	model.reparent(get_parent())
+	model.play_death()
 func take_damage(amount: int) -> void:
 	health = maxi(0,health-maxi(0,amount))
 	if health <= 0:
 		set_process(false)
 		for group in get_groups(): remove_from_group(group)
+		_leave_wreck()
 		queue_free()
