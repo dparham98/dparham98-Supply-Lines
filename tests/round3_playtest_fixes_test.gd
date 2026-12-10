@@ -93,7 +93,7 @@ func keep_ceiling() -> bool:
 	value = hud.storage_panel.get_node("Storage/Head/Value").text
 	if not check(value == "1,500 / 2,000" and not full.visible,"With room the Keep reads 1,500 / 2,000 with no warning: '%s', warning %s" % [value,full.visible]): return false
 	hud.update_crate_page()
-	if not check(not hud.load_tiles.get_node("Energy").visible and hud.load_tiles.get_node("Iron").visible,"A Keep's crate page shouldn't offer an Energy crate"): return false
+	if not check(not hud.load_tiles.has_node("Energy") and hud.load_tiles.get_node("Iron").visible,"A Keep's crate page shouldn't offer an Energy crate"): return false
 	maiden.queue_free()
 	await process_frame
 	# A Depot has no ceiling since 2026-12-01 (docs/ROUND3_CYBORG_ECONOMY.md): its panel shows Energy and no warning,

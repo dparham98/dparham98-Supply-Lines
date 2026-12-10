@@ -57,7 +57,7 @@ const NAMES := {
 	&"build_keep": "Build Keep", &"build_chapterhouse": "Build Academy", &"build_farm": "Build Farm",
 	&"build_house": "Build House", &"build_dragon_yard": "Build Dragon Yard", &"build_road": "Lay road",
 	&"build_forge": "Build Forge",
-	&"resource_iron": "Iron", &"resource_energy": "Energy", &"resource_wood": "Wood · Burn wood",
+	&"resource_iron": "Iron", &"resource_wood": "Wood · Burn wood",
 	&"resource_coal": "Coal · Burn coal", &"resource_food": "Food",
 }
 ## Keys the game reads itself, which no action can take: each with what it does, for the screen to say why.

@@ -93,7 +93,7 @@ func run() -> void:
 	var sets := {
 		"Production building": [hud.card,["PrintInfantry","ProduceScout","ProduceGrenadier","ProduceTank","ProduceMotorcycle","ProduceDrone","ProduceUbermech"]],
 		"Generator": [hud.card,["ToggleGenerator","BurnWood","BurnCoal","BurnEither","FocusAssigned"]],
-		"Load page": [hud.pick,["LoadTiles/Iron","LoadTiles/Energy","LoadTiles/Wood","LoadTiles/Coal","LoadTiles/Clear","Cancel"]],
+		"Load page": [hud.pick,["LoadTiles/Iron","LoadTiles/Wood","LoadTiles/Coal","LoadTiles/Clear","Cancel"]],
 		"Build page": [hud.build_menu,["Actions/Depot","Actions/Generator","Actions/Barracks","Actions/TankFactory","Actions/Mine","Actions/CoalMine","Actions/Rail","Actions/Pin","Actions/Back"]]}
 	for title in sets:
 		var keys := []
@@ -101,7 +101,17 @@ func run() -> void:
 		var unique := {}
 		for key in keys: unique[key] = true
 		if not check(not keys.has("") and unique.size() == keys.size(),"%s has a missing or repeated key: %s" % [title,keys]): return
+	# Energy isn't crated, so neither the Depot's Make crates page nor a truck's Load page offers an Energy crate
+	# (play-test of 2026-12-10: manifests still showed one).
+	hud.open_crate_page(); hud._process(0)
+	if not check(hud.load_tiles.visible and hud.load_tiles.get_node("Iron").visible and not hud.load_tiles.has_node("Energy"),"The Depot's crate page should offer no Energy crate"): return
+	game.cancel_armed(); hud.crate_page_open = false
 	game.selected_building = null
+	select_only(truck)
+	game.pending_unit_command = "load"; hud._process(0)
+	if not check(hud.load_tiles.visible and hud.load_tiles.get_node("Iron").visible and not hud.load_tiles.has_node("Energy"),"A truck's Load page should offer no Energy crate"): return
+	game.cancel_armed(); hud._process(0)
+	select_only(null)
 	# Keys press visible buttons and show their letter.
 	select_only(worker)
 	if not check(hud.card.get_node("Stop/Key").text == "S" and hud.card.get_node("Move/Key").text == "M","Button key labels missing"): return
