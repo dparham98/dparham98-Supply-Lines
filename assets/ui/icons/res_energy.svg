@@ -1,1 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="#ffffff" d="M14 1.5 3.5 13.5H10L8.5 22.5 20.5 9.5H13.5Z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <title>Lightning bolt</title>
+  <g transform="scale(0.25)">
+    <path d="M54 6 78 6 60 34 81 34 76 44 28 90 22 89 35 57 15 57 14 52Z" fill="#4c4842"/>
+    <path d="M55 8 74 8 55 37 78 37 73 43 26 86 39 53 18 53Z" fill="#c9bfa5"/>
+    <path d="M55 8 74 8 51 31 41 46 18 53Z" fill="#eee9d9"/>
+    <path d="M55 8 64 8 43 34 25 48Z" fill="#ffffff"/>
+    <path d="M41 46 51 31 55 37 78 37 69 43Z" fill="#ffffff"/>
+    <path d="M41 46 69 43 26 86Z" fill="#eee9d9"/>
+    <path d="M69 43 73 43 26 86 46 58Z" fill="#958b75"/>
+    <path d="M18 53 41 46 39 53Z" fill="#aea78e"/>
+  </g>
+</svg>
