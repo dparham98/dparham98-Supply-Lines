@@ -17,7 +17,14 @@ conditions below.
 These are the official ways a match ends (`skirmish.gd`, `lose` and `concede`):
 
 - **No buildings left.** A side loses when its last building is gone: a building counts while it has health, as does
-  a construction site. A side that has never had a building (the enemy on the balanced map, before its Depot Truck
+  a construction site. Some things are not buildings for this, and having only them left loses the match:
+  - Farms and Farm sites. Attacks on buildings still hit Farms, but a Knights side needs a Keep or another real
+    building to stay in.
+  - Track.
+  - Anything that moves: a Depot Truck before it unfolds into a Depot, a Cargo truck or Hearth-Wain however
+    deployed or pitched, a Sky-Pavilion and a balloon.
+
+  A side that has never had a building (the enemy on the balanced map, before its Depot Truck
   deploys) is not beaten for having none.
 - **Conceding.**
   - The player surrenders from the pause menu (Esc). **Surrender** asks once more ("Surrender? Click again to
@@ -120,7 +127,7 @@ Units tab lists the kinds, keys 1 to 5 show one tab each, the graph has its poin
 keeps playing with the Score screen button, which brings the numbers back; a DEFEAT line reads as a defeat, in red.
 
 `tests/win_conditions_test.gd`: a side that never had a building is not beaten; the enemy losing its last building
-(a mine it took) is VICTORY and the player losing theirs is DEFEAT; the first outcome stands; on Two Lakes, the AI
+(a mine it took) is VICTORY and the player losing theirs is DEFEAT; a Farm, a Farm site, a deployed Cargo truck, a pitched Hearth-Wain or a Sky-Pavilion does not keep a side in; the first outcome stands; on Two Lakes, the AI
 plays on with its Depot gone but workers left, and concedes with neither; Surrender asks again, starts over when the
 menu reopens, concedes on the second click and is gone once the match is decided; the end screen shows the Cyborg and
 the Knights mottos, the Knights' panels, tabs and frame, and the Cyborgs' again afterwards; the tabs read without

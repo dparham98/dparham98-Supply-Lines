@@ -100,14 +100,23 @@ func _ready() -> void:
 	if setup != null: setup.apply(self)
 ## Sides that have had a building: only they can lose by having none left (First Contact's raiders never had one).
 var _had_buildings := {}
-## Whether a side has a building standing or going up: a finished one, or a construction site (track is not one).
+## Whether a side has a building standing or going up: a finished one, or a construction site. Track, Farms and
+## their fields, and anything that moves (a Cargo truck or Hearth-Wain however deployed, a Sky-Pavilion or balloon)
+## are not buildings for this: a side that has only those left has lost (docs/END_SCREEN.md).
 func has_buildings(team: String) -> bool:
 	for group in ["selectable_buildings","construction_plans"]:
 		for node in get_tree().get_nodes_in_group(group):
-			if node.get("team") != team or node.is_queued_for_deletion() or node.get("kind") == &"rail": continue
+			if node.get("team") != team or node.is_queued_for_deletion(): continue
+			if not counts_as_building(node): continue
 			var health = node.get("health")
 			if health == null or health > 0: return true
 	return false
+## Whether a building or site keeps its side in the match (has_buildings).
+static func counts_as_building(node: Node) -> bool:
+	if node.get("kind") in [&"rail",&"farm"]: return false
+	for group in ["farms","units","mobile_supplies","air_balloons","sky_pavilions"]:
+		if node.is_in_group(group): return false
+	return true
 ## A side gives up the match: the player from the pause menu's Surrender, an AI when it cannot come back
 ## (enemy_player.gd should_concede).
 func concede(team: String) -> void:
