@@ -175,7 +175,7 @@ func run() -> void:
 	deployed.energy = 1000
 	var rich_iron: int = deployed.iron
 	if not check(not barracks.request_unit(&"scout") and deployed.energy == 1000 and deployed.iron == rich_iron,"Production silently borrowed from a neighbouring Depot"): return
-	# Paid production is a recovery path even when the Depot cannot afford another infantry.
+	# With no units and no funds the side is still in the game while its buildings stand (docs/END_SCREEN.md).
 	first.energy = 35
 	first.iron = 10
 	if not check(barracks.request_unit(&"scout"),"Recovery fixture could not queue scout"): return
@@ -187,6 +187,6 @@ func run() -> void:
 		depot.iron = 0
 	game.outcome = ""
 	game._process(0)
-	if not check(not game.outcome.begins_with("DEFEAT"),"Queued production was ignored by defeat check"): return
+	if not check(not game.outcome.begins_with("DEFEAT"),"A side with buildings standing was beaten: %s" % game.outcome): return
 	print("PRODUCTION_BATCH_CHECKS_PASSED")
 	quit()

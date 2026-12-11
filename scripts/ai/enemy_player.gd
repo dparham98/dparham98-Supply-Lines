@@ -7,6 +7,7 @@ extends Node
 ## track runs to another mine and a train mines it. Workers repair what is damaged.
 ## It sees by the same fog of war as the player (docs/FOG_OF_WAR.md): the map, its own things, and what its units see
 ## or have seen. It remembers the other side's buildings it has seen, and scouts the start sites it has not.
+const ReplayRecorder := preload("res://scripts/replay/replay_recorder.gd")
 @export var team := "enemy"
 @export var opponent := "player"
 ## Seconds between decisions.
@@ -149,6 +150,7 @@ func think() -> void:
 	var depot := home()
 	var units := own_units()
 	remember()
+	if concede_if_lost(): return
 	if depot == null:
 		_redeploy(units)
 		if units.is_empty() and own_buildings().is_empty(): _beaten()
@@ -1008,7 +1010,25 @@ func _redeploy(units: Array[Node3D]) -> void:
 					if maxi(absi(dx),absi(dz)) != r: continue
 					var point: Vector3 = ground.tile_to_world(here+Vector2i(dx,dz)*2)
 					if network.can_deploy_at(unit,point): unit.command_deploy_at(point); return
-## Nothing left: the player has won.
+## Nothing left: the other side has won (the skirmish writes the line, docs/END_SCREEN.md).
 func _beaten() -> void:
 	defeated = true
-	if game.outcome.is_empty(): game.outcome = "VICTORY — the enemy has nothing left."
+	if game.has_method("lose"): game.lose(team,"buildings")
+
+## Army units at most, with no headquarters and nothing to found one, at which the AI concedes.
+const CONCEDE_ARMY := 2
+## Whether the match is lost in all but name (docs/END_SCREEN.md): no Depot or Keep left, no unit that could found
+## another (a Depot Truck, or a worker), and no more than CONCEDE_ARMY fighting units.
+func should_concede() -> bool:
+	if home() != null: return false
+	var army := 0
+	for unit in own_units():
+		if unit.get("is_depot_truck") == true or unit.get("can_gather") == true: return false
+		if ReplayRecorder.role_of(unit) == "army": army += 1
+	return army <= CONCEDE_ARMY
+## Concedes when should_concede(); returns whether it did.
+func concede_if_lost() -> bool:
+	if not should_concede() or not game.has_method("concede") or not str(game.outcome).is_empty(): return false
+	defeated = true
+	game.concede(team)
+	return true
