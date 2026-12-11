@@ -73,6 +73,8 @@ func check_screens(menu: Control) -> bool:
 	var card: Control = menu.get_node("%SkirmishCard")
 	var preview: Control = card.preview()
 	if not check(preview.shown == "Ubermech" and preview.model("Ubermech").is_visible_in_tree() and not preview.model("Marine").visible,"The Cyborgs' card shows the Ubermech"): return false
+	# The card names the faction only, not its unit.
+	if not check(card.get_node("%FactionName").text == "CYBORGS" and not card.get_node("%Detail").visible,"The card should name only the faction: '%s'" % card.get_node("%Detail").text): return false
 	select(menu.get_node("%PlayerFaction"),1)
 	if not check(preview.shown == "Marine" and preview.model("Marine").is_visible_in_tree() and not preview.model("Ubermech").visible and card.get_node("%Frame/Knights").visible,"The Knights' card shows the Round Table Marine, in the Knights' frame"): return false
 	# Its flourish: the Marine looks his carbine over, and the clip ends on his rest pose, where he holds.
@@ -109,6 +111,7 @@ func check_screens(menu: Control) -> bool:
 	var you: Control = menu.get_node("%LadderYou")
 	var them: Control = menu.get_node("%LadderOpponent")
 	if not check(you.preview().shown == "Ubermech" and you.preview().model("Ubermech").is_visible_in_tree() and them.preview().cycling() and them.get_node("%Unknown").visible,"Queuing as the Cyborgs shows the Ubermech against an unknown opponent"): return false
+	if not check(not you.get_node("%Detail").visible and them.get_node("%Detail").visible and them.get_node("%Detail").text == "Not searching","Your card names only your faction; the opponent's says it isn't being searched for"): return false
 	menu.get_node("%LadderKnights").button_pressed = true
 	if not check(menu.ladder_faction == &"arthurian_knights" and you.preview().shown == "Marine" and you.preview().model("Marine").is_visible_in_tree(),"Queuing as the Knights shows the Round Table Marine"): return false
 	menu.get_node("%LadderRandom").button_pressed = true

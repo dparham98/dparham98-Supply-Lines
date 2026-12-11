@@ -2,8 +2,6 @@ extends Control
 ## A player's card in the main menu (scenes/ui/faction_card.tscn, docs/MAIN_MENU.md): the faction's unit on its
 ## pedestal, framed, with the side above (YOU, OPPONENT, WEST AI…) and the faction's name below. `random` shows the two
 ## units in turn as silhouettes under a question mark; `unknown` does the same for an opponent not found yet.
-## The unit each faction shows, named under the faction.
-const UNITS := {&"cyborgs": "Ubermech", &"arthurian_knights": "Round Table Marine"}
 const NAMES := {&"cyborgs": "Cyborgs", &"arthurian_knights": "Arthurian Knights", &"random": "Random", &"unknown": "Unknown"}
 ## The side, shown above the unit.
 @export var side := "YOU": set = set_side
@@ -11,7 +9,8 @@ const NAMES := {&"cyborgs": "Cyborgs", &"arthurian_knights": "Arthurian Knights"
 @export var faction: StringName = &"cyborgs": set = set_faction
 ## Degrees the unit is turned from facing the camera: positive looks to the right of the screen.
 @export_range(-90,90,1) var facing_degrees := 25.0
-## The line under the faction's name. Empty shows the faction's unit.
+## A status line under the faction's name ("Not searching", "Picked when the match starts"). Empty hides it: the
+## card names only the faction, not its unit.
 var detail := "": set = set_detail
 func _ready() -> void:
 	%Preview.facing_degrees = facing_degrees
@@ -33,6 +32,6 @@ func _apply() -> void:
 	%Frame.style = faction
 	%Unknown.visible = %Preview.cycling()
 	%FactionName.text = String(NAMES.get(faction,String(faction).capitalize())).to_upper()
-	%Detail.text = detail if detail != "" else UNITS.get(faction,"")
-	%Detail.visible = %Detail.text != ""
+	%Detail.text = detail
+	%Detail.visible = detail != ""
 	%Spotlight.self_modulate = Color(%Preview.accent(),0.16 if %Preview.cycling() else 0.3)

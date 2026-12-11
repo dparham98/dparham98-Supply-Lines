@@ -65,6 +65,9 @@ editor**) goes back to the editor, not the menu, and the test isn't recorded as 
     ends on the rest pose, so he goes back to holding position without a jump. It is authored in Blender by
     `Blender/Characters/RoundTableMarine/animate_round_table_marine_inspect.py` and exported with his other clips.
 - **Random**, and an opponent not found yet, show the two units in turn as dark silhouettes under a question mark.
+- Under the unit the card names the faction only (CYBORGS, ARTHURIAN KNIGHTS), not its unit. A smaller line under
+  the name appears only for a status: the ladder opponent's "Not searching" or "Searching…", and Random's "Picked
+  when the match starts".
 
 Both models are saved in the preview scene, with its lights, camera and pedestal, in its own 3D world, and the script
 only chooses which shows. A preview draws only while it is on screen.
@@ -229,7 +232,8 @@ Under its buttons, AUDIO has the Master, Music and Voice sliders, the same as th
   opens the editor again;
 - your card shows the Ubermech for the Cyborgs and the Round Table Marine for the Knights, in the Knights' frame; the
   Marine's flourish plays his Inspect clip, which raises the carbine midway and ends on his rest pose, and the
-  Ubermech's fires its laser and then its pod volley into the preview; spectating, the card is the West AI's;
+  Ubermech's fires its laser and then its pod volley into the preview; the card names the faction only, with no
+  unit name under it; spectating, the card is the West AI's;
 - the ladder shows your faction's unit against an unknown opponent, and both units as silhouettes for Random; Find
   match runs the clock, locks the faction and turns over the opponent's silhouettes; Esc stops the search, then goes
   back; leaving stops it too;
