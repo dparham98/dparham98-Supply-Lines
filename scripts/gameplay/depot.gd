@@ -384,14 +384,6 @@ func assigned_generators() -> Array[Node3D]:
 	for generator in get_tree().get_nodes_in_group("energy_generators"):
 		if generator.assigned_depot == self and generator.health > 0: found.append(generator)
 	return found
-## The most its Generators could bank at once, each burning its faster fuel: the Depot panel's bar is
-## measured against it.
-func peak_generation_rate() -> float:
-	var total := 0.0
-	for generator in assigned_generators():
-		var rules = generator.fuel_rules
-		total += maxf(float(rules.wood_output)/rules.wood_seconds,float(rules.coal_output)/rules.coal_seconds)
-	return total
 func update_capture(_delta: float) -> void:
 	# Depot/Keep capture mechanic removed; hubs are destroyed rather than captured.
 	capture_progress = 0.0

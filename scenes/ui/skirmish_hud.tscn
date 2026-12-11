@@ -7221,7 +7221,7 @@ theme_override_font_sizes/font_size = 12
 text = ""
 [node name="Stock" type="HBoxContainer" parent="DepotPanel/Body"]
 layout_mode = 2
-tooltip_text = "The energy this Depot holds now, against its storage."
+tooltip_text = "The energy this Depot holds now, against its energy ceiling (its storage when there is no ceiling). Its Generators pause when it reaches the ceiling."
 [node name="Label" type="Label" parent="DepotPanel/Body/Stock"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
@@ -7233,9 +7233,16 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
 theme_override_font_sizes/font_size = 12
 text = ""
+[node name="StockBar" type="ProgressBar" parent="DepotPanel/Body"]
+custom_minimum_size = Vector2(0,10)
+layout_mode = 2
+mouse_filter = 2
+show_percentage = false
+theme_override_styles/background = SubResource("bar_background")
+theme_override_styles/fill = SubResource("banking_fill")
 [node name="Banking" type="HBoxContainer" parent="DepotPanel/Body"]
 layout_mode = 2
-tooltip_text = "How fast this Depot's Generators are banking energy now, against the most they could with every one running on its faster fuel."
+tooltip_text = "How fast this Depot's Generators are banking energy now, all of them together."
 [node name="Label" type="Label" parent="DepotPanel/Body/Banking"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.72,0.69,0.59,1)
@@ -7247,13 +7254,6 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
 theme_override_font_sizes/font_size = 12
 text = ""
-[node name="Rate" type="ProgressBar" parent="DepotPanel/Body"]
-custom_minimum_size = Vector2(0,10)
-layout_mode = 2
-mouse_filter = 2
-show_percentage = false
-theme_override_styles/background = SubResource("bar_background")
-theme_override_styles/fill = SubResource("banking_fill")
 [node name="Note" type="Label" parent="DepotPanel/Body"]
 visible = false
 layout_mode = 2

@@ -16,8 +16,8 @@ They do not show for units, for other sides' buildings, or for a building outsid
 
 ## Top left: energy
 
-- **Energy stock:** the energy the Depot holds now against its storage, for example "1,240 / 2,000 E" (playtest of 9eaed10).
-- **Energy banking:** a bar of how fast the Depot's Generators are banking energy now (`generation_rate`), measured against the most they could bank with every one running on its faster fuel (`peak_generation_rate`). The value reads "+5.0 E/s", "0 E/s" or "No Generators".
+- **Energy stock:** the energy the Depot holds now against its energy ceiling, for example "400 / 600 E", with a bar under it that fills towards the ceiling, where its Generators pause. With no ceiling it reads against the storage ("1,240 / 2,000 E"). Over a lowered ceiling the bar is full. (Play-test of 2026-12-10: the bar used to be the banking rate against every Generator on its faster fuel, so it sat full while they ran and only moved at zero.)
+- **Energy banking:** how fast all the Depot's Generators together are banking energy now (`generation_rate`), as text: "+5.0 E/s", "0 E/s" or "No Generators". It adds up with each Generator that is running.
 - When nothing is banking, a note says why, from the first assigned Generator's state line (for example "Paused · Depot at its 600 E ceiling" or "Waiting · 60 coal kept for vehicles"). With no Generators it says to build one in the Depot's range.
 - **Energy ceiling** slider: 0 to the Depot's storage capacity, in 50 E steps. All the way right reads "No ceiling".
 - **Coal kept for vehicles** slider: 0 to 300, in steps of 10.
@@ -42,7 +42,7 @@ They do not show for units, for other sides' buildings, or for a building outsid
 - `tests/generator_limits_test.gd` (headless) now checks:
   - the sliders' snapping and limits;
   - both panels show for your Depot and set its values;
-  - the banking bar and its note;
+  - the stock bar, the banking rate and its note;
   - a Generator shows its Depot's panels;
   - another side's Depot shows neither;
   - the feed moves and returns.
