@@ -3,7 +3,7 @@ extends Control
 ## pedestal, framed, with the side above (YOU, OPPONENT, WEST AI…) and the faction's name below. `random` shows the two
 ## units in turn as silhouettes under a question mark; `unknown` does the same for an opponent not found yet.
 ## The unit each faction shows, named under the faction.
-const UNITS := {&"cyborgs": "Deforester", &"arthurian_knights": "Round Table Marine"}
+const UNITS := {&"cyborgs": "Ubermech", &"arthurian_knights": "Round Table Marine"}
 const NAMES := {&"cyborgs": "Cyborgs", &"arthurian_knights": "Arthurian Knights", &"random": "Random", &"unknown": "Unknown"}
 ## The side, shown above the unit.
 @export var side := "YOU": set = set_side
