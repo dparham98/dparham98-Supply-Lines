@@ -1,7 +1,7 @@
 extends Control
 ## The pause menu (docs/MAIN_MENU.md). Esc, with no command or placement armed, opens it, as does the HUD's Menu
 ## button. It pauses the game and takes every click and key until it closes: Resume (or Esc again), Restart match,
-## Main menu, Quit game. A game already paused from the playtest panel stays paused when it closes. While it is open
+## Main menu, Surrender (asking again first; docs/END_SCREEN.md), Quit game. A game already paused from the playtest panel stays paused when it closes. While it is open
 ## the cursor is free to leave the window (docs/WINDOW_CONTROLS.md), so the window can be moved, resized or closed.
 ## Hotkeys… opens the Hotkeys screen in its place (docs/CUSTOM_HOTKEYS.md), and Gameplay… the gameplay preferences
 ## (docs/SETTINGS.md, Gameplay); their Done or Esc comes back here. In a test of a map from the map editor, Main menu
@@ -21,6 +21,7 @@ func _ready() -> void:
 		%MainMenu.text = "Back to editor"
 		%MainMenu.tooltip_text = "Leave this test and go back to the map editor."
 	%Quit.pressed.connect(func(): get_tree().quit())
+	%Surrender.pressed.connect(surrender)
 	%Hotkeys.visible = get_node_or_null("/root/GameSettings") != null
 	%Gameplay.visible = %Hotkeys.visible
 	%Hotkeys.pressed.connect(open_hotkeys)
@@ -40,6 +41,19 @@ func close_preferences() -> void:
 	$Center.visible = true
 	%Gameplay.grab_focus()
 func is_open() -> bool: return visible
+const SURRENDER_TEXT := "Surrender"
+const SURRENDER_SURE := "Surrender? Click again to concede"
+## Surrender asks once more; the second click concedes the match (docs/END_SCREEN.md) and closes the menu, and the
+## defeat banner follows. Only while the player has an opponent and the match is undecided.
+func surrender() -> void:
+	if %Surrender.text != SURRENDER_SURE:
+		%Surrender.text = SURRENDER_SURE
+		return
+	%Surrender.text = SURRENDER_TEXT
+	close()
+	if game != null: game.concede("player")
+func _can_surrender() -> bool:
+	return game != null and game.has_method("concede") and str(game.outcome).is_empty() and not game.spectating and not game.sandbox and game.enemy_player() != null
 func open() -> void:
 	if visible: return
 	_was_paused = get_tree().paused
@@ -51,6 +65,8 @@ func open() -> void:
 	$Center.visible = true
 	%HotkeySettings.visible = false
 	%PreferencesPanel.visible = false
+	%Surrender.visible = _can_surrender()
+	%Surrender.text = SURRENDER_TEXT
 	visible = true
 	%Resume.grab_focus()
 func close() -> void:

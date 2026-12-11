@@ -1,1 +1,43 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="#ffffff"><rect x="11" y="9" width="2" height="14" rx="1"/><ellipse cx="12" cy="4.5" rx="2.4" ry="3.5"/><ellipse cx="8.2" cy="9.5" rx="2.2" ry="3.4" transform="rotate(-35 8.2 9.5)"/><ellipse cx="15.8" cy="9.5" rx="2.2" ry="3.4" transform="rotate(35 15.8 9.5)"/><ellipse cx="8.2" cy="15" rx="2.2" ry="3.4" transform="rotate(-35 8.2 15)"/><ellipse cx="15.8" cy="15" rx="2.2" ry="3.4" transform="rotate(35 15.8 15)"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <title>Ripe wheat ear</title>
+  <g transform="scale(0.25)">
+    <g transform="rotate(24 47 48)">
+    <path d="M43 92 47 62 50 52 55 52 50 69 49 91Z" fill="#514d43"/>
+    <path d="M45 90 49 62 52 54 53 55 48 89Z" fill="#eee9da"/>
+    <path d="M32 28 27 14 35 24 37 31Z" fill="#d9d2be"/>
+    <path d="M66 22 72 12 70 23 65 29Z" fill="#d9d2be"/>
+    <path d="M49 32 Q40 24 43 13 L48 3 Q58 12 58 22 Q58 29 51 34Z" fill="#aca28a" stroke="#514d43" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M46 25 Q43 15 48 6 Q48 15 52 19 L50 29Z" fill="#ffffff"/>
+    <g transform="translate(50 29) scale(-1 1)">
+    <path d="M-1 13 Q-1 4 5 -2 Q12 -7 20 -13 L20 -5 Q20 7 12 12 Q7 16 1 17Z" fill="#d9d2be" stroke="#514d43" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M2 11 Q1 3 7 -2 L18 -10 Q13 0 7 5Z" fill="#eee9da"/>
+    <path d="M12 6 Q16 1 19 -5 Q17 9 8 13 L2 15Z" fill="#aca28a"/>
+    </g>
+    <g transform="translate(50 24) scale(1 1)">
+    <path d="M-1 13 Q-1 4 5 -2 Q12 -7 20 -13 L20 -5 Q20 7 12 12 Q7 16 1 17Z" fill="#d9d2be" stroke="#514d43" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M2 11 Q1 3 7 -2 L18 -10 Q13 0 7 5Z" fill="#eee9da"/>
+    <path d="M12 6 Q16 1 19 -5 Q17 9 8 13 L2 15Z" fill="#aca28a"/>
+    </g>
+    <g transform="translate(50 47) scale(-0.95 0.95)">
+    <path d="M-1 13 Q-1 4 5 -2 Q12 -7 20 -13 L20 -5 Q20 7 12 12 Q7 16 1 17Z" fill="#d9d2be" stroke="#514d43" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M2 11 Q1 3 7 -2 L18 -10 Q13 0 7 5Z" fill="#eee9da"/>
+    <path d="M12 6 Q16 1 19 -5 Q17 9 8 13 L2 15Z" fill="#aca28a"/>
+    </g>
+    <g transform="translate(50 42) scale(0.97 0.97)">
+    <path d="M-1 13 Q-1 4 5 -2 Q12 -7 20 -13 L20 -5 Q20 7 12 12 Q7 16 1 17Z" fill="#d9d2be" stroke="#514d43" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M2 11 Q1 3 7 -2 L18 -10 Q13 0 7 5Z" fill="#eee9da"/>
+    <path d="M12 6 Q16 1 19 -5 Q17 9 8 13 L2 15Z" fill="#aca28a"/>
+    </g>
+    <g transform="translate(50 64) scale(-0.91 0.91)">
+    <path d="M-1 13 Q-1 4 5 -2 Q12 -7 20 -13 L20 -5 Q20 7 12 12 Q7 16 1 17Z" fill="#d9d2be" stroke="#514d43" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M2 11 Q1 3 7 -2 L18 -10 Q13 0 7 5Z" fill="#eee9da"/>
+    <path d="M12 6 Q16 1 19 -5 Q17 9 8 13 L2 15Z" fill="#aca28a"/>
+    </g>
+    <g transform="translate(50 59) scale(0.91 0.91)">
+    <path d="M-1 13 Q-1 4 5 -2 Q12 -7 20 -13 L20 -5 Q20 7 12 12 Q7 16 1 17Z" fill="#d9d2be" stroke="#514d43" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M2 11 Q1 3 7 -2 L18 -10 Q13 0 7 5Z" fill="#eee9da"/>
+    <path d="M12 6 Q16 1 19 -5 Q17 9 8 13 L2 15Z" fill="#aca28a"/>
+    </g>
+    </g>
+  </g>
+</svg>

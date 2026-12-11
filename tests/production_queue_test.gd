@@ -234,7 +234,8 @@ func owed_and_defeat() -> bool:
 	var iron: int = depot.iron-2*infantry.iron_cost-int(cargo.iron)
 	if not check(ai.spare(depot,&"energy") == energy and ai.spare(depot,&"iron") == iron,"The AI should count queued jobs as spent: %d E, %d I, not %d, %d" % [ai.spare(depot,&"energy"),ai.spare(depot,&"iron"),energy,iron]): return false
 	ai.free()
-	# Defeat: with no units and no funds, a paid job is still a unit to come; one waiting to be paid isn't.
+	# Defeat is losing every building (docs/END_SCREEN.md): with no units, funds or paid jobs, standing buildings
+	# still keep the side in the game.
 	for unit in get_nodes_in_group("units"):
 		if unit.team == "player": unit.team = "test_inactive"
 	for local in get_nodes_in_group("depots"):
@@ -243,9 +244,9 @@ func owed_and_defeat() -> bool:
 		local.iron = 0
 	game.outcome = ""
 	game._process(0)
-	if not check(not game.outcome.begins_with("DEFEAT"),"Paid jobs should keep the side in the game: %s" % game.outcome): return false
+	if not check(game.outcome.is_empty(),"Paid jobs and buildings should keep the side in the game: %s" % game.outcome): return false
 	barracks.head_paid = false
 	depot.head_paid = false
 	game._process(0)
-	if not check(game.outcome.begins_with("DEFEAT"),"Jobs nobody can pay for shouldn't keep the side in the game: '%s'" % game.outcome): return false
+	if not check(game.outcome.is_empty(),"Standing buildings should keep the side in the game: '%s'" % game.outcome): return false
 	return true

@@ -98,6 +98,41 @@ func _ready() -> void:
 	if is_instance_valid(depot): $DepotNetwork.select_depot(depot)
 	var setup = get_node_or_null("/root/MatchSetup")
 	if setup != null: setup.apply(self)
+## Sides that have had a building: only they can lose by having none left (First Contact's raiders never had one).
+var _had_buildings := {}
+## Whether a side has a building standing or going up: a finished one, or a construction site. Track, Farms and
+## their fields, and anything that moves (a Cargo truck or Hearth-Wain however deployed, a Sky-Pavilion or balloon)
+## are not buildings for this: a side that has only those left has lost (docs/END_SCREEN.md).
+func has_buildings(team: String) -> bool:
+	for group in ["selectable_buildings","construction_plans"]:
+		for node in get_tree().get_nodes_in_group(group):
+			if node.get("team") != team or node.is_queued_for_deletion(): continue
+			if not counts_as_building(node): continue
+			var health = node.get("health")
+			if health == null or health > 0: return true
+	return false
+## Whether a building or site keeps its side in the match (has_buildings).
+static func counts_as_building(node: Node) -> bool:
+	if node.get("kind") in [&"rail",&"farm"]: return false
+	for group in ["farms","units","mobile_supplies","air_balloons","sky_pavilions"]:
+		if node.is_in_group(group): return false
+	return true
+## A side gives up the match: the player from the pause menu's Surrender, an AI when it cannot come back
+## (enemy_player.gd should_concede).
+func concede(team: String) -> void:
+	lose(team,"concede")
+## Ends the match with `team` beaten, `why` being "buildings" or "concede". The first outcome stands. The line is
+## written from the player's side; spectating, it names the winning AI.
+func lose(team: String, why: String) -> void:
+	if not outcome.is_empty() or not team in ["player","enemy"]: return
+	if spectating:
+		var side := "the West" if team == "player" else "the East"
+		var reason := "%s concedes." % side if why == "concede" else "%s has no buildings left." % side
+		outcome = ("EAST AI WINS — " if team == "player" else "WEST AI WINS — ")+reason
+	elif team == "player":
+		outcome = "DEFEAT — you surrendered." if why == "concede" else "DEFEAT — you have no buildings left."
+	else:
+		outcome = "VICTORY — the enemy concedes." if why == "concede" else "VICTORY — the enemy has no buildings left."
 ## The AI playing the West start while spectating, or null.
 func player_ai() -> Node:
 	var node = get_node_or_null("PlayerAI")
@@ -157,36 +192,11 @@ func unit_died(unit: Node3D) -> void:
 	elif unit.team == "player": alert("%s lost" % hud.object_name(unit),unit.global_position,"","lost")
 func _process(_delta: float) -> void:
 	# First Contact's goal; a map with an enemy player is won by beating it (docs/ENEMY_AI.md).
-	if enemy_player() == null and not sandbox and ore_delivered > 0 and units_printed > 0 and enemies_killed > 0: outcome = "VICTORY — gather, print, fight complete!"
-	# Spectating, the side whose AI has nothing left loses; the AIs' own messages are written for a player.
-	if spectating:
-		var west := player_ai()
-		var east := enemy_player()
-		if west != null and west.defeated: outcome = "EAST AI WINS — the West has nothing left."
-		elif east != null and east.defeated: outcome = "WEST AI WINS — the East has nothing left."
-		return
-	var players := 0
-	for unit in get_tree().get_nodes_in_group("units"):
-		if unit.team == "player": players += 1
-	var recovery := false
-	for local in get_tree().get_nodes_in_group("depots"):
-		if local.team != "player": continue
-		# A queued job is a unit to come once it is paid for (docs/PRODUCTION_QUEUE.md); one waiting to be paid counts
-		# only through the funds checks.
-		var started: bool = local.queue > 0 and local.head_paid
-		if local.is_in_group("keeps"):
-			if started or local.food >= 30: recovery = true
-		elif started or ((local.energy >= local.rules.depot_energy_cost or local.generation_rate() > 0) and local.iron >= local.rules.depot_iron_cost): recovery = true
-	for local in get_tree().get_nodes_in_group("depots"):
-		if local.team == "player" and local.construction_infantry_pending: recovery = true
-	for building in get_tree().get_nodes_in_group("production_buildings"):
-		if not building.source_friendly(): continue
-		if building.queue > 0 and building.head_paid: recovery = true
-		for scene in building.stats.unit_scenes:
-			var stats = building.unit_stats_for(scene)
-			var labor_ok: bool = building.assigned_depot.food >= stats.food_cost if stats.food_cost > 0 else (building.assigned_depot.energy >= stats.energy_cost or building.assigned_depot.generation_rate() > 0)
-			if labor_ok and building.assigned_depot.iron >= stats.iron_cost: recovery = true
-	if players == 0 and not recovery: outcome = "DEFEAT — no units or local production funds remaining."
+	if outcome.is_empty() and enemy_player() == null and not sandbox and ore_delivered > 0 and units_printed > 0 and enemies_killed > 0: outcome = "VICTORY — gather, print, fight complete!"
+	# The official win conditions (docs/END_SCREEN.md): a side that has no buildings left has lost.
+	for team in ["player","enemy"]:
+		if has_buildings(team): _had_buildings[team] = true
+		elif _had_buildings.get(team,false): lose(team,"buildings")
 ## The track piece type being laid, and which of its ends joins the track.
 ## Track-laying keys (docs/RAIL_PLANNING.md): Enter lays the suggested path and Backspace takes back the second
 ## building, or the first when there is no second. They belong to track laying while it is armed: button shortcuts

@@ -656,7 +656,12 @@ func update_depot_panels() -> void:
 	if not is_equal_approx(depot_panel.offset_top,panel_top): depot_panel.offset_top = panel_top
 	var body = depot_panel.get_node("Body")
 	body.get_node("Title").text = "%s · ENERGY" % str(depot.name).to_upper()
-	body.get_node("Stock/Value").text = "%s / %s E" % [grouped(depot.energy),grouped(depot.storage_capacity)]
+	# The bar fills towards the energy ceiling, where the Generators pause; with no ceiling, the storage.
+	var cap: int = mini(depot.energy_ceiling,depot.storage_capacity)
+	body.get_node("Stock/Value").text = "%s / %s E" % [grouped(depot.energy),grouped(cap)]
+	var bar: ProgressBar = body.get_node("StockBar")
+	bar.max_value = maxf(cap,1.0)
+	bar.value = minf(depot.energy,cap)
 	var ceiling: HSlider = body.get_node("CeilingSlider")
 	var coal: HSlider = body.get_node("CoalSlider")
 	ceiling.max_value = depot.storage_capacity
@@ -668,16 +673,14 @@ func update_depot_panels() -> void:
 	if coal.value != depot.coal_reserve: coal.set_value_no_signal(depot.coal_reserve)
 	body.get_node("Ceiling/Value").text = "No ceiling" if depot.energy_ceiling >= depot.storage_capacity else "%s E" % grouped(depot.energy_ceiling)
 	body.get_node("Coal/Value").text = grouped(depot.coal_reserve)
-	var generators: Array[Node3D] = depot.assigned_generators()
+	# Generators and the Hydro Dams banking into this Depot, all together.
+	var sources: Array[Node3D] = depot.energy_sources()
 	var rate: float = depot.generation_rate()
-	var bar: ProgressBar = body.get_node("Rate")
-	bar.max_value = maxf(depot.peak_generation_rate(),0.001)
-	bar.value = rate
-	body.get_node("Banking/Value").text = "+%.1f E/s" % rate if rate > 0 else ("0 E/s" if not generators.is_empty() else "No Generators")
-	# Stopped: say why, from the first Generator that is not running.
+	body.get_node("Banking/Value").text = "+%.1f E/s" % rate if rate > 0 else ("0 E/s" if not sources.is_empty() else "No Generators")
+	# Stopped: say why, from the first Generator or Dam.
 	var note := ""
-	if generators.is_empty(): note = "Build a Generator in this Depot's range to bank energy here."
-	elif rate <= 0: note = generators[0].describe_state()
+	if sources.is_empty(): note = "Build a Generator in this Depot's range to bank energy here."
+	elif rate <= 0: note = sources[0].describe_state()
 	var note_label: Label = body.get_node("Note")
 	note_label.visible = not note.is_empty()
 	note_label.text = note

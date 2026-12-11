@@ -217,6 +217,7 @@ Under its buttons, AUDIO has the Master, Music and Voice sliders, the same as th
 - **Resume (Esc).** A game that was already paused from the playtest panel stays paused.
 - **Restart match:** the same match again.
 - **Main menu.**
+- **Surrender:** asks once more, then concedes the match, and the defeat banner follows (docs/END_SCREEN.md). Only in an undecided match against an AI.
 - **Quit game.**
 
 **Code:** `scripts/ui/pause_menu.gd`. The `PauseMenu` node is saved in `scenes/ui/skirmish_hud.tscn`.
