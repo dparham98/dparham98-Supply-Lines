@@ -673,13 +673,14 @@ func update_depot_panels() -> void:
 	if coal.value != depot.coal_reserve: coal.set_value_no_signal(depot.coal_reserve)
 	body.get_node("Ceiling/Value").text = "No ceiling" if depot.energy_ceiling >= depot.storage_capacity else "%s E" % grouped(depot.energy_ceiling)
 	body.get_node("Coal/Value").text = grouped(depot.coal_reserve)
-	var generators: Array[Node3D] = depot.assigned_generators()
+	# Generators and the Hydro Dams banking into this Depot, all together.
+	var sources: Array[Node3D] = depot.energy_sources()
 	var rate: float = depot.generation_rate()
-	body.get_node("Banking/Value").text = "+%.1f E/s" % rate if rate > 0 else ("0 E/s" if not generators.is_empty() else "No Generators")
-	# Stopped: say why, from the first Generator that is not running.
+	body.get_node("Banking/Value").text = "+%.1f E/s" % rate if rate > 0 else ("0 E/s" if not sources.is_empty() else "No Generators")
+	# Stopped: say why, from the first Generator or Dam.
 	var note := ""
-	if generators.is_empty(): note = "Build a Generator in this Depot's range to bank energy here."
-	elif rate <= 0: note = generators[0].describe_state()
+	if sources.is_empty(): note = "Build a Generator in this Depot's range to bank energy here."
+	elif rate <= 0: note = sources[0].describe_state()
 	var note_label: Label = body.get_node("Note")
 	note_label.visible = not note.is_empty()
 	note_label.text = note
