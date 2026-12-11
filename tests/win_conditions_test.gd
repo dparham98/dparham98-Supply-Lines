@@ -1,7 +1,8 @@
 extends SceneTree
 # Headless: the official win conditions (docs/END_SCREEN.md).
 # - A side stays in the match while it has a building; losing its last one loses the match, for the enemy (VICTORY)
-#   and for the player (DEFEAT). A side that never had a building is not beaten by having none.
+#   and for the player (DEFEAT). A side that never had a building is not beaten by having none. Farms, track and
+#   anything that moves (deployed trucks, a pitched Hearth-Wain, a Sky-Pavilion) do not keep a side in.
 # - Conceding loses it too: the AI concedes with no headquarters, nothing to found one and a token army; the player
 #   surrenders from the pause menu with two clicks. The first outcome stands.
 # - Spectating, the line names the winning AI.
@@ -50,11 +51,40 @@ func run() -> void:
 	game.concede("player")
 	if not check(game.outcome.begins_with("VICTORY"),"A later concession should not change the outcome: %s" % game.outcome): return
 
-	# The player losing every building.
+	# The player losing every real building, with only things that are not buildings for this left: a Farm, a deployed
+	# Cargo truck, a pitched Hearth-Wain, a Depot Truck and a Sky-Pavilion.
 	game.outcome = ""
+	var home: Vector3 = buildings("player")[0].global_position
 	for node in buildings("player"): node.free()
+	await frames(1)
+	var farm: Node3D = load("res://scenes/gameplay/farm.tscn").instantiate()
+	farm.team = "player"
+	farm.position = home
+	game.get_node("Entities/Buildings").add_child(farm)
+	farm.set_process(false)
+	var movers := []
+	for path in ["cargo_vehicle","hearth_wain","depot_truck","sky_pavilion"]:
+		var unit: Node3D = load("res://scenes/gameplay/%s.tscn" % path).instantiate()
+		unit.team = "player"
+		unit.position = home+Vector3(6.0*movers.size()+6.0,0,6)
+		game.get_node("Entities/Units").add_child(unit)
+		unit.set_process(false)
+		unit.set_physics_process(false)
+		if "deployed" in unit: unit.deployed = true
+		movers.append(unit)
+	await frames(1)
+	if not check(farm.is_in_group("selectable_buildings") and farm.health > 0,"The Farm should stand as a building that can be attacked"): return
+	for node in [farm]+movers:
+		if not check(not game.counts_as_building(node),"%s should not keep a side in the match" % node.name): return
+	var site: Node = load("res://scenes/gameplay/construction_plan.tscn").instantiate()
+	site.kind = &"farm"
+	if not check(not game.counts_as_building(site),"A Farm site should not keep a side in the match"): return
+	site.kind = &"house"
+	if not check(game.counts_as_building(site),"Another building's site should keep a side in the match"): return
+	site.free()
+	if not check(not game.has_buildings("player"),"A Farm, deployed trucks, a pitched Wain and a Sky-Pavilion are not buildings"): return
 	game._process(0)
-	if not check(game.outcome == "DEFEAT — you have no buildings left.","Losing the player's last building: '%s'" % game.outcome): return
+	if not check(game.outcome == "DEFEAT — you have no buildings left.","Losing the player's last real building: '%s'" % game.outcome): return
 
 	# The AI concedes when the match is lost in all but name (Two Lakes starts it with its AI and a Depot).
 	await load_game("lakes_skirmish")
