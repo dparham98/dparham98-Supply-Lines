@@ -191,11 +191,24 @@ func run() -> void:
 	rules.autocast_fell_radius_cells = 2
 	var spot: Vector2i = ground.get_tile_at_position(worker.global_position)
 	var standing := patch(spot,2)
-	var beyond := patch(spot,5)-standing
+	# It fells whole 2 x 2 stands (docs/FOREST_STANDS.md): those with a cell in its circle, and no others.
+	var inside := {}
+	var wood := 0
+	for z in range(spot.y-2,spot.y+3):
+		for x in range(spot.x-2,spot.x+3):
+			var cell := Vector2i(x,z)
+			if spot.distance_squared_to(cell) <= 4 and ground.forest_amount(cell) > 0 and not inside.has(ground.stand_of(cell)):
+				inside[ground.stand_of(cell)] = true
+				wood += ground.forest_amount(cell)
+	var beyond := 0
+	for z in range(spot.y-5,spot.y+6):
+		for x in range(spot.x-5,spot.x+6):
+			var cell := Vector2i(x,z)
+			if spot.distance_squared_to(cell) <= 25 and ground.forest_amount(cell) > 0 and not inside.has(ground.stand_of(cell)): beyond += 1
 	if not check(standing >= 1,"No forest round the worker"): return
 	var wood_before: int = depot.wood
 	if not check(step([worker],3.0,func(): return worker.order == "fell"),"The idle worker should start felling on its own: '%s'" % worker.state): return
-	if not check(step([worker],standing*rules.forest_wood_per_tile/float(worker.harvest_amount)*worker.harvest_interval+90.0,func(): return patch(spot,2) == 0 and worker.order == "idle"),"Autocast should clear round its spot: %d cells left, state '%s'" % [patch(spot,2),worker.state]): return
+	if not check(step([worker],wood/float(worker.harvest_amount)*worker.harvest_interval+90.0,func(): return patch(spot,2) == 0 and worker.order == "idle"),"Autocast should clear round its spot: %d cells left, state '%s'" % [patch(spot,2),worker.state]): return
 	if not check(patch(spot,5) == beyond and depot.wood == wood_before,"It should stop at the radius and keep no wood: %d of %d beyond, wood %d" % [patch(spot,5),beyond,depot.wood-wood_before]): return
 	step([worker],3.0,func(): return false)
 	if not check(worker.order == "idle","With its patch clear it should stay idle, not wander into the forest: '%s'" % worker.order): return
