@@ -375,23 +375,23 @@ func _forget_job(index: int) -> void:
 	if pending[index] == "train":
 		var nth := pending.slice(0,index).count("train")
 		if nth < train_lines.size(): train_lines.remove_at(nth)
+## Energy a second banked into this Depot now: its Generators and the Hydro Dams it covers, all together.
 func generation_rate() -> float:
 	var total := 0.0
-	for generator in assigned_generators(): total += generator.output_rate()
+	for source in energy_sources(): total += source.output_rate()
 	return total
+## Everything that banks energy into this Depot: its Generators, then the Hydro Dams banking into it (a Dam out of
+## its range charges its own capacitor instead, so it is not one).
+func energy_sources() -> Array[Node3D]:
+	var found := assigned_generators()
+	for dam in get_tree().get_nodes_in_group("hydro_dams"):
+		if dam.assigned_depot == self and dam.health > 0 and dam.source_valid(): found.append(dam)
+	return found
 func assigned_generators() -> Array[Node3D]:
 	var found: Array[Node3D] = []
 	for generator in get_tree().get_nodes_in_group("energy_generators"):
 		if generator.assigned_depot == self and generator.health > 0: found.append(generator)
 	return found
-## The most its Generators could bank at once, each burning its faster fuel: the Depot panel's bar is
-## measured against it.
-func peak_generation_rate() -> float:
-	var total := 0.0
-	for generator in assigned_generators():
-		var rules = generator.fuel_rules
-		total += maxf(float(rules.wood_output)/rules.wood_seconds,float(rules.coal_output)/rules.coal_seconds)
-	return total
 func update_capture(_delta: float) -> void:
 	# Depot/Keep capture mechanic removed; hubs are destroyed rather than captured.
 	capture_progress = 0.0
