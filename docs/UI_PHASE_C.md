@@ -14,7 +14,7 @@ The plan called for a reusable status scene placed in each actor's scene. Instea
 
 | Mark | When |
 | --- | --- |
-| Health bar in the team colour | Damaged, selected or hovered, or **Alt** held |
+| Health bar, always green (mana bar under it blue) | Damaged, selected or hovered, or **Alt** held |
 | Name above the bar | Alt held |
 | Production progress (teal, no text) | Depot or production building with something queued |
 | Carried cargo (resource colour) | Infantry carrying materials |
@@ -51,7 +51,7 @@ Alt is the Input Map action `map_show_all`.
 
 - `tests/map_status_test.gd` (headless) checks:
   - labels hidden at runtime;
-  - the health bar rules (full health, damaged, selected, hovered, Alt);
+  - the health bar rules (full health, damaged, selected, hovered, Alt), and that every health bar is green whoever owns it (`MapOverlay.HEALTH`, the HUD's green; play-test of 2026-12-10), while a Sentinel's mana bar stays blue;
   - progress only while producing;
   - the storage warning at and below 90%;
   - the under-attack window;

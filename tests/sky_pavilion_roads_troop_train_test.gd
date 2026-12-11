@@ -170,6 +170,15 @@ func railhead() -> bool:
 	var side: Vector3 = (end.out as Vector3).cross(Vector3.UP).normalized()
 	var spot: Vector3 = end.position-end.out*3.0+side*(2.0+far_piece.half_width()+1.0)
 	if not check(spot.distance_to(keep.global_position) > SupplySource.radius(keep),"The Railhead stands beyond the Keep's range: %.1f m" % spot.distance_to(keep.global_position)): return false
+	# Its plan preview names the Keep, never a Depot: the Knights have none (play-test of 2026-12-10).
+	game.global_plan_kind = &"railhead"
+	network.update_global_preview(spot)
+	var preview: String = network.placement_text
+	network.update_global_preview(keep.global_position+Vector3(0,0,SupplySource.radius(keep)-4.0))
+	var in_range: String = network.placement_text
+	game.global_plan_kind = &""
+	if not check(not preview.contains("Depot") and preview.contains("No Keep range here") and not preview.contains(" E "),"A Knights Railhead's preview beyond the Keep's range should name the Keep, not a Depot, and show no Energy: '%s'" % preview): return false
+	if not check(in_range.contains("In range: ") and not in_range.contains(" E ") and not in_range.contains("Depot"),"Inside the Keep's range it should show the Keep's stock without Energy: '%s'" % in_range): return false
 	# Open ground away from the track: refused.
 	var away := Vector3.INF
 	for angle in range(0,360,20):
@@ -354,7 +363,7 @@ func balloon() -> bool:
 	hud._process(0.0)
 	if not check(game.pending_unit_command == "launch_balloon" and hud.balloon_keep() == keep,"Launch balloon should arm for the Keep"): return false
 	if not check(hud.pick_prompt().begins_with("LAUNCH BALLOON") and hud.load_tiles.visible and hud.manifest_panel.visible,"The Load tiles and manifest should show"): return false
-	if not check(not hud.load_tiles.get_node("Energy").visible and hud.load_tiles.get_node("Food").visible and hud.load_tiles.get_node("Coal").visible,"Food, Wood, Iron and Coal fly; Energy doesn't"): return false
+	if not check(not hud.load_tiles.has_node("Energy") and hud.load_tiles.get_node("Food").visible and hud.load_tiles.get_node("Coal").visible,"Food, Wood, Iron and Coal fly; Energy doesn't"): return false
 	hud.edit_manifest(&"food")
 	hud.edit_manifest(&"coal")
 	hud.edit_manifest(&"iron",true)

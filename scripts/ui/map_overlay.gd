@@ -141,7 +141,7 @@ func team_color(node: Node) -> Color:
 	return TEAM_COLORS.get(str(node.get("team")),TEAM_COLORS["neutral"])
 # What to draw for one actor; tests read this instead of pixels.
 func status_for(node: Node3D) -> Dictionary:
-	var entry := {node = node, health = -1.0, health_text = "", mana = -1.0, mana_tick = -1.0, progress = -1.0, icons = [], badges = [], capture = -1.0, carry = {}, storage = {}, crate = {}, pips = [], readout = {}}
+	var entry := {node = node, health = -1.0, health_color = HEALTH, health_text = "", mana = -1.0, mana_tick = -1.0, progress = -1.0, icons = [], badges = [], capture = -1.0, carry = {}, storage = {}, crate = {}, pips = [], readout = {}}
 	# Crates on the map always show their fill; vehicles show one pip per crate slot.
 	if node.is_in_group("supply_crates"):
 		entry.crate = {color = RESOURCE_COLORS.get(node.resource_kind,CRATE_COLOR), ratio = float(node.amount)/node.CAPACITY}
@@ -409,7 +409,7 @@ func _draw() -> void:
 		var x := top.x-bar_width/2
 		if entry.health >= 0:
 			draw_rect(Rect2(x,y,bar_width,4),TRACK)
-			draw_rect(Rect2(x,y,bar_width*clampf(entry.health,0,1),4),team_color(node))
+			draw_rect(Rect2(x,y,bar_width*clampf(entry.health,0,1),4),entry.health_color)
 			if not entry.health_text.is_empty(): draw_string_outline(font,Vector2(x+bar_width+4,y+6),entry.health_text,HORIZONTAL_ALIGNMENT_LEFT,-1,11,3,Color(0.08,0.06,0.05))
 			if not entry.health_text.is_empty(): draw_string(font,Vector2(x+bar_width+4,y+6),entry.health_text,HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color(0.96,0.94,0.83))
 			if show_all(): draw_string(font,Vector2(x,y-4),hud_name(node),HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color(0.9,0.93,0.94))
@@ -485,6 +485,8 @@ func selected_truck() -> Node3D:
 const REFUSED := Color(1,0.5,0.44)
 ## A Grail Sentinel's mana bar, as on its HUD row.
 const MANA := Color(0.36,0.56,1)
+## Every health bar, on any side's unit or building, at any health: the HUD's green (play-test of 2026-12-10).
+const HEALTH := Color(0.364,0.674,0.469)
 func draw_armed(camera: Camera3D, font: Font) -> void:
 	var kind := armed_kind()
 	if kind.is_empty(): return
@@ -557,7 +559,7 @@ func update_hover_card(mouse: Vector2) -> void:
 	var line := ""
 	var ratio := -1.0
 	if node.is_in_group("supply_crates"):
-		line = "%d / %d · not Depot storage\nVehicles load it · workers fill or gather" % [node.amount,node.CAPACITY]
+		line = "%d / %d · not %s storage\nVehicles load it · workers fill or gather" % [node.amount,node.CAPACITY,SupplySource.store_name(get_tree(),"player")]
 		ratio = float(node.amount)/node.CAPACITY
 	elif node.is_in_group("coal_cells"):
 		line = "%d left here · %d in this field" % [node.remaining,node.field_remaining()]
