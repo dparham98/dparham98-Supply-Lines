@@ -1,0 +1,60 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://scripts/ui/menu_skin_gallery.gd" id="gallery_script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/main_menu.tscn" id="menu"]
+[ext_resource type="Resource" path="res://assets/ui/menu_skins/rail_yard/rail_yard.tres" id="rail_yard"]
+[ext_resource type="Resource" path="res://assets/ui/menu_skins/brass_and_glass/brass_and_glass.tres" id="brass_and_glass"]
+[ext_resource type="Resource" path="res://assets/ui/menu_skins/field_map/field_map.tres" id="field_map"]
+[ext_resource type="Resource" path="res://assets/ui/menu_skins/command_glass/command_glass.tres" id="command_glass"]
+[ext_resource type="Theme" path="res://assets/ui/supply_lines_theme.tres" id="ui_theme"]
+[sub_resource type="StyleBoxFlat" id="picker_panel"]
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+bg_color = Color(0,0,0,0.78)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1,1,1,0.25)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+[node name="MenuSkinGallery" type="Node"]
+editor_description = "Press F6 here to see the main menu in each skin option (docs/MENU_SKINS.md): pick one in the corner, or step through them with Page Up and Page Down. A tool for choosing the menu's look, not part of the game."
+script = ExtResource("gallery_script")
+menu_scene = ExtResource("menu")
+skins = Array[Resource]([ExtResource("rail_yard"), ExtResource("brass_and_glass"), ExtResource("field_map"), ExtResource("command_glass")])
+[node name="Picker" type="CanvasLayer" parent="."]
+layer = 90
+[node name="Panel" type="PanelContainer" parent="Picker"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -372.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = 120.0
+grow_horizontal = 0
+theme = ExtResource("ui_theme")
+theme_override_styles/panel = SubResource("picker_panel")
+[node name="Body" type="VBoxContainer" parent="Picker/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+[node name="Heading" type="Label" parent="Picker/Panel/Body"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1,1,1,0.7)
+theme_override_font_sizes/font_size = 12
+text = "MENU SKIN · Page Up / Page Down"
+[node name="Skins" type="OptionButton" parent="Picker/Panel/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+[node name="About" type="Label" parent="Picker/Panel/Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(336,0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1,1,1,0.75)
+theme_override_font_sizes/font_size = 12
+autowrap_mode = 3

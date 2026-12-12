@@ -1,7 +1,7 @@
 [gd_scene format=3]
 [ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="menu_script"]
 [ext_resource type="Theme" path="res://assets/ui/supply_lines_theme.tres" id="ui_theme"]
-[ext_resource type="Texture2D" path="res://assets/maps/source_map.png" id="map"]
+[ext_resource type="PackedScene" path="res://scenes/ui/menu_background.tscn" id="background"]
 [ext_resource type="PackedScene" path="res://scenes/ui/volume_settings.tscn" id="volume"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hotkey_settings.tscn" id="hotkeys"]
 [ext_resource type="PackedScene" path="res://scenes/ui/preferences_panel.tscn" id="preferences"]
@@ -131,16 +131,6 @@ variation_embolden = 0.6
 [sub_resource type="FontVariation" id="title_font"]
 spacing_glyph = 10
 variation_embolden = 0.9
-[sub_resource type="Gradient" id="vignette_gradient"]
-offsets = PackedFloat32Array(0,0.5,1)
-colors = PackedColorArray(0,0,0,0,0,0,0,0.25,0,0,0,0.9)
-[sub_resource type="GradientTexture2D" id="vignette"]
-gradient = SubResource("vignette_gradient")
-width = 256
-height = 256
-fill = 1
-fill_from = Vector2(0.5,0.45)
-fill_to = Vector2(1.05,1.05)
 [sub_resource type="Gradient" id="glow_gradient"]
 offsets = PackedFloat32Array(0,1)
 colors = PackedColorArray(1,0.58,0.22,0.42,1,0.58,0.22,0)
@@ -185,46 +175,9 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("ui_theme")
 script = ExtResource("menu_script")
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" parent="." instance=ExtResource("background")]
+unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-color = Color(0.05,0.045,0.04,1)
-[node name="Map" type="TextureRect" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-modulate = Color(0.3,0.27,0.23,1)
-texture = ExtResource("map")
-expand_mode = 1
-stretch_mode = 6
-[node name="Shade" type="ColorRect" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-color = Color(0.03,0.025,0.02,0.5)
-[node name="Vignette" type="TextureRect" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-texture = SubResource("vignette")
-expand_mode = 1
 [node name="Center" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 15

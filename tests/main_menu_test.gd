@@ -5,6 +5,7 @@ extends SceneTree
 # first. The sandbox clears the East start and switches its AI off. Spectating switches on the West AI, lifts the
 # fog for the view and leaves the HUD only inspecting. The pause menu's Main menu goes back to the menu. Choosing the
 # Knights puts a Keep and two Forester Maidens at the West start in place of the Cyborg start.
+# The menu's background is a looping clip (a placeholder over Two Lakes), never the first map's picture.
 # The menu opens on its front screen, whose tiles (and their keys) open VS AI, the ladder, custom games and the options;
 # Esc goes back. Your side's card shows the Ubermech for the Cyborgs (firing its laser and pod volley) and the Round Table Marine for the Knights (inspecting his carbine). The
 # ladder searches without finding anyone, its faction locked while it does, and Practice vs AI plays the queued faction.
@@ -52,6 +53,18 @@ func menu_opened() -> Control:
 func select(option: OptionButton, index: int) -> void:
 	option.select(index)
 	option.item_selected.emit(index)
+## The background: a muted clip that loops over its poster, covering the screen, and not the first map's picture
+## anywhere in the menu (docs/MAIN_MENU.md, The background).
+func check_background(menu: Control) -> bool:
+	var background: Control = menu.get_node("%Background")
+	var video: VideoStreamPlayer = background.get_node("%Video")
+	if not check(video.stream is VideoStreamTheora and video.loop and video.volume_db <= -60.0,"The menu's background loops a muted clip"): return false
+	if not check(background.playing(),"The clip plays behind the front screen"): return false
+	if not check(background.get_node("%Poster").texture != null,"A poster shows under the clip"): return false
+	if not check(video.size.x >= background.size.x-1 and video.size.y >= background.size.y-1 and is_equal_approx(video.size.x/video.size.y,background.video_aspect),"The clip covers the screen in its own shape: %s on %s" % [video.size,background.size]): return false
+	for node in menu.find_children("*","TextureRect",true,false):
+		if not check(node.texture == null or node.texture.resource_path != "res://assets/maps/source_map.png","No part of the menu shows the first map: %s" % node.get_path()): return false
+	return true
 ## The front screen and the screens its tiles open, each one's card, the ladder's search and the lobbies.
 func check_screens(menu: Control) -> bool:
 	if not check(menu.screen == "Front" and menu.get_node("%Front").visible and not menu.get_node("%Skirmish").visible,"The menu opens on its front screen"): return false
@@ -173,6 +186,7 @@ func run() -> void:
 	var menu := await open_menu()
 	if not check(menu != null and menu.name == "MainMenu","The menu should open"): return
 	if not check(menu.mode == "ai" and menu.get_node("%ModeAI").button_pressed,"The menu starts on one AI opponent"): return
+	if not check_background(menu): return
 	if not await check_screens(menu): return
 	# The factions: Cyborgs first, chosen; the Knights open on both rows, since the Knights AI plays them.
 	for name in ["PlayerFaction","EnemyFaction"]:

@@ -1,0 +1,74 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://scripts/ui/menu_background.gd" id="background_script"]
+[ext_resource type="Texture2D" path="res://assets/ui/menu/menu_background_poster.jpg" id="poster"]
+[ext_resource type="VideoStreamTheora" path="res://assets/ui/menu/menu_background.ogv" id="clip"]
+[sub_resource type="Gradient" id="vignette_gradient"]
+offsets = PackedFloat32Array(0,0.5,1)
+colors = PackedColorArray(0,0,0,0,0,0,0,0.25,0,0,0,0.9)
+[sub_resource type="GradientTexture2D" id="vignette"]
+gradient = SubResource("vignette_gradient")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5,0.45)
+fill_to = Vector2(1.05,1.05)
+[node name="MenuBackground" type="Control"]
+editor_description = "The picture behind the main menu and the loading screen (docs/MAIN_MENU.md, The background): Video loops a clip over Poster, its first frame, dimmed by Shade and Vignette so the menu reads over it. The clip is a placeholder, slow pans over Two Lakes: to put in the final animation, give Video a new stream (an Ogg Theora .ogv; Godot doesn't play GIFs) and Poster its first frame. menu_background.gd scales the clip to cover the screen and starts it."
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("background_script")
+[node name="Base" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.05,0.045,0.04,1)
+[node name="Poster" type="TextureRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("poster")
+expand_mode = 1
+stretch_mode = 6
+[node name="Video" type="VideoStreamPlayer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 1280.0
+offset_bottom = 720.0
+mouse_filter = 2
+stream = ExtResource("clip")
+volume_db = -80.0
+expand = true
+loop = true
+[node name="Shade" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.03,0.025,0.02,0.45)
+[node name="Vignette" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("vignette")
+expand_mode = 1

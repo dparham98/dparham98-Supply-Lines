@@ -17,6 +17,37 @@ Asked for on 2026-12-10: the Hotkeys menu redone in StarCraft II's style with th
 preferences the player can save (docs/SETTINGS.md, Gameplay), and replays with a StarCraft II-like replay viewer
 (docs/REPLAYS.md).
 
+## The background
+
+Asked for on 2026-12-12: a different background, since the first map (First Contact's picture, `source_map.png`)
+shouldn't be anywhere in the game, ready for the animation (a GIF or a looped video) that will replace it.
+
+The menu and the loading screen are drawn over `scenes/ui/menu_background.tscn`: a clip that loops (its **Video**,
+a VideoStreamPlayer) over its first frame (its **Poster**), dimmed by a shade and a vignette so the menu reads over
+it. `scripts/ui/menu_background.gd` scales the clip to cover the screen in its own shape and starts it, muted. The
+loading screen shows only the poster: building a match stalls the game for a moment, and a stalled clip would
+stutter.
+
+**The clip is a placeholder:** 30 seconds of slow pushes and drifts over three views of Two Lakes, cross-fading from
+one to the next and from the last back to the first, so it loops without a cut
+(`assets/ui/menu/menu_background.ogv`, 1280×720 at 24 frames a second, and `menu_background_poster.jpg`). The views
+are rendered by `scripts/tools/render_menu_background.gd` and made into the clip by
+`scripts/tools/make_menu_background_loop.py`; both say how to run them. A real flight round the map would look
+better, but this container renders the whole map at about 15 seconds a frame.
+
+**Putting in the final animation:**
+
+1. Godot plays Ogg Theora video (`.ogv`), not GIFs or MP4s. Convert the animation with ffmpeg, for example
+   `ffmpeg -i animation.gif -c:v libtheora -q:v 7 -an menu_background.ogv` (or from a video file the same way). A
+   clip that should loop must end where it starts.
+2. Save its first frame as the poster, for example `ffmpeg -i menu_background.ogv -frames:v 1 poster.jpg`.
+3. Replace `assets/ui/menu/menu_background.ogv` and `menu_background_poster.jpg` with them (or give the Video and
+   Poster nodes of `menu_background.tscn` the new files). If the animation isn't 16:9, set the scene's
+   `video_aspect` to its width over its height.
+
+The HUD's minimap still starts from `source_map.png`: it is First Contact's own minimap, which Two Lakes and the
+balanced map replace with theirs, and First Contact isn't offered in the menu.
+
 ## The front screen
 
 The game opens on `scenes/ui/main_menu.tscn` (the project's main scene, so **F5** opens the menu). Two Lakes still
@@ -27,7 +58,7 @@ has no map editor). Each tile has a render, a line
 on what it opens and its key. Pointing at a tile or focusing it lights it: the glow behind comes up, the art lifts and
 the title brightens (`scripts/ui/menu_tile.gd`). The frames are the HUD's art-deco frame, `assets/ui/hud_frame.png`,
 drawn by `scenes/ui/deco_frame.tscn` in two nine-patch halves so the corners and the emblem keep their shape at any
-size.
+size. Four skins that would give the menu a look of its own instead are offered in docs/MENU_SKINS.md.
 
 | Tile | Key | Opens |
 | --- | --- | --- |
@@ -226,6 +257,9 @@ Under its buttons, AUDIO has the Master, Music and Voice sliders, the same as th
 
 `tests/main_menu_test.gd` (headless) checks:
 
+- the background loops a muted clip over its poster, covering the screen in its own shape, and nothing in the menu
+  shows the first map's picture (`tests/loading_screen_test.gd` checks the loading screen shows the poster with the
+  clip off);
 - the menu opens on its front screen, each tile and the L key open their screens, and Esc and Back come back to the
   front, focusing the tile;
 - the Map editor tile (key E) opens the map editor, and its Exit comes back to the front screen with the tile focused;

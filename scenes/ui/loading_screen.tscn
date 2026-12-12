@@ -1,7 +1,7 @@
 [gd_scene format=3]
 [ext_resource type="Script" path="res://scripts/ui/loading_screen.gd" id="loading_script"]
 [ext_resource type="Theme" path="res://assets/ui/supply_lines_theme.tres" id="ui_theme"]
-[ext_resource type="Texture2D" path="res://assets/maps/source_map.png" id="map"]
+[ext_resource type="PackedScene" path="res://scenes/ui/menu_background.tscn" id="background"]
 [sub_resource type="StyleBoxFlat" id="menu_panel"]
 content_margin_left = 36.0
 content_margin_top = 28.0
@@ -48,36 +48,10 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("ui_theme")
-[node name="Background" type="ColorRect" parent="Screen"]
+[node name="Background" parent="Screen" instance=ExtResource("background")]
+unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-color = Color(0.05,0.045,0.04,1)
-[node name="Map" type="TextureRect" parent="Screen"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-modulate = Color(0.42,0.38,0.33,1)
-texture = ExtResource("map")
-expand_mode = 1
-stretch_mode = 6
-[node name="Shade" type="ColorRect" parent="Screen"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-color = Color(0.03,0.025,0.02,0.45)
+play_video = false
 [node name="Center" type="CenterContainer" parent="Screen"]
 layout_mode = 1
 anchors_preset = 15
