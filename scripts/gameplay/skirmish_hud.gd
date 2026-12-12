@@ -1793,7 +1793,7 @@ func _fill_contents() -> void:
 				explain(balloon_button,not refusal.is_empty(),refusal)
 				var pavilion: UnitStats = node.unit_stats_for_kind("sky_pavilion")
 				show_production("FoundKeep","Found Keep",pavilion.energy_cost,pavilion.iron_cost,node,pavilion.food_cost,pavilion.wood_cost,pavilion.unit_id)
-				card.get_node("FoundKeep").set_meta("detail","Charters a Sky-Pavilion (%s s prep, %d health, 1 housing) to land you have explored where a Keep could stand. It flies there and unfolds into an empty Keep with a Forester Maiden; if the site is blocked when it lands, it sets down %d Wood and %d Iron and the Maiden instead. Shot down, it drops nothing." % [_seconds(pavilion.build_seconds),pavilion.max_health,pavilion.wood_cost,pavilion.iron_cost])
+				card.get_node("FoundKeep").set_meta("detail","Charters a Sky-Pavilion (%s s prep, %d health, 1 housing) to land you have explored where a Keep could stand. It flies there and sets down a Keep site that is already part built, with the rest of its Wood and Iron: send a Forester Maiden to finish it. It brings no Maiden. If the site is blocked when it lands, it sets down %d Wood and %d Iron instead. Shot down, it drops nothing." % [_seconds(pavilion.build_seconds),pavilion.max_health,pavilion.wood_cost,pavilion.iron_cost])
 				hint_text = "Keep stores Food, Wood and Iron locally and trains Forester Maidens and Warhounds; Expanded Storage adds to this Keep's store alone. Found forward Keeps anywhere from 50 Wood and 50 Iron on site (B → K)."
 		else:
 			commands.get_node("Title").text = "DEPOT · PRODUCTION"
@@ -1942,7 +1942,7 @@ the one shown while it can, else another that can."
 		if node.is_in_group("sky_pavilions"):
 			info.get_node("Details").text = "Flying to found a Keep\nFlies only where its Keep sent it"
 			commands.get_node("Title").text = "SKY-PAVILION"
-			hint_text = "A Sky-Pavilion flies to where its Keep sent it and unfolds into a Keep with a Forester Maiden; on a blocked site it sets down 50 Wood, 50 Iron and the Maiden. It takes no orders. Shot down, it drops nothing."
+			hint_text = "A Sky-Pavilion flies to where its Keep sent it and sets down a part-built Keep site for a Forester Maiden to finish; on a blocked site it sets down 50 Wood and 50 Iron. It brings no Maiden and takes no orders. Shot down, it drops nothing."
 			return
 		# An Air Balloon takes no orders (docs/AIR_BALLOON.md).
 		if node.is_in_group("air_balloons"):
