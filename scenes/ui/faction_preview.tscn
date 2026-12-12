@@ -1,6 +1,7 @@
 [gd_scene format=3]
 [ext_resource type="Script" path="res://scripts/ui/faction_preview.gd" id="preview_script"]
-[ext_resource type="PackedScene" path="res://scenes/models/infantry_model.tscn" id="deforester"]
+[ext_resource type="Script" path="res://scripts/ui/preview_shots.gd" id="shots_script"]
+[ext_resource type="PackedScene" path="res://scenes/models/ubermech_model.tscn" id="ubermech"]
 [ext_resource type="PackedScene" path="res://scenes/models/round_table_marine_model.tscn" id="marine"]
 [sub_resource type="Environment" id="stage_environment"]
 ambient_light_source = 2
@@ -51,7 +52,7 @@ outer_radius = 0.7
 rings = 48
 ring_segments = 6
 [node name="FactionPreview" type="SubViewportContainer"]
-editor_description = "A faction's unit on a pedestal (docs/MAIN_MENU.md): the Cyborgs' Deforester or the Knights' Round Table Marine, for the side being set up in the menu. Both models are saved here; faction_preview.gd only shows one, colours the ring and rim light, and plays a flourish now and then. Random and an unknown opponent cycle the two as dark silhouettes. Drag to turn."
+editor_description = "A faction's unit on a pedestal (docs/MAIN_MENU.md): the Cyborgs' Ubermech (at 0.4 scale, to stand on the pedestal) or the Knights' Round Table Marine, for the side being set up in the menu. Both models are saved here; faction_preview.gd only shows one, colours the ring and rim light, and plays a flourish now and then: the Ubermech fires its laser or its pod volley into Shots, the Marine inspects his carbine. Random and an unknown opponent cycle the two as dark silhouettes. Drag to turn."
 custom_minimum_size = Vector2(240,300)
 anchors_preset = 15
 anchor_right = 1.0
@@ -114,6 +115,12 @@ mesh = SubResource("glow_knights_mesh")
 [node name="Turntable" type="Node3D" parent="Viewport/Stage"]
 unique_name_in_owner = true
 transform = Transform3D(-0.9063, 0, -0.4226, 0, 1, 0, 0.4226, 0, -0.9063, 0, 0, 0)
-[node name="Deforester" parent="Viewport/Stage/Turntable" instance=ExtResource("deforester")]
+[node name="Ubermech" parent="Viewport/Stage/Turntable" instance=ExtResource("ubermech")]
+transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 0, 0, 0)
 [node name="Marine" parent="Viewport/Stage/Turntable" instance=ExtResource("marine")]
 visible = false
+[node name="Shots" type="Node3D" parent="Viewport/Stage"]
+unique_name_in_owner = true
+editor_description = "Where the Ubermech's flourish shots go (scripts/ui/preview_shots.gd): scaled as the Ubermech is, so its laser, pod rounds and their smoke come out its size."
+transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 0, 0, 0)
+script = ExtResource("shots_script")
