@@ -1,370 +1,389 @@
-"""Builds DragonYard.blend from nothing: the Arthurian Knights' Dragon Yard (docs/DRAGON_YARD_MODEL.md), where
-Azure Dragons are raised and the coal trains ordered.
+"""Rebuild the closed Art Deco Dragon Yard in Blender 4.5 LTS.
 
-  blender --background --python build_dragon_yard.py
-
-Everything is rebuilt each run. The open front faces -Y, Z up, base on Z = 0, inside the 6 x 6 m footprint.
-The palette is the Keep's and Chapterhouse's: ivory stone, timber, brass and a team-blue roof. The helpers come
-from ../../Foundry/build/building_kit.py, and animate_dragon_yard.py adds the clips.
-
-Layout: the dragon pen fills the left and back, a stone hall under a team-blue gable roof with a 3.3 x 3.3 m
-open front (the Azure Dragon is 3.6 m across with its wings folded and 3.2 m tall). Inside, a dragon egg glows
-in a straw nest beside a feed trough, and a keeper with a pitchfork stands at the mouth by a brazier. Behind on
-the right rises the roost: a stone tower with a timber perch and a pennant on top. In front on the right is the
-rail and wagon works: a length of track with a coal wagon on it, a buffer stop, and a smith at an anvil by a
-forge.
+Run with --background --factory-startup --python build_dragon_yard.py.
+Use -- --preview for a quick unsaved lighting test. No Godot files are written.
 """
-import bpy, os, sys, random
-from math import sin, cos, radians, pi
-from mathutils import Vector as V, Matrix
+from pathlib import Path
+import random
+import sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-KIT = os.environ.get("SL_BUILDING_KIT") or os.path.normpath(os.path.join(HERE, "..", "..", "Foundry", "build"))
-sys.path.insert(0, KIT)
-import importlib, building_kit
-importlib.reload(building_kit)
-from building_kit import *  # noqa: F401,F403
+import bpy
+from mathutils import Vector as V
 
-OUT = os.path.normpath(os.path.join(HERE, "..", "DragonYard.blend"))
-random.seed(61)
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+sys.path[:0] = [str(HERE), str(ROOT.parent / 'Foundry' / 'build')]
+import building_kit as kit
+from yard_fabrication import Assembly, finish, octagon
+from wyvern import relief
+
+
 bpy.ops.wm.read_factory_settings(use_empty=True)
+import yard_studio
+scene = bpy.context.scene
+for group in ['dragon_yard', 'dragon_yard_death_fx', 'Photography']:
+    scene.collection.children.link(bpy.data.collections.new(group))
 
-material("dyd_stone", (0.62, 0.60, 0.55), 0.0, 0.85)
-material("dyd_flag", (0.50, 0.48, 0.44), 0.0, 0.9)
-material("dyd_ivory", (0.83, 0.82, 0.73), 0.35, 0.43)
-material("dyd_timber", (0.18, 0.10, 0.05), 0.0, 0.8)
-material("dyd_timber_light", (0.42, 0.28, 0.15), 0.0, 0.75)
-material("dyd_timber_dark", (0.08, 0.045, 0.022), 0.0, 0.85)
-material("dyd_iron", (0.22, 0.24, 0.26), 0.7, 0.45)
-material("dyd_rail", (0.46, 0.49, 0.52), 0.8, 0.35)
-material("dyd_coal", (0.035, 0.035, 0.04), 0.1, 0.6)
-material("dyd_straw", (0.72, 0.56, 0.24), 0.0, 0.9)
-material("dyd_meat", (0.45, 0.08, 0.06), 0.0, 0.6)
-material("dyd_cloth", (0.34, 0.28, 0.20), 0.0, 0.85)
-material("dyd_leather", (0.13, 0.07, 0.035), 0.0, 0.7)
-material("dyd_skin", (0.55, 0.36, 0.25), 0.0, 0.7)
-material("dyd_interior", (0.022, 0.025, 0.030), 0.1, 0.85)
-material("dyd_amber_glass", (1.0, 0.69, 0.29), 0.14, 0.2, (1.0, 0.65, 0.22), 2.2)
-material("dyd_egg", (0.10, 0.32, 0.85), 0.3, 0.25, (0.2, 0.45, 1.0), 0.6)
-material("dyd_egg_glow", (0.45, 0.75, 1.0), 0.0, 0.5, (0.35, 0.65, 1.0), 3.0)
-material("dyd_smoke", (0.17, 0.16, 0.15), 0.0, 1.0)
-material("dyd_fire", (0.9, 0.4, 0.06), 0.0, 0.5, (1.0, 0.42, 0.06), 5.0)
-material("dyd_spark", (1.0, 0.85, 0.5), 0.0, 0.4, (1.0, 0.8, 0.4), 8.0)
-material("brass", (0.71, 0.44, 0.12), 0.65, 0.37)
-material("team_color", (0.025, 0.075, 0.38), 0.08, 0.64)
-material("team_color_shadow", (0.013, 0.033, 0.18), 0.04, 0.70)
+ivory = finish('Pearl • enamel', (.79,.739,.633), .24,.33, grain=.69)
+stone = finish('Pale alloy • sill', (.48,.455,.405), .49,.39)
+dark = finish('Obsidian_Dark', (.026,.033,.046), .64,.34)
+slate = finish('Obsidian_Roof', (.073,.086,.12), .64,.35)
+metal = finish('Graphite • rolled steel', (.124,.133,.155), .72,.36)
+edge = finish('Titanium • lip', (.25,.26,.28), .82,.27)
+seal = finish('Gasket', (.009,.012,.019), .21,.55, grain=.3)
+gold = finish('Sovereign gold', (.88,.468,.105), .89,.285, grain=.43)
+champagne = finish('Pale gilding', (1,.68,.265), .89,.225, grain=.28)
+bronze = finish('Smoked bronze', (.38,.163,.045), .85,.33)
+blue = finish('team_color', (.015,.067,.43), .36,.255, grain=.44)
+blue_lit = finish('team_color_glow', (.025,.16,.89), .24,.22,.85,0)
+amber = finish('Visor_Amber', (1,.34,.028), .09,.23,5.5,0)
+heat = finish('Ember glass', (1,.185,.012), .32,.26,2.4,0)
+warm = finish('Smoked amber', (.32,.075,.009), .46,.3,.4,0)
+LEFT, RIGHT = -.935, 1.608
 
-C = bpy.data.collections.new("dragon_yard")
-bpy.context.scene.collection.children.link(C)
-B0 = 0.16
+# Continuous foundations, sealed hull and inset service joints.
+p = Assembly()
+p.box(dark, -.055,.235,.061,5.59,5.315,.122,.018,.15)
+p.box(edge, -.055,.235,.123,5.56,5.29,.045,.008,.15)
+p.box(slate, -.055,.235,.163,5.54,5.265,.047,.008,.15)
+p.make('plinth')
+p = Assembly()
+p.box(dark, -.09,.119,1.122,5.33,5.39,2.156,.045,.16)
+p.box(slate, -.97,-1.73,1.759,3.63,1.71,3.41,.026,.09)
+p.box(slate, 1.58,-1.76,1.15,1.99,1.87,2.21,.022,.09)
+p.box(dark, -.255,.531,2.633,4.92,4.49,1.05,.025,.25)
+p.make('assembly_hall')
 
+# Each door fits behind an independent chamfered jamb and has a clear threshold.
+def portal(name, x, y, width, height):
+    p = Assembly()
+    a = width/2
+    c = width*.079
 
-def fin(P, name, world, parent=None):
-    return finish(C, P, name, world, parent)
+    def opening(inset):
+        b = a+inset
+        h = height+inset
+        k = c+inset*.55
+        return [(x-b,.009),(x-b,h-k),(x-b+k,h),(x+b-k,h),(x+b,h-k),(x+b,.009)]
 
+    def surround(mat, outer, inner, depth, r):
+        p.face(mat, opening(outer)+opening(inner)[::-1], y-depth, y+.044, r)
 
-def star(P, c, au, av, r, d0, d1, mat="brass"):
-    """The Knights' eight-pointed star, flat in the au/av plane."""
-    pts = []
-    for k in range(16):
-        a = pi / 2 + 2 * pi * k / 16
-        rr = r if k % 2 == 0 else r * 0.38
-        pts.append((cos(a) * rr, sin(a) * rr))
-    P.add(mk_prism(pts, c, au, av, d0, d1), mat, True)
+    p.face(seal, opening(.028), y+.005,y+.14)
+    surround(ivory,.186,.112,.118,.009)
+    surround(gold,.117,.085,.132,.006)
+    surround(metal,.088,.015,.082,.006)
+    surround(edge,.021,.0,.094,.003)
+    n = 7 if width > 2 else 6
+    pitch = (height-.025)/n
+    for j in range(n):
+        z = j*pitch+.02
+        top = z+pitch-.008
+        outline = [(x-a+.005,z),(x+a-.005,z)]
+        if j == n-1:
+            outline.extend([(x+a-.005,top-c),(x+a-c-.005,top),
+                            (x-a+c+.005,top),(x-a+.005,top-c)])
+        else:
+            outline.extend([(x+a-.005,top),(x-a+.005,top)])
+        p.face(metal if j%3 else slate,outline,y-.025,y+.012,.004)
+        p.box(edge,x,y-.026,z+.009,width-.02,.009,.012,.0015)
+        for s in (-1,1):
+            u = x+s*(a-.045)
+            p.stud(dark,u,y-.028,z+.046,.009,.006)
+            if j < n-1:
+                p.stud(dark,u,y-.028,top-.032,.009,.006)
+    # Flush end plates with recessed witness marks on the lower blades.
+    for side in (-1,1):
+        for j in range(n-1):
+            z = (j+.5)*pitch
+            u = x+side*(a-.094)
+            p.box(dark,u,y-.027,z,.009,.005,pitch-.018,.001)
+            p.box(edge,u-side*.011,y-.027,z,.005,.005,pitch-.025,.001)
+            p.stud(edge,u+side*.049,y-.029,z+pitch*.31,.008,.006)
+    for j in (-1,0,1):
 
-
-# ================================================================= plinth: stone kerb and flagstones
-P = Part()
-P.box("dyd_stone", (0, 0, B0 / 2), (5.96, 5.96, B0), None, 0.02)
-for i in range(9):
-    for j in range(4):
-        x = -2.62 + i * 0.66
-        y = -2.62 + j * 0.62
-        if x > 1.2:
-            continue                                                            # the works corner is planked
-        P.box("dyd_flag", (x + random.uniform(-0.02, 0.02), y, B0 + 0.008), (0.6, 0.56, 0.02), None, 0.01)
-for i in range(6):
-    P.box("dyd_timber_light" if i % 2 else "dyd_timber", (1.45 + i * 0.27, -1.1, B0 + 0.01), (0.25, 3.6, 0.02), None, 0.005)
-plinth = fin(P, "plinth", Matrix.Identity(4))
-
-# ================================================================= the dragon pen: stone hall, open front
-PX0, PX1, PY0, PY1, WH = -2.9, 1.0, -0.95, 2.9, 3.3
-PXC = (PX0 + PX1) / 2
-P = Part()
-P.box("dyd_straw", (PXC, (PY0 + PY1) / 2, B0 + 0.03), (PX1 - PX0 - 0.3, PY1 - PY0 - 0.2, 0.06), None, 0.02)
-P.box("dyd_interior", (PXC, PY1 - 0.9, B0 + 1.6), (PX1 - PX0 - 0.6, 1.2, 3.0))                  # dark back
-for sx, x in ((-1, PX0), (1, PX1)):
-    P.box("dyd_stone", (x - sx * 0.15, (PY0 + PY1) / 2, B0 + 0.3), (0.34, PY1 - PY0, 0.6), None, 0.02)
-    P.box("dyd_ivory", (x - sx * 0.13, (PY0 + PY1) / 2, B0 + (WH + 0.26) / 2), (0.24, PY1 - PY0 - 0.1, WH + 0.26), None, 0.01)
-    P.box("dyd_timber", (x - sx * 0.13, (PY0 + PY1) / 2, B0 + WH + 0.2), (0.3, PY1 - PY0 + 0.1, 0.12), None, 0.01)  # wall plate
-    for y in (PY0 + 0.6, (PY0 + PY1) / 2 + 0.3, PY1 - 0.2):                                       # buttresses
-        P.box("dyd_stone", (x + sx * 0.06, y, B0 + 1.2), (0.26, 0.34, 2.4), None, 0.02)
-        P.add(mk_prism([(-0.17, 0), (0.17, 0), (0, 0.35)], (x + sx * 0.06, y, B0 + 2.4), Y, Z, -0.13, 0.13),
-              "dyd_stone", True)
-    for y in (0.25, 1.55):                                                                        # lancet windows
-        P.box("dyd_amber_glass", (x + sx * 0.005, y, B0 + 2.1), (0.02, 0.28, 0.7))
-        P.box("brass", (x + sx * 0.01, y, B0 + 2.5), (0.02, 0.34, 0.05))
-P.box("dyd_stone", (PXC, PY1 - 0.15, B0 + 0.3), (PX1 - PX0, 0.34, 0.6), None, 0.02)            # back wall
-P.box("dyd_ivory", (PXC, PY1 - 0.13, B0 + (WH + 0.26) / 2), (PX1 - PX0 - 0.1, 0.24, WH + 0.26), None, 0.01)
-for sx in (-1, 1):                                                                                # front piers
-    x = PX0 + 0.2 if sx < 0 else PX1 - 0.2
-    P.box("dyd_stone", (x, PY0, B0 + (WH + 0.2) / 2), (0.46, 0.46, WH + 0.2), None, 0.02)
-    P.box("brass", (x, PY0 - 0.235, B0 + WH - 0.3), (0.3, 0.02, 0.06))
-    P.box("team_color", (x, PY0 - 0.245, B0 + 1.9), (0.26, 0.02, 1.4))                        # pier banners
-    star(P, V((x, PY0 - 0.26, B0 + 2.2)), X, Z, 0.09, -0.01, 0.01)
-P.box("dyd_timber", (PXC, PY0, B0 + WH + 0.08), (PX1 - PX0 + 0.1, 0.4, 0.3), None, 0.02)        # lintel
-P.box("brass", (PXC, PY0 - 0.205, B0 + WH + 0.08), (PX1 - PX0 + 0.1, 0.02, 0.08))
-for sx in (-1, 1):                                                                                # knee braces
-    x = PX0 + 0.42 if sx < 0 else PX1 - 0.42
-    P.beam("dyd_timber_dark", (x, PY0 - 0.05, B0 + WH - 0.75), (x - sx * 0.55, PY0 - 0.05, B0 + WH - 0.05), 0.12, 0.12)
-pen = fin(P, "pen", Matrix.Identity(4))
-
-# the roof: a gable along Y, so the front shows a gable over the opening
-RZ0, RZ1 = B0 + WH + 0.22, B0 + WH + 1.45
-XE0, XE1 = PX0 - 0.28, PX1 + 0.28
-YF, YB = PY0 - 0.42, PY1 + 0.2
-P = Part()
-for xe in (XE0, XE1):
-    P.add(mk_loft([[V((xe, YF, RZ0)), V((xe, YB, RZ0)), V((xe, YB, RZ0 + 0.09)), V((xe, YF, RZ0 + 0.09))],
-                   [V((PXC, YF, RZ1)), V((PXC, YB, RZ1)), V((PXC, YB, RZ1 + 0.09)), V((PXC, YF, RZ1 + 0.09))]]),
-          "team_color", True)
-    for k in range(5):
-        t = (k + 0.5) / 5
-        x = xe + (PXC - xe) * t
-        z = RZ0 + (RZ1 - RZ0) * t + 0.095
-        P.box("team_color_shadow", (x, (YF + YB) / 2, z), (0.03, YB - YF, 0.012))
-    P.beam("brass", (xe, YF - 0.01, RZ0 + 0.05), (PXC, YF - 0.01, RZ1 + 0.05), 0.06, 0.05)      # gilded verge
-P.box("brass", (PXC, (YF + YB) / 2, RZ1 + 0.11), (0.12, YB - YF + 0.05, 0.07), None, 0.01)
-for y in (PY0 - 0.12, PY1 - 0.05):                                                               # gables
-    P.add(mk_prism([(PX0 - PXC, 0), (PX1 - PXC, 0), (0, RZ1 - RZ0 - 0.05)], (PXC, y, RZ0 - 0.02), X, Z, -0.06, 0.06),
-          "dyd_ivory", True)
-P.add(mk_prism([(-0.95, 0), (0.95, 0), (0, 0.8)], (PXC, PY0 - 0.2, RZ0 + 0.06), X, Z, -0.02, 0.02), "team_color", True)
-star(P, V((PXC, PY0 - 0.23, RZ0 + 0.38)), X, Z, 0.22, -0.012, 0.012)
-for xe in (XE0, XE1):                                                                            # finials
-    P.cyl("brass", (xe, YF, RZ0 - 0.1), (xe, YF, RZ0 + 0.3), 0.04, 0.01, seg=6)
-P.cyl("brass", (PXC, YF, RZ1), (PXC, YF, RZ1 + 0.5), 0.05, 0.01, seg=6)
-roof = fin(P, "roof", T((PXC, (YF + YB) / 2, RZ0)))
-
-# the nest and the egg, the feed trough and hay
-NC = V((PXC - 0.1, 1.45, B0 + 0.06))
-P = Part()
-P.add(mk_annulus(NC, 0.32, 0.78, 0.26, seg=16), "dyd_straw", False)
-for k in range(10):
-    a = 2 * pi * k / 10
-    P.cyl("dyd_straw", NC + V((cos(a) * 0.55, sin(a) * 0.55, 0.22)), NC + V((cos(a + 0.9) * 0.62, sin(a + 0.9) * 0.62, 0.3)), 0.03, seg=4)
-fin(P, "nest", T(NC))
-EC = NC + V((0, 0, 0.42))
-P = Part()
-P.add(mk_ico(EC, 0.3, (1, 1, 1.32), None, 2), "dyd_egg", False)
-for k in range(5):
-    a = 2 * pi * k / 5
-    P.add(mk_ico(EC + V((cos(a) * 0.27, sin(a) * 0.27, 0.05)), 0.07, (1, 1, 1.4), None, 1), "brass", False)  # scales
-egg = fin(P, "egg", T(EC - V((0, 0, 0.36))))
-P = Part()                                                                                        # motes that circle it as it quickens
-for k in range(6):
-    a = 2 * pi * k / 6
-    P.add(mk_ico(EC + V((cos(a) * 0.5, sin(a) * 0.5, 0.1 * sin(3 * a))), 0.045, (1, 1, 1), None, 1), "dyd_egg_glow", False)
-fin(P, "egg_motes", T(EC))
-P = Part()
-TX, TY = PX0 + 0.55, 1.2
-P.box("dyd_timber", (TX, TY, B0 + 0.3), (0.5, 1.4, 0.4), None, 0.02)
-P.box("dyd_interior", (TX, TY, B0 + 0.49), (0.38, 1.28, 0.04))
-for k in range(4):
-    P.add(mk_ico((TX + random.uniform(-0.1, 0.1), TY - 0.45 + k * 0.3, B0 + 0.53), 0.11, (1.4, 0.9, 0.6), None, 1), "dyd_meat", False)
-for k, (x, y, z) in enumerate(((PX0 + 0.55, -0.2, 0.2), (PX0 + 0.55, 0.2, 0.2), (PX0 + 0.55, 0.0, 0.6))):  # hay bales
-    P.box("dyd_straw", (x, y, B0 + z), (0.5, 0.4, 0.4), rot_z(radians(4 * k)), 0.03)
-fin(P, "trough", Matrix.Identity(4))
-
-# ================================================================= the roost: a stone tower with a perch on top
-RX, RY, RS, RH = 2.15, 2.15, 1.3, 4.1
-P = Part()
-P.box("dyd_stone", (RX, RY, B0 + 0.4), (RS + 0.12, RS + 0.12, 0.8), None, 0.03)
-P.box("dyd_ivory", (RX, RY, B0 + RH / 2), (RS, RS, RH), None, 0.02)
-P.box("dyd_stone", (RX, RY, B0 + RH + 0.08), (RS + 0.16, RS + 0.16, 0.16), None, 0.02)
-for i in range(4):                                                                                # crenels
-    for s in (-1, 1):
-        o = -0.5 + i * 0.33
-        P.box("dyd_stone", (RX + o, RY + s * (RS / 2 + 0.02), B0 + RH + 0.32), (0.18, 0.14, 0.32), None, 0.01)
-        P.box("dyd_stone", (RX + s * (RS / 2 + 0.02), RY + o, B0 + RH + 0.32), (0.14, 0.18, 0.32), None, 0.01)
-P.box("dyd_interior", (RX - 0.1, RY - RS / 2 - 0.005, B0 + 0.8), (0.6, 0.02, 1.3))              # door
-P.box("brass", (RX - 0.1, RY - RS / 2 - 0.012, B0 + 1.48), (0.66, 0.02, 0.06))
-P.box("dyd_amber_glass", (RX + RS / 2 + 0.005, RY, B0 + 2.8), (0.02, 0.2, 0.55))
-P.box("dyd_amber_glass", (RX, RY - RS / 2 - 0.005, B0 + 3.0), (0.2, 0.02, 0.55))
-P.box("team_color", (RX + RS / 2 + 0.005, RY - 0.35, B0 + 2.0), (0.02, 0.3, 0.9))
-tower = fin(P, "roost_tower", T((RX, RY, B0)))
-PZ = B0 + RH + 0.16
-P = Part()                                                                                        # the perch beam on forked posts
-for x in (RX - 0.45, RX + 0.45):
-    P.cyl("dyd_timber", (x, RY, PZ), (x, RY, PZ + 0.9), 0.07, 0.06, seg=8)
-    for s in (-1, 1):
-        P.cyl("dyd_timber", (x, RY, PZ + 0.85), (x + s * 0.12, RY, PZ + 1.05), 0.04, seg=6)
-P.cyl("dyd_timber_light", (RX - 1.35, RY, PZ + 0.98), (RX + 0.8, RY, PZ + 0.98), 0.1, 0.09, seg=10)
-P.add(mk_annulus(V((RX - 1.2, RY, PZ + 0.9)), 0.08, 0.11, 0.03, seg=12), "brass", True)
-P.cyl("dyd_iron", (RX - 1.2, RY, PZ + 0.98), (RX - 1.2, RY, PZ + 0.62), 0.012, seg=4)            # chain
-for x in (RX - 1.3, RX - 0.8, RX + 0.1, RX + 0.6):                                                # claw marks
-    P.box("dyd_timber_dark", (x, RY - 0.09, PZ + 1.0), (0.02, 0.02, 0.12), rot_y(radians(20)))
-perch = fin(P, "perch", T((RX, RY, PZ)), tower)
-P = Part()
-x, y = RX + RS / 2 - 0.05, RY + RS / 2 - 0.05
-P.cyl("dyd_timber_dark", (x, y, PZ), (x, y, PZ + 1.6), 0.03, 0.025, seg=6)
-P.add(mk_ico((x, y, PZ + 1.63), 0.05), "brass", True)
-pole = fin(P, "pennant_pole", T((x, y, PZ)), tower)
-P = Part()
-P.add(mk_prism([(0, 0), (0, -0.4), (-0.85, -0.2)], (x, y, PZ + 1.55), X, Z, -0.01, 0.01), "team_color", True)
-fin(P, "pennant", T((x, y, PZ + 1.55)), pole)
-
-# ================================================================= rail and wagon works (front right)
-KX, KY0, KY1 = 2.35, -2.92, 0.75
-P = Part()
-for k in range(10):                                                                               # sleepers
-    y = KY0 + 0.15 + k * (KY1 - KY0 - 0.3) / 9
-    P.box("dyd_timber", (KX, y, B0 + 0.06), (1.05, 0.16, 0.08), None, 0.01)
-for sx in (-1, 1):
-    P.box("dyd_rail", (KX + sx * 0.34, (KY0 + KY1) / 2, B0 + 0.14), (0.06, KY1 - KY0, 0.06), None, 0.005)
-    P.box("dyd_rail", (KX + sx * 0.34, (KY0 + KY1) / 2, B0 + 0.11), (0.12, KY1 - KY0, 0.02))
-P.box("dyd_timber", (KX, KY1 - 0.08, B0 + 0.37), (1.0, 0.18, 0.3), None, 0.02)                   # buffer stop
-for sx in (-1, 1):
-    P.cyl("brass", (KX + sx * 0.3, KY1 - 0.17, B0 + 0.4), (KX + sx * 0.3, KY1 - 0.3, B0 + 0.4), 0.07, seg=8)
-    P.beam("dyd_timber_dark", (KX + sx * 0.4, KY1 + 0.15, B0 + 0.07), (KX + sx * 0.4, KY1 - 0.05, B0 + 0.5), 0.1, 0.1)
-for k in range(4):                                                                                # spare rails
-    P.box("dyd_rail", (1.25 + k * 0.1, -2.25, B0 + 0.05 + (k % 2) * 0.06), (0.07, 1.1, 0.05), None, 0.005)
-track = fin(P, "track", Matrix.Identity(4))
-
-WY, WZ = -1.45, B0 + 0.44                                                                          # the coal wagon
-P = Part()
-P.box("dyd_timber_dark", (KX, WY, WZ), (0.86, 1.5, 0.12), None, 0.01)                             # bed
-for sx in (-1, 1):
-    P.box("dyd_timber", (KX + sx * 0.43, WY, WZ + 0.3), (0.06, 1.5, 0.5), None, 0.01)
-for sy in (-1, 1):
-    P.box("dyd_timber", (KX, WY + sy * 0.75, WZ + 0.3), (0.86, 0.06, 0.5), None, 0.01)
-for k in range(3):                                                                                # iron straps
-    y = WY - 0.5 + k * 0.5
-    for sx in (-1, 1):
-        P.box("dyd_iron", (KX + sx * 0.465, y, WZ + 0.3), (0.012, 0.06, 0.52))
-P.box("brass", (KX, WY - 0.79, WZ + 0.5), (0.9, 0.02, 0.05))
-P.box("team_color", (KX - 0.47, WY, WZ + 0.3), (0.012, 0.5, 0.28))
-star(P, V((KX - 0.48, WY, WZ + 0.3)), Y, Z, 0.1, -0.012, 0.0)
-P.add(mk_ico((KX, WY, WZ + 0.5), 0.5, (0.8, 1.35, 0.35), None, 2), "dyd_coal", True)              # coal heap
-for sy in (-1, 1):                                                                                # couplings
-    P.box("dyd_iron", (KX, WY + sy * 0.85, WZ - 0.02), (0.08, 0.2, 0.06))
-wagon = fin(P, "wagon", T((KX, WY, B0 + 0.14)))
-for i, (sx, sy) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1))):
-    c = V((KX + sx * 0.34, WY + sy * 0.48, B0 + 0.31))
-    P = Part()
-    P.cyl("dyd_iron", c - X * 0.04, c + X * 0.04, 0.17, seg=14)
-    P.cyl("brass", c - X * 0.05, c + X * 0.05, 0.05, seg=8)
-    P.box("dyd_rail", c, (0.09, 0.3, 0.03))
-    fin(P, "wagon_wheel_%d" % (i + 1), T(c), wagon)
-
-FX0, FY0 = 1.45, 0.45                                                                              # forge against the pen wall
-P = Part()
-P.box("dyd_stone", (FX0, FY0, B0 + 0.4), (0.7, 0.75, 0.8), None, 0.03)
-P.box("dyd_interior", (FX0, FY0 - 0.36, B0 + 0.55), (0.4, 0.04, 0.3))
-P.cyl("dyd_stone", (FX0 - 0.1, FY0 + 0.15, B0 + 0.8), (FX0 - 0.1, FY0 + 0.15, B0 + 2.75), 0.18, 0.14, seg=8, flat=True)
-P.cyl("dyd_ivory", (FX0 - 0.1, FY0 + 0.15, B0 + 2.7), (FX0 - 0.1, FY0 + 0.15, B0 + 2.85), 0.2, seg=8, flat=True)
-P.cyl("dyd_iron", (FX0 + 0.3, FY0 - 0.2, B0 + 0.4), (FX0 + 0.5, FY0 - 0.3, B0 + 0.4), 0.06, seg=6)    # bellows nozzle
-P.add(mk_prism([(0, -0.16), (0.3, -0.1), (0.3, 0.1), (0, 0.16)], (FX0 + 0.5, FY0 - 0.3, B0 + 0.4), X, Y, -0.05, 0.05),
-      "dyd_leather", True)
-forge = fin(P, "forge", Matrix.Identity(4))
-P = Part()
-c = V((FX0, FY0 - 0.32, B0 + 0.58))
-P.add(mk_ico(c, 0.15, (1.3, 0.6, 0.8), None, 2), "dyd_fire")
-fin(P, "forge_fire", T(c), forge)
-
-AX, AY = 1.4, -0.45                                                                                # anvil, smith and sparks
-P = Part()
-P.cyl("dyd_timber", (AX, AY, B0), (AX, AY, B0 + 0.45), 0.17, 0.15, seg=10)
-P.box("dyd_iron", (AX, AY, B0 + 0.55), (0.2, 0.45, 0.16), None, 0.01)
-P.add(mk_prism([(0, -0.08), (0.2, 0), (0, 0.08)], (AX, AY - 0.22, B0 + 0.55), -Y, Z, -0.07, 0.07), "dyd_iron", True)
-P.box("dyd_fire", (AX, AY - 0.05, B0 + 0.64), (0.05, 0.22, 0.03))                                  # hot bar
-anvil = fin(P, "anvil", Matrix.Identity(4))
-P = Part()
-for i in range(8):
-    a = random.uniform(-pi, pi)
-    d = V((cos(a) * 0.7, sin(a) * 0.7, random.uniform(0.3, 1.0))).normalized()
-    P.box("dyd_spark", V((AX, AY - 0.05, B0 + 0.66)) + d * random.uniform(0.08, 0.26), (0.03, 0.03, 0.03))
-fin(P, "sparks", T((AX, AY - 0.05, B0 + 0.66)), anvil)
+        # Keep the badges within their moving shutter slats.
+        z = (int(n/2)+j+.54)*pitch
+        w = width*.078
+        p.face(gold,[(x-w,z+.04),(x-.59*w,z+.04),(x,z-.01),
+                     (x+.59*w,z+.04),(x+w,z+.04),(x,z-.057)], y-.043,y-.022,.003)
+    for s in (-1,1):
+        u = x+s*(a+.052)
+        for j in range(4):
+            z = height*(.155+.20*j)
+            p.box(seal,u,y-.086,z,.047,.017,.171,.005)
+            for k in (-1,0,1):
+                p.box(amber,u,y-.097,z+.046*k,.018,.009,.039,.003)
+    p.box(dark,x,y-.035,.022,width,.067,.035)
+    p.make(name,(x,y,0))
 
 
-def figure(name, sx, sy, face, apron):
-    """A worker standing at (sx, sy), facing `face` (radians about Z; 0 faces +Y). Returns the object, its
-    rotation and a function from the figure's own frame to world space."""
-    R = rot_z(face)
+portal('dragon_shutter',LEFT,-2.625,2.86,2.353)
+portal('cargo_shutter',RIGHT,-2.779,1.48,1.64)
 
-    def w(p):
-        return V((sx, sy, 0)) + (R @ V(p).to_4d()).to_3d()
-    P = Part()
-    for s in (-1, 1):
-        P.cyl("dyd_cloth", w((s * 0.1, 0, B0)), w((s * 0.11, 0, 0.9)), 0.07, 0.085, seg=8)
-    P.add(mk_lathe([(0.0, 0.85), (0.19, 0.88), (0.21, 1.1), (0.23, 1.33), (0.16, 1.4), (0.0, 1.41)], w((0, 0, 0)), Z, 12), "dyd_cloth")
-    P.box(apron, w((0, 0.19, 1.04)), (0.36, 0.04, 0.5), R, 0.01)
-    P.cyl("dyd_skin", w((0, 0, 1.4)), w((0, 0, 1.47)), 0.055, seg=8)
-    P.add(mk_ico(w((0, 0.01, 1.57)), 0.11, (1, 1, 1.15), None, 2), "dyd_skin", False)
-    P.add(mk_ico(w((0, -0.01, 1.64)), 0.12, (1, 1.05, 0.55), None, 2), "dyd_leather", False)
-    P.add(mk_ico(w((-0.2, 0, 1.33)), 0.075), "dyd_cloth", False)
-    P.cyl("dyd_skin", w((-0.21, 0, 1.3)), w((-0.24, 0.12, 0.95)), 0.045, 0.04, seg=8)
-    ob = fin(P, name, T((sx, sy, 0)) @ R)
-    return ob, R, w
+# Fluted supports have projecting feet, pitched shoulders and inset bands of enamel.
+def pillar(name, x, y, w, h):
+    p = Assembly()
+    p.tier(ivory,x,y,[(0,w+.074,.62,.062),(.31,w+.074,.62,.062),
+                      (.48,w,.546,.058),(h-.82,w,.546,.058),
+                      (h-.53,w-.06,.425,.047),(h-.045,w-.06,.425,.047),
+                      (h,w-.115,.365,.036)],.008)
+    for s in (-1,1):
+        for z in (.655,1.17,h-.943,h-.981):
+            u = x+s*.301*w
+            p.stud(bronze,u,y-.274,z,.008,.004)
+    p.box(stone,x,y,.071,w+.092,.636,.14,.009,.07)
+    p.box(bronze,x,y,.146,w+.091,.635,.016,.003,.07)
+    profile = [(0,-.315),(.31,-.315),(.48,-.278),(h-.82,-.278),
+               (h-.53,-.217),(h-.045,-.217),(h+.012,-.179)]
+    for m, u, width, depth in [(dark,0,w*.55,.005),(blue,0,w*.46,.011),
+                               (gold,-w*.208,w*.075,.026),(gold,w*.208,w*.075,.026),
+                               (gold,0,w*.09,.038),(amber,-w*.102,w*.026,.024),
+                               (amber,w*.102,w*.026,.024)]:
+        p.loft(m, [[(a,b,z) for a,b in octagon(x+u,y+v-depth,width,.057,0)]
+                   for z,v in profile], min(.003,width*.21))
+    for z in (.312,.825,1.41,2.01,2.618,3.16):
+        if z >= h-.07:
+            continue
+        dep = .548 if z < h-.82 else .425
+        wid = w if z < h-.82 else w-.06
+        if h-.82 < z < h-.53:
+            continue
+        p.box(stone,x,y,z,wid+.002,dep+.002,.006,.001,.058 if dep>.5 else .047)
+    p.make(name,(x,y,0))
 
 
-smith, R, w = figure("smith", AX + 0.05, AY - 0.62, 0.0, "dyd_leather")                          # facing the anvil
-SH, HAND = w((0.2, 0, 1.33)), w((0.2, 0.42, 1.02))
-P = Part()                                                                                        # hammer arm, modelled at the blow
-P.add(mk_ico(SH, 0.075), "dyd_cloth", False)
-P.cyl("dyd_skin", SH, HAND, 0.05, 0.04, seg=8)
-P.add(mk_ico(HAND, 0.045), "dyd_skin", False)
-P.cyl("dyd_timber", HAND, HAND + V((-0.2, 0.08, -0.02)), 0.018, seg=6)
-P.box("dyd_iron", HAND + V((-0.22, 0.09, -0.06)), (0.07, 0.07, 0.14), None, 0.005)
-fin(P, "smith_arm", T(SH) @ R, smith)
+pillar('west_pylon',-2.695,-2.54,.465,3.591)
+pillar('central_pylon',.705,-2.602,.398,3.591)
+pillar('east_pylon',2.541,-2.602,.424,2.369)
 
-keeper, R, w = figure("keeper", -1.45, -1.75, radians(-25), "team_color")                         # at the mouth
-SH, HAND = w((0.2, 0, 1.33)), w((0.26, 0.3, 1.05))
-P = Part()                                                                                        # pitchfork arm, resting
-P.add(mk_ico(SH, 0.075), "dyd_cloth", False)
-P.cyl("dyd_skin", SH, HAND, 0.05, 0.04, seg=8)
-P.add(mk_ico(HAND, 0.045), "dyd_skin", False)
-F0, F1 = w((0.27, 0.32, 0.25)), w((0.25, 0.28, 1.9))
-P.cyl("dyd_timber_light", F0, F1, 0.02, seg=6)
-for k in (-1, 0, 1):
-    P.cyl("dyd_iron", w((0.25 + k * 0.05, 0.28, 1.9)), w((0.25 + k * 0.05, 0.28, 2.18)), 0.008, seg=4)
-P.box("dyd_iron", F1 + V((0, 0, 0.01)), (0.13, 0.02, 0.02), R)
-P.add(mk_ico(F1 + V((0, 0, 0.22)), 0.12, (1.2, 0.8, 0.6), None, 1), "dyd_straw", False)             # a forkful
-fin(P, "keeper_arm", T(SH) @ R, keeper)
+# Recessed dark face, sun rays and stepped stone coping of the main frieze.
+p = Assembly()
+p.box(ivory,LEFT,-2.57,2.991,3.394,.19,1.08,.016)
+p.box(dark,LEFT,-2.662,2.993,3.128,.041,.946,.005)
+for s in (-1,1):
+    p.box(gold,LEFT,-2.691,2.99+s*.458,3.14,.036,.026,.003)
+    p.box(gold,LEFT+s*1.556,-2.689,2.992,.022,.028,.928,.002)
+for x,z in [(-2.474,2.735),(-2.474,2.936),(-2.474,3.166),(-2.461,3.43),
+            (-2.167,3.43),(-1.864,3.43),(-1.516,3.43),
+            (.61,2.697),(.61,2.941),(.61,3.162),(.61,3.431),(.15,3.431)]:
+    dx = .017 if z>3.42 else 0
+    dz = 0 if dx else .012
+    p.face(gold,[(-1.995,2.553),(x-dx,z-dz),(x+dx,z+dz)],-2.689,-2.679,.0007)
+p.box(ivory,LEFT,-2.168,3.502,3.572,1.084,.085,.009,.097)
+p.box(champagne,LEFT,-2.164,3.545,3.564,1.054,.021,.004,.095)
+p.box(slate,LEFT,-2.123,3.572,3.485,1.067,.046,.006,.095)
+for mat,w,drop,y in [(gold,.45,.355,-2.729),(blue,.391,.31,-2.74),(gold,.281,.22,-2.751)]:
+    p.face(mat,[(LEFT-w,3.583),(LEFT+w,3.583),(LEFT,3.583-drop)],y,-2.68,.004)
+p.make('frieze', (LEFT,-2.53,2.46))
+relief(gold,champagne,bronze,seal,amber)
 
-BRX, BRY = 0.55, -1.6                                                                              # brazier at the mouth
-P = Part()
-for k in range(3):
-    a = 2 * pi * k / 3
-    P.cyl("dyd_iron", (BRX + cos(a) * 0.25, BRY + sin(a) * 0.25, B0), (BRX, BRY, B0 + 0.75), 0.025, seg=5)
-P.add(mk_lathe([(0.05, 0.7), (0.26, 0.78), (0.3, 0.95), (0.26, 0.96), (0.0, 0.84)], (BRX, BRY, B0), Z, 12), "dyd_iron")
-P.add(mk_ico((BRX, BRY, B0 + 0.93), 0.2, (1, 1, 0.4), None, 1), "dyd_coal", True)
-brazier = fin(P, "brazier", Matrix.Identity(4))
-P = Part()
-c = V((BRX, BRY, B0 + 1.05))
-P.add(mk_ico(c, 0.2, (1, 1, 1.6), None, 2), "dyd_fire")
-P.add(mk_ico(c + V((0.06, -0.04, 0.14)), 0.1, (1, 1, 1.8), None, 1), "dyd_spark")
-fin(P, "brazier_fire", T(c - V((0, 0, 0.12))), brazier)
+p = Assembly()
+p.box(ivory,RIGHT,-2.77,2.033,1.756,.19,.447,.011)
+p.box(gold,RIGHT,-2.78,2.271,1.732,.204,.035,.004)
+p.box(slate,RIGHT,-2.766,2.312,1.748,.194,.051,.005)
+for j in range(2):
+    z = 2.231-j*.147
+    for m,offset,y in [(blue,0,-2.877),(gold,.057,-2.884)]:
+        p.face(m,[(RIGHT-.385,z+offset),(RIGHT,z-.19+offset),(RIGHT+.385,z+offset),
+                  (RIGHT+.241,z+offset),(RIGHT,z-.119+offset),(RIGHT-.241,z+offset)],y,-2.862,.003)
+p.make('cargo_header',(RIGHT,-2.77,1.824))
 
-P = Part()                                                                                         # banner, front left corner
-x, y = -2.72, -2.72
-P.cyl("dyd_timber_dark", (x, y, B0), (x, y, 2.9), 0.045, 0.035, seg=8)
-P.add(mk_ico((x, y, 2.94), 0.07), "brass", True)
-P.box("brass", (x, y, 2.75), (0.6, 0.06, 0.035))
-fin(P, "banner_pole", Matrix.Identity(4))
-P = Part()
-P.add(mk_prism([(-0.27, 0), (0.27, 0), (0.27, -0.9), (0, -1.12), (-0.27, -0.9)], (x, y, 2.73), X, Z, -0.012, 0.012), "team_color", True)
-star(P, V((x, y - 0.015, 2.33)), X, Z, 0.13, -0.02, 0.02)
-fin(P, "banner", T((x, y, 2.73)))
+# Wraparound streamlines above a lower ring of recessed industrial radiator bays.
+p = Assembly()
+p.tier(slate,-.082,.12,[(2.137,5.442,5.41,.182),(2.287,5.44,5.41,.182),
+                         (2.34,5.314,5.35,.19)],.012)
+p.box(gold,-.082,.12,2.255,5.45,5.43,.023,.004,.187)
+p.box(dark,-.245,.49,2.573,5.067,4.769,.593,.022,.267)
+for j in range(3):
+    p.box(gold,-.245,.49,2.554+j*.143,5.135,4.82,.045,.007,.284)
+p.tier(slate,-.245,.49,[(2.884,5.133,4.82,.284),(3.113,5.133,4.82,.284),
+                         (3.275,4.832,4.519,.209)],.014)
+p.box(edge,-.245,.49,3.27,4.815,4.502,.04,.004,.209)
+p.box(dark,-.245,.49,3.301,4.79,4.48,.031,.005,.209)
+for s in (-1,1):
+    # Broad enamel shoulder strips visible even from overhead.
+    x = -.245+s*2.123
+    for i in range(6):
+        y = -1.325+i*.715
+        p.box(slate,x,y,3.324,.482,.703,.043,.005,.034)
+        p.box(blue,x,y,3.348,.317,.697,.011,.002,.019)
+        for side in (-1,1):
+            p.box(gold,x+.177*side,y,3.348,.016,.699,.016,.003)
+        for k in (-1,1):
+            p.box(edge,x+s*.21,y+k*.292,3.347,.023,.046,.012,.002)
+for i in range(5):
+    p.box(slate,1.673,-2.365+i*.951,2.331,1.836,.94,.046,.006,.046)
+# Seams at the roof panel junctions, clear of the gold belt courses.
+for s in (-1,1):
+    x = -.245+s*2.566
+    for j in range(6):
+        y = -1.305+j*.712
+        p.box(dark,x,y,3.004,.009,.009,.214,.0015)
+        p.box(metal,x+s*.003,y+.065,2.936,.012,.083,.024,.002)
+        p.box(seal,x-s*.031,y,2.44,.009,.009,.184,.0015)
+p.make('cornice',(-.22,0,2.131))
 
-for k in range(4):                                                                                 # forge smoke
-    P = Part()
-    c = V((FX0 - 0.1, FY0 + 0.15, B0 + 3.0))
-    P.add(mk_ico(c, 0.2, (1, 1, 0.85), None, 2), "dyd_smoke")
-    fin(P, "smoke_%d" % (k + 1), T(c))
+# Side heat sinks: thin horizontal blades behind a series of structural fins.
+for s,side in [(1,'starboard'),(-1,'port')]:
+    p = Assembly()
+    x = 2.566 if s>0 else -2.744
+    def wall(mat, a,b,y,z,w,h,r=.005):
+        p.box(mat,x+s*(a+b)/2,y,z,b-a,w,h,r)
 
-# ================================================================= death effects (keyed by animate_dragon_yard.py)
-D = bpy.data.collections.new("dragon_yard_death_fx")
-bpy.context.scene.collection.children.link(D)
+    for i,y in enumerate([-1.147,.353,1.853]):
+        outline = octagon(y,1.186,1.414,1.884,.177)
+        for m,a,b in [(metal,-.013,.054),(bronze,.055,.071)]:
+            p.side(m,outline,x+s*a,x+s*b,.006)
+        p.side(seal,octagon(y,1.188,1.344,1.801,.157),x+s*.069,x+s*.087,.005)
+        if i>0 or s<0:
+            wall(warm,.088,.099,y,1.318,1.057,1.156)
+            for k in range(16):
+                z = .811+k*.072
+                wall(dark,.108,.135,y,z,1.104,.055)
+            for k in range(5):
+                wall(metal,.093,.14,y,.427+k*.074,1.142,.031)
+            for j in range(7):
+                u = y+(j-3)*.166
+                blade = [(.105,.72),(.158,.791),(.159,1.891),(.118,2.047),(.085,2.047),(.085,.72)]
+                p.face(slate,[(x+s*a,b) for a,b in blade],u-.028,u+.028,.004)
+                wall(gold,.156,.165,u,1.34,.028,1.094,.0015)
+        else:
+            p.side(slate,octagon(y,1.19,1.294,1.745,.128),x+.087,x+.112,.004)
+            for j in range(2):
+                wall(gold,.112,.126,y,1.609+j*.122,1.308,.048)
+            # Scale reference and access controls for the personnel hatch.
+            u = y-.128
+            wall(metal,.102,.144,u,.516,.557,1.022)
+            wall(seal,.144,.152,u,.491,.464,.982)
+            wall(slate,.15,.161,u,.479,.426,.949)
+            wall(gold,.161,.174,u,.894,.422,.021)
+            wall(amber,.161,.173,u,.984,.183,.027)
+            wall(edge,.164,.183,u-.121,.501,.117,.021)
+            wall(metal,.117,.158,u+.344,.61,.093,.197)
+            wall(amber,.158,.165,u+.344,.652,.057,.038)
+        for k in (-1,1):
+            u = y+.697*k
+            p.side(ivory,[(u-.062,.097),(u+.062,.097),(u+.062,2.154),(u-.062,2.154)],
+                   x-s*.04,x+s*.184,.011)
+    p.make('radiators_'+side,(x,0,0))
+    p = Assembly()
+    for y in ([-1.147,.354,1.854] if s<0 else [.354,1.854]):
+
+        for j in range(6):
+            p.box(heat,x+s*.102,y+(j-2.5)*.166,.84+(1.352-.84)*.14,.015,.099,1.026*.14,.003)
+    p.make('thermal_core_'+side,(x,.35,.84))
+
+p = Assembly()
+for j in range(4):
+    x = -1.97+1.275*j
+    p.face(slate,octagon(x,1.132,1.25,1.968,.103),2.795,2.864,.009)
+    p.face(metal,octagon(x,1.185,1.148,1.667,.101),2.861,2.89,.006)
+    p.box(seal,x,2.902,1.4,.981,.031,.927)
+    for i in range(10):
+        p.box(slate,x,2.931,1.007+i*.087,.974,.061,.055)
+    for k in (-1,1):
+        p.box(ivory,x+k*.537,2.917,1.201,.097,.109,1.649,.009)
+        p.box(gold,x+k*.537,2.977,1.201,.027,.009,1.43,.002)
+    p.box(blue,x,2.91,.63,.971,.063,.287,.007)
+    p.box(gold,x,2.948,.627,.972,.019,.038,.004)
+    p.box(amber,x,2.931,1.937,.523,.021,.026,.004)
+p.make('aft_cooling', (0,2.785,0))
+
+# Raised roof. Twin banks of motorised vanes pivot along X over amber furnace slots.
+CX = -.556
+p = Assembly()
+p.tier(slate,CX,.21,[(3.291,3.354,4.94,.125),(3.537,3.21,4.795,.098),
+                     (3.594,3.12,4.7,.08)],.009)
+p.box(slate,.909,-1.972,3.313,.461,.55,.475,.024,.097)
+p.box(gold,CX,.21,3.543,3.222,4.799,.03,.005,.098)
+for s in (-1,1):
+    x = CX+s*.943
+    p.box(seal,x,.393,3.597,1.177,3.893,.039,.006,.097)
+    p.box(bronze,x,.393,3.619,1.098,3.866,.021,.004,.061)
+    for k in (-1,1):
+        p.box(gold,x+k*.565,.393,3.706,.038,3.804,.185,.006)
+    for j in range(15):
+        y = -1.404+.230*j
+        p.box(heat,x,y,3.638,1.04,.22,.023,.004)
+        p.box(bronze,x,y,3.651,1.042,.027,.011,.002)
+    # Swept open exhaust cowls with recessed dark throats and an illuminated inner rim.
+    flue = [(3.524,.712,.758,.097),(3.652,.697,.739,.096),
+            (3.951,.585,.518,.072),(4.00,.585,.518,.072)]
+    def cowl(m, levels, r):
+        p.loft(m,[[(a,b,z) for a,b in octagon(x,2.343+.44*(z-3.52),w,d,c)]
+                  for z,w,d,c in levels],r)
+    cowl(slate,flue,.008)
+    cowl(gold,[(3.667,.705,.745,.091),(3.701,.692,.722,.09)],.004)
+    p.box(bronze,x,2.554,3.997,.61,.558,.04,.006,.076)
+    p.box(seal,x,2.554,4.017,.533,.478,.018,.003,.06)
+    for j in range(6):
+        p.box(metal,x,2.374+j*.072,4.031,.498,.033,.024,.003)
+    for k in (-1,1):
+        p.box(gold,x+k*.285,2.552,4.019,.034,.409,.038,.004)
+p.make('heat_exchangers',(CX,.21,3.299))
+for j in range(15):
+    p = Assembly()
+    y = -1.404+.230*j
+    for s in (-1,1):
+        x = CX+s*.943
+        p.face(slate,[(x-.548,3.702),(x+.548,3.702),(x+.548,3.728),
+                      (x+.47,3.782),(x-.47,3.782),(x-.548,3.728)],y-.105,y+.104,.006)
+        p.box(metal,x,y-.088,3.778,.908,.037,.021,.003)
+        p.box(bronze,x,y,3.738,1.147,.043,.043,.008)
+        if j%5==0:
+            p.box(gold,x,y-.093,3.778,.913,.024,.028,.004)
+    p.make('louver_%02d'%j,(CX,y,3.738))
+
+# Gold spine, enamel saddle and three illuminated identifiers visible in RTS view.
+p = Assembly()
+SADDLE = CX
+p.tier(dark,SADDLE,.055,[(3.523,.958,5.366,.089),(3.637,.895,5.361,.067),
+                         (3.845,.845,4.616,.074)],.009)
+for s in (-1,1):
+    p.box(gold,SADDLE+s*.401,.034,3.854,.074,4.536,.057,.007,.018)
+    p.box(champagne,SADDLE+s*.32,.034,3.858,.014,4.491,.044,.002)
+for j in range(7):
+    y = -1.905+j*.637
+    p.box(blue,SADDLE,y,3.851,.696,.627,.04,.004,.028)
+    if j in (0,1,2,5):
+        for mat,z,w in [(gold,3.875,.29),(blue_lit,3.883,.22)]:
+            p.deck(mat,[(SADDLE-w,y+.12),(SADDLE,y-.112),(SADDLE+w,y+.12),
+                        (SADDLE+w*.61,y+.12),(SADDLE,y-.011),(SADDLE-w*.61,y+.12)],
+                   z-.007,z+.004,.002)
+# Continue the enamel over the sloped prow of the spine.
+for mat, width, dz in [(gold,.693,.009),(blue,.604,.018)]:
+    p.side(mat,[(-2.621,3.628+dz),(-2.25,3.836+dz),
+                (-2.25,3.85+dz),(-2.621,3.642+dz)],
+           SADDLE-width/2,SADDLE+width/2,.003)
+p.make('dorsal_spine',(SADDLE,0,3.528))
+
+# Sealed transport cases against the annex wall, entirely outside the two exit lanes.
+p = Assembly()
+for i,(y,z) in enumerate([(-.541,.0),(.158,0),(.158,.403),(1.814,0),(2.507,0)]):
+    x = 2.816
+    coat = ivory if i in (0,2,4) else slate
+    p.box(dark,x,y,z+.202,.317,.629,.402,.006,.04)
+    p.box(coat,x,y-.318,z+.20,.266,.019,.314,.006)
+    p.box(gold,x,y-.33,z+.228,.161,.009,.021,.002)
+    p.box(coat,x,y,z+.21,.328,.597,.337,.006,.048)
+    for k in (-1,1):
+        p.box(metal,x,y+.211*k,z+.201,.345,.062,.397,.006)
+        p.box(gold,x+.172,y+.211*k,z+.292,.008,.048,.071,.002)
+    p.side(bronze,octagon(y,z+.204,.189,.143,.039),x+.162,x+.173,.003)
+    p.side(blue,octagon(y,z+.204,.161,.112,.031),x+.17,x+.178,.002)
+    p.box(amber,x+.181,y,z+.209,.005,.079,.012,.001)
+p.make('freight_cases',(2.816,.4,0))
+
+# The original detached effects collection keeps its timing and object names.
+random.seed(61)
+kit.MATS.update({m.name:m for m in [slate,ivory,blue,gold,metal]})
+kit.material("dyd_spark",(1,.73,.22),0,.5,(1,.6,.12),8)
+kit.material("dyd_fire",(1,.28,.034),0,.46,(1,.28,.034),4)
+kit.material("dyd_smoke",(.117,.128,.14),0,.95)
+PXC = -.56
+Part, finish, mk_ico, T = kit.Part, kit.finish, kit.mk_ico, kit.T
+D = bpy.data.collections['dragon_yard_death_fx']
 P = Part()
 P.add(mk_ico((PXC, 1.0, 1.4), 1.1, (1, 1, 0.8), None, 2), "dyd_spark")
 finish(D, P, "Flash_DragonYard", T((PXC, 1.0, 1.4)), None)
@@ -381,18 +400,19 @@ for i in range(10):
 for i in range(16):
     c = (random.uniform(-1.5, 1.5), random.uniform(-0.5, 2.0), 1.8)
     P = Part()
-    P.box(random.choice(["dyd_timber", "dyd_ivory", "team_color", "dyd_stone", "dyd_straw"]), c,
+    P.box(random.choice([slate.name, ivory.name, blue.name, gold.name, metal.name]), c,
           (random.uniform(0.2, 0.5), random.uniform(0.08, 0.25), random.uniform(0.05, 0.14)), None, 0.01)
     finish(D, P, "fx_debris_%d" % i, T(c), None)
 
-bpy.context.view_layer.layer_collection.children["dragon_yard_death_fx"].exclude = True
+
+bpy.context.view_layer.layer_collection.children[D.name].exclude = True
+yard_studio.setup()
 bpy.context.view_layer.update()
-tris = 0
-for o in C.all_objects:
-    if o.type == 'MESH':
-        o.data.calc_loop_triangles()
-        tris += len(o.data.loop_triangles)
-print("TRIS", tris)
-bpy.context.preferences.filepaths.save_version = 0
-bpy.ops.wm.save_as_mainfile(filepath=OUT)
-print("SAVED", OUT, len(C.all_objects), "objects")
+if '--preview' in sys.argv:
+    yard_studio.render('draft', 'Facade', 1230, 12)
+    yard_studio.render('draft_detail', 'Gilt detail', 960, 8)
+    yard_studio.render('draft_rts', 'RTS • 50 degrees', 730, 8)
+    yard_studio.render('draft_rear', 'Rear', 820, 8)
+else:
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'DragonYard.blend'), compress=True)
