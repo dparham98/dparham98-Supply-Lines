@@ -606,7 +606,22 @@ func keep_site_refusal(point: Vector3, team: String) -> String:
 	if not plan_terrain_valid(start,spec.size,&"keep") or plan_overlaps(start,spec.size): return "A Keep needs %d x %d of open land clear of plans there." % [spec.size.x,spec.size.y]
 	if not depot_spacing_ok(point,team): return spacing_notice(point,team)
 	return ""
-## Stands an empty Keep of `team` at `point` at once, or returns null when the site is no good.
+## Sets down a Sky-Pavilion's Keep site for `team` at `point` (docs/ROUND3_SKY_PAVILION.md), or returns null when the
+## site is no good: a Keep plan with `built` of its Wood and Iron already built in and the rest lying on the site as
+## piles, so a Forester Maiden only has to finish it. It gives no unit.
+func found_keep_site(point: Vector3, team: String, built: float) -> Node3D:
+	if not keep_site_refusal(point,team).is_empty(): return null
+	var plan := queue_plan(point,&"keep",null,false,false,team)
+	if plan == null: return null
+	for material in plan.materials():
+		var whole: int = plan.materials()[material]
+		var done := clampi(roundi(whole*built),0,whole)
+		plan.added[material] = done
+		if whole > done: plan.pile_up(material,whole-done)
+	plan.set_down = true
+	plan.refresh_state()
+	return plan
+## Stands an empty Keep of `team` at `point` at once, or returns null when the site is no good. Tests use it.
 func found_keep(point: Vector3, team: String) -> Node3D:
 	if not keep_site_refusal(point,team).is_empty(): return null
 	var spec := plan_spec(&"keep")

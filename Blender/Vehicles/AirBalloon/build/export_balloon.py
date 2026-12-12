@@ -113,7 +113,8 @@ if "--no-bake" not in sys.argv:
     sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "..", "..", "lib")))
     import painterly_bake
     painterly_bake.bake_collection("air_balloon", "air_balloon", "knights", resolution=512, ao_distance=0.7,
-                                   bevel_radius=0.04, tile_meters=0.9)
+                                   bevel_radius=0.04, tile_meters=0.9,
+                                   preserve_materials={"team_color_glow"})
 export_collection("air_balloon", MAIN_OUT)
 export_collection("air_balloon_death_fx", FX_OUT)
 verify_reimport(MAIN_OUT, FX_OUT)
