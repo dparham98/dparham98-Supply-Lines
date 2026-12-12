@@ -8,7 +8,8 @@ const MODELS := {
 	"dragon_yard": {"team": true, "clips": ["Idle", "Build", "Die", "Work"]},
 	"foundry": {"team": true, "clips": ["Idle", "Build", "Die", "Research"]},
 	"generator": {"team": false, "clips": ["Idle", "Build", "Die", "Run"]},
-	"hydro_dam": {"team": true, "clips": ["Idle", "Build", "Die", "Run"]},
+	# The Yangtze dam keeps its three glass finishes as their own glossy materials on four parts (docs/HYDRO_DAM_MODEL.md).
+	"hydro_dam": {"team": true, "clips": ["Idle", "Build", "Die", "Run"], "flat": 24},
 	"tank_factory": {"team": false, "clips": ["Idle", "Build", "Die", "Produce"]},
 	"temple_of_science": {"team": true, "clips": []},
 	# Batch 2. The train scene holds the cargo car's model, whose baked material carries the car's name.
@@ -46,7 +47,7 @@ func run() -> void:
 		if not check(painted != null,"%s should carry its baked material" % model_name): return
 		if not check(painted.albedo_texture != null and painted.normal_enabled and painted.normal_texture != null and painted.ao_enabled and painted.ao_texture != null and painted.roughness_texture != null,"%s's baked material should have its colour, relief and shading maps" % model_name): return
 		# A few flat surfaces remain by design: emblems, hazard paint, and parts that only appear during a clip.
-		if not check(flat <= 18,"%s should have few flat surfaces left, found %d" % [model_name,flat]): return
+		if not check(flat <= spec.get("flat",18),"%s should have few flat surfaces left, found %d" % [model_name,flat]): return
 		var count: int = TeamPaint.apply(model,"enemy")
 		if spec.has("team") and not check((count > 0) == spec.team,"%s team paint: %d surfaces painted" % [model_name,count]): return
 		var player := model.find_child("AnimationPlayer",true,false) as AnimationPlayer
