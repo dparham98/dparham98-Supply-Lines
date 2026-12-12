@@ -1,12 +1,10 @@
 class_name HarvestingRules
 extends Resource
+## Wood in each Forest cell; a forest stand of 2 x 2 cells holds this for each of its cells (docs/FOREST_STANDS.md).
 @export_range(1,10000) var forest_wood_per_tile := 20
 ## How far, in cells, a worker looks for the next Forest cell when the one it is cutting runs out
 ## (docs/FOREST_HAND_ON.md). 0 stops it when the cell runs out, as before.
 @export_range(0,64) var forest_search_cells := 10
-## Fell (docs/FELL.md): after the lane to the clicked spot, Infantry also clear the Forest cells within this
-## many cells of it. 0 fells only the lane.
-@export_range(0,32) var fell_radius_cells := 1
 ## Autocast Fell (docs/FELL.md): an idle Infantry with autocast on fells the Forest within this many cells of
 ## where it was left.
 @export_range(0,32) var autocast_fell_radius_cells := 4

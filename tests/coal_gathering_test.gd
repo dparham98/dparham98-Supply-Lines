@@ -71,10 +71,14 @@ func run() -> void:
 	var depot_cell: Vector2i = ground.get_tile_at_position(depot.global_position)
 	for cell in field.cells:
 		if cell.distance_squared_to(depot_cell) < nearest.distance_squared_to(depot_cell): nearest = cell
+	# Forest cells in the belt, counted before cutting: a cut takes a whole 2 x 2 stand (docs/FOREST_STANDS.md).
 	var cut := 0
 	for z in range(mini(nearest.y, depot_cell.y), maxi(nearest.y, depot_cell.y)+1):
 		for x in range(nearest.x-1, nearest.x+2):
-			if ground.clear_forest(Vector2i(x, z)): cut += 1
+			if ground.get_terrain(Vector2i(x, z)) == 3: cut += 1
+	for z in range(mini(nearest.y, depot_cell.y), maxi(nearest.y, depot_cell.y)+1):
+		for x in range(nearest.x-1, nearest.x+2):
+			ground.clear_forest(Vector2i(x, z))
 	if not check(cut >= 20, "Expected a forest belt between the safe expansion and its coal, cut only %d cells" % cut): return
 
 	# The Infantry digs, delivers, and carries on into the next cell when the first is dug out.

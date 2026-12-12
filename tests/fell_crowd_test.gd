@@ -3,7 +3,8 @@ extends SceneTree
 # that fit in the one-cell lane fell it and the rest wait for room instead of giving the trees up, so every worker
 # ends "Felled" with the spot cleared. Sent to a box, they spread over its trees. The order itself picks no trees:
 # each worker picks on its turn, a frame apart, so the frame of the order and the next stay light. Workers that find
-# no room together look again on different turns, and a box once found empty is not searched again.
+# no room together look again on different turns, and a box's workers share one list of stands, struck off as
+# they fall (docs/FOREST_STANDS.md), so it is empty once the box is clear.
 const UnitAgent := preload("res://scripts/gameplay/unit_agent.gd")
 var game: Node3D
 var ground: Node3D
@@ -75,14 +76,9 @@ func run() -> void:
 	for worker in workers: worker._process(1.0/30)
 	var first_turn := workers.filter(func(w): return is_instance_valid(w.source)).size()
 	if not check(first_turn > 0 and first_turn <= ceili(20.0/UnitAgent.FELL_TURNS)*2,"Only the first turns should pick in the first frame: %d of 20" % first_turn): return
-	# The patch round the spot is felled last, so no worker may stop while it stands.
-	var reach: int = ground.harvesting_rules.fell_radius_cells
+	# The stand at the spot is felled last, so no worker may stop while it stands.
 	var patch := func() -> int:
-		var count := 0
-		for z in range(spot.y-reach,spot.y+reach+1):
-			for x in range(spot.x-reach,spot.x+reach+1):
-				if spot.distance_squared_to(Vector2i(x,z)) <= reach*reach and ground.forest_amount(Vector2i(x,z)) > 0: count += 1
-		return count
+		return 1 if ground.forest_amount(spot) > 0 else 0
 	var early := {}
 	var waited := [false]
 	# The workers that began to wait in one frame, when there were several: each should look again on a turn of
@@ -118,10 +114,11 @@ func run() -> void:
 	if not check(workers.all(func(w): return is_instance_valid(w.source) or w.state == "Waiting to fell"),"Every worker should have picked within its turn: %s" % [workers.filter(func(w): return not is_instance_valid(w.source)).map(func(w): return w.state)]): return
 	var goals := {}
 	for worker in workers: goals[worker._fell_goal] = true
-	if not check(goals.size() >= 15,"Workers sent to a box should pick trees of their own: %d different trees for 20" % goals.size()): return
+	var stands: int = workers[0]._fell_stands.size()
+	if not check(goals.size() >= mini(15,stands),"Workers sent to a box should pick stands of their own: %d different stands for 20, of %d" % [goals.size(),stands]): return
 	if not check(run_until_done(workers,300.0,func(): pass),"The workers never finished the box: %d trees left" % forest_in(box)): return
 	if not check(forest_in(box) == 0 and ended.values().all(func(state): return state == "Felled"),"The box should be clear and every worker Felled: %d left, %s" % [forest_in(box),ended.values()]): return
-	# The first to find it empty kept that on the ground, so the rest stopped without looking through it.
-	if not check(ground.get_meta(&"fell_cleared",{}).has(box),"A box found empty should be kept as cleared"): return
+	# They shared the one list, which is empty now: the rest stopped without looking through the box.
+	if not check(workers.all(func(w): return is_same(w._fell_stands,workers[0]._fell_stands)) and workers[0]._fell_stands.is_empty(),"The workers should share one list, empty once the box is clear"): return
 	print("FELL_CROWD_TEST_PASSED (%d times several workers began to wait in one frame)" % together.size())
 	quit(0)

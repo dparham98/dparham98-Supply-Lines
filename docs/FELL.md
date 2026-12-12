@@ -1,10 +1,10 @@
 # Fell
 
-The playtest of 2026-11-17 asked for a way to clear trees with Infantry without carrying the wood home.
+The playtest of 2026-11-17 asked for a way to clear trees with Infantry without carrying the wood home. Since 2026-12-11 the forest is felled in stands of 2 × 2 cells (docs/FOREST_STANDS.md): where this page says a tree or cell, a whole stand falls.
 
 - **The command:** Fell (F) on the Infantry card, and on any unit that can gather. Click a spot, or drag a box, on the map; the minimap takes a click.
-- **A click:** the workers fell a roughly straight lane to the spot: the unbroken trees on the grid line from the worker to it, between the spot and the open ground on the worker's side. A spot on a coal seam, a lake or open ground walled in by trees gets the lane up to its edge. Then they clear the Forest cells within `fell_radius_cells` (1) of the spot, nearest first.
-- **A box:** the workers fell every Forest cell in the box, nearest first. A cell with no walk to it gets a lane of its own.
+- **A click:** the workers fell a roughly straight lane to the spot: the unbroken trees on the grid line from the worker to it, between the spot and the open ground on the worker's side. A spot on a coal seam, a lake or open ground walled in by trees gets the lane up to its edge. Then they fell the stand clicked, and nothing round it.
+- **A box:** dragging circles every stand whose middle is inside the box on screen, and the workers fell exactly those, nearest first (docs/FOREST_STANDS.md). A stand with no walk to it gets a lane of its own.
 - **No path search:** the lane is the grid line, not the fewest trees, so it is cheap to work out again after each tree. A worker that cannot walk to the lane's first tree cuts every tree on the line instead; if that fails too, the cell is given up and the worker stops with "Trees unreachable" at the end.
 - **The wood** is left where it falls: they carry nothing, keep any load they already have, and never walk to a Depot. They stop with the state "Felled", or "Trees unreachable" if a cell they gave up still stands.
 
@@ -15,7 +15,7 @@ The play-test of 2026-12-06 found that a Fell order for many workers stalled the
 - **Waiting for room:** a one-cell lane has room at its end for only a few workers. A worker that cannot walk to its tree while others on its side are felling or gathering within reach of it waits for room ("Waiting to fell"). It picks again a second later (`FELL_WAIT_SECONDS`) plus its next turn, instead of giving the trees up. It gives a tree up, as above, only when nobody is at work there.
 - **Spreading out:** in a box, and in the patch round a clicked spot, a worker takes the nearest tree that no other worker is felling or making for. When every tree is taken, it takes the nearest one.
 - **Taking turns:** the order itself picks no trees. Workers sent together pick their trees and look for their way in turn, over `FELL_TURNS` (16) turns `FELL_TURN_SECONDS` (1/60 s) apart: a turn a frame at 60 frames a second, so 80 workers pick 5 a frame. The nearest tree is found ring by ring outward from the worker, not by reading the whole box. The same turns spread out the workers that look again later: those that found no room together, and those stopped on their way by others ("Waiting for route"), each plan again on a turn of their own rather than all in one frame.
-- **A box found empty:** felled ground never grows back, so the first worker to find a box empty notes it on the ground (`fell_cleared`). The rest sent to it stop without looking through it, rather than all searching the whole box in the frame its last tree falls.
+- **A box found empty:** the workers sent to a box share one list of its stands, and a felled stand is struck off it for all of them, so once the box is clear the list is empty and they stop without looking through it. (Until 2026-12-11 the first to find a box empty noted it on the ground, `fell_cleared`.)
 - **Measured** on Two Lakes, before and after:
 
   | Order | Before | After |
@@ -46,7 +46,7 @@ The play-test of 2026-12-06 found that a Fell order for many workers stalled the
 Asked for on 2026-11-18.
 
 - **Switching it:** right-click the Fell card to switch autocast on or off for the selected Infantry. When it is on for all of them, the card shows **AUTO**. It is off by default.
-- **What they do:** an Infantry with autocast on, left idle with no orders, fells the Forest within `autocast_fell_radius_cells` (4) of the spot where it was left, one cell at a time, nearest first. A cell it cannot walk to gets a Fell lane, which stays inside that circle. As with Fell, it keeps no wood.
+- **What they do:** an Infantry with autocast on, left idle with no orders, fells the Forest within `autocast_fell_radius_cells` (4) of the spot where it was left, one stand at a time, nearest first. A stand it cannot walk to gets a Fell lane, which stays inside that circle. As with Fell, it keeps no wood.
 - **Staying put:** it works round that spot, not round wherever felling takes it, so it does not wander into a forest. When the circle is clear it stays idle.
 - **Moving it:** an order moves the spot. When the unit is next left idle, it fells round the new place.
 - **Unreachable trees:** after one it cannot reach, it waits 10 seconds before trying again.
@@ -54,14 +54,14 @@ Asked for on 2026-11-18.
 
 ## Provisional
 
-- The 1-cell end radius (`fell_radius_cells = 1`) keeps lane cuts narrow while clearing a small pocket at the target.
+- A click fells only the stand clicked (2 × 2 m) at the end of its lane, which keeps lane cuts narrow while clearing a small pocket at the target.
 - The axe card (`assets/ui/command_cards/sl_fell.png`) is a stand-in drawn in code by a scratch script, not final art.
 
 ## Code and checks
 
-- The lane: `scripts/terrain/fell_lane.gd`. `command_fell`, `_fell_target`, `_next_fell` and `_fell` in `scripts/gameplay/unit_agent.gd`; `fell_radius_cells` in `scripts/economy/harvesting_rules.gd`; `order_fell`, `order_fell_box` and the Fell drag in `scripts/gameplay/skirmish.gd`.
+- The lane: `scripts/terrain/fell_lane.gd`. `command_fell`, `_fell_target`, `_next_fell` and `_fell` in `scripts/gameplay/unit_agent.gd`; `order_fell`, `order_fell_box`, `fell_box_stands` and the Fell drag in `scripts/gameplay/skirmish.gd`.
 - `tests/fell_test.gd` (headless): the patch is cleared, no wood is kept, the worker never walks home, a deep cell and a seam get lanes, a box is cleared, the messages, and the card and the F key.
-- Many workers: `_fell_crowded`, `_fell_taken`, `_fell_delay`, `_fell_turn`, `FELL_TURNS` and the ground's `fell_cleared` in `unit_agent.gd`; the walk to a cell's centre in `_route_to_standing`. `tests/fell_crowd_test.gd` (headless, Two Lakes) checks them with 20 workers:
+- Many workers: `_fell_crowded`, `_fell_taken`, `_fell_delay`, `_fell_turn`, `FELL_TURNS` and the shared `_fell_stands` list in `unit_agent.gd`; the walk to a cell's centre in `_route_to_standing`. `tests/fell_crowd_test.gd` (headless, Two Lakes) checks them with 20 workers:
   - the order picks no trees, and the first frame only a turn's worth;
   - sent to one spot, no worker stops while it stands, some wait for room, workers that begin to wait in one frame look again on different turns, and all end "Felled";
   - sent to a box, each picks within its turn, they pick at least 15 different trees and clear it, all "Felled", and the box is noted as cleared.

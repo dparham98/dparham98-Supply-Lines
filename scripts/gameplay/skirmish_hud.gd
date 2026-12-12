@@ -1599,7 +1599,8 @@ var _patch_cell := Vector2i(-1,-1)
 func show_cell(node: Node3D) -> void:
 	var wood: bool = node.is_in_group("forest_cells")
 	var ground = game.ground
-	var side: float = ground.tile_size
+	# A forest tile is a stand of 2 x 2 cells (docs/FOREST_STANDS.md).
+	var side: float = ground.tile_size*(ground.STAND_CELLS if wood else 1)
 	_stage(info.get_node("Health"),false)
 	name_label.text = "Forest tile" if wood else "Coal tile"
 	commands.get_node("Title").text = "FOREST" if wood else "COAL DEPOSIT"

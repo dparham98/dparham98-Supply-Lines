@@ -320,9 +320,9 @@ func command_gather(node: Node3D) -> void:
 	state = "To "+str(node.resource_kind)
 	if cargo > 0 and cargo_kind != node.resource_kind: _head_home()
 	_work_timer = 0
-## Fell (docs/FELL.md): cut a roughly straight lane of trees to a clicked cell, then the Forest within
-## fell_radius_cells of it; or, given `area`, every Forest cell in that box. No wood is kept, and the worker keeps
-## any load it already carries.
+## Fell (docs/FELL.md): cut a roughly straight lane of trees to a clicked cell and the forest stand there; or, given
+## a list of stands, every one of them (docs/FOREST_STANDS.md). No wood is kept, and the worker keeps any load it
+## already carries.
 var _fell_origin := Vector2i(-1,-1)
 ## Autocast: while idle with no orders, fell the Forest within autocast_fell_radius_cells of where it was left,
 ## one cell at a time, nearest first. The player switches it with a right-click on the Fell card.
@@ -353,12 +353,16 @@ func _auto_fell(delta: float) -> void:
 			var d := Vector2(cell-here).length_squared()
 			if d < best_distance: best_distance = d; best = cell
 	if best.x < 0: return
-	command_fell(best,Rect2i(best,Vector2i.ONE))
+	command_fell(best,Rect2i(),[ground.stand_anchor(best)])
 	if order != "fell": return
 	state = "Auto-felling"
 	# Straight on to the next cell once this one is down.
 	_auto_wait = 0.0
-var _fell_area := Rect2i()
+## The stands to fell, as their anchors (TerrainGrid.stand_anchor), when the order named them (a dragged box);
+## empty for a click. Workers sent together share the one list, and a stand is taken off it once felled, so it
+## also tells them all when the job is done.
+var _fell_stands: Array = []
+var _fell_listed := false
 ## True once a worker could not walk to the lane's first tree: it then cuts every tree on the line.
 var _fell_whole := false
 var _fell_goal := Vector2i(-1,-1)
@@ -380,14 +384,18 @@ func _fell_turn() -> int:
 	var turn: int = (int(ground.get_meta(&"fell_turn",0))+1)%FELL_TURNS
 	ground.set_meta(&"fell_turn",turn)
 	return turn
-func command_fell(cell: Vector2i, area := Rect2i()) -> void:
+## Fell to `cell`; or, given `stands` (anchors, shared by the workers sent together) or an `area`, every stand
+## listed or with a cell in the box.
+func command_fell(cell: Vector2i, area := Rect2i(), stands = null) -> void:
 	if _farmer_refuses(): return
 	if not can_gather or is_depot_truck or is_cargo_vehicle or not ground.is_tile_in_bounds(cell): return
 	_stop_route()
 	order = "fell"
 	_dig_source = null
-	_fell_origin = cell
-	_fell_area = area
+	var anchor: Vector2i = ground.stand_anchor(cell)
+	_fell_origin = anchor if anchor.x >= 0 else cell
+	_fell_listed = stands is Array or area.has_area()
+	_fell_stands = stands if stands is Array else (ground.stands_in(area) if area.has_area() else [])
 	_fell_whole = false
 	_fell_skip = {}
 	_fell_delay = _fell_turn()*FELL_TURN_SECONDS
@@ -396,55 +404,55 @@ func command_fell(cell: Vector2i, area := Rect2i()) -> void:
 	order_target = null
 	state = "To fell"
 	_work_timer = 0
-## What is left to fell from where the worker stands: the lane to the clicked cell, then the patch round it; or
-## the nearest Forest cell left in the box. A tree no other worker is felling or making for comes first, so a crowd
-## spreads over the box.
+## What is left to fell from where the worker stands: the lane to the clicked cell and the stand there; or the
+## nearest listed stand left. A stand no other worker is felling or making for comes first, so a crowd spreads over
+## the list.
 func _fell_target(here: Vector2i) -> Vector2i:
-	if not _fell_area.has_area() and not _fell_skip.has(_fell_origin):
+	if not _fell_listed:
+		if _fell_skip.has(_fell_origin): return Vector2i(-1,-1)
 		if ground.forest_amount(_fell_origin) > 0 or not FellLane.lane(ground,here,_fell_origin,Rect2i(),_fell_whole).is_empty(): return _fell_origin
-	# Felled ground never grows back, so a box one worker found empty stays empty for the rest sent to it. (A
-	# one-cell box, as autocast gives, costs nothing to look through and is not kept.)
-	if _fell_area.has_area() and ground.get_meta(&"fell_cleared",{}).has(_fell_area): return Vector2i(-1,-1)
-	var reach: int = ground.harvesting_rules.fell_radius_cells
-	var box := _fell_area if _fell_area.has_area() else Rect2i(_fell_origin-Vector2i.ONE*reach,Vector2i.ONE*(reach*2+1))
+		return Vector2i(-1,-1)
 	var taken := _fell_taken()
-	var standing := false
 	var free := Vector2i(-1,-1)
 	var free_distance := INF
 	var best := Vector2i(-1,-1)
 	var best_distance := INF
-	# Ring by ring outward from the worker, so a box full of trees costs a few cells, not the whole box: the search
-	# stops once no cell further out can be nearer than the free tree found.
-	var near := Vector2i(clampi(here.x,box.position.x,box.end.x-1),clampi(here.y,box.position.y,box.end.y-1))
-	var far := maxi(maxi(absi(box.position.x-here.x),absi(box.end.x-1-here.x)),maxi(absi(box.position.y-here.y),absi(box.end.y-1-here.y)))
-	for radius in range(maxi(absi(near.x-here.x),absi(near.y-here.y)),far+1):
-		if radius*radius > free_distance: break
-		for cell in _ring(here,radius,box):
-			if ground.forest_amount(cell) <= 0: continue
-			standing = true
-			if _fell_skip.has(cell): continue
-			if not _fell_area.has_area() and _fell_origin.distance_squared_to(cell) > reach*reach: continue
-			var d := Vector2(cell-here).length_squared()
-			if _nearer(cell,d,best,best_distance): best_distance = d; best = cell
-			if not taken.has(cell) and _nearer(cell,d,free,free_distance): free_distance = d; free = cell
-	if not standing and _fell_area.get_area() > 1:
-		var cleared: Dictionary = ground.get_meta(&"fell_cleared",{})
-		cleared[_fell_area] = true
-		ground.set_meta(&"fell_cleared",cleared)
+	var i := _fell_stands.size()-1
+	while i >= 0:
+		var stand: Vector2i = _fell_stands[i]
+		i -= 1
+		# Felled: off the shared list, for every worker on the job.
+		if ground.forest_amount(stand) <= 0:
+			_fell_stands.remove_at(i+1)
+			continue
+		if _fell_skip.has(stand): continue
+		var d := Vector2(stand-here).length_squared()
+		if _nearer(stand,d,best,best_distance): best_distance = d; best = stand
+		if not taken.has(stand) and _nearer(stand,d,free,free_distance): free_distance = d; free = stand
 	return free if free.x >= 0 else best
-## Nearer, or as near and earlier in grid order (row by row), so the pick does not hang on the search order.
+## Nearer, or as near and earlier in grid order (row by row), so the pick does not hang on the list's order.
 static func _nearer(cell: Vector2i, d: float, best: Vector2i, best_distance: float) -> bool:
 	return d < best_distance or (d == best_distance and (cell.y < best.y or (cell.y == best.y and cell.x < best.x)))
-## The cells of `box` on the square ring `radius` cells round `center`.
-static func _ring(center: Vector2i, radius: int, box: Rect2i) -> Array[Vector2i]:
-	var cells: Array[Vector2i] = []
-	for z in range(maxi(center.y-radius,box.position.y),mini(center.y+radius,box.end.y-1)+1):
-		if absi(z-center.y) == radius:
-			for x in range(maxi(center.x-radius,box.position.x),mini(center.x+radius,box.end.x-1)+1): cells.append(Vector2i(x,z))
+## The stands this worker is to fell, as anchors (docs/FOREST_STANDS.md): its current order's and its queued Fell
+## orders', for drawing while it is selected. A click's lane is worked out as it goes, so only the clicked stand
+## and the one being felled are named.
+func fell_marks() -> Array[Vector2i]:
+	var marks: Array[Vector2i] = []
+	if order == "fell":
+		if _fell_listed:
+			for stand in _fell_stands: marks.append(stand)
+		elif ground.forest_amount(_fell_origin) > 0: marks.append(_fell_origin)
+		if is_instance_valid(source) and source.is_in_group("forest_cells") and not marks.has(source.cell): marks.append(source.cell)
+	for entry in order_queue:
+		if entry.kind != "fell": continue
+		var listed = entry.get("stands")
+		if listed is Array:
+			for stand in listed: marks.append(stand)
+		elif entry.get("area",Rect2i()).has_area(): marks.append_array(ground.stands_in(entry.area))
 		else:
-			for x in [center.x-radius,center.x+radius]:
-				if x >= box.position.x and x < box.end.x: cells.append(Vector2i(x,z))
-	return cells
+			var anchor: Vector2i = ground.stand_anchor(entry.cell)
+			if anchor.x >= 0: marks.append(anchor)
+	return marks.filter(func(stand): return ground.forest_amount(stand) > 0)
 ## The tree cells other workers on this side are felling or making for.
 func _fell_taken() -> Dictionary:
 	var taken := {}
@@ -459,8 +467,11 @@ func _fell_crowded(tree: Node3D) -> bool:
 	for unit in get_tree().get_nodes_in_group("units"):
 		if unit == self or unit.get("team") != team: continue
 		var at_work: String = str(unit.get("state"))
-		if not (at_work.begins_with("Felling") or at_work == "Gathering"): continue
-		if unit.global_position.distance_to(tree.global_position) <= interaction_range+1.0: return true
+		# One on its way to the same stand has a way in: a stand takes a while to fell (docs/FOREST_STANDS.md), so
+		# more wait their turn at one than at a single tree did.
+		var making_for: bool = unit.get("source") == tree and not (unit.get("_route") as Array).is_empty() if unit.get("_route") is Array else false
+		if not (at_work.begins_with("Felling") or at_work == "Gathering" or making_for): continue
+		if making_for or unit.global_position.distance_to(tree.global_position) <= interaction_range+1.0: return true
 	return false
 func _next_fell() -> Node3D:
 	var here = ground.get_tile_at_position(global_position)
@@ -468,7 +479,7 @@ func _next_fell() -> Node3D:
 	_fell_goal = _fell_target(here)
 	if _fell_goal.x < 0: return null
 	# A tree already in reach needs no lane.
-	if ground.forest_amount(_fell_goal) > 0 and global_position.distance_to(ground.tile_to_world(_fell_goal)) <= interaction_range: return ground.forest_source(_fell_goal)
+	if ground.forest_amount(_fell_goal) > 0 and global_position.distance_to(ground.stand_center(_fell_goal)) <= interaction_range: return ground.forest_source(_fell_goal)
 	var lane := FellLane.lane(ground,here,_fell_goal,Rect2i(),_fell_whole)
 	return ground.forest_source(lane[0] if not lane.is_empty() else _fell_goal)
 func _fell(delta: float) -> void:
@@ -780,7 +791,7 @@ func run_order(entry: Dictionary) -> void:
 		"move": command_move(entry.point)
 		"attack": command_attack(entry.target,entry.get("forced",false))
 		"gather": command_gather(entry.target)
-		"fell": command_fell(entry.cell,entry.get("area",Rect2i()))
+		"fell": command_fell(entry.cell,entry.get("area",Rect2i()),entry.get("stands"))
 		"return": command_return(entry.get("target"))
 		"repair": command_repair(entry.target)
 		"heal": command_heal(entry.target)
@@ -1603,7 +1614,7 @@ func _resume_entry() -> Dictionary:
 	match order:
 		"gather": return {kind = "gather", target = source} if is_instance_valid(source) else {}
 		"return": return {kind = "return", target = return_depot}
-		"fell": return {kind = "fell", cell = _fell_origin, area = _fell_area}
+		"fell": return {kind = "fell", cell = _fell_origin, stands = _fell_stands if _fell_listed else null}
 		"construct", "repair", "board", "follow": return {kind = order, target = order_target} if is_instance_valid(order_target) else {}
 		"move": return {kind = "move", point = move_goal}
 	return {}

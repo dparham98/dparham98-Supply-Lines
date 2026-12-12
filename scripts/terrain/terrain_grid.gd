@@ -10,7 +10,11 @@ var tile_size := 1.0
 ## (docs/BALANCED_MAP.md); the terrain scene's material, mountains and scenery must be baked from the same file.
 @export_file("*.bin") var cells_path := "res://assets/maps/terrain_cells.bin"
 @export var harvesting_rules: HarvestingRules
+## Wood left in each forest stand, keyed by stand (stand_of). A stand is the Forest cells of one STAND_CELLS x
+## STAND_CELLS block of the grid: it holds forest_wood_per_tile for each of them, is cut and felled as one, and falls
+## all at once (docs/FOREST_STANDS.md).
 var forest_reserves: Dictionary = {}
+const STAND_CELLS := 2
 var iron_reserves: Dictionary = {}
 var forest_sources: Dictionary = {}
 var iron_mines: Dictionary = {}
@@ -326,13 +330,52 @@ func nearest_actor_cell(origin: Vector2i, layer: int, owner: String = "") -> Vec
 			for point in [origin+Vector2i(offset,-radius),origin+Vector2i(offset,radius),origin+Vector2i(-radius,offset),origin+Vector2i(radius,offset)]:
 				if can_traverse(point,layer,owner): return point
 	return Vector2i(-1,-1)
+## Clears the forest stand `pos` is in: all its cells open at once (docs/FOREST_STANDS.md).
 func clear_forest(pos: Vector2i) -> bool:
 	if get_terrain(pos) != Terrain.FOREST: return false
-	forest_reserves[pos] = 0
-	cleared_forest[pos] = true
-	_open_cell(pos)
-	forest_cleared.emit(pos)
+	forest_reserves[stand_of(pos)] = 0
+	for cell in stand_cells(pos):
+		cleared_forest[cell] = true
+		_open_cell(cell)
+		forest_cleared.emit(cell)
 	return true
+## The forest stand a cell is in: its STAND_CELLS x STAND_CELLS block of the grid.
+static func stand_of(cell: Vector2i) -> Vector2i:
+	return Vector2i(floori(cell.x/float(STAND_CELLS)),floori(cell.y/float(STAND_CELLS)))
+## The Forest cells still standing in the stand `cell` is in, row by row.
+func stand_cells(cell: Vector2i) -> Array[Vector2i]:
+	var found: Array[Vector2i] = []
+	var first := stand_of(cell)*STAND_CELLS
+	for z in range(first.y,first.y+STAND_CELLS):
+		for x in range(first.x,first.x+STAND_CELLS):
+			var at := Vector2i(x,z)
+			if is_tile_in_bounds(at) and get_terrain(at) == Terrain.FOREST: found.append(at)
+	return found
+## The cell that stands for the stand `cell` is in (its first Forest cell, row by row), or (-1,-1) when it is gone.
+## Every cell of a stand answers for the stand; this one is used to tell stands apart.
+func stand_anchor(cell: Vector2i) -> Vector2i:
+	var cells := stand_cells(cell)
+	return cells[0] if not cells.is_empty() else Vector2i(-1,-1)
+## The middle of the stand `cell` is in, on the ground: where its handle stands and its circle is drawn.
+func stand_center(cell: Vector2i) -> Vector3:
+	var cells := stand_cells(cell)
+	if cells.is_empty(): return tile_to_world(cell)
+	var total := Vector3.ZERO
+	for at in cells: total += tile_to_world(at)
+	return total/cells.size()
+## The anchors of the stands with wood left that have a cell in `area`, row by row.
+func stands_in(area: Rect2i) -> Array[Vector2i]:
+	var found: Array[Vector2i] = []
+	var seen := {}
+	for z in range(area.position.y,area.end.y):
+		for x in range(area.position.x,area.end.x):
+			var at := Vector2i(x,z)
+			if forest_amount(at) <= 0: continue
+			var stand := stand_of(at)
+			if seen.has(stand): continue
+			seen[stand] = true
+			found.append(stand_anchor(at))
+	return found
 # Turns a cell into bare open ground for the rest of the match: navigation, building and the drawn surface.
 func _open_cell(pos: Vector2i) -> void:
 	var tile: Dictionary = tiles[pos.y*grid_size.x+pos.x]
@@ -377,9 +420,15 @@ func _process(_delta: float) -> void:
 		_clearing_texture.update(_clearing_mask)
 		_mask_dirty = false
 
+## Wood left in the stand `cell` is in, or 0 when `cell` is not standing Forest.
 func forest_amount(cell: Vector2i) -> int:
 	if get_terrain(cell) != Terrain.FOREST: return 0
-	return forest_reserves.get(cell,harvesting_rules.forest_wood_per_tile)
+	var stand := stand_of(cell)
+	if not forest_reserves.has(stand): forest_reserves[stand] = stand_wood(cell)
+	return forest_reserves[stand]
+## The wood a stand holds when untouched: forest_wood_per_tile for each of its Forest cells.
+func stand_wood(cell: Vector2i) -> int:
+	return harvesting_rules.forest_wood_per_tile*stand_cells(cell).size()
 ## The joined Forest round `cell` (edges touching), for inspecting it (docs/CURSORS.md): {tiles, wood, capped}. The
 ## search stops at `limit` tiles, and `capped` says so.
 func forest_patch(cell: Vector2i, limit := 4000) -> Dictionary:
@@ -387,10 +436,15 @@ func forest_patch(cell: Vector2i, limit := 4000) -> Dictionary:
 	if forest_amount(cell) <= 0: return result
 	var seen := {cell: true}
 	var queue: Array[Vector2i] = [cell]
+	var stands := {}
 	while not queue.is_empty():
 		var at: Vector2i = queue.pop_back()
-		result.tiles += 1
-		result.wood += forest_amount(at)
+		# A stand is one tile, whichever of its cells the search reaches first.
+		var stand := stand_of(at)
+		if not stands.has(stand):
+			stands[stand] = true
+			result.tiles += 1
+			result.wood += forest_amount(at)
 		if result.tiles >= limit:
 			result.capped = true
 			break
@@ -400,11 +454,13 @@ func forest_patch(cell: Vector2i, limit := 4000) -> Dictionary:
 			seen[next] = true
 			queue.append(next)
 	return result
+## Takes wood from the stand `cell` is in; the stand falls when the last is taken.
 func harvest_forest(cell: Vector2i, requested: int) -> int:
 	var taken := mini(maxi(0,requested),forest_amount(cell))
 	if taken <= 0: return 0
-	forest_reserves[cell] = forest_amount(cell)-taken
-	if forest_reserves[cell] == 0: clear_forest(cell)
+	var stand := stand_of(cell)
+	forest_reserves[stand] = forest_amount(cell)-taken
+	if forest_reserves[stand] == 0: clear_forest(cell)
 	return taken
 ## The Forest cell to cut after `cell` runs out (docs/FOREST_HAND_ON.md): the nearest one with wood left within
 ## harvesting_rules.forest_search_cells, or (-1,-1). Nearest to the cut cell first, so the worker keeps eating into
@@ -416,21 +472,25 @@ func next_forest_cell(cell: Vector2i, near: Vector3) -> Vector2i:
 	for z in range(cell.y-reach,cell.y+reach+1):
 		for x in range(cell.x-reach,cell.x+reach+1):
 			var other := Vector2i(x,z)
-			if other == cell or forest_amount(other) <= 0: continue
+			if stand_of(other) == stand_of(cell) or forest_amount(other) <= 0: continue
 			var cells := cell.distance_squared_to(other)
 			if cells > reach*reach: continue
 			var d: float = cells+tile_to_world(other).distance_to(near)*0.001
 			if d < best_distance: best = other; best_distance = d
 	return best
+## The harvest handle of the stand `cell` is in, one per stand, standing at its middle; null when it has no wood.
 func forest_source(cell: Vector2i) -> Node3D:
 	if forest_amount(cell) <= 0: return null
-	if forest_sources.has(cell): return forest_sources[cell]
+	var stand := stand_of(cell)
+	if forest_sources.has(stand) and is_instance_valid(forest_sources[stand]): return forest_sources[stand]
+	var anchor := stand_anchor(cell)
 	var source = load("res://scripts/economy/forest_harvest_source.gd").new()
-	source.ground = self; source.cell = cell
-	source.name = "Forest_%d_%d" % [cell.x,cell.y]
+	source.ground = self; source.cell = anchor
+	source.full = stand_wood(anchor)
+	source.name = "Forest_%d_%d" % [anchor.x,anchor.y]
 	add_child(source)
-	source.global_position = tile_to_world(cell)
-	forest_sources[cell] = source
+	source.global_position = stand_center(anchor)
+	forest_sources[stand] = source
 	return source
 ## Coal (docs/BALANCED_MAP.md): every Coal cell holds harvesting_rules.coal_per_tile. Workers take it straight from
 ## the cell, as they take wood from a Forest cell, and a cell that runs out is dug out to open ground.

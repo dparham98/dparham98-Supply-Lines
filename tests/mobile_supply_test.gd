@@ -97,13 +97,16 @@ func run() -> void:
 	if not check(forest.deploy_supplies(),"Forest truck deploy refused"): return
 	step(forest,2.1)
 	forester.return_depot = forest; forester.return_explicit = true
+	# A forest tile is a 2 x 2 stand (docs/FOREST_STANDS.md): all of its wood comes back.
+	var stand: int = game.ground.forest_amount(Vector2i(345,275))
 	forester.command_gather(game.ground.forest_source(Vector2i(345,275)))
-	for i in range(7200):
+	for i in range(36000):
 		forester._process(1.0/60)
-		if forest.wood == 20: break
-	if not check(forest.wood == 20 and forester.cargo == 0 and game.ground.get_terrain(Vector2i(345,275)) == 0,"Forest-to-mobile harvest loop failed"): return
+		if forest.wood == stand: break
+	if not check(forest.wood == stand and forester.cargo == 0 and game.ground.get_terrain(Vector2i(345,275)) == 0,"Forest-to-mobile harvest loop failed: %d of %d" % [forest.wood,stand]): return
 	# Full/partial delivery retains the remainder; packed or hostile target never receives.
-	forest.stockpile.deposit(&"energy",78)
+	# Fill to 98 of its 100 whatever the stand brought in.
+	forest.stockpile.deposit(&"energy",98-forest.stockpile.total())
 	near(forester,forest,Vector3(2,0,0)); forester.cargo_kind = &"coal"; forester.cargo = 10
 	forester.command_return(forest); forester._return_cargo()
 	if not check(forest.coal == 2 and forester.cargo == 8 and forest.stockpile.total() == 100,"Partial mobile delivery lost resources"): return
