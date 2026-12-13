@@ -2,6 +2,10 @@
 
   blender DragonYard.blend --background --python export_dragon_yard.py
 
+Before baking, the Art Deco yard (about 178,000 triangles at full bevels) is thinned for the game camera to about
+21,000 (`reduce_for_game`): its bevels drop to one segment, then each part is collapsed to 30 %. Pass --full-detail to
+skip it.
+
 glTF Binary, +Y up, modifiers applied, animations as NLA tracks, no cameras or lights:
   dragon_yard          -> assets/models/buildings/dragon_yard.glb (Idle, Work, Build, Die)
   dragon_yard_death_fx -> assets/models/effects/dragon_yard_death_fx.glb (Death)
@@ -35,6 +39,39 @@ def export(collection, path):
                               export_force_sampling=True, export_optimize_animation_size=False)
     print("EXPORTED", path, len(objects), "objects", os.path.getsize(target), "bytes")
 
+
+BEVEL_SEGMENTS = 1
+SHARE = 0.3
+
+
+def triangles(collection):
+    graph = bpy.context.evaluated_depsgraph_get()
+    total = 0
+    for ob in bpy.data.collections[collection].all_objects:
+        if ob.type != 'MESH':
+            continue
+        mesh = ob.evaluated_get(graph).to_mesh()
+        mesh.calc_loop_triangles()
+        total += len(mesh.loop_triangles)
+        ob.evaluated_get(graph).to_mesh_clear()
+    return total
+
+
+def reduce_for_game(collection):
+    before = triangles(collection)
+    for ob in bpy.data.collections[collection].all_objects:
+        if ob.type != 'MESH':
+            continue
+        for modifier in ob.modifiers:
+            if modifier.type == 'BEVEL':
+                modifier.segments = min(modifier.segments, BEVEL_SEGMENTS)
+        collapse = ob.modifiers.new("game_collapse", 'DECIMATE')
+        collapse.ratio = SHARE
+    print("REDUCED", collection, before, "->", triangles(collection), "triangles")
+
+
+if "--full-detail" not in sys.argv:
+    reduce_for_game("dragon_yard")
 
 # The painted material (docs/TEXTURING_PILOT.md) is baked in memory here; --no-bake exports the flat materials.
 if "--no-bake" not in sys.argv:
