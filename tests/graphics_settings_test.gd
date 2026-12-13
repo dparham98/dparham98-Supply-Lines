@@ -20,13 +20,15 @@ func run() -> void:
 	settings.path = TEST_SETTINGS
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SETTINGS))
 	settings.load_settings()
-	# With no file every choice is its first level, and that is the High preset.
+	# With no file every choice is its first level, but Model detail, listed best first, is High; that is the High preset.
 	for key in settings.CHOICES:
-		if not check(settings.choice(key) == settings.CHOICES[key][0],"%s should default to its first level" % key): return
+		if not check(settings.choice(key) == settings.CHOICES[key][0 if key != "model_detail" else 1],"%s should default to the picture the maps were saved with" % key): return
 	if not check(settings.preset() == "high","The defaults are the High preset"): return
 	# A choice is saved when made and read back; a level it doesn't have is refused.
 	if not check(settings.set_choice("antialiasing","msaa4") and not settings.set_choice("antialiasing","msaa16") and not settings.set_choice("nonsense","on"),"Only a choice's own levels can be set"): return
-	if not check(settings.preset() == "best","High with MSAA 4x is the Best preset"): return
+	if not check(settings.preset() == "custom","MSAA 4x alone is not yet Best"): return
+	settings.set_choice("model_detail","ultra")
+	if not check(settings.preset() == "best","High with MSAA 4x and Ultra models is the Best preset"): return
 	settings.set_choice("glow","off")
 	settings.values = {}
 	settings.load_settings()
@@ -36,7 +38,7 @@ func run() -> void:
 	settings.set_choice("vsync","off")
 	settings.set_choice("ground_marks","off")
 	settings.set_preset("low")
-	if not check(settings.shadow_quality == "low" and settings.choice("render_scale") == "70" and settings.choice("ambient_occlusion") == "off" and settings.choice("scenery_motion") == "off" and settings.choice("antialiasing") == "off","Low should set the cheap level of each quality choice"): return
+	if not check(settings.shadow_quality == "low" and settings.choice("render_scale") == "70" and settings.choice("ambient_occlusion") == "off" and settings.choice("scenery_motion") == "off" and settings.choice("antialiasing") == "off" and settings.choice("model_detail") == "low","Low should set the cheap level of each quality choice"): return
 	if not check(settings.choice("vsync") == "off" and settings.choice("ground_marks") == "off" and settings.preset() == "low","A preset should leave vertical sync and the marks as they are"): return
 	# The menu's panel shows what is set, and sets what is chosen.
 	var menu: Control = load("res://scenes/ui/main_menu.tscn").instantiate()
@@ -72,15 +74,16 @@ func run() -> void:
 	settings.set_choice("antialiasing","fxaa")
 	settings.apply(game)
 	if not check(not sky.ssao_enabled and not sky.glow_enabled and not clouds.visible and not marks.enabled and not marks.is_processing(),"Low with the marks off should switch the effects off"): return
-	if not check(view.screen_space_aa == Viewport.SCREEN_SPACE_AA_FXAA and view.msaa_3d == Viewport.MSAA_DISABLED and is_equal_approx(view.scaling_3d_scale,0.7),"FXAA and a 70% render scale should be set on the view"): return
+	if not check(view.screen_space_aa == Viewport.SCREEN_SPACE_AA_FXAA and view.msaa_3d == Viewport.MSAA_DISABLED and is_equal_approx(view.scaling_3d_scale,0.7) and is_equal_approx(view.mesh_lod_threshold,4.0),"FXAA, a 70% render scale and Low model detail should be set on the view"): return
 	marks.scorch(game.depot.global_position+Vector3(12,0,12),1.2)
 	if not check(marks.mark_at(0,game.depot.global_position+Vector3(12,0,12)) == 0.0,"With the marks off a burst should leave none"): return
 	settings.set_preset("best")
 	settings.set_choice("ground_marks","on")
 	settings.apply(game)
 	if not check(sky.ssao_enabled and sky.glow_enabled and clouds.visible and marks.enabled and marks.is_processing(),"Best should put the effects back"): return
-	if not check(view.msaa_3d == Viewport.MSAA_4X and view.screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED and is_equal_approx(view.scaling_3d_scale,1.0),"Best should set MSAA 4x at full scale"): return
+	if not check(view.msaa_3d == Viewport.MSAA_4X and view.screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED and is_equal_approx(view.scaling_3d_scale,1.0) and view.mesh_lod_threshold == 0.0,"Best should set MSAA 4x at full scale with every model whole"): return
 	settings.set_preset("high")
 	settings.apply(game)
+	if not check(is_equal_approx(view.mesh_lod_threshold,1.0),"High model detail is Godot's own threshold"): return
 	print("GRAPHICS_SETTINGS_TEST_PASSED")
 	finish(0)

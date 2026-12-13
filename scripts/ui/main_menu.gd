@@ -30,7 +30,8 @@ const SHADOW_NOTES := {
 ## The Graphics settings panel's lists (docs/SETTINGS.md): each one's node and the GameSettings choice it sets. The
 ## lists are saved in the scene in the order of GameSettings.CHOICES.
 const GRAPHICS := {"Antialiasing": "antialiasing", "RenderScale": "render_scale", "AmbientOcclusion": "ambient_occlusion",
-	"Glow": "glow", "SceneryMotion": "scenery_motion", "GroundMarks": "ground_marks", "Vsync": "vsync"}
+	"Glow": "glow", "SceneryMotion": "scenery_motion", "GroundMarks": "ground_marks", "Vsync": "vsync",
+	"ModelDetail": "model_detail"}
 ## The screens under Center, and where Back (Esc) goes from each.
 const SCREENS: Array[String] = ["Front","Skirmish","Ladder","Custom","Lobby","Replays","Options"]
 const BACK := {"Skirmish": "Front", "Ladder": "Front", "Custom": "Front", "Lobby": "Custom", "Replays": "Front", "Options": "Front"}
