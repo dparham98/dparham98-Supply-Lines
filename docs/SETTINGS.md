@@ -106,8 +106,9 @@ The main menu keeps its last choices in `settings.cfg`'s `[menu]` section, so th
 
 Asked for on 2026-12-13, with the menu's look (docs/MENU_LOOK.md). The Options screen's **INTERFACE** row has a
 **Menu colour** list: **Teal** (the default), **Cyborg red** or **Gold**. The main menu changes at once, and the
-loading screen opens in it. It is saved in `settings.cfg`'s `[interface] menu_colour`. The HUD, the pause menu and the
-end screen keep the game's own look.
+loading screen opens in it, and so do the Hotkeys and Gameplay panels opened from the menu. It is saved in
+`settings.cfg`'s `[interface] menu_colour`. The HUD, the pause menu (its Hotkeys and Gameplay panels included) and
+the end screen keep the game's own look.
 
 ## Code
 

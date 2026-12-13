@@ -90,10 +90,10 @@ static func _restyle(item: CanvasItem, look: MenuLook, palettes: Array[MenuLook]
 		return
 	var control: Control = item
 	if control.theme != null: control.theme = _file(control.theme,look)
-	for name in STYLE_NAMES:
+	for name in STYLE_NAMES+[&"title_button_normal",&"title_button_hover",&"title_button_pressed"]:
 		if control.has_theme_stylebox_override(name):
 			control.add_theme_stylebox_override(name,_file(control.get_theme_stylebox(name),look))
-	for name in COLOUR_NAMES:
+	for name in COLOUR_NAMES+ADOPTED_COLOUR_NAMES:
 		if control.has_theme_color_override(name):
 			control.add_theme_color_override(name,_colour(control.get_theme_color(name),look,palettes))
 	if control is ColorRect: control.color = _colour(control.color,look,palettes)
@@ -112,6 +112,53 @@ static func _file(resource: Resource, look: MenuLook) -> Resource:
 	if slash < 0 or rest.left(slash) == look.id: return resource
 	var path := DIR+look.id+rest.substr(slash)
 	return load(path) if ResourceLoader.exists(path) else resource
+
+## The game's own styles in the panels the menu shares with the pause menu, and the role in the look that stands for
+## each (adopt). The Hotkeys panel's empty command-card slots keep the HUD's look: they are the in-game card.
+const ADOPTED := {
+	"res://scenes/ui/hotkey_settings.tscn::panel": &"hotkeys_panel",
+	"res://scenes/ui/hotkey_settings.tscn::list_panel": &"hotkeys_list",
+	"res://scenes/ui/hotkey_settings.tscn::list_focus": &"list_focus",
+	"res://scenes/ui/hotkey_settings.tscn::list_selected": &"hotkeys_list_selected",
+	"res://scenes/ui/hotkey_settings.tscn::card_box": &"hotkeys_card",
+	"res://scenes/ui/hotkey_settings.tscn::title_button": &"hotkeys_title_button",
+	"res://scenes/ui/hotkey_settings.tscn::key_button": &"key_button",
+	"res://scenes/ui/hotkey_settings.tscn::key_hover": &"key_hover",
+	"res://scenes/ui/hotkey_settings.tscn::key_listening": &"key_listening",
+	"res://scenes/ui/hotkey_settings.tscn::chosen": &"key_chosen",
+	"res://scenes/ui/hotkey_settings.tscn::badge": &"key_corner_badge",
+	"res://scenes/ui/preferences_panel.tscn::panel": &"preferences_panel",
+}
+const HUD_THEME := "res://assets/ui/supply_lines_theme.tres"
+## The game's gold, cream and grey, and the palette colour each becomes (adopt).
+const HUD_COLOURS := [[Color(0.95,0.7,0.3),&"accent"],[Color(0.95,0.75,0.4),&"accent"],[Color(0.85,0.69,0.4),&"accent"],
+	[Color(0.96,0.94,0.83),&"text"],[Color(0.75,0.72,0.62),&"muted"]]
+const ADOPTED_COLOUR_NAMES: Array[StringName] = [&"title_button_color"]
+
+## Gives a panel in the game's own look (the Hotkeys, Gameplay and volume panels, which the pause menu shares) the
+## menu's look in `look`'s colour, when the menu shows it: the menu's theme for the HUD's, the look's style for each of
+## its own (ADOPTED), the look's font for its display font, and the palette for its gold, cream and grey. A panel
+## adopted once is in the look's files, so recolour() changes it with the rest of the menu.
+static func adopt(root: Node, look: MenuLook) -> void:
+	var hud_theme: Theme = load(HUD_THEME)
+	for node in [root]+root.find_children("*","Control",true,false):
+		if not node is Control: continue
+		var control: Control = node
+		if control.theme == hud_theme: control.theme = look.theme
+		for name in STYLE_NAMES+[&"title_button_normal",&"title_button_hover",&"title_button_pressed"]:
+			if not control.has_theme_stylebox_override(name): continue
+			var role: StringName = ADOPTED.get(control.get_theme_stylebox(name).resource_path,&"")
+			if role != &"" and look.styles.has(role): control.add_theme_stylebox_override(name,look.styles[role])
+		if control.has_theme_font_override("font") and control.get_theme_font("font").resource_path.ends_with("::display_font"):
+			control.add_theme_font_override("font",look.display_font)
+		for name in COLOUR_NAMES+ADOPTED_COLOUR_NAMES:
+			if not control.has_theme_color_override(name): continue
+			var colour := control.get_theme_color(name)
+			for pair in HUD_COLOURS:
+				if absf(colour.r-pair[0].r) < 0.004 and absf(colour.g-pair[0].g) < 0.004 and absf(colour.b-pair[0].b) < 0.004:
+					control.add_theme_color_override(name,Color(look.get(pair[1]),colour.a))
+					break
+		if control.has_method("recoloured"): control.call("recoloured",look)
 
 ## `look`'s palette colour for one of another colour's (matched by its red, green and blue; the alpha is kept).
 static func _colour(colour: Color, look: MenuLook, palettes: Array[MenuLook]) -> Color:

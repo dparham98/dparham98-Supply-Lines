@@ -27,6 +27,10 @@ const FACTIONS := {&"cyborgs": "Cyborgs", &"arthurian_knights": "Arthurian Knigh
 const GROUPS: Array[String] = ["Units","Buildings","Pages"]
 ## A click that stops listening on a key doesn't start listening on it again for this long, in milliseconds.
 const RESTART_GUARD := 400
+## The colours in use: the game's (above), or the menu look's when the main menu shows this panel (recoloured).
+var changed_colour := CHANGED
+var pale_colour := PALE
+var heading_colour := GOLD
 @onready var settings = get_node_or_null("/root/GameSettings")
 ## The category on show: {kind = "list", index} for General, Camera or Control groups, else {kind = "card", faction,
 ## index} for one of a faction's cards.
@@ -123,7 +127,7 @@ func build_categories() -> void:
 	for faction in FACTIONS:
 		var head := tree.create_item(root)
 		head.set_text(0,FACTIONS[faction].to_upper())
-		head.set_custom_color(0,GOLD)
+		head.set_custom_color(0,heading_colour)
 		head.set_selectable(0,false)
 		var cards: Array = HotkeyCards.CARDS.get(faction,[])
 		for group in GROUPS:
@@ -257,9 +261,9 @@ func refresh() -> void:
 		item.set_text(1,"Press a key…" if action == listening and listening_slot == "key" else key_text(settings.hotkey(action)))
 		item.set_text(2,"Press a key…" if action == listening and listening_slot == "alternate" else key_text(settings.alternate(action)))
 		for column in [1,2]:
-			var colour := CONFLICT if clash else (CHANGED if changed else PALE)
+			var colour := CONFLICT if clash else (changed_colour if changed else pale_colour)
 			item.set_custom_color(column,colour)
-		item.set_custom_color(0,CONFLICT if clash else PALE)
+		item.set_custom_color(0,CONFLICT if clash else pale_colour)
 	var rows := commands()
 	%ListNote.text = "%d %s%s" % [_rows.size(),"command" if _rows.size() == 1 else "commands",(" · %d changed" % changed_count) if changed_count > 0 else ""]
 	# The card's tiles, as the HUD lays them out.
@@ -278,7 +282,7 @@ func refresh() -> void:
 			badge.add_theme_color_override("font_color",FIXED)
 		else:
 			badge.text = "…" if action == listening else key_text(settings.hotkey(action))
-			badge.add_theme_color_override("font_color",CONFLICT if clashes.has(action) else (CHANGED if settings.changed(action) else PALE))
+			badge.add_theme_color_override("font_color",CONFLICT if clashes.has(action) else (changed_colour if settings.changed(action) else pale_colour))
 		badge.visible = not badge.text.is_empty()
 		button.get_node("Chosen").visible = action != &"" and action == chosen
 		button.tooltip_text = row.name+(" [%s]" % badge.text if not badge.text.is_empty() else "")+("\nClick, then press its new key." if action != &"" else "\nFixed: no one can change this key.")
@@ -286,7 +290,7 @@ func refresh() -> void:
 	for key in _category_items:
 		var item: TreeItem = _category_items[key]
 		var clash: bool = (key.begins_with("card/") and not card_clashes.get(key,{}).is_empty()) or (key.begins_with("list/") and _list_has_clash(int(key.get_slice("/",1))))
-		item.set_custom_color(0,CONFLICT if clash else PALE)
+		item.set_custom_color(0,CONFLICT if clash else pale_colour)
 		item.set_suffix(0,"  !" if clash else "")
 		item.set_tooltip_text(0,"Two of its commands share a key." if clash else "")
 	show_details()
@@ -327,8 +331,8 @@ func show_details() -> void:
 	%AlternateKey.text = "Press a key…" if listening == action and listening_slot == "alternate" else (key_text(settings.alternate(action)) if settings.alternate(action) != KEY_NONE else "None")
 	_mark_listening(%PrimaryKey,listening == action and listening_slot == "key")
 	_mark_listening(%AlternateKey,listening == action and listening_slot == "alternate")
-	%PrimaryKey.add_theme_color_override("font_color",CHANGED if settings.hotkeys.has(action) else PALE)
-	%AlternateKey.add_theme_color_override("font_color",CHANGED if settings.alternates.has(action) else PALE)
+	%PrimaryKey.add_theme_color_override("font_color",changed_colour if settings.hotkeys.has(action) else pale_colour)
+	%AlternateKey.add_theme_color_override("font_color",changed_colour if settings.alternates.has(action) else pale_colour)
 	%Default.text = "Default: %s, no alternate." % key_text(settings.default_key(action))
 	var note: String = HotkeyList.NOTES.get(action,HotkeyList.GROUP_NOTE if str(action).begins_with("control_group_") else "")
 	if not note.is_empty(): %Default.text = note+"\n"+%Default.text
@@ -632,3 +636,15 @@ func _input(event: InputEvent) -> void:
 		if naming != "": stop_naming()
 		else: close()
 		get_viewport().set_input_as_handled()
+
+## MenuLook.recolour or adopt: the main menu shows this panel in its look (docs/MENU_LOOK.md). Its changed keys take
+## the look's accent, its keys and the faction headings its text and accent; clashes stay red.
+func recoloured(look: Resource) -> void:
+	changed_colour = look.accent
+	pale_colour = look.text
+	heading_colour = look.accent
+	var top: TreeItem = %Categories.get_root()
+	if top != null:
+		for item in top.get_children():
+			if not item.is_selectable(0): item.set_custom_color(0,heading_colour)
+	refresh()

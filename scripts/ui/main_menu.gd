@@ -130,6 +130,9 @@ func _ready() -> void:
 	%MenuColour.get_parent().visible = settings != null
 	$Center/Options/Body/Body/InterfaceHeading.visible = settings != null
 	%MenuColour.item_selected.connect(_on_menu_colour)
+	# The Hotkeys, Gameplay and volume panels are the pause menu's too, saved in the game's look: here they take the
+	# menu's (teal, then the player's colour with the rest).
+	for panel in [%HotkeySettings,%PreferencesPanel,%Volume]: MenuLook.adopt(panel,MenuLook.of("teal"))
 	if settings != null:
 		%MenuColour.select(maxi(0,settings.MENU_COLOURS.find(settings.menu_colour)))
 		settings.menu_colour_changed.connect(recolour)

@@ -116,6 +116,7 @@ func build(display: Font, title: Font, body: Font) -> MenuLook:
 		&"primary_pressed": flat(Color(0.18,0.52,0.6),Color(0.75,0.98,1),1,8,Vector4(20,6,20,6)),
 		&"primary_disabled": flat(Color(0.1,0.22,0.26,0.8),Color(0.25,0.4,0.45),1,8,Vector4(20,6,20,6)),
 	}
+	styles.merge(panel_styles(edge,bright))
 	for role in styles: look.styles[role] = save(styles[role],"%s%s/styles/%s.tres" % [DIR,colour,role])
 	var gradient := Gradient.new()
 	gradient.set_color(0,look.glow)
@@ -134,6 +135,29 @@ func build(display: Font, title: Font, body: Font) -> MenuLook:
 		&"arthurian_knights": load(DIR+colour+"/card_frame_knights.png"),
 		&"neutral": load(DIR+colour+"/card_frame_neutral.png")}
 	return look
+
+## The Hotkeys and Gameplay panels' styles in the look (MenuLook.adopt, when the menu opens them), each the size of
+## the panel's own style it stands for: the same content margins, so nothing in the panels moves.
+func panel_styles(edge: Color, bright: Color) -> Dictionary:
+	var hotkeys := flat(Color(0.02,0.055,0.08,0.97),edge,1,14,Vector4(26,26,26,26))
+	var preferences := flat(Color(0.02,0.055,0.08,0.97),edge,1,14,Vector4(30,30,30,30))
+	for box in [hotkeys,preferences]:
+		box.shadow_color = Color(0,0,0,0.55)
+		box.shadow_size = 16
+	var title_button := flat(Color(0.04,0.1,0.14,1),edge,0,0,Vector4(6,4,6,4))
+	title_button.border_width_bottom = 1
+	return {
+		&"hotkeys_panel": hotkeys, &"preferences_panel": preferences,
+		&"hotkeys_list": flat(Color(0.015,0.04,0.06,0.9),Color(0.3,0.75,0.85,0.3),1,6,Vector4(4,4,4,4)),
+		&"hotkeys_list_selected": flat(Color(0.12,0.42,0.5),bright,1,4,Vector4(6,0,6,0)),
+		&"hotkeys_card": flat(Color(0.012,0.035,0.055,0.95),edge,1,10,Vector4(12,12,12,12)),
+		&"hotkeys_title_button": title_button,
+		&"key_button": flat(Color(0.02,0.06,0.08,0.95),edge,1,4,Vector4(8,0,8,0)),
+		&"key_hover": flat(Color(0.07,0.2,0.26,1),bright,1,4,Vector4(8,0,8,0)),
+		&"key_listening": flat(Color(0.12,0.42,0.5),bright,2,4,Vector4(8,0,8,0)),
+		&"key_chosen": outline(bright,3,3,4),
+		&"key_corner_badge": flat(Color(0.01,0.03,0.045,0.82),Color.TRANSPARENT,0,0,Vector4(4,0,4,0)),
+	}
 
 ## The HUD's theme, copied, with the look's buttons, fields, lists, text and font.
 func theme(edge: Color, bright: Color, list: StyleBox, body: Font, look: MenuLook) -> Theme:

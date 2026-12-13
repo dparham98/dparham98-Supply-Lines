@@ -2,7 +2,8 @@ extends SceneTree
 # Headless: the main menu's look, Command Glass, and its colour setting (docs/MENU_LOOK.md).
 # - Each colour (teal, Cyborg red, gold) has the same files: a theme, a style for every role, the frames, the glow,
 #   the shared fonts. No colour of one colour's palette is another's, so a screen can be told from its colours.
-# - The menu's scenes are saved in teal: no HUD theme, HUD style or HUD gold left in them.
+# - The menu's scenes are saved in teal: no HUD theme, HUD style or HUD gold left in them. The Hotkeys, Gameplay and
+#   volume panels, which the pause menu shares in the game's look, take the menu's when it shows them.
 # - Options' Menu colour changes the menu at once (panels, tiles, frames, titles, main actions, cards; a faction's
 #   card keeps its faction's colour), is saved and read back, and goes back to teal file for file. The loading screen
 #   opens in the colour chosen. This test keeps its own settings file, so the player's is never touched.
@@ -97,6 +98,17 @@ func run() -> void:
 	menu.show_screen("Options")
 	await frames()
 	if not check(picker.is_visible_in_tree(),"The colour is chosen on the Options screen"): return
+	# The Hotkeys, Gameplay and volume panels, the pause menu's too, take the menu's look here.
+	var panels: Array[Control] = [menu.get_node("%HotkeySettings"),menu.get_node("%PreferencesPanel"),menu.get_node("%Volume")]
+	for panel in panels:
+		for control: Control in [panel]+panel.find_children("*","Control",true,false):
+			if not check(control.theme == null or folder(control.theme) == "teal","%s has the menu's theme" % control.name): return
+			for name in MenuLook.STYLE_NAMES:
+				if control.has_theme_stylebox_override(name) and control.get_theme_stylebox(name).resource_path.ends_with("::panel"):
+					push_error("%s keeps the game's panel" % control.name); finish(1); return
+			if control.has_theme_color_override("font_color"):
+				for gold in HUD_GOLDS:
+					if not check(not near(control.get_theme_color("font_color"),gold),"%s in %s still has the game's colours" % [control.name,panel.name]): return
 	var start: Button = menu.get_node("%Start")
 	var tile: Button = menu.get_node("%VsAITile")
 	var card: Control = menu.get_node("%SkirmishCard")
@@ -113,6 +125,9 @@ func run() -> void:
 		var frame: Control = card.get_node("%Frame")
 		if not check(frame.frame == look.card_frames[&"neutral"] and frame.cyborgs_frame == look.card_frames[&"cyborgs"] and frame.knights_frame == look.card_frames[&"arthurian_knights"],"The faction card's frames are %s's" % id): return
 		if not check(menu.get_node("%VsAITile/Glow").texture.resource_path == MenuLook.DIR+id+"/tile_glow.tres","The tile glow is %s" % id): return
+		var hotkeys: Control = menu.get_node("%HotkeySettings")
+		if not check(hotkeys.get_theme_stylebox("panel") == look.styles[&"hotkeys_panel"] and folder(hotkeys.theme) == id and hotkeys.changed_colour == look.accent and hotkeys.pale_colour == look.text,"The Hotkeys panel is %s" % id): return
+		if not check(menu.get_node("%PreferencesPanel").get_theme_stylebox("panel") == look.styles[&"preferences_panel"],"The Gameplay panel is %s" % id): return
 		# Kept for next time.
 		settings.menu_colour = "teal" if id != "teal" else "gold"
 		settings.load_settings()
@@ -124,5 +139,13 @@ func run() -> void:
 	await frames()
 	if not check(folders(loading).keys() == ["red"],"The loading screen opens in red: %s" % [folders(loading).keys()]): return
 	loading.free()
+	# Outside the menu (the pause menu's), the panels keep the game's own look.
+	var hud_theme: Theme = load(MenuLook.HUD_THEME)
+	for path in ["res://scenes/ui/hotkey_settings.tscn","res://scenes/ui/preferences_panel.tscn"]:
+		var own: Control = load(path).instantiate()
+		root.add_child(own)
+		await frames()
+		if not check(own.theme == hud_theme and folders(own).is_empty(),"%s keeps the game's look outside the menu" % path): return
+		own.free()
 	print("MENU_LOOK_TEST_PASSED")
 	finish(0)

@@ -8,8 +8,8 @@ red or to gold. The other three skins were removed; they are in the history of t
 
 Command Glass is dark tinted glass with two corners cut away, thin luminous edges and bright corner brackets, and
 squared technical capitals (Rajdhani): a command console's tactical display. It is the look of the main menu and the
-loading screen. The HUD, the pause menu and the end screen keep the game's own look, and so do the Hotkeys and
-Gameplay panels the menu opens, which the pause menu shares.
+loading screen, and of the Hotkeys, Gameplay and volume panels when the menu opens them (asked for on 2026-12-13).
+The HUD, the pause menu and the end screen keep the game's own look, and so do those panels in the pause menu.
 
 ## The colour
 
@@ -38,6 +38,13 @@ not found yet, takes the menu's.
   primary_text) for the same one of the other's, its alpha kept. No two colours share a palette colour, so a screen
   can always be told from its colours, and changed back. The main menu calls it when it opens and when the setting
   changes; the loading screen when it opens.
+- **The shared panels** (`hotkey_settings.tscn`, `preferences_panel.tscn`, `volume_settings.tscn`) are saved in the
+  game's look, for the pause menu. When the main menu opens, `MenuLook.adopt(panel, teal)` gives each the look: the
+  menu's theme for the HUD's, a look style of the same size for each of its own (`ADOPTED`: hotkeys_panel,
+  preferences_panel, hotkeys_list, key_button, key_chosen...), the look's font, and the palette for the game's gold,
+  cream and grey. They are then in the look's files, so `recolour` changes them with the rest. The Hotkeys panel's
+  code colours (changed keys, its key names and faction headings) follow through `recoloured()`; clashes stay red,
+  and the command card's empty slots keep the in-game card's look.
 
 ## How it is made
 
@@ -67,6 +74,8 @@ not found yet, takes the menu's.
 - choosing each colour on the Options screen makes the whole menu that colour at once: panels, tiles' frames and
   titles, the screens' titles and rules, Start match, the faction card's frames and the tile glow; it is saved and
   read back; and teal again puts back the teal files;
+- the Hotkeys, Gameplay and volume panels have the menu's theme and look styles in the menu, none of the game's
+  gold, and change colour with it; opened on their own (as the pause menu does) they keep the game's look;
 - the loading screen opens in the colour chosen.
 
 `tests/main_menu_test.gd` checks a faction card shows its faction's frame.

@@ -193,7 +193,7 @@ func run() -> void:
 	press(KEY_F9)
 	if not check(panel.listening == &"" and settings.hotkey(&"camera_location_1") == KEY_F9 and rows[&"camera_location_1"].get_text(1) == "F9","F9 should become camera location 1's key"): return
 	if not check(settings.profile == "Custom" and panel.get_node("%Profile").get_item_text(panel.get_node("%Profile").selected) == "Custom" and "profile of your own" in panel.get_node("%Status").text,"A key changed on Standard starts Custom, and the screen says so: %s" % panel.get_node("%Status").text): return
-	if not check(rows[&"camera_location_1"].get_custom_color(1) == panel.CHANGED and not panel.get_node("%ResetCommand").disabled,"A changed key is marked"): return
+	if not check(rows[&"camera_location_1"].get_custom_color(1) == panel.changed_colour and not panel.get_node("%ResetCommand").disabled,"A changed key is marked"): return
 	# An alternate: the second key works too.
 	panel.get_node("%AlternateKey").pressed.emit()
 	press(KEY_KP_1)
@@ -236,7 +236,7 @@ func run() -> void:
 	var card_key := "card/cyborgs/%d" % deforester
 	if not check(settings.hotkey(&"command_stop") == KEY_M and panel.card_clashes.get(card_key,{}).has(&"command_stop"),"Stop on M should clash with Move on the card: %s" % [panel.card_clashes.get(card_key)]): return
 	if not check(stop.get_node("Key").get_theme_color("font_color") == panel.CONFLICT and move.get_node("Key").get_theme_color("font_color") == panel.CONFLICT,"Both clashing badges should be red"): return
-	if not check(tile_for(panel,&"command_attack").get_node("Key").get_theme_color("font_color") == panel.PALE,"Other tiles stay as they are"): return
+	if not check(tile_for(panel,&"command_attack").get_node("Key").get_theme_color("font_color") == panel.pale_colour,"Other tiles stay as they are"): return
 	if not check(panel._category_items[card_key].get_suffix(0).strip_edges() == "!" and panel._category_items["card/arthurian_knights/0"].get_suffix(0).strip_edges() == "!","Every card with Move and Stop is marked, the Knights' too"): return
 	# Right-click on a tile puts its default back.
 	var right := InputEventMouseButton.new()
