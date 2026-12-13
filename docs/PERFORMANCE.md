@@ -109,11 +109,43 @@ Added 2026-11-22, starting with the Tank.
 - **Looks.** Rendered from four sides in both teams' paint, the merged Tank matches the original pixel for pixel.
 - **Measured.** About 200 Tanks fighting, camera on them: 21.5 fps unmerged, 30.9 fps merged (mean from 10 s on).
 
+## Model budgets
+
+Added 2026-12-13, after the Model detail setting was tried and removed (`SETTINGS.md`).
+
+- **The tool.** `scripts/tools/crowd_benchmark.gd` measures what the models cost to draw. Run it with a window on the machine to be measured:
+  `Godot --path . --script res://scripts/tools/crowd_benchmark.gd`
+  - It puts model crowds on Two Lakes near the player's start, playing their move clips, and times 5 s of each after a warm-up.
+  - Only the models are spawned: no unit scripts, economy or AI.
+  - An argument after `--` picks scenarios, for example `-- deforesters,army`.
+  - It uses the saved Shadows and smoothing settings and prints them; nothing is saved.
+  - Results print as `BENCH` lines and go to `crowd_benchmark.json` under the test output folder.
+  - Close the game first: another window on the same GPU moved its figures by up to a quarter.
+- **Scenarios:**
+  - `map`: the map alone.
+  - `deforesters`: 80 Deforesters.
+  - `army`: 80 mixed units (20 Deforesters, 10 Scouts, 10 Tanks, 20 Round Table Marines, 10 Forester Maidens, 10 Warhounds).
+  - `buildings`: the Keep, Dragon Yard, Hydro Dam, Chapterhouse, Barracks, Tank Factory, Depot and Foundry.
+- **Budgets,** on the reference machine (RTX 5070 Ti, 1600 × 900): a crowd runs at 60 fps or more, and video memory stays within 2 GB. A scenario under its budget prints `MISS`.
+
+Measured on 2026-12-13, shadows High, MSAA 4×, two runs:
+
+| Scenario | Frame rate | Triangles | Draw calls | Video memory |
+|---|---|---|---|---|
+| Map only | 262–272 fps | 1.6 M | 846 | 553 MB |
+| 80 Deforesters | 111 | 30 M | 1,327 | 1,393 MB |
+| Mixed army of 80 | 56 **MISS** | 10 M | 10,705 | 874 MB |
+| Eight buildings | 200 | 1.8 M | 1,963 | 595 MB |
+
+- **The mixed army misses.** It makes about 10,700 draw calls a frame while the GPU takes under 5 ms: the cost is the number of model pieces and materials, not triangles. The fix is the merging below.
+- **The Deforesters** draw their simpler versions at a distance (PR #286); drawn whole they ran at 76 fps.
+- Video memory stays well within budget. Most of the Deforesters' (about 840 MB over the map) is the Deforester's full-resolution model.
+
 ## Still to do
 
 The remaining cost is mostly the unit models: their pieces, and drawing them.
 
-- **Merge the other models** with `merge_model_parts.gd`: the Motorcycle (38 pieces), Scout (25), Deforester (24), Grenadier (18) and Drone (15). The skinned figures need their own handling: their pieces follow bones. Each needs its kept pieces worked out and a check that it looks the same.
+- **Merge the other models** with `merge_model_parts.gd` (the mixed army misses its frame-rate budget on draw calls; Model budgets above): the Motorcycle (38 pieces), Scout (25), Deforester (24), Grenadier (18) and Drone (15). The skinned figures need their own handling: their pieces follow bones. Each needs its kept pieces worked out and a check that it looks the same.
 - **Fewer materials:** the merged Tank still has 52 surfaces, one per material in each kept piece. Fewer, shared materials (a texture atlas) would cut that further, but that is work on the Blender files.
 - **Shadows:**
   - The sun's shadows reach 340 m with 4 cascades, and units off screen are drawn into them.

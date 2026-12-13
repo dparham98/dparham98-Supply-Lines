@@ -9,7 +9,6 @@ The owner asked on 2026-12-01 for Graphics settings in the main menu. The menu's
 | Choice | Levels (the first is the default) | What it does |
 |---|---|---|
 | **Preset** | Best, High, Medium, Low; Custom when the choices match none | Sets the quality choices below together |
-| **Model detail** | Ultra, High, Medium, Low (High is the default) | How soon distant models switch to simpler versions. See below |
 | **Shadows** | High, Medium, Low, Off | See below |
 | **Edge smoothing** | Off, FXAA, MSAA 2×, MSAA 4× | Smooths the edges of models. MSAA is cleanest and dearest; FXAA is nearly free and softens the picture |
 | **Render scale** | 100%, 85%, 70%, 50% | Share of the window's pixels the 3D scene is drawn at. The HUD stays sharp |
@@ -19,36 +18,21 @@ The owner asked on 2026-12-01 for Graphics settings in the main menu. The menu's
 | **Ground marks** | On, Off | Scorch, tread lines and packed earth ([GROUND_MARKS.md](GROUND_MARKS.md)) |
 | **Vertical sync** | On, Off | Frames in step with the monitor |
 
-- **The defaults are the game as it was:** every default is the picture the maps were saved with, which is the High preset. Best adds MSAA 4× and Ultra models. Medium is Medium shadows and models at 85% scale. Low is Low shadows and models at 70% scale with ambient occlusion, glow and scenery motion off.
+- **The defaults are the game as it was:** every default is the picture the maps were saved with, which is the High preset. Best adds MSAA 4×. Medium is Medium shadows at 85% scale. Low is Low shadows at 70% scale with ambient occlusion, glow and scenery motion off.
 - **Presets leave two alone:** vertical sync and ground marks are taste, not quality, so no preset changes them.
 - **Saved at once, applied on the next match:** each choice is saved when made (`user://settings.cfg`, `[graphics]`) and set on a map as it loads from the menu or restarts. There is no way yet to change them during a match.
 - **Costs are not measured.** Only the Shadows levels below have measured costs. What each preset gains on a weak card is untested.
 
-In code, `GameSettings.CHOICES` lists every choice and its levels (`DEFAULT_CHOICES` names a default that isn't the first), `set_choice()` and `set_preset()` save, and `apply(scene)` sets them: the viewport's smoothing, scale and `mesh_lod_threshold`, the sky's ambient occlusion and glow (On puts back what the map saved), the cloud shadows and the terrain's `set_wind()`, the `GroundMarks` node's `set_enabled()`, and the window's vertical sync. `tests/graphics_settings_test.gd` covers it.
+In code, `GameSettings.CHOICES` lists every choice and its levels, `set_choice()` and `set_preset()` save, and `apply(scene)` sets them: the viewport's smoothing and scale, the sky's ambient occlusion and glow (On puts back what the map saved), the cloud shadows and the terrain's `set_wind()`, the `GroundMarks` node's `set_enabled()`, and the window's vertical sync. `tests/graphics_settings_test.gd` covers it.
 
-## Model detail
+## Model detail (tried and removed)
 
-The owner asked on 2026-12-13 for model detail in the graphics settings, the highest level carrying the full-resolution models being made in Blender. Imports generate simpler versions of each model (`meshes/generate_lods`), and Godot draws a simpler one once it would differ from the whole model by fewer pixels than the viewport's `mesh_lod_threshold`:
+The owner asked on 2026-12-13 for a Model detail choice, its highest level to carry the full-resolution models made in Blender. It set the viewport's `mesh_lod_threshold` (Ultra 0 px, High 1, Medium 2, Low 4) and was removed the same day:
 
-| Level | Threshold | What it means |
-|---|---|---|
-| **Ultra** | 0 | Every model whole at any distance |
-| **High** (the default) | 1 px | Godot's own threshold, the game as it was |
-| **Medium** | 2 px | Simpler versions a little sooner |
-| **Low** | 4 px | Simplest soonest |
-
-- **Only models with simpler versions change.** A model imported with `generate_lods=false` is drawn whole at every level.
-- **The Deforester** (`docs/INFANTRY_MODEL.md`) has simpler versions since 2026-12-13, with geometry compression still off. 80 of them near the player's start on Two Lakes, RTX 5070 Ti at 1600 × 900:
-
-| Level | Play zoom | Close zoom | Triangles drawn |
-|---|---|---|---|
-| Ultra | 78 fps | 79 fps | 94 M |
-| High | 110 fps | 115 fps | 30 M |
-| Medium | 111 fps | 115 fps | 30 M |
-| Low | 113 fps | 114 fps | 30 M |
-
-  Before, every level ran at about 78 fps.
-- **Still to come:** Ultra is to swap in each model's full-detail export where one exists, while the other levels keep the trimmed game export. That is a later change.
+- **No visible difference:** in the play-test Ultra and High looked the same. At 1 px, Godot switches to a model's simpler version (`meshes/generate_lods`) only when it changes the picture by less than a pixel.
+- **No gain below High:** at play zoom every model is already at its simplest under High, so Medium and Low drew the same triangles at the same frame rate.
+- **What stayed:** Godot's default threshold (what High did), and the Deforester's simpler versions (PR #286, `docs/INFANTRY_MODEL.md`): 80 Deforesters run at about 111 fps with them, against 76 drawn whole.
+- Swapping in full-detail exports on a top level was dropped with it: the extra detail is below a pixel at the game camera. The crowd benchmark (`PERFORMANCE.md`, Model budgets) measures model costs instead.
 
 ## Shadows
 
