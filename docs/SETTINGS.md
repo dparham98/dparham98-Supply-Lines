@@ -48,6 +48,7 @@ The owner asked on 2026-12-13 for model detail in the graphics settings, the hig
 | Low | 113 fps | 114 fps | 30 M |
 
   Before, every level ran at about 78 fps.
+- **Budgets:** `scripts/tools/crowd_benchmark.gd` measures every level against its frame-rate and video-memory budget (`PERFORMANCE.md`, Model detail budgets).
 - **Still to come:** Ultra is to swap in each model's full-detail export where one exists, while the other levels keep the trimmed game export. That is a later change.
 
 ## Shadows

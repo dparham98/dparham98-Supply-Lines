@@ -109,11 +109,48 @@ Added 2026-11-22, starting with the Tank.
 - **Looks.** Rendered from four sides in both teams' paint, the merged Tank matches the original pixel for pixel.
 - **Measured.** About 200 Tanks fighting, camera on them: 21.5 fps unmerged, 30.9 fps merged (mean from 10 s on).
 
+## Model detail budgets
+
+Added 2026-12-13 with the Model detail setting (`SETTINGS.md`).
+
+- **The tool.** `scripts/tools/crowd_benchmark.gd` measures what the models cost to draw at each Model detail level. Run it with a window on the machine to be measured:
+  `Godot --path . --script res://scripts/tools/crowd_benchmark.gd`
+  - It puts model crowds on Two Lakes near the player's start, playing their move clips, and times 5 s at each level after a warm-up.
+  - Only the models are spawned: no unit scripts, economy or AI.
+  - Arguments after `--` pick scenarios and levels, for example `-- deforesters high,ultra`.
+  - It uses the saved Shadows and smoothing settings and prints them; nothing is saved.
+  - Results print as `BENCH` lines and go to `crowd_benchmark.json` under the test output folder.
+  - Close the game first: another window on the same GPU moved its figures by up to a quarter.
+- **Scenarios:**
+  - `map`: the map alone.
+  - `deforesters`: 80 Deforesters.
+  - `army`: 80 mixed units (20 Deforesters, 10 Scouts, 10 Tanks, 20 Round Table Marines, 10 Forester Maidens, 10 Warhounds).
+  - `buildings`: the Keep, Dragon Yard, Hydro Dam, Chapterhouse, Barracks, Tank Factory, Depot and Foundry.
+- **Budgets,** on the reference machine (RTX 5070 Ti, 1600 × 900):
+  - A crowd runs at 45 fps or more on Ultra and 60 fps or more on High, Medium and Low.
+  - Video memory stays within 2 GB.
+  - The lower levels share High's floor. They only draw fewer triangles, so a crowd held back by draw calls runs no faster on them.
+  - A scenario under its budget prints `MISS`.
+
+Measured on 2026-12-13 with the Deforester's simpler versions (PR #286), shadows High, MSAA 4×, two runs:
+
+| Scenario | Ultra | High | Medium | Low | Triangles, Ultra / High | Draw calls | Video memory |
+|---|---|---|---|---|---|---|---|
+| Map only | 242–252 fps | 224–247 | 238–247 | 221–227 | 20.7 M / 1.6 M | 850 | 553 MB |
+| 80 Deforesters | 76 | 111–112 | 106–112 | 111–112 | 94 M / 30 M | 1,330 | 1,394 MB |
+| Mixed army of 80 | 53–55 | 52–55 **MISS** | 54–55 **MISS** | 54 **MISS** | 55 M / 10 M | 10,700 | 875 MB |
+| Eight buildings | 179–197 | 175–190 | 181–189 | 170–182 | 21 M / 1.8 M | 1,965 | 596 MB |
+
+- **The mixed army misses at every level, and Model detail cannot fix it.** It makes about 10,700 draw calls a frame while the GPU takes under 5 ms below Ultra: the cost is the number of model pieces and materials, not triangles. The fix is the merging below.
+- **Ultra draws about 12 times the triangles** on the map's scenery and the buildings, but the frame rate barely moves there.
+- **The Deforesters gain most below Ultra:** 76 fps whole, about 111 with their simpler versions.
+- Video memory stays well within budget. Most of it (about 840 MB) is the Deforester's full-resolution model.
+
 ## Still to do
 
 The remaining cost is mostly the unit models: their pieces, and drawing them.
 
-- **Merge the other models** with `merge_model_parts.gd`: the Motorcycle (38 pieces), Scout (25), Deforester (24), Grenadier (18) and Drone (15). The skinned figures need their own handling: their pieces follow bones. Each needs its kept pieces worked out and a check that it looks the same.
+- **Merge the other models** with `merge_model_parts.gd` (the mixed army misses its Model detail budget on draw calls): the Motorcycle (38 pieces), Scout (25), Deforester (24), Grenadier (18) and Drone (15). The skinned figures need their own handling: their pieces follow bones. Each needs its kept pieces worked out and a check that it looks the same.
 - **Fewer materials:** the merged Tank still has 52 surfaces, one per material in each kept piece. Fewer, shared materials (a texture atlas) would cut that further, but that is work on the Blender files.
 - **Shadows:**
   - The sun's shadows reach 340 m with 4 cascades, and units off screen are drawn into them.
