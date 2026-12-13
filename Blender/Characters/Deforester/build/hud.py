@@ -7,6 +7,7 @@ here=Path(__file__).resolve().parent
 sys.path.insert(0,str(here))
 sys.dont_write_bytecode=True
 import studio, workshop as w
+from mouth import Mouth
 scene=bpy.context.scene
 rig=bpy.data.objects['Deforester']
 base=here.parents[3]
@@ -82,6 +83,13 @@ points=np.array([v.co[:] for v in skin.data.vertices])
 x,y,z=points.T
 face=np.clip((-y-.05)/.04,0,1)
 jaw=np.clip((1.68136-z-.0016*(x/.025)**2+.001*np.exp(-((x-.024)/.017)**2))/.00072,0,1)*np.exp(-(x/.029)**4)*face
+# Relax the jaw weights along the lip surface. Opposing lip edges almost
+# touch at rest, so a height threshold alone can pull the upper lip down.
+edges=np.array([e.vertices[:] for e in skin.data.edges])
+src,dst=np.concatenate((edges,edges[:,::-1])).T
+for _ in range(6):
+    jaw=np.bincount(src,weights=jaw[dst])/np.bincount(src)
+mouth=Mouth(rig)
 lids=np.exp(-((x-.034)/.017)**4-((z-1.754)/.012)**2)*face
 eye=bpy.data.objects['Eye • natural']
 eyebase=np.array([v.co[:] for v in eye.data.vertices])
@@ -117,6 +125,7 @@ def animate(kind,i):
     if not rev and not talk:orient('head',w.Z,-7*amp)
     blink=exp(-((t-(.74 if talk else .29))/.038)**2)
     opened=amp**.43*(.55+.38*sin(phase*5.4)+.18*cos(phase*8.1)) if talk else 0
+    mouth.pose(opened,phase)
     v=points.copy()
     v[:,2]-=.016*opened*jaw
     v[:,1]+=.002*opened*jaw
@@ -130,7 +139,12 @@ def animate(kind,i):
     eye.data.update()
     scene.render.filepath=str(out/f'{kind}_{i:02}.png')
     bpy.ops.render.render(write_still=True)
-if test:
+if 'talking-only' in sys.argv:
+    # Reuse the identical neutral endpoints from a previous complete render.
+    if not (out/'idle_00.png').exists():
+        raise RuntimeError('Render all HUD clips first')
+    for i in range(1,29):animate('talking',i)
+elif test:
     for k,i in [('idle',0),('talking',12),('revving',14)]:animate(k,i)
 else:
     from shutil import copyfile

@@ -40,7 +40,7 @@ foreach ($job in 'export_game','oil','hud') {
 & "$unit/build/pack_hud.ps1"
 ```
 
-The HUD renderer uses the playable hydro dam and a separate stand of spruce. It poses the eyelids and jaw for closeups. The packer checks identical start and end frames across all three loops. Godot imports the sheets through the existing Infantry portrait resource.
+The HUD renderer uses the playable hydro dam and a separate stand of spruce. It poses the eyelids and jaw for closeups. `build/mouth.py` adds the dental arches and tongue during portrait rendering. The upper teeth follow the head while the lower teeth and tongue move with the jaw. The tongue tip has a separate lift. These parts stay out of the battlefield mesh. To revise speech after a full HUD render, append `-- talking-only` to the Blender invocation for `hud.py`, then rerun `pack_hud.ps1`. The packer checks identical start and end frames across all three loops. Godot imports the sheets through the existing Infantry portrait resource.
 
 ## Check and reproduce
 
