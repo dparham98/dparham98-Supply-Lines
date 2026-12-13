@@ -1,5 +1,25 @@
 # Dragon Yard model
 
+## Art Deco Blender working model
+
+[DragonYard.blend](../Blender/Buildings/DragonYard/DragonYard.blend) follows the [Art Deco concept](../Blender/References/ArthurianCivilian/DragonYard_ArtDeco_concept.png). The two closed doors face Blender −Y. The taller bay carries the layered gold wyvern relief. The adjacent bay serves cargo traffic. Both entrances have clear approaches without rails. The roof carries the team enamel, paired heat exchangers and 15 independently pivoted pairs of louvers.
+
+The `dragon_yard` collection contains 34 editable assemblies within the 6 × 6 m footprint. The roof rises to 4.043 m. At full bevel resolution the model evaluates to 177,704 triangles. The `Photography` collection holds the display paving, lights and cameras. Render the active camera with F12 for the [front view](../Blender/Previews/DragonYard/DragonYard.png). The [50° camera](../Blender/Previews/DragonYard/DragonYard_RTS.png) checks the roof markings from above.
+
+Idle plays by default. [Work](../Blender/Previews/DragonYard/DragonYard_Work.png) opens the louvers in a wave and exposes the amber heat cores. Build assembles the hall and seats the frieze. Die drops the roof and sinks the structure alongside the separate `dragon_yard_death_fx` collection. Each assembly carries the four named NLA tracks. To inspect Work, mute Idle on all assemblies. Reload the saved file to restore the default mix.
+
+The first two commands in **Rebuilding** replace the working model and its clips. To render the five studio views without modifying the file, run the following from the repository root.
+
+```
+blender Blender/Buildings/DragonYard/DragonYard.blend --background --python Blender/Buildings/DragonYard/build/yard_studio.py
+```
+
+### Game asset status
+
+In the game since 2026-12-12. `export_dragon_yard.py` thins the model before baking (`reduce_for_game`): its bevels drop to one segment, then each part is collapsed to 30 %. That takes it from 177,704 triangles to 21,440, about the Barracks' weight; `--full-detail` skips it. The bake leaves the two thermal cores and the amber glass as their own glowing materials. `team_color` (the pylons, frieze, cornice, cargo header, dorsal spine, aft cooling and freight cases) takes the side's paint, and the spine's `team_color_glow` its glow. The icon, portrait and Build cards are rendered from it, and `tests/knights_rail_runtime_check.gd` shows its Build, Work and Die clips (unpainted, as it loads the bare model).
+
+## Earlier in-game model
+
 Asked for on 2026-11-25. The Dragon Yard is the Arthurian Knights' 6 x 6 production building (docs/KNIGHTS_RAIL.md). It raises the Azure Dragon, orders the coal train, and lets Keeps lay track. It replaces the Wainwright and its model. Its palette is the Keep's and Chapterhouse's: ivory stone, timber, brass and a team-blue roof. The materials are named `dyd_*`, plus `brass`, `team_color` and `team_color_shadow`.
 
 ## The model
