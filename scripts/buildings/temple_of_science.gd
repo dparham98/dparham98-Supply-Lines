@@ -31,7 +31,7 @@ func research_blocker(id: StringName) -> String:
 	var elsewhere := Research.underway(self,team,id)
 	if elsewhere != null: return "%s is already being researched at %s." % [entry.display_name,elsewhere.name]
 	if entry.level > 1 and not Research.has(self,team,Upgrades.research_id(entry.line,entry.level-1)): return "Research level %d of this line first." % (entry.level-1)
-	if not source_friendly(): return "No friendly Depot's range covers %s." % name
+	if not source_friendly(): return "No friendly %s's range covers %s." % [SupplySource.store_name(get_tree(),team),name]
 	if payer_for(entry.energy_cost,entry.iron_cost,entry.food_cost,0,entry.coal_cost) == null: return "No stockpile in range has %s for %s." % [cost_text(entry),entry.display_name]
 	return ""
 ## "100 E · 150 I", "100 F · 150 I" or "125 F · 150 I · 100 C".
@@ -89,7 +89,7 @@ func _source_changed() -> void:
 	_research_payer = null
 func _process(delta: float) -> void:
 	if not source_friendly():
-		$Status.text = stats.display_name+(" · no Depot in range · research paused" if researching != null else " · no Depot in range")
+		$Status.text = stats.display_name+" · no %s in range%s" % [SupplySource.store_name(get_tree(),team)," · research paused" if researching != null else ""]
 		_show_model(&"show_research",[false])
 		return
 	if researching == null:

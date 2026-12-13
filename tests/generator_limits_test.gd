@@ -101,11 +101,23 @@ func run() -> void:
 	if not check(hud.depot_panel.visible and hud.storage_panel.visible and not hud.info.get_node("Storage").visible,"Your Depot should show both panels, its storage moved out of the bottom panel"): return
 	if not check(not hud.card.has_node("EnergyCeiling") and not hud.card.has_node("CoalReserve") and not InputMap.has_action("command_energy_ceiling") and not InputMap.has_action("command_coal_reserve"),"The Depot card's setting tiles and keys should be gone"): return
 	if not check(body.get_node("Ceiling/Value").text == "600 E" and body.get_node("Coal/Value").text == "30" and ceiling_slider.value == 600 and coal_slider.value == 30,"The panel should show the settings: %s, %s" % [body.get_node("Ceiling/Value").text,body.get_node("Coal/Value").text]): return
-	# The current energy stock against storage (playtest note, docs/DEPOT_PANELS.md).
+	# The energy stock against the ceiling, its bar filling towards it (docs/DEPOT_PANELS.md).
+	depot.energy = 400
+	hud._process(0)
+	var stock_bar: ProgressBar = body.get_node("StockBar")
+	if not check(body.get_node("Stock/Value").text == "400 / 600 E" and stock_bar.value == 400 and stock_bar.max_value == 600,"The stock should read against the 600 E ceiling: %s, bar %.0f of %.0f" % [body.get_node("Stock/Value").text,stock_bar.value,stock_bar.max_value]): return
+	if not check(stock_bar.get_index() == body.get_node("Stock").get_index()+1,"The stock bar should sit under the stock line"): return
+	# Over a lowered ceiling the bar is full.
 	depot.energy = 1240
 	hud._process(0)
+	if not check(stock_bar.value == stock_bar.max_value and body.get_node("Stock/Value").text == "%s / 600 E" % hud.grouped(1240),"Over the ceiling the bar should be full: "+body.get_node("Stock/Value").text): return
+	# With no ceiling it fills towards the storage.
+	depot.set_energy_ceiling(depot.storage_capacity)
+	hud._process(0)
 	var stock_text := "%s / %s E" % [hud.grouped(1240),hud.grouped(depot.storage_capacity)]
-	if not check(body.get_node("Stock/Value").text == stock_text and body.get_node("Stock/Value").text.begins_with("1"),"The panel should show the energy stock: "+body.get_node("Stock/Value").text): return
+	if not check(body.get_node("Stock/Value").text == stock_text and stock_bar.max_value == depot.storage_capacity and stock_bar.value == 1240,"With no ceiling the stock should read against storage: "+body.get_node("Stock/Value").text): return
+	depot.set_energy_ceiling(600)
+	hud._process(0)
 	if not check(ceiling_slider.max_value == depot.storage_capacity and ceiling_slider.focus_mode == Control.FOCUS_NONE,"The ceiling slider should run to the storage capacity and take no keyboard focus"): return
 	ceiling_slider.value = 1000
 	coal_slider.value = 60
@@ -114,14 +126,14 @@ func run() -> void:
 	hud._process(0)
 	if not check(body.get_node("Ceiling/Value").text == "No ceiling","All the way right should read No ceiling: "+body.get_node("Ceiling/Value").text): return
 	depot.set_energy_ceiling(1000)
-	# Banking: the bar is the live rate against every Generator running on its faster fuel (here coal, 10 E/s).
+	# Banking: the live rate of all the Depot's Generators together, as text; the bar follows the stock as it fills.
 	depot.energy = 0
 	depot.coal = 100
 	generator.reset_cycle()
 	generator._process(0.5)
 	hud._process(0)
-	var bar: ProgressBar = body.get_node("Rate")
-	if not check(is_equal_approx(bar.value,depot.generation_rate()) and depot.generation_rate() > 0 and is_equal_approx(bar.max_value,10.0),"The banking bar should show the rate: %.1f of %.1f" % [bar.value,bar.max_value]): return
+	if not check(depot.generation_rate() > 0 and stock_bar.value == depot.energy and stock_bar.max_value == 1000,"The bar should follow the stock: %.0f of %.0f" % [stock_bar.value,stock_bar.max_value]): return
+	if not check(not body.has_node("Rate"),"The rate bar should be gone"): return
 	if not check(body.get_node("Banking/Value").text == "+%.1f E/s" % depot.generation_rate() and not body.get_node("Note").visible,"The banking value is wrong: "+body.get_node("Banking/Value").text): return
 	generator.enabled = false
 	hud._process(0)

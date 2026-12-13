@@ -111,6 +111,19 @@ func run() -> void:
 		if not check(marines[i].boarded_transport == null and marines[i].global_position.y < 0.35,
 			"Disembarked Marine %d should stand back on terrain" % i): return
 
+	# 4b. Crates aboard stand on the deck, as riders do (play-test of 2026-12-10): one shown for each, in its band colour.
+	if not check(model.crates_shown() == 0, "An empty hold should show no crates on deck"): return
+	for kind in [&"food", &"iron"]:
+		wain.stockpile.deposit(kind, 25)
+		wain.crates.append({kind = kind, amount = 25})
+	wain._process(1.0 / 30.0)
+	if not check(model.crates_shown() == 2, "2 crates aboard should show 2 crates on deck (%d)" % model.crates_shown()): return
+	var deck_crate := model.find_child("Crate_1", true, false) as Node3D
+	if not check(deck_crate.global_position.y > 1.0 and deck_crate.global_position.distance_to(wain.global_position) < 3.0, "A deck crate should stand on the deck"): return
+	wain.crates.clear()
+	wain._process(1.0 / 30.0)
+	if not check(model.crates_shown() == 0, "Unloaded, the deck should show no crates"): return
+
 	# 5. Destruction throws boarded riders out with crash damage & slow.
 	if not check(wain.take_passenger(marines[0]) and wain.take_passenger(marines[1]), "2 Marines should re-board"): return
 	var hp0: int = marines[0].health

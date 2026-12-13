@@ -63,24 +63,27 @@ func run() -> void:
 	mine.take_damage(mine.health)
 	await process_frame
 	if not check(not network.can_place_mine(point,payer),"Exhausted footprint became a fresh mine"): return
-	# Two users share exactly the same forest resource and clear only on depletion.
+	# Two users share exactly the same forest resource and clear only on depletion. A forest tile is a stand of
+	# 2 x 2 cells holding 20 wood a cell (docs/FOREST_STANDS.md).
 	var cell := Vector2i(346,275)
+	var full: int = ground.stand_wood(cell)
 	var a = ground.forest_source(cell)
 	var b = ground.forest_source(cell)
-	if not check(a == b and a.remaining == 20 and a.extract(5,"player") == 5 and b.extract(5,"enemy") == 5 and ground.get_terrain(cell) == 3,"Forest sharing or partial harvest failed"): return
-	if not check(a.extract(100,"player") == 10 and b.extract(5,"enemy") == 0 and ground.get_terrain(cell) == 0 and ground.can_traverse(cell) and ground.cleared_forest.has(cell),"Forest depletion failed conservation/navigation clearing"): return
+	if not check(full >= 20 and a == b and a.remaining == full and a.extract(5,"player") == 5 and b.extract(5,"enemy") == 5 and ground.get_terrain(cell) == 3,"Forest sharing or partial harvest failed"): return
+	if not check(a.extract(1000,"player") == full-10 and b.extract(5,"enemy") == 0 and ground.get_terrain(cell) == 0 and ground.can_traverse(cell) and ground.cleared_forest.has(cell),"Forest depletion failed conservation/navigation clearing"): return
 	var tank_cell := Vector2i(345,275)
 	var lost = ground.forest_source(tank_cell)
-	if not check(lost.remaining == 20 and ground.clear_forest(tank_cell) and lost.remaining == 0 and lost.extract(20,"player") == 0,"Destructive clearing recovered wood"): return
+	if not check(lost.remaining == ground.stand_wood(tank_cell) and ground.clear_forest(tank_cell) and lost.remaining == 0 and lost.extract(20,"player") == 0,"Destructive clearing recovered wood"): return
 	# A real engineer completes two trips and depletes an ordinary forest tile.
 	worker = game.get_node("Entities/Units/ForestInfantry")
 	var forest_depot = game.get_node("Entities/Buildings/ForestDepot")
 	var harvest_cell := Vector2i(344,276)
 	var source = ground.forest_source(harvest_cell)
+	var stand: int = source.remaining
 	worker.command_gather(source)
-	for i in range(12000):
+	for i in range(60000):
 		worker._process(1.0/60)
 		if source.remaining == 0 and worker.cargo == 0: break
-	if not check(forest_depot.wood == 20 and game.wood_delivered == 20 and source.remaining == 0 and ground.get_terrain(harvest_cell) == 0,"Infantry forest harvest/return did not deliver all 20 wood"): return
+	if not check(forest_depot.wood == stand and game.wood_delivered == stand and source.remaining == 0 and ground.get_terrain(harvest_cell) == 0,"Infantry forest harvest/return did not deliver all %d wood: %d" % [stand,forest_depot.wood]): return
 	print("HARVESTING_BATCH_CHECKS_PASSED")
 	quit()

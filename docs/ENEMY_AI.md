@@ -77,7 +77,7 @@ On Two Lakes the East start mirrors the player's West start:
   - **The target** is the nearest of the player's buildings it remembers. If it remembers none, the target is the nearest start site it has not seen.
   - A wave that clears a target moves on to the next.
   - A wave down to its last unit, or with nothing left to find, comes home and joins the next one.
-- **Losing.** If its home Depot is gone, the nearest of its other Depots becomes home. With no Depot left, a Depot Truck it still has redeploys. With no units and no buildings left, the player wins: "VICTORY — the enemy has nothing left."
+- **Losing.** If its home Depot is gone, the nearest of its other Depots becomes home. With no Depot left, a Depot Truck it still has redeploys. The match is lost by the official win conditions ([END_SCREEN.md](END_SCREEN.md#win-conditions)): with no building left the player wins ("VICTORY — the enemy has no buildings left."), and the AI concedes ("VICTORY — the enemy concedes.") once it has no Depot or Keep, no Depot Truck or worker to found one, and no more than two fighting units (`should_concede`, `CONCEDE_ARMY`). The Knights AI concedes the same way.
 
 ## What it knows
 
@@ -115,7 +115,7 @@ The economy code assumed the player in places. It now takes the side from the pl
   - with Mining Trains researched, it buys a train for that mine;
   - it remembers a Depot it saw once it is out of sight;
   - it meets a raider near its base;
-  - with nothing left, it is beaten.
+  - with nothing left, it is beaten (tests/win_conditions_test.gd checks its concession).
 - **`tests/enemy_ai_sim.gd`** plays ten game minutes headless (`SUPPLY_LINES_AI_MINUTES` sets more), with the player's units held still. Each minute it prints the buildings, stock, expansions, track, trains and research.
   - It is not in the suite, because the suite runs in real time. Run it with `--fixed-fps 30`; it takes about a minute.
   - On 2026-11-22, over 15 minutes, the AI:

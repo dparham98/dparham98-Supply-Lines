@@ -8,6 +8,7 @@ extends SceneTree
 # - The Hydro Dam is planned only across a dam channel (snapped onto it), is refused on land, is built by a Deforester
 #   from the bank with the iron on its water footprint, and banks 12 E every 3 s into its covering Depot while it has
 #   room. The Build page offers it only on a map with channels.
+#   Its Depot's banking rate (and the Depot panel's E/s) counts it with the Depot's Generators while it banks there.
 # - The AI plans a dam across a channel one of its Depots covers, and keeps a Drone behind its front Tank.
 var game: Node3D
 var network: Node
@@ -173,6 +174,14 @@ func dam() -> bool:
 	if not check(depot.energy == 0,"Nothing before the beat ends"): return false
 	step([dam],0.2)
 	if not check(depot.energy == 12 and is_equal_approx(dam.output_rate(),12.0),"12 E at the end of the beat, 12 E/s (%d)" % depot.energy): return false
+	# The Depot's banking rate counts the Dam with its Generators (docs/DEPOT_PANELS.md).
+	var generators_rate := 0.0
+	for generator in depot.assigned_generators(): generators_rate += generator.output_rate()
+	if not check(dam in depot.energy_sources() and is_equal_approx(depot.generation_rate(),generators_rate+12.0),"The Depot's rate should count the Dam: %.1f" % depot.generation_rate()): return false
+	game.selected_building = depot
+	hud._process(0)
+	var banking: String = hud.depot_panel.get_node("Body/Banking/Value").text
+	if not check(banking == "+%.1f E/s" % depot.generation_rate() and banking != "No Generators","The Depot panel should read the Dam's energy: "+banking): return false
 	step([dam],2.0)
 	if not check(depot.energy == 36,"Two beats more: 36 E (%d)" % depot.energy): return false
 	# No friendly Depot covering it: charges onboard 500 E capacitor instead of pausing.
@@ -180,6 +189,7 @@ func dam() -> bool:
 	var before: int = depot.energy
 	step([dam],2.2)
 	if not check(depot.energy == before and dam.capacitor >= 24,"Without a friendly Depot it charges its onboard capacitor (%d E)" % dam.capacitor): return false
+	if not check(not dam in depot.energy_sources(),"A Dam charging its own capacitor is not banking into the Depot"): return false
 	depot.team = "player"
 	step([dam],1.2)
 	if not check(depot.energy > before + 24 and dam.capacitor == 0,"Once a friendly Depot covers it again, capacitor flushes into the Depot"): return false

@@ -62,6 +62,8 @@ func pick_object(pos: Vector2) -> Node3D:
 			if group in ["units","land_mines"] and actor.team != "player" and not actor.is_visible_in_tree(): continue
 			var d: float = Bounds.hit_distance(actor,camera,pos)
 			if d < distance: distance = d; closest = actor
+	# A rider on a Hearth-Wain's deck is picked as the Wain: it takes no orders of its own there.
+	if closest != null and is_instance_valid(closest.get("boarded_transport")): closest = closest.boarded_transport
 	return closest
 ## The Forest or Coal cell under a screen point, as its harvest handle, or null.
 func terrain_source_at(pos: Vector2) -> Node3D:

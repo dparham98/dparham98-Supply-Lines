@@ -49,7 +49,8 @@ func run() -> void:
 	show(keep)
 	var tile: Button = hud.card.get_node("DepotStorage")
 	if not check(tile.visible and not tile.disabled and hud.hotkey_text(tile) == "S","The Keep card should show Expanded Storage with key S"): return
-	if not check(tile.icon != null and tile.icon.resource_path.ends_with("sl_research_depot_storage.png"),"The tile should have its card: %s" % (tile.icon.resource_path if tile.icon != null else "none")): return
+	# The card shows the Keep, in the Knights' cobalt (play-test of 2026-12-10: it showed a Depot).
+	if not check(tile.icon != null and tile.icon.resource_path == "res://assets/ui/command_cards/knights/sl_research_keep_storage.png","The tile should have the Keep's card: %s" % (tile.icon.resource_path if tile.icon != null else "none")): return
 	if not check(tile.tooltip_text.contains("Expanded Storage") and tile.tooltip_text.contains("from %s" % keep.name),"The tile should say what it is and who pays: %s" % tile.tooltip_text): return
 	var parts: Array = hud.tile_costs.get("DepotStorage",{}).get("parts",[])
 	if not check(parts.size() == 2 and parts[0][0] == &"food" and parts[0][1] == 150 and parts[1][0] == &"iron" and parts[1][1] == 100,"The tile's price should be 150 Food and 100 Iron: %s" % [parts]): return

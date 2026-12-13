@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <title>Cast iron ingot</title>
+  <g transform="scale(0.25)">
+    <path d="M6 48 12 36 61 15 71 15 88 24 93 50 88 58 37 82 7 70 4 66Z" fill="#263541"/>
+    <path d="M13 37 62 17 70 17 86 25 86 31 34 54 11 44Z" fill="#bed1d6"/>
+    <path d="M14 36 62 16 70 16 80 21 31 42Z" fill="#e1edef"/>
+    <path d="M12 40 33 48 84 26 86 29 34 53 11 44Z" fill="#8da5b2"/>
+    <path d="M11 44 34 53 35 76 8 65Z" fill="#5c7381"/>
+    <path d="M11 44 34 53 34 59 10 49Z" fill="#8da5b2"/>
+    <path d="M34 53 86 29 91 50 36 76Z" fill="#5c7381"/>
+    <path d="M34 54 86 30 86 35 35 59Z" fill="#bed1d6"/>
+    <path d="M35 62 87 39 90 49 36 73Z" fill="#8da5b2"/>
+    <path d="M8 65 35 76 91 50 87 56 36 80 8 69Z" fill="#465663"/>
+    <path d="M23 49 29 51.5 29 56 23 53Z" fill="#465663"/>
+    <path d="M30 47 81 25" fill="none" stroke="#e1edef" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+</svg>

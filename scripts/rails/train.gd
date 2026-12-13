@@ -310,7 +310,7 @@ func stop_mining() -> void:
 ## Right-click on a mine with a train: mine it.
 func command_gather(node: Node3D) -> void:
 	if is_instance_valid(node) and node.is_in_group("mines"): command_mine(node)
-	else: game.notify("Trains load and unload at friendly Depots.")
+	else: game.notify("Trains load and unload at friendly Keeps and Railheads." if SupplySource.knights(get_tree(),team) else "Trains load and unload at friendly Depots.")
 func run_order(entry: Dictionary) -> void:
 	if entry.kind == "mine_rail": command_mine(entry.get("target"))
 	else: super.run_order(entry)

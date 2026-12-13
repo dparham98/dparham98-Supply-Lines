@@ -152,8 +152,19 @@ func balloon_refusal(point = null) -> String:
 	if point == null: return ""
 	var fog = game.fog_of_war() if game.has_method("fog_of_war") else null
 	if fog != null and not fog.explored_by(team,point): return "Send the balloon to land you have explored."
-	if ground.get_tile_at_position(point) == null or CrateYard.free_cell(get_tree(),point,0,8) == null: return "The balloon needs open land to set its crates on."
+	var cell = ground.get_tile_at_position(point)
+	if cell == null or CrateYard.free_cell(get_tree(),point,0,8) == null: return "The balloon needs open land to set its crates on."
+	if not balloon_can_land(cell): return "The balloon can't land on a building, mine, tree or water. Send it to open land or a Farm."
 	return ""
+## Whether a balloon may come down on `cell`: a Farm's field, or open land (grass or desert, a cleared forest) with
+## no building, site or mine on it. Units standing there don't count; they step aside (play-test of 2026-12-10:
+## a balloon could land on top of another Keep).
+func balloon_can_land(cell: Vector2i) -> bool:
+	if ground.is_field(cell): return true
+	if not ground.is_tile_in_bounds(cell): return false
+	var tile: Dictionary = ground.tiles[cell.y*ground.grid_size.x+cell.x]
+	if not bool(tile.terrain_buildable): return false
+	return tile.occupied_by == null or str(tile.occupied_by).begins_with("agent_")
 ## Launches the balloon to `point`; false, with the reason told to the player, if it can't go.
 func launch_balloon(point: Vector3) -> bool:
 	var refusal := balloon_refusal(point)

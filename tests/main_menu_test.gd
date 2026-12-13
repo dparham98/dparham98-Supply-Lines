@@ -258,8 +258,10 @@ func run() -> void:
 	# The West AI plays its side: a few decisions set its workers going.
 	for round in range(3): west.think()
 	if not check(west.workers.size() > 0 and west.workers.any(func(unit): return unit.order != "idle"),"The West AI should set its workers to work"): return
-	# Its defeat names the winner.
-	west.defeated = true
+	# Losing its last building beats it, and the line names the winner.
+	game._process(0)
+	for node in get_nodes_in_group("selectable_buildings")+get_nodes_in_group("construction_plans"):
+		if node.get("team") == west.team: node.free()
 	game._process(0)
 	if not check(game.outcome.begins_with("EAST AI WINS"),"The West AI beaten: %s" % game.outcome): return
 	# The Knights against the AI: a Keep and two Forester Maidens at the West start, the Cyborg start gone, the East

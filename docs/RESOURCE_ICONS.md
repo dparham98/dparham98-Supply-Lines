@@ -10,8 +10,17 @@ tiles carry none.
 
 ## The icons
 
-`assets/ui/icons/res_<resource>.svg`: a wheat ear (Food), a split log (Wood), a lightning bolt (Energy), an ingot
-(Iron), a coal lump (Coal) and a house (housing). They are white filled shapes, tinted when drawn:
+`assets/ui/icons/res_<resource>.svg`: a wheat ear (Food), sawn logs (Wood), a lightning bolt (Energy), a cast iron
+ingot (Iron), broken lumps of black coal (Coal) and a house (housing). The five resources were redrawn on 2026-12-10
+as shaded emotes, in place of flat silhouettes (the old log read as a green capsule and the coal as a copper gem).
+They are drawn in pale neutral tones, lightest where a tint should catch, and tinted when drawn; the coal keeps a
+black core and takes its copper along its broken edges. The replay viewer draws them untinted. The house is still a
+white filled shape.
+
+`assets/ui/icons/emotes/res_<resource>.svg` are the same five drawings in their own full colours (amber bolt, blue
+steel ingot, brown logs, black coal, gold wheat), for places that draw an icon untinted and large. Nothing uses them
+yet.
+
 - **Resources** take their colour from the map overlay (`map_overlay.gd` `RESOURCE_COLORS`), as on crates and
   storage bars. `map_overlay.gd` `RESOURCE_ICONS` holds the five.
 - **Housing** has no resource colour, so it takes the light blue of move orders (`cost_line.gd` `HOUSING_COLOR`).

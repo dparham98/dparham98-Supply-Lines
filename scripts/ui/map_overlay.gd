@@ -141,7 +141,7 @@ func team_color(node: Node) -> Color:
 	return TEAM_COLORS.get(str(node.get("team")),TEAM_COLORS["neutral"])
 # What to draw for one actor; tests read this instead of pixels.
 func status_for(node: Node3D) -> Dictionary:
-	var entry := {node = node, health = -1.0, health_text = "", mana = -1.0, mana_tick = -1.0, progress = -1.0, icons = [], badges = [], capture = -1.0, carry = {}, storage = {}, crate = {}, pips = [], readout = {}}
+	var entry := {node = node, health = -1.0, health_color = HEALTH, health_text = "", mana = -1.0, mana_tick = -1.0, progress = -1.0, icons = [], badges = [], capture = -1.0, carry = {}, storage = {}, crate = {}, pips = [], readout = {}}
 	# Crates on the map always show their fill; vehicles show one pip per crate slot.
 	if node.is_in_group("supply_crates"):
 		entry.crate = {color = RESOURCE_COLORS.get(node.resource_kind,CRATE_COLOR), ratio = float(node.amount)/node.CAPACITY}
@@ -297,8 +297,12 @@ func coal_rings() -> Array[Dictionary]:
 			for cell in field.cells: radius = maxf(radius,game.ground.tile_to_world(cell).distance_to(field.center))
 			_coal_rings.append({"field": field, "center": field.center, "radius": radius+COAL_RING_MARGIN})
 	return _coal_rings.filter(func(ring): return game.ground.coal_field_remaining(ring.field) > 0)
-## Outlines a resource cell's tile on the ground: amber when selected, white when only hovered.
+## Outlines a resource cell's tile on the ground: amber when selected, white when only hovered. A forest stand
+## gets a circle under it instead (docs/FOREST_STANDS.md).
 func draw_tile(node: Node3D, camera: Camera3D, selected: bool) -> void:
+	if node.is_in_group("forest_cells"):
+		draw_stand_circle(node.global_position,camera,AMBER if selected else Color(1,1,1,0.85))
+		return
 	var half: float = game.ground.tile_size*0.5
 	var corners := PackedVector2Array()
 	for offset in [Vector3(-half,0,-half),Vector3(half,0,-half),Vector3(half,0,half),Vector3(-half,0,half),Vector3(-half,0,-half)]:
@@ -307,6 +311,35 @@ func draw_tile(node: Node3D, camera: Camera3D, selected: bool) -> void:
 		corners.append(camera.unproject_position(at))
 	draw_polyline(corners,Color(0.06,0.05,0.04,0.7),4.0,true)
 	draw_polyline(corners,AMBER if selected else Color(1,1,1,0.85),2.0,true)
+## The circle drawn on the ground under a forest stand, in metres: a little inside its 2 x 2 m block.
+const STAND_RADIUS := 0.9
+const STAND_POINTS := 28
+## Placeholder art until a proper marker is drawn: a dark-edged circle on the ground round a stand's middle, filled
+## faintly with `fill`.
+func draw_stand_circle(center: Vector3, camera: Camera3D, color: Color, fill := Color(0,0,0,0)) -> void:
+	var points := PackedVector2Array()
+	for i in range(STAND_POINTS+1):
+		var at: Vector3 = center+Vector3(cos(i*TAU/STAND_POINTS),0.05,sin(i*TAU/STAND_POINTS))*Vector3(STAND_RADIUS,1,STAND_RADIUS)
+		if camera.is_position_behind(at): return
+		points.append(camera.unproject_position(at))
+	if fill.a > 0: draw_colored_polygon(points.slice(0,STAND_POINTS),fill)
+	draw_polyline(points,Color(0.06,0.05,0.04,0.7),3.5,true)
+	draw_polyline(points,color,1.8,true)
+## Fell (docs/FOREST_STANDS.md): every stand inside a Fell box being dragged gets a white circle, so the player sees
+## exactly what the box takes; and every stand a selected worker of yours is ordered to fell, now or queued, gets a
+## green one.
+const FELL_MARK := Color(0.55,0.86,0.42)
+func draw_fell_stands(camera: Camera3D) -> void:
+	var ground = game.ground
+	var marked := {}
+	for unit in get_tree().get_nodes_in_group("units"):
+		if unit.get("team") != "player" or not unit.get("is_selected") or not unit.has_method("fell_marks"): continue
+		if unit.get("order") != "fell" and not unit.order_queue.any(func(entry): return entry.kind == "fell"): continue
+		for stand in unit.fell_marks(): marked[stand] = true
+	for stand in marked: draw_stand_circle(ground.stand_center(stand),camera,FELL_MARK,Color(FELL_MARK,0.22))
+	if game.get("fell_dragging") and game.fell_drag_from.distance_to(game.fell_drag_to) >= game.FELL_DRAG:
+		for stand in game.fell_drag_stands:
+			if not marked.has(stand): draw_stand_circle(ground.stand_center(stand),camera,Color(1,1,1,0.9),Color(1,1,1,0.12))
 func draw_coal_rings(camera: Camera3D) -> void:
 	for ring in coal_rings():
 		var points := PackedVector2Array()
@@ -346,6 +379,7 @@ func _draw() -> void:
 	if camera == null or game == null: return
 	var font := get_theme_default_font()
 	draw_coal_rings(camera)
+	draw_fell_stands(camera)
 	# The tile under the pointer when it is wood or coal, and the one selected to inspect.
 	for node in [hovered,game.selected_building]:
 		if is_instance_valid(node) and (node.is_in_group("forest_cells") or node.is_in_group("coal_cells")): draw_tile(node,camera,node == game.selected_building)
@@ -409,7 +443,7 @@ func _draw() -> void:
 		var x := top.x-bar_width/2
 		if entry.health >= 0:
 			draw_rect(Rect2(x,y,bar_width,4),TRACK)
-			draw_rect(Rect2(x,y,bar_width*clampf(entry.health,0,1),4),team_color(node))
+			draw_rect(Rect2(x,y,bar_width*clampf(entry.health,0,1),4),entry.health_color)
 			if not entry.health_text.is_empty(): draw_string_outline(font,Vector2(x+bar_width+4,y+6),entry.health_text,HORIZONTAL_ALIGNMENT_LEFT,-1,11,3,Color(0.08,0.06,0.05))
 			if not entry.health_text.is_empty(): draw_string(font,Vector2(x+bar_width+4,y+6),entry.health_text,HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color(0.96,0.94,0.83))
 			if show_all(): draw_string(font,Vector2(x,y-4),hud_name(node),HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color(0.9,0.93,0.94))
@@ -485,6 +519,8 @@ func selected_truck() -> Node3D:
 const REFUSED := Color(1,0.5,0.44)
 ## A Grail Sentinel's mana bar, as on its HUD row.
 const MANA := Color(0.36,0.56,1)
+## Every health bar, on any side's unit or building, at any health: the HUD's green (play-test of 2026-12-10).
+const HEALTH := Color(0.364,0.674,0.469)
 func draw_armed(camera: Camera3D, font: Font) -> void:
 	var kind := armed_kind()
 	if kind.is_empty(): return
@@ -557,7 +593,7 @@ func update_hover_card(mouse: Vector2) -> void:
 	var line := ""
 	var ratio := -1.0
 	if node.is_in_group("supply_crates"):
-		line = "%d / %d · not Depot storage\nVehicles load it · workers fill or gather" % [node.amount,node.CAPACITY]
+		line = "%d / %d · not %s storage\nVehicles load it · workers fill or gather" % [node.amount,node.CAPACITY,SupplySource.store_name(get_tree(),"player")]
 		ratio = float(node.amount)/node.CAPACITY
 	elif node.is_in_group("coal_cells"):
 		line = "%d left here · %d in this field" % [node.remaining,node.field_remaining()]

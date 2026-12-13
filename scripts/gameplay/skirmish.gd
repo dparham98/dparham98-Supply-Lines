@@ -98,6 +98,41 @@ func _ready() -> void:
 	if is_instance_valid(depot): $DepotNetwork.select_depot(depot)
 	var setup = get_node_or_null("/root/MatchSetup")
 	if setup != null: setup.apply(self)
+## Sides that have had a building: only they can lose by having none left (First Contact's raiders never had one).
+var _had_buildings := {}
+## Whether a side has a building standing or going up: a finished one, or a construction site. Track, Farms and
+## their fields, and anything that moves (a Cargo truck or Hearth-Wain however deployed, a Sky-Pavilion or balloon)
+## are not buildings for this: a side that has only those left has lost (docs/END_SCREEN.md).
+func has_buildings(team: String) -> bool:
+	for group in ["selectable_buildings","construction_plans"]:
+		for node in get_tree().get_nodes_in_group(group):
+			if node.get("team") != team or node.is_queued_for_deletion(): continue
+			if not counts_as_building(node): continue
+			var health = node.get("health")
+			if health == null or health > 0: return true
+	return false
+## Whether a building or site keeps its side in the match (has_buildings).
+static func counts_as_building(node: Node) -> bool:
+	if node.get("kind") in [&"rail",&"farm"]: return false
+	for group in ["farms","units","mobile_supplies","air_balloons","sky_pavilions"]:
+		if node.is_in_group(group): return false
+	return true
+## A side gives up the match: the player from the pause menu's Surrender, an AI when it cannot come back
+## (enemy_player.gd should_concede).
+func concede(team: String) -> void:
+	lose(team,"concede")
+## Ends the match with `team` beaten, `why` being "buildings" or "concede". The first outcome stands. The line is
+## written from the player's side; spectating, it names the winning AI.
+func lose(team: String, why: String) -> void:
+	if not outcome.is_empty() or not team in ["player","enemy"]: return
+	if spectating:
+		var side := "the West" if team == "player" else "the East"
+		var reason := "%s concedes." % side if why == "concede" else "%s has no buildings left." % side
+		outcome = ("EAST AI WINS — " if team == "player" else "WEST AI WINS — ")+reason
+	elif team == "player":
+		outcome = "DEFEAT — you surrendered." if why == "concede" else "DEFEAT — you have no buildings left."
+	else:
+		outcome = "VICTORY — the enemy concedes." if why == "concede" else "VICTORY — the enemy has no buildings left."
 ## The AI playing the West start while spectating, or null.
 func player_ai() -> Node:
 	var node = get_node_or_null("PlayerAI")
@@ -157,36 +192,11 @@ func unit_died(unit: Node3D) -> void:
 	elif unit.team == "player": alert("%s lost" % hud.object_name(unit),unit.global_position,"","lost")
 func _process(_delta: float) -> void:
 	# First Contact's goal; a map with an enemy player is won by beating it (docs/ENEMY_AI.md).
-	if enemy_player() == null and not sandbox and ore_delivered > 0 and units_printed > 0 and enemies_killed > 0: outcome = "VICTORY — gather, print, fight complete!"
-	# Spectating, the side whose AI has nothing left loses; the AIs' own messages are written for a player.
-	if spectating:
-		var west := player_ai()
-		var east := enemy_player()
-		if west != null and west.defeated: outcome = "EAST AI WINS — the West has nothing left."
-		elif east != null and east.defeated: outcome = "WEST AI WINS — the East has nothing left."
-		return
-	var players := 0
-	for unit in get_tree().get_nodes_in_group("units"):
-		if unit.team == "player": players += 1
-	var recovery := false
-	for local in get_tree().get_nodes_in_group("depots"):
-		if local.team != "player": continue
-		# A queued job is a unit to come once it is paid for (docs/PRODUCTION_QUEUE.md); one waiting to be paid counts
-		# only through the funds checks.
-		var started: bool = local.queue > 0 and local.head_paid
-		if local.is_in_group("keeps"):
-			if started or local.food >= 30: recovery = true
-		elif started or ((local.energy >= local.rules.depot_energy_cost or local.generation_rate() > 0) and local.iron >= local.rules.depot_iron_cost): recovery = true
-	for local in get_tree().get_nodes_in_group("depots"):
-		if local.team == "player" and local.construction_infantry_pending: recovery = true
-	for building in get_tree().get_nodes_in_group("production_buildings"):
-		if not building.source_friendly(): continue
-		if building.queue > 0 and building.head_paid: recovery = true
-		for scene in building.stats.unit_scenes:
-			var stats = building.unit_stats_for(scene)
-			var labor_ok: bool = building.assigned_depot.food >= stats.food_cost if stats.food_cost > 0 else (building.assigned_depot.energy >= stats.energy_cost or building.assigned_depot.generation_rate() > 0)
-			if labor_ok and building.assigned_depot.iron >= stats.iron_cost: recovery = true
-	if players == 0 and not recovery: outcome = "DEFEAT — no units or local production funds remaining."
+	if outcome.is_empty() and enemy_player() == null and not sandbox and ore_delivered > 0 and units_printed > 0 and enemies_killed > 0: outcome = "VICTORY — gather, print, fight complete!"
+	# The official win conditions (docs/END_SCREEN.md): a side that has no buildings left has lost.
+	for team in ["player","enemy"]:
+		if has_buildings(team): _had_buildings[team] = true
+		elif _had_buildings.get(team,false): lose(team,"buildings")
 ## The track piece type being laid, and which of its ends joins the track.
 ## Track-laying keys (docs/RAIL_PLANNING.md): Enter lays the suggested path and Backspace takes back the second
 ## building, or the first when there is no second. They belong to track laying while it is armed: button shortcuts
@@ -211,7 +221,10 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	if not event.echo: _rail_key(event.physical_keycode)
 const ROAD_HELP := "Road: click where it starts, then where it ends. It follows open land; 1 Wood for each 2 m, from a Keep whose range covers either end. Shift-click lays it and goes on; Backspace takes back the start; Esc stops."
-const RAIL_HELP := "Click two buildings (Depots, mines or build sites) to connect; the suggested track follows the cursor and is green when a Depot can pay for it. Click (or Enter) lays it; Backspace undoes; Esc stops. Click a wreck of your track to rebuild it."
+## The player's supply building as text names it: a Keep for the Knights, a Depot for the Cyborgs (play-test of 2026-12-10).
+func store() -> String: return SupplySource.store_name(get_tree(),"player")
+func rail_help() -> String:
+	return "Click two buildings (%ss, mines or build sites) to connect; the suggested track follows the cursor and is green when a %s can pay for it. Click (or Enter) lays it; Backspace undoes; Esc stops. Click a wreck of your track to rebuild it." % [store(),store()]
 func _rail_key(key: int) -> void:
 	var rails = $RailNetwork
 	if key == KEY_BACKSPACE:
@@ -220,21 +233,29 @@ func _rail_key(key: int) -> void:
 			notify("Click the building to connect %s to." % rails.target_name(rails.route_from))
 		else:
 			rails.drop_route()
-			notify("Click a Depot, mine or build site to connect.")
+			notify("Click a %s, mine or build site to connect." % store())
 	else: lay_route()
 ## Lays the suggested track; leaves rail mode once it is down.
 func lay_route() -> void:
 	var laid: Array[Node3D] = $RailNetwork.commit_plan(_rail_pin())
 	if not laid.is_empty():
 		placing_rail = false
+## Whether the armed Build-page plan would go down on the ground under `screen`: its footprint there shows green or
+## yellow (docs/PLACEMENT_GUIDE.md). Such a click places the plan even when a model stands in front of that ground,
+## as a Keep's towers do in front of the land just behind it (play-test of 2026-12-10).
+func _plan_fits_at(screen: Vector2) -> bool:
+	if global_plan_kind.is_empty() or global_plan_kind == &"rail": return false
+	var camera := get_viewport().get_camera_3d()
+	var point = Plane(Vector3.UP,0).intersects_ray(camera.project_ray_origin(screen),camera.project_ray_normal(screen))
+	return point != null and $DepotNetwork.update_global_preview(point)
 ## The pinned payer for track, or null.
 func _rail_pin():
 	return hud.global_payer if hud.global_pinned and is_instance_valid(hud.global_payer) else null
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE: cancel_armed()
-	# Actor selection takes precedence over armed world actions.
+	# Actor selection takes precedence over armed world actions, except where the armed plan would go down.
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if (not global_plan_kind.is_empty() or placing_depot or placing_generator or not placing_structure.is_empty() or pending_unit_command == "move") and get_node("/root/SelectionManager").switch_at(event.position):
+		if (not global_plan_kind.is_empty() or placing_depot or placing_generator or not placing_structure.is_empty() or pending_unit_command == "move") and not _plan_fits_at(event.position) and get_node("/root/SelectionManager").switch_at(event.position):
 			get_viewport().set_input_as_handled()
 			return
 	if not global_plan_kind.is_empty() and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -292,13 +313,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Fell also takes a box: drag across the trees to fell (docs/FELL.md).
 	if pending_unit_command == "fell" and fell_dragging and event is InputEventMouseMotion:
 		fell_drag_to = event.position
+		# The stands the box takes, circled as it is dragged (docs/FOREST_STANDS.md).
+		fell_drag_stands = fell_box_stands(fell_drag_from,fell_drag_to) if fell_drag_from.distance_to(fell_drag_to) >= FELL_DRAG else []
 	if pending_unit_command == "fell" and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			fell_dragging = true
 			fell_drag_from = event.position
 			fell_drag_to = event.position
+			fell_drag_stands = []
 		elif fell_dragging:
 			fell_dragging = false
+			fell_drag_stands = []
 			if fell_drag_from.distance_to(event.position) < FELL_DRAG: issue_card_order(fell_drag_from,event.shift_pressed)
 			else: order_fell_box(fell_drag_from,event.position,event.shift_pressed)
 		get_viewport().set_input_as_handled()
@@ -623,17 +648,17 @@ func issue_order(screen, queued := false) -> void:
 			var cell = ground.get_tile_at_position(point)
 			if cell != null and ground.can_traverse(cell,unit.mobility_layer(),unit._owner_key()): give_order(unit,{kind = "move", point = spread.get(unit,point)},queued,point)
 			else: notify("That terrain is blocked. Right-click open land, resources, or a hostile.")
-	if selected == 0: notify("Left-click a Deforester first.")
+	if selected == 0: notify("Left-click a worker first." if store() == "Keep" else "Left-click a Deforester first.")
 	elif queued: notify("Order queued. Shift-right-click adds more; a plain order replaces the queue.")
 	elif is_instance_valid(followed): notify("Following %s. They keep near it until given another order." % followed.name)
 	elif enemy: notify("Attack order: approach and fire at range.")
-	elif plan: notify("Build site: Cargo vehicles fetch exactly the materials it lacks; Deforesters construct from the pile.")
+	elif plan: notify("Build site: workers construct from the pile." if store() == "Keep" else "Build site: Cargo vehicles fetch exactly the materials it lacks; Deforesters construct from the pile.")
 	elif crate: notify("Crate order: vehicles load it; workers deliver into it or gather from it.")
-	elif forest_ordered: notify("Harvest wood from the forest tile and deliver it to a friendly Depot.")
-	elif is_instance_valid(coal_ordered): notify("Dig coal and deliver it to a friendly Depot. %d left in this field; workers fell any trees in their way and move on through it cell by cell." % coal_ordered.field_remaining())
+	elif forest_ordered: notify("Harvest wood from the forest tile and deliver it to a friendly %s." % store())
+	elif is_instance_valid(coal_ordered): notify("Dig coal and deliver it to a friendly %s. %d left in this field; workers fell any trees in their way and move on through it cell by cell." % [store(),coal_ordered.field_remaining()])
 	elif onto_field: notify("Onto the Farm. Grail Sentinels refill their mana there while its Farmer works it.")
-	elif resource: notify("Gather %s and deliver to a friendly Depot." % resource.resource_kind)
-	elif dropoff and not from_map: notify("Return carried resources or repair this Depot.")
+	elif resource: notify("Gather %s and deliver to a friendly %s." % [resource.resource_kind,store()])
+	elif dropoff and not from_map: notify("Return carried resources or repair this %s." % "Keep" if dropoff.is_in_group("keeps") else ("Hearth-Wain" if dropoff.is_in_group("hearth_wains") else ("vehicle" if dropoff.is_in_group("units") else "Depot")))
 ## Whether a right-click on `resource` moves `unit` onto it rather than sending it to work it: one of its side's Farms,
 ## for any unit but a Forester Maiden, who works it.
 func on_field_for(unit: Node3D, resource: Node3D) -> bool:
@@ -680,10 +705,16 @@ const FELL_DRAG := 6.0
 var fell_dragging := false
 var fell_drag_from := Vector2.ZERO
 var fell_drag_to := Vector2.ZERO
-## Fell across the cells under a dragged screen box: the grid box round the four corners on the ground.
-func order_fell_box(from: Vector2, to: Vector2, queued := false) -> void:
-	if queued: _queued_armed = true
+## The stands inside the Fell box being dragged, for the overlay's circles.
+var fell_drag_stands: Array = []
+## The forest stands inside a dragged screen box, as their anchors (docs/FOREST_STANDS.md): those whose middle is
+## inside it on screen, as units are box-selected, so what the hover circles show while dragging is what is felled.
+func fell_box_stands(from: Vector2, to: Vector2) -> Array:
 	var camera := get_viewport().get_camera_3d()
+	var stands: Array = []
+	if camera == null: return stands
+	var screen := Rect2(from,Vector2.ZERO).expand(to)
+	# The grid box round the screen box's corners on the ground holds every stand that can be inside it.
 	var low := Vector2i(ground.grid_size)
 	var high := Vector2i(-1,-1)
 	for corner in [from,Vector2(to.x,from.y),to,Vector2(from.x,to.y)]:
@@ -692,35 +723,45 @@ func order_fell_box(from: Vector2, to: Vector2, queued := false) -> void:
 		var cell: Vector2i = ground.clamped_tile_at(point)
 		low = Vector2i(mini(low.x,cell.x),mini(low.y,cell.y))
 		high = Vector2i(maxi(high.x,cell.x),maxi(high.y,cell.y))
-	if high.x < 0: return
-	var area := Rect2i(low,high-low+Vector2i.ONE)
-	var middle: Vector2i = area.position+area.size/2
-	order_fell(middle,area,ground.tile_to_world(middle),queued)
-## Whether `unit` has a tree to fell for this order: in the box; or on its line to `cell`, or round `cell`.
-func _fell_has_trees(unit: Node3D, cell: Vector2i, area: Rect2i) -> bool:
-	var reach: int = ground.harvesting_rules.fell_radius_cells
-	var box := area if area.has_area() else Rect2i(cell-Vector2i.ONE*reach,Vector2i.ONE*(reach*2+1))
-	for z in range(box.position.y,box.end.y):
-		for x in range(box.position.x,box.end.x):
-			var at := Vector2i(x,z)
-			if ground.forest_amount(at) > 0 and (area.has_area() or cell.distance_squared_to(at) <= reach*reach): return true
-	if area.has_area(): return false
+	if high.x < 0: return stands
+	var grow: int = ground.STAND_CELLS
+	var area := Rect2i(low-Vector2i.ONE*grow,high-low+Vector2i.ONE*(grow*2+1)).intersection(Rect2i(Vector2i.ZERO,Vector2i(ground.grid_size)))
+	for stand in ground.stands_in(area):
+		var middle: Vector3 = ground.stand_center(stand)
+		if not camera.is_position_behind(middle) and screen.has_point(camera.unproject_position(middle)): stands.append(stand)
+	return stands
+## Fell the stands under a dragged screen box.
+func order_fell_box(from: Vector2, to: Vector2, queued := false) -> void:
+	if queued: _queued_armed = true
+	var stands := fell_box_stands(from,to)
+	var camera := get_viewport().get_camera_3d()
+	var middle = Plane(Vector3.UP,0).intersects_ray(camera.project_ray_origin((from+to)*0.5),camera.project_ray_normal((from+to)*0.5))
+	var point: Vector3 = middle if middle != null else Vector3.ZERO
+	var cell = ground.get_tile_at_position(point)
+	if cell == null: cell = stands[0] if not stands.is_empty() else Vector2i.ZERO
+	order_fell(cell,stands,point,queued)
+## Whether `unit` has a tree to fell for this order: a listed stand; or the stand at `cell`, or one on its line.
+func _fell_has_trees(unit: Node3D, cell: Vector2i, stands) -> bool:
+	if stands is Array: return stands.any(func(stand): return ground.forest_amount(stand) > 0)
+	if ground.forest_amount(cell) > 0: return true
 	var here = ground.get_tile_at_position(unit.global_position)
 	return here != null and not FellLane.lane(ground,here,cell).is_empty()
-## Fell to `cell`, or across `area`, for the selected workers (docs/FELL.md).
-func order_fell(cell: Vector2i, area: Rect2i, point: Vector3, queued := false) -> void:
+## Fell to `cell`, or the listed stands (or those with a cell in a Rect2i box), for the selected workers
+## (docs/FELL.md). Every worker gets the one list, so a stand felled by one is struck off for all.
+func order_fell(cell: Vector2i, stands, point: Vector3, queued := false) -> void:
+	if stands is Rect2i: stands = ground.stands_in(stands) if stands.has_area() else null
 	var workers: Array[Node3D] = []
 	var trees := false
 	for unit in get_tree().get_nodes_in_group("units"):
 		if unit.team != "player" or not unit.is_selected or not unit.can_gather or unit.is_depot_truck or unit.is_cargo_vehicle: continue
 		workers.append(unit)
 		# A queued order starts from wherever the queue leaves the worker, so it is not checked.
-		trees = trees or queued or _fell_has_trees(unit,cell,area)
+		trees = trees or queued or _fell_has_trees(unit,cell,stands)
 	if workers.is_empty(): return
 	if not trees:
-		alert("No trees to fell in that box." if area.has_area() else "Nothing to fell: the way there is already open.",point)
+		alert("No trees to fell in that box." if stands is Array else "Nothing to fell: the way there is already open.",point)
 		return
-	for unit in workers: give_order(unit,{kind = "fell", cell = cell, area = area, point = point},queued)
+	for unit in workers: give_order(unit,{kind = "fell", cell = cell, stands = stands, point = point},queued)
 	notify("Fell %s. %s" % ["queued" if queued else "ordered","Shift-click adds more; Esc stops." if queued else "The wood is left where it falls."])
 	if not queued: pending_unit_command = ""
 func issue_card_order(screen, queued := false) -> void:
@@ -770,7 +811,7 @@ func issue_card_order(screen, queued := false) -> void:
 		var stockpile := pick_target(screen,"mobile_supplies",34)
 		if is_instance_valid(stockpile) and SupplySource.available(stockpile,"player"): target = stockpile
 		if is_instance_valid(target): hud.pick_stop(target,queued)
-		else: notify("Click a friendly Depot or deployed Cargo truck to pin it.")
+		else: notify("Click a friendly %s to pin it." % $Interface.payers_text())
 		return
 	if pending_unit_command == "attack":
 		target = pick_target(screen,"enemies")
@@ -812,7 +853,7 @@ func issue_card_order(screen, queued := false) -> void:
 	elif pending_unit_command == "fell":
 		# Fell takes any spot: the trees on a roughly straight line to it are felled (docs/FELL.md).
 		var point = ground_at(screen)
-		if point != null and ground.get_tile_at_position(point) != null: order_fell(ground.get_tile_at_position(point),Rect2i(),point,queued)
+		if point != null and ground.get_tile_at_position(point) != null: order_fell(ground.get_tile_at_position(point),null,point,queued)
 		return
 	elif pending_unit_command == "repair":
 		target = pick_unit_to_repair(screen)
@@ -874,7 +915,7 @@ func issue_card_order(screen, queued := false) -> void:
 			if unit.team != "player" or not unit.is_selected or not unit.is_cargo_vehicle: continue
 			var point_or_target: Vector3 = target.global_position if is_instance_valid(target) else ground_point
 			if not unit.stop_valid(pending_unit_command,target if is_instance_valid(target) and not (target.is_in_group("supply_crates") and pending_unit_command == "unload") else null,point_or_target):
-				notify("Trains load and unload at friendly Depots, Keeps and Railheads." if unit.is_in_group("rail_trains") else "Can't %s there." % pending_unit_command); continue
+				notify(("Trains load and unload at friendly Keeps and Railheads." if store() == "Keep" else "Trains load and unload at friendly Depots, Keeps and Railheads.") if unit.is_in_group("rail_trains") else "Can't %s there." % pending_unit_command); continue
 			give_order(unit,{kind = pending_unit_command, target = target if is_instance_valid(target) else null, point = point_or_target},queued)
 			ordered += 1
 		if ordered > 0:

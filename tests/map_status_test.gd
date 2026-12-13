@@ -41,6 +41,10 @@ func run() -> void:
 	if not check(overlay.status_for(worker).health < 0,"Full-health unselected unit shows a bar"): return
 	worker.health -= 10
 	if not check(is_equal_approx(overlay.status_for(worker).health,float(worker.health)/worker.max_health),"Damaged unit has no bar"): return
+	# Every health bar is green, whoever owns it (play-test of 2026-12-10); mana stays blue.
+	for node in get_nodes_in_group("units")+get_nodes_in_group("buildings"):
+		if not check(overlay.status_for(node).health_color == overlay.HEALTH,"%s's health bar should be green" % node.name): return
+	if not check(overlay.MANA.b > overlay.MANA.g and overlay.HEALTH.g > overlay.HEALTH.b,"Mana should stay blue and health green"): return
 	worker.health = worker.max_health
 	worker.set_selected(true)
 	if not check(overlay.status_for(worker).health >= 0,"Selected unit has no bar"): return

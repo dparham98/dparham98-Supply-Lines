@@ -181,7 +181,7 @@ func request_unit(id: StringName) -> bool:
 		var resource := unit_stats_for(scene)
 		if resource.unit_id != id: continue
 		var action := "train %s" % Shortfall.a(resource.display_name)
-		if not source_friendly(): game.notify(Shortfall.warning(action,["no friendly Depot's range covers %s" % name]),team); return false
+		if not source_friendly(): game.notify(Shortfall.warning(action,["no friendly %s's range covers %s" % [SupplySource.store_name(get_tree(),team),name]]),team); return false
 		if queue >= stats.queue_limit: game.notify(Shortfall.warning(action,["%s's queue is full (%d)" % [name,stats.queue_limit]]),team); return false
 		var cost := price_of(scene)
 		var payer := payer_for_price(cost)
@@ -257,7 +257,7 @@ func _process(delta: float) -> void:
 	if not source_friendly():
 		_clear_queue()
 		_show_model(&"show_idle")
-		$Status.text = stats.display_name+" · no Depot in range"
+		$Status.text = stats.display_name+" · no %s in range" % SupplySource.store_name(get_tree(),team)
 		return
 	if pending.is_empty():
 		progress = 0

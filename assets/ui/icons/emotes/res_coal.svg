@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <title>Broken black coal</title>
+  <g transform="scale(0.25)">
+    <path d="M8 38 16 26 26 24 30 15 46 10 56 12 65 24 64 34 70 42 64 58 49 68 29 72 12 62 7 52Z" fill="#15171a" stroke="#555b60" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M8 38 16 26 26 24 30 15 46 10 56 12 49 19 36 23 32 32 20 34 12 44Z" fill="#acb2b4"/>
+    <path d="M9 39 18 29 29 27 33 18 47 14 43 20 35 23 32 32 20 34 12 44Z" fill="#80878e"/>
+    <path d="M13 44 20 34 32 33 28 40 16 53 12 53Z" fill="#545c65"/>
+    <path d="M35 25 49 20 56 13 63 24 60 33 55 30 48 33 49 27 39 34 32 35Z" fill="#383e47"/>
+    <path d="M53 36 62 28 63 35 68 42 58 55 58 46 49 50Z" fill="#272a31"/>
+    <path d="M18 55 27 45 40 40 37 46 29 49 24 55Z" fill="#80878e"/>
+    <path d="M18 59 29 52 37 51 31 55 26 55 22 60Z" fill="#383e47"/>
+    <path d="M31 66 43 61 50 61 57 55 54 64 43 68 33 69Z" fill="#383e47"/>
+    <path d="M13 46 21 35 28 34 24 37 22 38 20 43Z" fill="#acb2b4"/>
+    <path d="M25 30 31 26 33 19 38 17 35 21 34 27Z" fill="#d7d9d7"/>
+    <path d="M38 37 46 30 50 29 46 37 36 43Z" fill="#272a31"/>
+    <path d="M33 60 43 48 49 45 45 50 48 54 44 53 40 54Z" fill="#383e47"/>
+    <path d="M38 56 43 48 49 45 45 49Z" fill="#545c65"/>
+    <path d="M48 57 55 44 69 39 72 34 83 36 91 45 90 58 83 66 83 71 67 79 55 74Z" fill="#15171a" stroke="#555b60" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M50 56 56 44 69 40 72 35 82 37 88 43 78 44 75 48 63 50 57 57Z" fill="#acb2b4"/>
+    <path d="M57 48 69 44 73 39 84 39 88 43 79 44 75 48 63 50 57 57 51 59Z" fill="#545c65"/>
+    <path d="M58 59 66 53 78 50 82 46 89 46 87 56 79 62 73 61 68 65Z" fill="#383e47"/>
+    <path d="M70 67 77 63 83 63 81 68 68 74 60 71Z" fill="#272a31"/>
+    <path d="M79 44 83 42 88 43 88 48 86 49Z" fill="#272a31"/>
+    <path d="M60 59 68 54 70 55 69 61 65 68Z" fill="#545c65"/>
+    <path d="M71 53 81 48 75 55 71 56Z" fill="#80878e"/>
+    <path d="M7 72 16 62 29 61 39 65 43 75 34 85 21 87 7 81Z" fill="#15171a" stroke="#555b60" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M8 73 16 63 29 62 36 65 29 69 20 69 15 75Z" fill="#acb2b4"/>
+    <path d="M9 76 18 70 27 70 34 66 39 68 35 73 27 78 16 81Z" fill="#383e47"/>
+    <path d="M29 70 37 66 39 68 33 77 27 82Z" fill="#545c65"/>
+    <path d="M20 64 27 63 25 65 19 67Z" fill="#d7d9d7"/>
+  </g>
+</svg>

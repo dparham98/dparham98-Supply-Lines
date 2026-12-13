@@ -89,6 +89,7 @@ func think() -> void:
 	var depot := home()
 	var units := own_units()
 	remember()
+	if concede_if_lost(): return
 	if depot == null:
 		defeated = true
 		return

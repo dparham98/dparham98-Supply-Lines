@@ -82,9 +82,9 @@ func run() -> void:
 	var spot := look_at_cell(forest)
 	forest = cell_of(3,spot)
 	spot = game.ground.tile_to_world(forest)
-	if not check(hover(spot) == "inspect" and overlay.hovered.is_in_group("forest_cells") and overlay.hovered.cell == forest,"Forest should show the inspect cursor"): return
+	if not check(hover(spot) == "inspect" and overlay.hovered.is_in_group("forest_cells") and overlay.hovered.cell == game.ground.stand_anchor(forest),"Forest should show the inspect cursor"): return
 	overlay.update_hover_card(screen_of(spot))
-	if not check(overlay.card.get_node("Body/Name").text == "Forest" and overlay.card.get_node("Body/Line").text.begins_with("20 / 20 wood"),"The hover card names the Forest and its wood: %s" % overlay.card.get_node("Body/Line").text): return
+	if not check(overlay.card.get_node("Body/Name").text == "Forest" and overlay.card.get_node("Body/Line").text.begins_with("%d / %d wood" % [game.ground.stand_wood(forest),game.ground.stand_wood(forest)]),"The hover card names the Forest and its wood: %s" % overlay.card.get_node("Body/Line").text): return
 	var worker: Node3D = get_nodes_in_group("units").filter(func(u): return u.team == "player" and u.can_gather and not u.is_cargo_vehicle and not u.is_depot_truck)[0]
 	worker.set_selected(true)
 	if not check(hover(spot) == "gather","Forest with a worker selected should show the axe"): return
@@ -104,20 +104,23 @@ func run() -> void:
 	# A click on the Forest tile selects it; the HUD shows its size, its wood and the whole wood's.
 	click(spot)
 	var tile = game.selected_building
-	if not check(is_instance_valid(tile) and tile.is_in_group("forest_cells") and tile.cell == forest,"The click should select the Forest tile: %s" % tile): return
+	if not check(is_instance_valid(tile) and tile.is_in_group("forest_cells") and tile.cell == game.ground.stand_anchor(forest),"The click should select the Forest tile: %s" % tile): return
 	if not check(hud.selected_object() == tile and hud.name_label.text == "Forest tile","The HUD shows the Forest tile: %s" % hud.name_label.text): return
+	# A forest tile is a 2 x 2 m stand holding 20 wood a cell (docs/FOREST_STANDS.md).
 	var details: String = hud.info.get_node("Details").text
-	if not check(hud.info.get_node("HealthText").text == "20 / 20 wood left","Wood left: %s" % hud.info.get_node("HealthText").text): return
-	if not check(details.begins_with("Tile 1 × 1 m · cell %d, %d" % [forest.x,forest.y]),"Tile size: %s" % details): return
+	var full: int = game.ground.stand_wood(forest)
+	var anchor: Vector2i = game.ground.stand_anchor(forest)
+	if not check(hud.info.get_node("HealthText").text == "%d / %d wood left" % [full,full],"Wood left: %s" % hud.info.get_node("HealthText").text): return
+	if not check(details.begins_with("Tile 2 × 2 m · cell %d, %d" % [anchor.x,anchor.y]),"Tile size: %s" % details): return
 	var patch: Dictionary = game.ground.forest_patch(forest)
-	if not check(patch.tiles > 25 and patch.wood > 0 and patch.wood <= patch.tiles*20,"The wood's size: %s" % [patch]): return
+	if not check(patch.tiles > 6 and patch.wood > 0 and patch.wood <= patch.tiles*80,"The wood's size: %s" % [patch]): return
 	if not check(details.contains("This wood: ") and details.contains("tiles"),"The whole wood: %s" % details): return
 	if not check(hud.desired_buttons.is_empty(),"A Forest tile has no commands: %s" % [hud.desired_buttons]): return
 	# Felling shows; a tile cut out drops out of the selection.
 	game.ground.harvest_forest(forest,5)
 	hud._process(0)
-	if not check(hud.info.get_node("HealthText").text == "15 / 20 wood left","Wood left after felling: %s" % hud.info.get_node("HealthText").text): return
-	game.ground.harvest_forest(forest,15)
+	if not check(hud.info.get_node("HealthText").text == "%d / %d wood left" % [full-5,full],"Wood left after felling: %s" % hud.info.get_node("HealthText").text): return
+	game.ground.harvest_forest(forest,full-5)
 	hud._process(0)
 	if not check(hud.selected_object() == null,"A cut-out tile should not stay shown"): return
 	# A click on a unit replaces it, and a click on a Coal tile shows the coal.

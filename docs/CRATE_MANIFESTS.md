@@ -6,7 +6,7 @@ These replace the Depot crate panel and the Generator dropdowns. Crates are stil
 
 A Cargo vehicle or Train keeps a **manifest**: how many crates of each resource to carry.
 
-- **Load (E)** turns the command card into the Load page: Iron (A), Energy (E), Wood (W), Coal (C), Clear (X) and Cancel (Esc).
+- **Load (E)** turns the command card into the Load page: Iron (A), Wood (W), Coal (C), Clear (X) and Cancel (Esc), with Food (F) for the Knights and on trains. Energy isn't crated (`ResourceStockpile.CRATED`), so the game has no Energy crate tile, card key or Hotkeys entry: neither this page nor a Depot's Make crates page offers one (play-test of 2026-12-10); `tests/hud_hotkeys_test.gd` checks both.
 - Each resource tile adds one crate. **Shift** fills every free slot with that resource.
 - The Context column shows the manifest as pips, with the count.
 - The page is armed the whole time. Clicking a Depot or deployed vehicle, on the map or minimap, gives the Load order.

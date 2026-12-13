@@ -247,10 +247,17 @@ func run() -> void:
 	settler.command_gather(ground.coal_source(asked))
 	step([settler],3.0,func(): return is_instance_valid(settler._dig_source))
 	if not check(is_instance_valid(settler._dig_source) and settler._dig_source.resource_kind == &"coal" and is_instance_valid(settler.source) and settler.source.resource_kind == &"wood","The worker should start on the first tree in its way, state '%s'" % settler.state): return
-	if not check(settler.source.cell == way.fell[0],"It should fell the first cell of the planned way"): return
+	if not check(settler.source.cell == ground.stand_anchor(way.fell[0]),"It should fell the first stand of the planned way"): return
+	# A tree is a 2 x 2 stand now (docs/FOREST_STANDS.md): count the stands the way crosses.
+	var planned_stands := {}
+	for cell in way.fell: planned_stands[ground.stand_of(cell)] = true
+	var before_cut: Dictionary = ground.cleared_forest.duplicate()
 	if not check(step([settler],900.0,func(): return second.coal >= 10),"No coal reached the Depot: state '%s', %d trees felled" % [settler.state,ground.cleared_forest.size()-felled_before]): return
 	var felled: int = ground.cleared_forest.size()-felled_before
-	if not check(felled == planned,"It should fell exactly the planned %d trees before the first coal, not %d" % [planned,felled]): return
+	var felled_stands := {}
+	for cell in ground.cleared_forest:
+		if not before_cut.has(cell): felled_stands[ground.stand_of(cell)] = true
+	if not check(felled_stands.size() <= planned_stands.size() and felled_stands.keys().all(func(stand): return planned_stands.has(stand)),"It should fell only the planned %d stands before the first coal, not %s" % [planned_stands.size(),felled_stands.keys()]): return
 	if not check(second.wood == felled*ground.harvesting_rules.forest_wood_per_tile,"Every felled tree's wood should be in the Depot: %d wood for %d trees" % [second.wood,felled]): return
 	# On through the field: past the first cell (50) without stopping at "Coal unreachable".
 	var goal: int = ground.harvesting_rules.coal_per_tile*2+20

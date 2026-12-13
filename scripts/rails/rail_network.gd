@@ -261,7 +261,7 @@ func wreck_payer(wreck: Node3D, pinned = null) -> Node3D:
 func rebuild(wreck: Node3D, pinned = null) -> Node3D:
 	if not is_instance_valid(wreck) or wreck.is_queued_for_deletion(): return null
 	var payer := wreck_payer(wreck,pinned)
-	if payer == null: game.notify("No Depot has the %d iron to rebuild this track." % cost(wreck.kind)); return null
+	if payer == null: game.notify("No %s has the %d iron to rebuild this track." % [SupplySource.store_name(get_tree(),"player"),cost(wreck.kind)]); return null
 	if not ground_clear(cells_for(wreck.kind,wreck.global_transform)): game.notify("The wreck can't be rebuilt: something stands in the way."); return null
 	return lay(wreck.kind,wreck.global_transform,payer)
 func _owner_changed() -> void:
@@ -679,7 +679,7 @@ func place(kind: String, point: Vector3, heading: Vector3, join = 0, pinned = nu
 	return lay(kind,spot.transform,payer)
 ## Lays a piece for a payer that has already been checked, charging it.
 func lay(kind: String, xf: Transform3D, payer: Node3D) -> Node3D:
-	if not payer.spend_local(rules.rail_energy_cost,cost(kind)): game.notify("Paying Depot lacks local rail resources."); return null
+	if not payer.spend_local(rules.rail_energy_cost,cost(kind)): game.notify("Paying %s lacks local rail resources." % SupplySource.store_name(get_tree(),"player")); return null
 	var piece = scene_for(kind).instantiate()
 	piece.assigned_depot = payer
 	piece.transform = xf
@@ -717,7 +717,7 @@ func route_status() -> String:
 	if wreck != null:
 		var hud = game.get_node("Interface")
 		return "WRECKED TRACK · %d IRON · %s" % [cost(wreck.kind),"CLICK REBUILDS IT" if wreck_payer(wreck,hud.global_payer if hud.global_pinned else null) != null else "NOT ENOUGH IRON"]
-	if not is_instance_valid(route_from): return "RAIL · click a Depot, mine, build site or track"
+	if not is_instance_valid(route_from): return "RAIL · click a %s, mine, build site or track" % SupplySource.store_name(get_tree(),"player")
 	if not is_instance_valid(route_to): return "FROM %s · click a building or track to connect" % target_name(route_from).to_upper()
 	if pending.is_empty(): return "NO OPEN PATH · click another building"
 	var hud = game.get_node("Interface")
@@ -936,7 +936,7 @@ func pick_at(point: Vector3, team := "player"):
 ## Picks a building or track to connect. The first pick starts a route; the second suggests the path between them
 ## and plans it. A pick after that starts again. Returns what to tell the player.
 func pick_target(target) -> String:
-	if target == null: return "Click a Depot, mine, build site or track to connect."
+	if target == null: return "Click a %s, mine, build site or track to connect." % SupplySource.store_name(get_tree(),"player")
 	if not is_instance_valid(route_from) or is_instance_valid(route_to):
 		drop_route()
 		if target is RailAnchor and join_candidates(target).is_empty(): return "New track can't join this track here: it needs a free end or three straights in a row."
@@ -1256,8 +1256,10 @@ func plan_blocker(pinned = null) -> String:
 	var targets := plan_targets()
 	# Track from one line to another needs no target of its own.
 	var links_track: bool = route_from is RailAnchor and route_to is RailAnchor
-	if targets.size() < 2 and not links_track: return "Planned track must connect two targets (Depots, mines or build sites); it connects %d." % targets.size()
-	if plan_payer(pinned) == null: return "No Depot has the %d iron for this track%s." % [plan_cost()," (a Keep pays only once you have a Dragon Yard)" if get_tree().get_nodes_in_group("keeps").any(func(k): return k.team == "player") else ""]
+	if targets.size() < 2 and not links_track: return "Planned track must connect two targets (%ss, mines or build sites); it connects %d." % [SupplySource.store_name(get_tree(),"player"),targets.size()]
+	if plan_payer(pinned) == null:
+		if SupplySource.knights(get_tree(),"player"): return "No Keep has the %d iron for this track (a Keep pays only once you have a Dragon Yard)." % plan_cost()
+		return "No Depot has the %d iron for this track%s." % [plan_cost()," (a Keep pays only once you have a Dragon Yard)" if get_tree().get_nodes_in_group("keeps").any(func(k): return k.team == "player") else ""]
 	return ""
 ## Lays every planned piece at once, charging one Depot. Returns the pieces laid.
 func commit_plan(pinned = null) -> Array[Node3D]:
@@ -1266,7 +1268,7 @@ func commit_plan(pinned = null) -> Array[Node3D]:
 	if not blocker.is_empty(): game.notify(blocker); return laid
 	var payer := plan_payer(pinned)
 	var need := plan_cost()
-	if not payer.spend_local(rules.rail_energy_cost*pending.size(),need): game.notify("Paying Depot lacks local rail resources."); return laid
+	if not payer.spend_local(rules.rail_energy_cost*pending.size(),need): game.notify("Paying %s lacks local rail resources." % SupplySource.store_name(get_tree(),"player")); return laid
 	var parent: Node = game.get_node("Entities/Rails") if game.has_node("Entities/Rails") else game
 	var refund := 0
 	var plan := pending.duplicate()

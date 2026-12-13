@@ -14,7 +14,7 @@ These changes come from the playtest of main at 8ee9b55 (2026-11-15).
   - The name reads "N units selected", replacing "Infantry · +N selected".
   - The state line says which unit the card and stats show; its portrait is outlined.
 - **Portraits:**
-  - Each one shows the unit's icon and a health bar: green, amber below 60%, red below 30%.
+  - Each one shows the unit's icon and a health bar, always green (play-test of 2026-12-10; it used to turn amber below 60% and red below 30%).
   - Its health as a number sits in the top-left corner (`HealthText`, since the playtest of 2026-11-17).
   - They are grouped by type. Spell casters come first (the Grail Sentinel), then cargo vehicles (Cargo vehicles, Hearth-Wains, trains), then the rest; within each, the order the types were first selected (asked for on 2026-12-06).
   - The outlined unit is the primary, whose command card shows: the first of the first type, so a caster's card, else a cargo vehicle's, wins over the others; or the first of the type Tab stepped to (`docs/HUD_HOTKEYS.md`).

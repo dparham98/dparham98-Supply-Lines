@@ -30,6 +30,9 @@ func _process(delta: float) -> void:
 	var rig := $Visuals.get_node_or_null("Model")
 	if rig != null and rig.has_method("set_pitched"):
 		rig.set_pitched(pitched())
+	# Its crates stand on the deck, as its riders do.
+	if rig != null and rig.has_method("set_crates"):
+		rig.set_crates(crates.map(func(crate): return crate.kind))
 	_sync_passengers()
 
 func supply_radius() -> float:

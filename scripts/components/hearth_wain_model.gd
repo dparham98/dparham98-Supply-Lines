@@ -4,6 +4,11 @@ extends Node3D
 ## - Hinged rear dragon-armor boarding gate that drops open when boarding/disembarking or loading.
 ## - Deployable Hearth Core pylon and under-pontoon stabilizer anchors when pitched.
 ## - Exposes live 6-unit deck anchor transforms (`Slot_1`..`Slot_6`) for standing riders doing moving shots.
+## - Shows the crates aboard (`Crate_1`..`Crate_4`, saved in a row along the rear wall), each banded in its resource's
+##   colour, as the riders are shown standing on the deck (play-test of 2026-12-10).
+
+## The band colour of a crate of each resource, as a crate on the ground shows it.
+@export var crate_materials: Dictionary = {}
 
 var _hull: Node3D
 var _rear_gate: Node3D
@@ -11,6 +16,8 @@ var _hearth_pylon: Node3D
 var _ground_wash: Node3D
 var _anchors: Array[Node3D] = []
 var _slots: Array[Node3D] = []
+var _crates: Array[Node3D] = []
+var _crate_kinds: Array = []
 
 var _hull_base_y := 0.66
 var _pylon_base_y := 0.60
@@ -42,6 +49,11 @@ func _ready() -> void:
 		if slot != null:
 			_slots.append(slot)
 
+	for i in range(1, 5):
+		var crate := find_child("Crate_%d" % i, true, false) as Node3D
+		if crate != null:
+			_crates.append(crate)
+
 func slot_count() -> int:
 	return _slots.size() if not _slots.is_empty() else 6
 
@@ -65,6 +77,30 @@ func set_hatches(open: bool) -> void:
 
 func set_load(_fraction: float) -> void:
 	pass
+
+## Shows one crate on the deck for each crate aboard, `kinds` in loading order; the rest are hidden.
+func set_crates(kinds: Array) -> void:
+	if kinds == _crate_kinds:
+		return
+	_crate_kinds = kinds.duplicate()
+	for i in range(_crates.size()):
+		var crate := _crates[i]
+		crate.visible = i < kinds.size()
+		if not crate.visible:
+			continue
+		var band: Material = crate_materials.get(StringName(kinds[i]))
+		for node in crate.find_children("*", "MeshInstance3D", true, false):
+			var mesh_node := node as MeshInstance3D
+			if mesh_node.mesh == null:
+				continue
+			for s in mesh_node.mesh.get_surface_count():
+				var base := mesh_node.mesh.surface_get_material(s)
+				if base != null and base.resource_name == "resource_indicator":
+					mesh_node.set_surface_override_material(s, band)
+
+## How many crates show on the deck now.
+func crates_shown() -> int:
+	return _crates.filter(func(crate): return crate.visible).size()
 
 func set_drive(speed: float, yaw_rate: float, delta: float) -> void:
 	_speed = speed
