@@ -1,6 +1,6 @@
 [gd_scene format=3]
 [ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="menu_script"]
-[ext_resource type="Theme" path="res://assets/ui/supply_lines_theme.tres" id="ui_theme"]
+[ext_resource type="Theme" path="res://assets/ui/menu_look/teal/theme.tres" id="ui_theme"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menu_background.tscn" id="background"]
 [ext_resource type="PackedScene" path="res://scenes/ui/volume_settings.tscn" id="volume"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hotkey_settings.tscn" id="hotkeys"]
@@ -8,139 +8,31 @@
 [ext_resource type="Texture2D" path="res://assets/ui/renders/air_balloon.png" id="art_replays"]
 [ext_resource type="Texture2D" path="res://assets/maps/lakes/minimap.png" id="lakes_map"]
 [ext_resource type="PackedScene" path="res://scenes/ui/faction_card.tscn" id="card"]
-[ext_resource type="PackedScene" path="res://scenes/ui/deco_frame.tscn" id="frame"]
+[ext_resource type="PackedScene" path="res://scenes/ui/menu_frame.tscn" id="frame"]
 [ext_resource type="Script" path="res://scripts/ui/menu_tile.gd" id="tile_script"]
 [ext_resource type="Texture2D" path="res://assets/ui/renders/ubermech.png" id="art_vs_ai"]
 [ext_resource type="Texture2D" path="res://assets/ui/renders/azure_dragon.png" id="art_ladder"]
 [ext_resource type="Texture2D" path="res://assets/ui/renders/train.png" id="art_custom"]
 [ext_resource type="Texture2D" path="res://assets/ui/renders/generator.png" id="art_options"]
 [ext_resource type="Texture2D" path="res://assets/ui/renders/forester_maiden.png" id="art_editor"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/menu_panel.tres" id="menu_panel"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/panel.tres" id="panel"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/tile_backing.tres" id="tile_backing"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/tile_focus.tres" id="tile_focus"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/key_badge.tres" id="key_badge"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/list_panel.tres" id="list_panel"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/list_focus.tres" id="list_focus"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/list_selected.tres" id="list_selected"]
+[ext_resource type="FontVariation" path="res://assets/ui/menu_look/display_font.tres" id="display_font"]
+[ext_resource type="FontVariation" path="res://assets/ui/menu_look/title_font.tres" id="title_font"]
+[ext_resource type="Texture2D" path="res://assets/ui/menu_look/teal/tile_glow.tres" id="tile_glow"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/primary_normal.tres" id="primary_normal"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/primary_hover.tres" id="primary_hover"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/primary_pressed.tres" id="primary_pressed"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/primary_disabled.tres" id="primary_disabled"]
 [sub_resource type="ButtonGroup" id="modes"]
 [sub_resource type="ButtonGroup" id="ladder_factions"]
-[sub_resource type="StyleBoxFlat" id="menu_panel"]
-content_margin_left = 36.0
-content_margin_top = 28.0
-content_margin_right = 36.0
-content_margin_bottom = 30.0
-bg_color = Color(0.09,0.075,0.06,0.96)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.72,0.52,0.26,1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-shadow_color = Color(0,0,0,0.55)
-shadow_size = 16
-[sub_resource type="StyleBoxFlat" id="panel"]
-content_margin_left = 28.0
-content_margin_top = 22.0
-content_margin_right = 28.0
-content_margin_bottom = 22.0
-bg_color = Color(0.06,0.052,0.045,0.93)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.45,0.36,0.22,1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-[sub_resource type="StyleBoxFlat" id="tile_backing"]
-bg_color = Color(0.05,0.044,0.038,0.94)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
 [sub_resource type="StyleBoxEmpty" id="tile_plain"]
-[sub_resource type="StyleBoxFlat" id="tile_focus"]
-draw_center = false
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(1,0.86,0.55,0.9)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-expand_margin_left = 6.0
-expand_margin_top = 6.0
-expand_margin_right = 6.0
-expand_margin_bottom = 6.0
-[sub_resource type="StyleBoxFlat" id="key_badge"]
-content_margin_left = 6.0
-content_margin_top = 1.0
-content_margin_right = 6.0
-content_margin_bottom = 1.0
-bg_color = Color(0.05,0.055,0.047,1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.7,0.58,0.38,1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-[sub_resource type="StyleBoxFlat" id="list_panel"]
-content_margin_left = 4.0
-content_margin_top = 4.0
-content_margin_right = 4.0
-content_margin_bottom = 4.0
-bg_color = Color(0.094,0.097,0.08,1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.451,0.42,0.349,1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-[sub_resource type="StyleBoxFlat" id="list_focus"]
-draw_center = false
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.855,0.69,0.4,1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-[sub_resource type="StyleBoxFlat" id="list_selected"]
-content_margin_left = 6.0
-content_margin_right = 6.0
-bg_color = Color(0.36,0.09,0.09,1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.855,0.69,0.4,1)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
-[sub_resource type="FontVariation" id="display_font"]
-spacing_glyph = 3
-variation_embolden = 0.6
-[sub_resource type="FontVariation" id="title_font"]
-spacing_glyph = 10
-variation_embolden = 0.9
-[sub_resource type="Gradient" id="glow_gradient"]
-offsets = PackedFloat32Array(0,1)
-colors = PackedColorArray(1,0.58,0.22,0.42,1,0.58,0.22,0)
-[sub_resource type="GradientTexture2D" id="tile_glow"]
-gradient = SubResource("glow_gradient")
-width = 256
-height = 128
-fill = 1
-fill_from = Vector2(0.2,0.5)
-fill_to = Vector2(0.78,0.5)
 [sub_resource type="InputEventKey" id="key_v"]
 keycode = 86
 [sub_resource type="Shortcut" id="shortcut_v"]
@@ -206,20 +98,20 @@ theme_override_constants/separation = 4
 mouse_filter = 2
 [node name="Title" type="Label" parent="Center/Front/Masthead"]
 layout_mode = 2
-theme_override_colors/font_outline_color = Color(0.08,0.04,0.02,1)
+theme_override_colors/font_outline_color = Color(0.01,0.03,0.045,1)
 theme_override_constants/outline_size = 10
 theme_override_colors/font_shadow_color = Color(0,0,0,0.6)
 theme_override_constants/shadow_offset_y = 4
-theme_override_fonts/font = SubResource("title_font")
+theme_override_fonts/font = ExtResource("title_font")
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
 theme_override_font_sizes/font_size = 84
 text = "SUPPLY LINES"
 [node name="Tagline" type="Label" parent="Center/Front/Masthead"]
 layout_mode = 2
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(0.85,0.69,0.4,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 15
 text = "CYBORGS   ·   ARTHURIAN KNIGHTS"
 [node name="Tiles" type="VBoxContainer" parent="Center/Front"]
@@ -256,7 +148,7 @@ theme_override_styles/normal = SubResource("tile_plain")
 theme_override_styles/hover = SubResource("tile_plain")
 theme_override_styles/pressed = SubResource("tile_plain")
 theme_override_styles/disabled = SubResource("tile_plain")
-theme_override_styles/focus = SubResource("tile_focus")
+theme_override_styles/focus = ExtResource("tile_focus")
 shortcut = SubResource("shortcut_v")
 script = ExtResource("tile_script")
 [node name="Backing" type="Panel" parent="Center/Front/Tiles/Row1/VsAITile"]
@@ -271,7 +163,7 @@ offset_top = 12.0
 offset_right = -12.0
 offset_bottom = -12.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("tile_backing")
+theme_override_styles/panel = ExtResource("tile_backing")
 [node name="Glow" type="TextureRect" parent="Center/Front/Tiles/Row1/VsAITile"]
 layout_mode = 1
 anchors_preset = 15
@@ -285,7 +177,7 @@ offset_right = -16.0
 offset_bottom = -16.0
 mouse_filter = 2
 modulate = Color(1,1,1,0)
-texture = SubResource("tile_glow")
+texture = ExtResource("tile_glow")
 expand_mode = 1
 [node name="Art" type="TextureRect" parent="Center/Front/Tiles/Row1/VsAITile"]
 layout_mode = 1
@@ -304,10 +196,10 @@ offset_top = 30.0
 offset_right = 560.0
 offset_bottom = 70.0
 mouse_filter = 2
-modulate = Color(0.95,0.7,0.3,1)
+modulate = Color(0.45,0.87,0.95,1)
 theme_override_colors/font_outline_color = Color(0,0,0,0.8)
 theme_override_constants/outline_size = 5
-theme_override_fonts/font = SubResource("display_font")
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 30
 text = "VS AI"
 [node name="Blurb" type="Label" parent="Center/Front/Tiles/Row1/VsAITile"]
@@ -317,7 +209,7 @@ offset_top = 74.0
 offset_right = 556.0
 offset_bottom = 128.0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 14
 autowrap_mode = 3
 text = "Skirmish against the computer, play a sandbox with no opponent, or watch two AIs fight."
@@ -332,9 +224,9 @@ offset_right = -42.0
 offset_bottom = 54.0
 grow_horizontal = 0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
 theme_override_font_sizes/font_size = 13
-theme_override_styles/normal = SubResource("key_badge")
+theme_override_styles/normal = ExtResource("key_badge")
 horizontal_alignment = 1
 vertical_alignment = 1
 text = "V"
@@ -348,7 +240,7 @@ theme_override_styles/normal = SubResource("tile_plain")
 theme_override_styles/hover = SubResource("tile_plain")
 theme_override_styles/pressed = SubResource("tile_plain")
 theme_override_styles/disabled = SubResource("tile_plain")
-theme_override_styles/focus = SubResource("tile_focus")
+theme_override_styles/focus = ExtResource("tile_focus")
 shortcut = SubResource("shortcut_l")
 script = ExtResource("tile_script")
 [node name="Backing" type="Panel" parent="Center/Front/Tiles/Row1/LadderTile"]
@@ -363,7 +255,7 @@ offset_top = 12.0
 offset_right = -12.0
 offset_bottom = -12.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("tile_backing")
+theme_override_styles/panel = ExtResource("tile_backing")
 [node name="Glow" type="TextureRect" parent="Center/Front/Tiles/Row1/LadderTile"]
 layout_mode = 1
 anchors_preset = 15
@@ -377,7 +269,7 @@ offset_right = -16.0
 offset_bottom = -16.0
 mouse_filter = 2
 modulate = Color(1,1,1,0)
-texture = SubResource("tile_glow")
+texture = ExtResource("tile_glow")
 expand_mode = 1
 [node name="Art" type="TextureRect" parent="Center/Front/Tiles/Row1/LadderTile"]
 layout_mode = 1
@@ -396,10 +288,10 @@ offset_top = 30.0
 offset_right = 560.0
 offset_bottom = 70.0
 mouse_filter = 2
-modulate = Color(0.95,0.7,0.3,1)
+modulate = Color(0.45,0.87,0.95,1)
 theme_override_colors/font_outline_color = Color(0,0,0,0.8)
 theme_override_constants/outline_size = 5
-theme_override_fonts/font = SubResource("display_font")
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 30
 text = "RANKED LADDER"
 [node name="Blurb" type="Label" parent="Center/Front/Tiles/Row1/LadderTile"]
@@ -409,7 +301,7 @@ offset_top = 74.0
 offset_right = 556.0
 offset_bottom = 128.0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 14
 autowrap_mode = 3
 text = "Queue for a ranked 1 v 1 with your faction's unit at your side. A preview until the ladder is online."
@@ -424,9 +316,9 @@ offset_right = -42.0
 offset_bottom = 54.0
 grow_horizontal = 0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
 theme_override_font_sizes/font_size = 13
-theme_override_styles/normal = SubResource("key_badge")
+theme_override_styles/normal = ExtResource("key_badge")
 horizontal_alignment = 1
 vertical_alignment = 1
 text = "L"
@@ -440,7 +332,7 @@ theme_override_styles/normal = SubResource("tile_plain")
 theme_override_styles/hover = SubResource("tile_plain")
 theme_override_styles/pressed = SubResource("tile_plain")
 theme_override_styles/disabled = SubResource("tile_plain")
-theme_override_styles/focus = SubResource("tile_focus")
+theme_override_styles/focus = ExtResource("tile_focus")
 shortcut = SubResource("shortcut_c")
 script = ExtResource("tile_script")
 [node name="Backing" type="Panel" parent="Center/Front/Tiles/Row2/CustomTile"]
@@ -455,7 +347,7 @@ offset_top = 12.0
 offset_right = -12.0
 offset_bottom = -12.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("tile_backing")
+theme_override_styles/panel = ExtResource("tile_backing")
 [node name="Glow" type="TextureRect" parent="Center/Front/Tiles/Row2/CustomTile"]
 layout_mode = 1
 anchors_preset = 15
@@ -469,7 +361,7 @@ offset_right = -16.0
 offset_bottom = -16.0
 mouse_filter = 2
 modulate = Color(1,1,1,0)
-texture = SubResource("tile_glow")
+texture = ExtResource("tile_glow")
 expand_mode = 1
 [node name="Art" type="TextureRect" parent="Center/Front/Tiles/Row2/CustomTile"]
 layout_mode = 1
@@ -488,10 +380,10 @@ offset_top = 30.0
 offset_right = 560.0
 offset_bottom = 70.0
 mouse_filter = 2
-modulate = Color(0.95,0.7,0.3,1)
+modulate = Color(0.45,0.87,0.95,1)
 theme_override_colors/font_outline_color = Color(0,0,0,0.8)
 theme_override_constants/outline_size = 5
-theme_override_fonts/font = SubResource("display_font")
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 30
 text = "CUSTOM GAMES"
 [node name="Blurb" type="Label" parent="Center/Front/Tiles/Row2/CustomTile"]
@@ -501,7 +393,7 @@ offset_top = 74.0
 offset_right = 556.0
 offset_bottom = 128.0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 14
 autowrap_mode = 3
 text = "Find a lobby to join, or host your own: name it, pick the map and fill the slots."
@@ -516,9 +408,9 @@ offset_right = -42.0
 offset_bottom = 54.0
 grow_horizontal = 0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
 theme_override_font_sizes/font_size = 13
-theme_override_styles/normal = SubResource("key_badge")
+theme_override_styles/normal = ExtResource("key_badge")
 horizontal_alignment = 1
 vertical_alignment = 1
 text = "C"
@@ -532,7 +424,7 @@ theme_override_styles/normal = SubResource("tile_plain")
 theme_override_styles/hover = SubResource("tile_plain")
 theme_override_styles/pressed = SubResource("tile_plain")
 theme_override_styles/disabled = SubResource("tile_plain")
-theme_override_styles/focus = SubResource("tile_focus")
+theme_override_styles/focus = ExtResource("tile_focus")
 shortcut = SubResource("shortcut_r")
 script = ExtResource("tile_script")
 [node name="Backing" type="Panel" parent="Center/Front/Tiles/Row2/ReplaysTile"]
@@ -547,7 +439,7 @@ offset_top = 12.0
 offset_right = -12.0
 offset_bottom = -12.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("tile_backing")
+theme_override_styles/panel = ExtResource("tile_backing")
 [node name="Glow" type="TextureRect" parent="Center/Front/Tiles/Row2/ReplaysTile"]
 layout_mode = 1
 anchors_preset = 15
@@ -561,7 +453,7 @@ offset_right = -16.0
 offset_bottom = -16.0
 mouse_filter = 2
 modulate = Color(1,1,1,0)
-texture = SubResource("tile_glow")
+texture = ExtResource("tile_glow")
 expand_mode = 1
 [node name="Art" type="TextureRect" parent="Center/Front/Tiles/Row2/ReplaysTile"]
 layout_mode = 1
@@ -580,10 +472,10 @@ offset_top = 30.0
 offset_right = 560.0
 offset_bottom = 70.0
 mouse_filter = 2
-modulate = Color(0.95,0.7,0.3,1)
+modulate = Color(0.45,0.87,0.95,1)
 theme_override_colors/font_outline_color = Color(0,0,0,0.8)
 theme_override_constants/outline_size = 5
-theme_override_fonts/font = SubResource("display_font")
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 30
 text = "REPLAYS"
 [node name="Blurb" type="Label" parent="Center/Front/Tiles/Row2/ReplaysTile"]
@@ -593,7 +485,7 @@ offset_top = 74.0
 offset_right = 556.0
 offset_bottom = 128.0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 14
 autowrap_mode = 3
 text = "Watch your saved matches again, with speed, a timeline, either side's vision and observer panels."
@@ -608,9 +500,9 @@ offset_right = -42.0
 offset_bottom = 54.0
 grow_horizontal = 0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
 theme_override_font_sizes/font_size = 13
-theme_override_styles/normal = SubResource("key_badge")
+theme_override_styles/normal = ExtResource("key_badge")
 horizontal_alignment = 1
 vertical_alignment = 1
 text = "R"
@@ -624,7 +516,7 @@ theme_override_styles/normal = SubResource("tile_plain")
 theme_override_styles/hover = SubResource("tile_plain")
 theme_override_styles/pressed = SubResource("tile_plain")
 theme_override_styles/disabled = SubResource("tile_plain")
-theme_override_styles/focus = SubResource("tile_focus")
+theme_override_styles/focus = ExtResource("tile_focus")
 shortcut = SubResource("shortcut_o")
 script = ExtResource("tile_script")
 [node name="Backing" type="Panel" parent="Center/Front/Tiles/Row3/OptionsTile"]
@@ -639,7 +531,7 @@ offset_top = 12.0
 offset_right = -12.0
 offset_bottom = -12.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("tile_backing")
+theme_override_styles/panel = ExtResource("tile_backing")
 [node name="Glow" type="TextureRect" parent="Center/Front/Tiles/Row3/OptionsTile"]
 layout_mode = 1
 anchors_preset = 15
@@ -653,7 +545,7 @@ offset_right = -16.0
 offset_bottom = -16.0
 mouse_filter = 2
 modulate = Color(1,1,1,0)
-texture = SubResource("tile_glow")
+texture = ExtResource("tile_glow")
 expand_mode = 1
 [node name="Art" type="TextureRect" parent="Center/Front/Tiles/Row3/OptionsTile"]
 layout_mode = 1
@@ -672,10 +564,10 @@ offset_top = 30.0
 offset_right = 560.0
 offset_bottom = 70.0
 mouse_filter = 2
-modulate = Color(0.95,0.7,0.3,1)
+modulate = Color(0.45,0.87,0.95,1)
 theme_override_colors/font_outline_color = Color(0,0,0,0.8)
 theme_override_constants/outline_size = 5
-theme_override_fonts/font = SubResource("display_font")
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 30
 text = "OPTIONS"
 [node name="Blurb" type="Label" parent="Center/Front/Tiles/Row3/OptionsTile"]
@@ -685,7 +577,7 @@ offset_top = 74.0
 offset_right = 556.0
 offset_bottom = 128.0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 14
 autowrap_mode = 3
 text = "Graphics, gameplay, audio and hotkeys, kept for next time."
@@ -700,9 +592,9 @@ offset_right = -42.0
 offset_bottom = 54.0
 grow_horizontal = 0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
 theme_override_font_sizes/font_size = 13
-theme_override_styles/normal = SubResource("key_badge")
+theme_override_styles/normal = ExtResource("key_badge")
 horizontal_alignment = 1
 vertical_alignment = 1
 text = "O"
@@ -716,7 +608,7 @@ theme_override_styles/normal = SubResource("tile_plain")
 theme_override_styles/hover = SubResource("tile_plain")
 theme_override_styles/pressed = SubResource("tile_plain")
 theme_override_styles/disabled = SubResource("tile_plain")
-theme_override_styles/focus = SubResource("tile_focus")
+theme_override_styles/focus = ExtResource("tile_focus")
 shortcut = SubResource("shortcut_e")
 script = ExtResource("tile_script")
 [node name="Backing" type="Panel" parent="Center/Front/Tiles/Row3/MapEditorTile"]
@@ -731,7 +623,7 @@ offset_top = 12.0
 offset_right = -12.0
 offset_bottom = -12.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("tile_backing")
+theme_override_styles/panel = ExtResource("tile_backing")
 [node name="Glow" type="TextureRect" parent="Center/Front/Tiles/Row3/MapEditorTile"]
 layout_mode = 1
 anchors_preset = 15
@@ -745,7 +637,7 @@ offset_right = -16.0
 offset_bottom = -16.0
 mouse_filter = 2
 modulate = Color(1,1,1,0)
-texture = SubResource("tile_glow")
+texture = ExtResource("tile_glow")
 expand_mode = 1
 [node name="Art" type="TextureRect" parent="Center/Front/Tiles/Row3/MapEditorTile"]
 layout_mode = 1
@@ -764,10 +656,10 @@ offset_top = 30.0
 offset_right = 560.0
 offset_bottom = 70.0
 mouse_filter = 2
-modulate = Color(0.95,0.7,0.3,1)
+modulate = Color(0.45,0.87,0.95,1)
 theme_override_colors/font_outline_color = Color(0,0,0,0.8)
 theme_override_constants/outline_size = 5
-theme_override_fonts/font = SubResource("display_font")
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 30
 text = "MAP EDITOR"
 [node name="Blurb" type="Label" parent="Center/Front/Tiles/Row3/MapEditorTile"]
@@ -777,7 +669,7 @@ offset_top = 74.0
 offset_right = 556.0
 offset_bottom = 128.0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 14
 autowrap_mode = 3
 text = "Brush Two Lakes' tiles and textures, cut mine sites, then bake and test it."
@@ -792,9 +684,9 @@ offset_right = -42.0
 offset_bottom = 54.0
 grow_horizontal = 0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
 theme_override_font_sizes/font_size = 13
-theme_override_styles/normal = SubResource("key_badge")
+theme_override_styles/normal = ExtResource("key_badge")
 horizontal_alignment = 1
 vertical_alignment = 1
 text = "E"
@@ -827,7 +719,7 @@ mouse_filter = 2
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 13
 text = "Online services: not connected yet. The ladder and custom games are previews."
 [node name="Skirmish" type="Control" parent="Center"]
@@ -855,14 +747,14 @@ mouse_filter = 2
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0,0,0,0.85)
 theme_override_constants/outline_size = 6
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 38
 text = "VS AI"
 [node name="Subtitle" type="Label" parent="Center/Skirmish/Header"]
 layout_mode = 2
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 15
 text = "Skirmish on Two Lakes against the computer, alone, or as a spectator."
 [node name="Rule" type="ColorRect" parent="Center/Skirmish"]
@@ -875,7 +767,7 @@ offset_right = -80.0
 offset_bottom = 137.0
 grow_horizontal = 2
 mouse_filter = 2
-color = Color(0.72,0.52,0.26,0.55)
+color = Color(0.35,0.84,0.93,0.55)
 [node name="Body" type="HBoxContainer" parent="Center/Skirmish"]
 layout_mode = 1
 anchors_preset = 15
@@ -896,7 +788,7 @@ custom_minimum_size = Vector2(440,0)
 [node name="Settings" type="PanelContainer" parent="Center/Skirmish/Body"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_styles/panel = SubResource("panel")
+theme_override_styles/panel = ExtResource("panel")
 [node name="Columns" type="HBoxContainer" parent="Center/Skirmish/Body/Settings"]
 theme_override_constants/separation = 36
 [node name="Body" type="VBoxContainer" parent="Center/Skirmish/Body/Settings/Columns"]
@@ -905,8 +797,8 @@ size_flags_horizontal = 3
 theme_override_constants/separation = 10
 [node name="MatchHeading" type="Label" parent="Center/Skirmish/Body/Settings/Columns/Body"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 13
 text = "MATCH"
 [node name="Modes" type="VBoxContainer" parent="Center/Skirmish/Body/Settings/Columns/Body"]
@@ -941,7 +833,7 @@ unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0,40)
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 13
 text = ""
 [node name="Gap1" type="Control" parent="Center/Skirmish/Body/Settings/Columns/Body"]
@@ -950,8 +842,8 @@ custom_minimum_size = Vector2(0,4)
 mouse_filter = 2
 [node name="FactionHeading" type="Label" parent="Center/Skirmish/Body/Settings/Columns/Body"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 13
 text = "FACTIONS"
 [node name="Factions" type="VBoxContainer" parent="Center/Skirmish/Body/Settings/Columns/Body"]
@@ -1000,15 +892,15 @@ popup/item_1/id = 1
 layout_mode = 2
 custom_minimum_size = Vector2(1,0)
 mouse_filter = 2
-color = Color(0.72,0.52,0.26,0.3)
+color = Color(0.35,0.84,0.93,0.3)
 [node name="MapInfo" type="VBoxContainer" parent="Center/Skirmish/Body/Settings/Columns"]
 layout_mode = 2
 custom_minimum_size = Vector2(300,0)
 theme_override_constants/separation = 10
 [node name="MapHeading" type="Label" parent="Center/Skirmish/Body/Settings/Columns/MapInfo"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 13
 text = "MAP"
 [node name="MapThumb" type="TextureRect" parent="Center/Skirmish/Body/Settings/Columns/MapInfo"]
@@ -1020,13 +912,13 @@ expand_mode = 1
 stretch_mode = 6
 [node name="MapName" type="Label" parent="Center/Skirmish/Body/Settings/Columns/MapInfo"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_color = Color(0.9,0.96,0.98,1)
 theme_override_font_sizes/font_size = 18
 text = "Two Lakes"
 [node name="MapBlurb" type="Label" parent="Center/Skirmish/Body/Settings/Columns/MapInfo"]
 layout_mode = 2
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 13
 text = "Six starts round two lakes, with iron, wood and coal between them. You take the West start; the opponent the East."
 [node name="Footer" type="HBoxContainer" parent="Center/Skirmish"]
@@ -1053,6 +945,16 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 [node name="Start" type="Button" parent="Center/Skirmish/Footer"]
+theme_override_styles/normal = ExtResource("primary_normal")
+theme_override_styles/hover = ExtResource("primary_hover")
+theme_override_styles/pressed = ExtResource("primary_pressed")
+theme_override_styles/disabled = ExtResource("primary_disabled")
+theme_override_styles/hover_pressed = ExtResource("primary_pressed")
+theme_override_colors/font_color = Color(0.02,0.08,0.1,1)
+theme_override_colors/font_hover_color = Color(0.02,0.08,0.1,1)
+theme_override_colors/font_pressed_color = Color(0.02,0.08,0.1,1)
+theme_override_colors/font_focus_color = Color(0.02,0.08,0.1,1)
+theme_override_colors/font_hover_pressed_color = Color(0.02,0.08,0.1,1)
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(260,48)
@@ -1083,14 +985,14 @@ mouse_filter = 2
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0,0,0,0.85)
 theme_override_constants/outline_size = 6
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 38
 text = "RANKED LADDER"
 [node name="Subtitle" type="Label" parent="Center/Ladder/Header"]
 layout_mode = 2
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 15
 text = "1 v 1 on Two Lakes. A preview: no ladder server is connected yet, so a search runs but never finds an opponent."
 [node name="Rule" type="ColorRect" parent="Center/Ladder"]
@@ -1103,7 +1005,7 @@ offset_right = -80.0
 offset_bottom = 137.0
 grow_horizontal = 2
 mouse_filter = 2
-color = Color(0.72,0.52,0.26,0.55)
+color = Color(0.35,0.84,0.93,0.55)
 [node name="Body" type="HBoxContainer" parent="Center/Ladder"]
 layout_mode = 1
 anchors_preset = 15
@@ -1162,19 +1064,19 @@ alignment = 1
 theme_override_constants/separation = 10
 [node name="Versus" type="Label" parent="Center/Ladder/Body/Middle"]
 layout_mode = 2
-theme_override_fonts/font = SubResource("title_font")
-theme_override_colors/font_outline_color = Color(0.08,0.04,0.02,1)
+theme_override_fonts/font = ExtResource("title_font")
+theme_override_colors/font_outline_color = Color(0.01,0.03,0.045,1)
 theme_override_constants/outline_size = 10
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
 theme_override_font_sizes/font_size = 88
 text = "VS"
 [node name="QueueTime" type="Label" parent="Center/Ladder/Body/Middle"]
 unique_name_in_owner = true
 layout_mode = 2
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.9,0.96,0.98,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 40
 text = "0:00"
 [node name="QueueStatus" type="Label" parent="Center/Ladder/Body/Middle"]
@@ -1183,24 +1085,24 @@ layout_mode = 2
 custom_minimum_size = Vector2(0,48)
 horizontal_alignment = 1
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_color = Color(0.9,0.96,0.98,1)
 theme_override_font_sizes/font_size = 16
 text = "Pick a faction, then Find match."
 [node name="Rule" type="ColorRect" parent="Center/Ladder/Body/Middle"]
 layout_mode = 2
 custom_minimum_size = Vector2(0,1)
 mouse_filter = 2
-color = Color(0.72,0.52,0.26,0.4)
+color = Color(0.35,0.84,0.93,0.4)
 [node name="QueueMode" type="Label" parent="Center/Ladder/Body/Middle"]
 layout_mode = 2
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 13
 text = "Ranked 1 v 1"
 [node name="MapPool" type="Label" parent="Center/Ladder/Body/Middle"]
 layout_mode = 2
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 13
 text = "Map pool: Two Lakes"
 [node name="QueueNote" type="Label" parent="Center/Ladder/Body/Middle"]
@@ -1208,7 +1110,7 @@ unique_name_in_owner = true
 layout_mode = 2
 horizontal_alignment = 1
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 13
 text = "Practice vs AI plays the computer now, as your queued faction."
 [node name="Them" type="VBoxContainer" parent="Center/Ladder/Body"]
@@ -1228,7 +1130,7 @@ layout_mode = 2
 custom_minimum_size = Vector2(0,44)
 horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 14
 text = "Find match to start searching."
 [node name="Footer" type="HBoxContainer" parent="Center/Ladder"]
@@ -1261,6 +1163,16 @@ custom_minimum_size = Vector2(220,48)
 tooltip_text = "Start a match on Two Lakes against the computer now, as your queued faction. The computer's faction is a surprise, as on the ladder."
 text = "Practice vs AI"
 [node name="FindMatch" type="Button" parent="Center/Ladder/Footer"]
+theme_override_styles/normal = ExtResource("primary_normal")
+theme_override_styles/hover = ExtResource("primary_hover")
+theme_override_styles/pressed = ExtResource("primary_pressed")
+theme_override_styles/disabled = ExtResource("primary_disabled")
+theme_override_styles/hover_pressed = ExtResource("primary_pressed")
+theme_override_colors/font_color = Color(0.02,0.08,0.1,1)
+theme_override_colors/font_hover_color = Color(0.02,0.08,0.1,1)
+theme_override_colors/font_pressed_color = Color(0.02,0.08,0.1,1)
+theme_override_colors/font_focus_color = Color(0.02,0.08,0.1,1)
+theme_override_colors/font_hover_pressed_color = Color(0.02,0.08,0.1,1)
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(260,48)
@@ -1291,14 +1203,14 @@ mouse_filter = 2
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0,0,0,0.85)
 theme_override_constants/outline_size = 6
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 38
 text = "CUSTOM GAMES"
 [node name="Subtitle" type="Label" parent="Center/Custom/Header"]
 layout_mode = 2
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 15
 text = "Join a lobby someone is hosting, or host your own."
 [node name="Rule" type="ColorRect" parent="Center/Custom"]
@@ -1311,7 +1223,7 @@ offset_right = -80.0
 offset_bottom = 137.0
 grow_horizontal = 2
 mouse_filter = 2
-color = Color(0.72,0.52,0.26,0.55)
+color = Color(0.35,0.84,0.93,0.55)
 [node name="Body" type="HBoxContainer" parent="Center/Custom"]
 layout_mode = 1
 anchors_preset = 15
@@ -1328,7 +1240,7 @@ theme_override_constants/separation = 24
 [node name="List" type="PanelContainer" parent="Center/Custom/Body"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_styles/panel = SubResource("panel")
+theme_override_styles/panel = ExtResource("panel")
 [node name="Body" type="VBoxContainer" parent="Center/Custom/Body/List"]
 theme_override_constants/separation = 8
 [node name="Columns" type="HBoxContainer" parent="Center/Custom/Body/List/Body"]
@@ -1336,36 +1248,36 @@ theme_override_constants/separation = 12
 [node name="GameColumn" type="Label" parent="Center/Custom/Body/List/Body/Columns"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 13
 text = "GAME"
 [node name="HostColumn" type="Label" parent="Center/Custom/Body/List/Body/Columns"]
 layout_mode = 2
 custom_minimum_size = Vector2(200,0)
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 13
 text = "HOST"
 [node name="MapColumn" type="Label" parent="Center/Custom/Body/List/Body/Columns"]
 layout_mode = 2
 custom_minimum_size = Vector2(180,0)
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 13
 text = "MAP"
 [node name="PlayersColumn" type="Label" parent="Center/Custom/Body/List/Body/Columns"]
 layout_mode = 2
 custom_minimum_size = Vector2(90,0)
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 13
 text = "PLAYERS"
 [node name="Rule" type="ColorRect" parent="Center/Custom/Body/List/Body"]
 layout_mode = 2
 custom_minimum_size = Vector2(0,1)
 mouse_filter = 2
-color = Color(0.72,0.52,0.26,0.4)
+color = Color(0.35,0.84,0.93,0.4)
 [node name="Area" type="Control" parent="Center/Custom/Body/List/Body"]
 layout_mode = 2
 size_flags_vertical = 3
@@ -1378,10 +1290,10 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_styles/panel = SubResource("list_panel")
-theme_override_styles/focus = SubResource("list_focus")
-theme_override_styles/selected = SubResource("list_selected")
-theme_override_styles/selected_focus = SubResource("list_selected")
+theme_override_styles/panel = ExtResource("list_panel")
+theme_override_styles/focus = ExtResource("list_focus")
+theme_override_styles/selected = ExtResource("list_selected")
+theme_override_styles/selected_focus = ExtResource("list_selected")
 columns = 4
 hide_root = true
 select_mode = 1
@@ -1401,14 +1313,14 @@ theme_override_constants/separation = 12
 [node name="EmptyTitle" type="Label" parent="Center/Custom/Body/List/Body/Area/LobbiesEmpty/Body"]
 layout_mode = 2
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_color = Color(0.9,0.96,0.98,1)
 theme_override_font_sizes/font_size = 22
 text = "No lobbies to join"
 [node name="EmptyBody" type="Label" parent="Center/Custom/Body/List/Body/Area/LobbiesEmpty/Body"]
 layout_mode = 2
 horizontal_alignment = 1
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 14
 text = "Custom games aren't online yet, so no one's lobby can be listed here. Host a lobby to set up a match against the computer now."
 [node name="Action" type="CenterContainer" parent="Center/Custom/Body/List/Body/Area/LobbiesEmpty/Body"]
@@ -1421,13 +1333,13 @@ text = "Create game"
 [node name="Detail" type="PanelContainer" parent="Center/Custom/Body"]
 layout_mode = 2
 custom_minimum_size = Vector2(380,0)
-theme_override_styles/panel = SubResource("panel")
+theme_override_styles/panel = ExtResource("panel")
 [node name="Body" type="VBoxContainer" parent="Center/Custom/Body/Detail"]
 theme_override_constants/separation = 10
 [node name="DetailHeading" type="Label" parent="Center/Custom/Body/Detail/Body"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 13
 text = "LOBBY"
 [node name="DetailMap" type="TextureRect" parent="Center/Custom/Body/Detail/Body"]
@@ -1443,14 +1355,14 @@ stretch_mode = 6
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_color = Color(0.9,0.96,0.98,1)
 theme_override_font_sizes/font_size = 18
 text = "No lobby selected"
 [node name="DetailBody" type="Label" parent="Center/Custom/Body/Detail/Body"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 13
 text = "Select a lobby to see its map, host and players."
 [node name="Footer" type="HBoxContainer" parent="Center/Custom"]
@@ -1484,6 +1396,16 @@ tooltip_text = "Joining needs the online service, which isn't connected yet."
 disabled = true
 text = "Join game"
 [node name="CreateGame" type="Button" parent="Center/Custom/Footer"]
+theme_override_styles/normal = ExtResource("primary_normal")
+theme_override_styles/hover = ExtResource("primary_hover")
+theme_override_styles/pressed = ExtResource("primary_pressed")
+theme_override_styles/disabled = ExtResource("primary_disabled")
+theme_override_styles/hover_pressed = ExtResource("primary_pressed")
+theme_override_colors/font_color = Color(0.02,0.08,0.1,1)
+theme_override_colors/font_hover_color = Color(0.02,0.08,0.1,1)
+theme_override_colors/font_pressed_color = Color(0.02,0.08,0.1,1)
+theme_override_colors/font_focus_color = Color(0.02,0.08,0.1,1)
+theme_override_colors/font_hover_pressed_color = Color(0.02,0.08,0.1,1)
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(260,48)
@@ -1515,14 +1437,14 @@ mouse_filter = 2
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0,0,0,0.85)
 theme_override_constants/outline_size = 6
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 38
 text = "CREATE GAME"
 [node name="Subtitle" type="Label" parent="Center/Lobby/Header"]
 layout_mode = 2
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 15
 text = "Name the game, pick the map and fill the slots. Until custom games are online, only you and the computer can play in it."
 [node name="Rule" type="ColorRect" parent="Center/Lobby"]
@@ -1535,7 +1457,7 @@ offset_right = -80.0
 offset_bottom = 137.0
 grow_horizontal = 2
 mouse_filter = 2
-color = Color(0.72,0.52,0.26,0.55)
+color = Color(0.35,0.84,0.93,0.55)
 [node name="Body" type="HBoxContainer" parent="Center/Lobby"]
 layout_mode = 1
 anchors_preset = 15
@@ -1552,13 +1474,13 @@ theme_override_constants/separation = 24
 [node name="Setup" type="PanelContainer" parent="Center/Lobby/Body"]
 layout_mode = 2
 custom_minimum_size = Vector2(470,0)
-theme_override_styles/panel = SubResource("panel")
+theme_override_styles/panel = ExtResource("panel")
 [node name="Body" type="VBoxContainer" parent="Center/Lobby/Body/Setup"]
 theme_override_constants/separation = 10
 [node name="NameHeading" type="Label" parent="Center/Lobby/Body/Setup/Body"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 13
 text = "GAME NAME"
 [node name="GameName" type="LineEdit" parent="Center/Lobby/Body/Setup/Body"]
@@ -1575,18 +1497,18 @@ custom_minimum_size = Vector2(0,4)
 mouse_filter = 2
 [node name="MapHeading" type="Label" parent="Center/Lobby/Body/Setup/Body"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 13
 text = "MAP"
 [node name="LobbyMaps" type="ItemList" parent="Center/Lobby/Body/Setup/Body"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_styles/panel = SubResource("list_panel")
-theme_override_styles/focus = SubResource("list_focus")
-theme_override_styles/selected = SubResource("list_selected")
-theme_override_styles/selected_focus = SubResource("list_selected")
-theme_override_colors/font_color = Color(0.85,0.82,0.72,1)
+theme_override_styles/panel = ExtResource("list_panel")
+theme_override_styles/focus = ExtResource("list_focus")
+theme_override_styles/selected = ExtResource("list_selected")
+theme_override_styles/selected_focus = ExtResource("list_selected")
+theme_override_colors/font_color = Color(0.9,0.96,0.98,1)
 theme_override_colors/font_selected_color = Color(1,1,1,1)
 auto_height = true
 item_count = 1
@@ -1602,20 +1524,20 @@ stretch_mode = 6
 [node name="LobbyMapInfo" type="Label" parent="Center/Lobby/Body/Setup/Body"]
 layout_mode = 2
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 13
 text = "Two Lakes: the lobby plays the West start against the East."
 [node name="Slots" type="PanelContainer" parent="Center/Lobby/Body"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 0
-theme_override_styles/panel = SubResource("panel")
+theme_override_styles/panel = ExtResource("panel")
 [node name="Body" type="VBoxContainer" parent="Center/Lobby/Body/Slots"]
 theme_override_constants/separation = 12
 [node name="SlotsHeading" type="Label" parent="Center/Lobby/Body/Slots/Body"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 13
 text = "PLAYERS"
 [node name="SlotColumns" type="HBoxContainer" parent="Center/Lobby/Body/Slots/Body"]
@@ -1623,36 +1545,36 @@ theme_override_constants/separation = 12
 [node name="NumberColumn" type="Label" parent="Center/Lobby/Body/Slots/Body/SlotColumns"]
 layout_mode = 2
 custom_minimum_size = Vector2(28,0)
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 13
 text = "#"
 [node name="StartColumn" type="Label" parent="Center/Lobby/Body/Slots/Body/SlotColumns"]
 layout_mode = 2
 custom_minimum_size = Vector2(64,0)
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 13
 text = "START"
 [node name="PlayerColumn" type="Label" parent="Center/Lobby/Body/Slots/Body/SlotColumns"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 13
 text = "PLAYER"
 [node name="FactionColumn" type="Label" parent="Center/Lobby/Body/Slots/Body/SlotColumns"]
 layout_mode = 2
 custom_minimum_size = Vector2(190,0)
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 13
 text = "FACTION"
 [node name="Rule" type="ColorRect" parent="Center/Lobby/Body/Slots/Body"]
 layout_mode = 2
 custom_minimum_size = Vector2(0,1)
 mouse_filter = 2
-color = Color(0.72,0.52,0.26,0.4)
+color = Color(0.35,0.84,0.93,0.4)
 [node name="HostSlot" type="HBoxContainer" parent="Center/Lobby/Body/Slots/Body"]
 custom_minimum_size = Vector2(0,40)
 theme_override_constants/separation = 12
@@ -1660,21 +1582,21 @@ theme_override_constants/separation = 12
 layout_mode = 2
 custom_minimum_size = Vector2(28,0)
 size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_color = Color(0.9,0.96,0.98,1)
 theme_override_font_sizes/font_size = 15
 text = "1"
 [node name="Start" type="Label" parent="Center/Lobby/Body/Slots/Body/HostSlot"]
 layout_mode = 2
 custom_minimum_size = Vector2(64,0)
 size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_color = Color(0.9,0.96,0.98,1)
 theme_override_font_sizes/font_size = 15
 text = "West"
 [node name="Player" type="Label" parent="Center/Lobby/Body/Slots/Body/HostSlot"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_color = Color(0.9,0.96,0.98,1)
 theme_override_font_sizes/font_size = 15
 text = "You (host)"
 [node name="HostFaction" type="OptionButton" parent="Center/Lobby/Body/Slots/Body/HostSlot"]
@@ -1695,14 +1617,14 @@ theme_override_constants/separation = 12
 layout_mode = 2
 custom_minimum_size = Vector2(28,0)
 size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_color = Color(0.9,0.96,0.98,1)
 theme_override_font_sizes/font_size = 15
 text = "2"
 [node name="Start" type="Label" parent="Center/Lobby/Body/Slots/Body/OtherSlot"]
 layout_mode = 2
 custom_minimum_size = Vector2(64,0)
 size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_color = Color(0.9,0.96,0.98,1)
 theme_override_font_sizes/font_size = 15
 text = "East"
 [node name="SlotType" type="OptionButton" parent="Center/Lobby/Body/Slots/Body/OtherSlot"]
@@ -1737,7 +1659,7 @@ custom_minimum_size = Vector2(190,0)
 visible = false
 size_flags_vertical = 4
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 14
 text = ""
 [node name="Gap" type="Control" parent="Center/Lobby/Body/Slots/Body"]
@@ -1749,7 +1671,7 @@ unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0,60)
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 14
 text = ""
 [node name="LobbyCard" parent="Center/Lobby/Body" instance=ExtResource("card")]
@@ -1780,6 +1702,16 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 [node name="LobbyStart" type="Button" parent="Center/Lobby/Footer"]
+theme_override_styles/normal = ExtResource("primary_normal")
+theme_override_styles/hover = ExtResource("primary_hover")
+theme_override_styles/pressed = ExtResource("primary_pressed")
+theme_override_styles/disabled = ExtResource("primary_disabled")
+theme_override_styles/hover_pressed = ExtResource("primary_pressed")
+theme_override_colors/font_color = Color(0.02,0.08,0.1,1)
+theme_override_colors/font_hover_color = Color(0.02,0.08,0.1,1)
+theme_override_colors/font_pressed_color = Color(0.02,0.08,0.1,1)
+theme_override_colors/font_focus_color = Color(0.02,0.08,0.1,1)
+theme_override_colors/font_hover_pressed_color = Color(0.02,0.08,0.1,1)
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(260,48)
@@ -1810,14 +1742,14 @@ mouse_filter = 2
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0,0,0,0.85)
 theme_override_constants/outline_size = 6
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 38
 text = "REPLAYS"
 [node name="Subtitle" type="Label" parent="Center/Replays/Header"]
 layout_mode = 2
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 15
 text = "Matches saved as they ended, newest first. Watch one with a timeline, speeds up to 8×, either side's vision and observer panels."
 [node name="Rule" type="ColorRect" parent="Center/Replays"]
@@ -1830,7 +1762,7 @@ offset_right = -80.0
 offset_bottom = 137.0
 grow_horizontal = 2
 mouse_filter = 2
-color = Color(0.72,0.52,0.26,0.55)
+color = Color(0.35,0.84,0.93,0.55)
 [node name="Body" type="HBoxContainer" parent="Center/Replays"]
 layout_mode = 1
 anchors_preset = 15
@@ -1847,7 +1779,7 @@ theme_override_constants/separation = 24
 [node name="List" type="PanelContainer" parent="Center/Replays/Body"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_styles/panel = SubResource("panel")
+theme_override_styles/panel = ExtResource("panel")
 [node name="Area" type="Control" parent="Center/Replays/Body/List"]
 layout_mode = 2
 mouse_filter = 2
@@ -1859,10 +1791,10 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_styles/panel = SubResource("list_panel")
-theme_override_styles/focus = SubResource("list_focus")
-theme_override_styles/selected = SubResource("list_selected")
-theme_override_styles/selected_focus = SubResource("list_selected")
+theme_override_styles/panel = ExtResource("list_panel")
+theme_override_styles/focus = ExtResource("list_focus")
+theme_override_styles/selected = ExtResource("list_selected")
+theme_override_styles/selected_focus = ExtResource("list_selected")
 columns = 5
 column_titles_visible = true
 hide_root = true
@@ -1883,14 +1815,14 @@ theme_override_constants/separation = 12
 [node name="EmptyTitle" type="Label" parent="Center/Replays/Body/List/Area/ReplaysEmpty/Body"]
 layout_mode = 2
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_color = Color(0.9,0.96,0.98,1)
 theme_override_font_sizes/font_size = 22
 text = "No replays yet"
 [node name="EmptyBody" type="Label" parent="Center/Replays/Body/List/Area/ReplaysEmpty/Body"]
 layout_mode = 2
 horizontal_alignment = 1
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 14
 text = "A replay is saved for each match started from this menu while Save replays is on (Options, Gameplay). Play or watch a match, and it will be here."
 [node name="Action" type="CenterContainer" parent="Center/Replays/Body/List/Area/ReplaysEmpty/Body"]
@@ -1904,13 +1836,13 @@ text = "Play VS AI"
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(400,0)
-theme_override_styles/panel = SubResource("panel")
+theme_override_styles/panel = ExtResource("panel")
 [node name="Body" type="VBoxContainer" parent="Center/Replays/Body/ReplayDetail"]
 theme_override_constants/separation = 10
 [node name="ReplayHeading" type="Label" parent="Center/Replays/Body/ReplayDetail/Body"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 13
 text = "REPLAY"
 [node name="ReplayMap" type="TextureRect" parent="Center/Replays/Body/ReplayDetail/Body"]
@@ -1926,14 +1858,14 @@ stretch_mode = 5
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_color = Color(0.9,0.96,0.98,1)
 theme_override_font_sizes/font_size = 18
 text = "No replay selected"
 [node name="ReplayInfo" type="Label" parent="Center/Replays/Body/ReplayDetail/Body"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 13
 text = "Select a replay to see its map, players, length and result."
 [node name="Gap" type="Control" parent="Center/Replays/Body/ReplayDetail/Body"]
@@ -1942,8 +1874,8 @@ custom_minimum_size = Vector2(0,4)
 mouse_filter = 2
 [node name="RenameHeading" type="Label" parent="Center/Replays/Body/ReplayDetail/Body"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 13
 text = "NAME"
 [node name="RenameRow" type="HBoxContainer" parent="Center/Replays/Body/ReplayDetail/Body"]
@@ -1983,7 +1915,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
+theme_override_colors/font_color = Color(0.9,0.96,0.98,1)
 theme_override_font_sizes/font_size = 14
 text = "Delete it?"
 [node name="ConfirmDeleteYes" type="Button" parent="Center/Replays/Body/ReplayDetail/Body/ConfirmDelete"]
@@ -2000,7 +1932,7 @@ text = "Keep it"
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 13
 text = ""
 [node name="Footer" type="HBoxContainer" parent="Center/Replays"]
@@ -2033,6 +1965,16 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 [node name="WatchReplay" type="Button" parent="Center/Replays/Footer"]
+theme_override_styles/normal = ExtResource("primary_normal")
+theme_override_styles/hover = ExtResource("primary_hover")
+theme_override_styles/pressed = ExtResource("primary_pressed")
+theme_override_styles/disabled = ExtResource("primary_disabled")
+theme_override_styles/hover_pressed = ExtResource("primary_pressed")
+theme_override_colors/font_color = Color(0.02,0.08,0.1,1)
+theme_override_colors/font_hover_color = Color(0.02,0.08,0.1,1)
+theme_override_colors/font_pressed_color = Color(0.02,0.08,0.1,1)
+theme_override_colors/font_focus_color = Color(0.02,0.08,0.1,1)
+theme_override_colors/font_hover_pressed_color = Color(0.02,0.08,0.1,1)
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(260,48)
@@ -2065,14 +2007,14 @@ mouse_filter = 2
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0,0,0,0.85)
 theme_override_constants/outline_size = 6
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 38
 text = "OPTIONS"
 [node name="Subtitle" type="Label" parent="Center/Options/Header"]
 layout_mode = 2
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 15
 text = "Graphics, gameplay, audio and hotkeys. Every choice is saved at once and kept for next time."
 [node name="Rule" type="ColorRect" parent="Center/Options"]
@@ -2085,7 +2027,7 @@ offset_right = -80.0
 offset_bottom = 137.0
 grow_horizontal = 2
 mouse_filter = 2
-color = Color(0.72,0.52,0.26,0.55)
+color = Color(0.35,0.84,0.93,0.55)
 [node name="Body" type="PanelContainer" parent="Center/Options"]
 layout_mode = 1
 anchors_preset = 5
@@ -2096,13 +2038,13 @@ offset_top = 176.0
 offset_right = 380.0
 offset_bottom = 176.0
 grow_horizontal = 2
-theme_override_styles/panel = SubResource("panel")
+theme_override_styles/panel = ExtResource("panel")
 [node name="Body" type="VBoxContainer" parent="Center/Options/Body"]
 theme_override_constants/separation = 10
 [node name="GraphicsHeading" type="Label" parent="Center/Options/Body/Body"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 13
 text = "GRAPHICS"
 [node name="GraphicsRow" type="HBoxContainer" parent="Center/Options/Body/Body"]
@@ -2111,7 +2053,7 @@ theme_override_constants/separation = 12
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 text = ""
 [node name="GraphicsOpen" type="Button" parent="Center/Options/Body/Body/GraphicsRow"]
 unique_name_in_owner = true
@@ -2125,8 +2067,8 @@ custom_minimum_size = Vector2(0,6)
 mouse_filter = 2
 [node name="GameplayHeading" type="Label" parent="Center/Options/Body/Body"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 13
 text = "GAMEPLAY"
 [node name="GameplayRow" type="HBoxContainer" parent="Center/Options/Body/Body"]
@@ -2135,7 +2077,7 @@ theme_override_constants/separation = 12
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 text = ""
 [node name="GameplayOpen" type="Button" parent="Center/Options/Body/Body/GameplayRow"]
 unique_name_in_owner = true
@@ -2149,8 +2091,8 @@ custom_minimum_size = Vector2(0,6)
 mouse_filter = 2
 [node name="HotkeysHeading" type="Label" parent="Center/Options/Body/Body"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 13
 text = "HOTKEYS"
 [node name="HotkeysRow" type="HBoxContainer" parent="Center/Options/Body/Body"]
@@ -2159,7 +2101,7 @@ theme_override_constants/separation = 12
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 text = ""
 [node name="HotkeysOpen" type="Button" parent="Center/Options/Body/Body/HotkeysRow"]
 unique_name_in_owner = true
@@ -2167,14 +2109,45 @@ layout_mode = 2
 custom_minimum_size = Vector2(180,40)
 tooltip_text = "Rebind the command, build and camera keys. Kept for next time."
 text = "Hotkeys…"
+[node name="GapInterface" type="Control" parent="Center/Options/Body/Body"]
+layout_mode = 2
+custom_minimum_size = Vector2(0,6)
+mouse_filter = 2
+[node name="InterfaceHeading" type="Label" parent="Center/Options/Body/Body"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
+theme_override_font_sizes/font_size = 13
+text = "INTERFACE"
+[node name="InterfaceRow" type="HBoxContainer" parent="Center/Options/Body/Body"]
+theme_override_constants/separation = 12
+[node name="InterfaceSummary" type="Label" parent="Center/Options/Body/Body/InterfaceRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
+text = "Menu colour: the menu's glass, edges and titles. It changes at once and is kept for next time."
+autowrap_mode = 3
+[node name="MenuColour" type="OptionButton" parent="Center/Options/Body/Body/InterfaceRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(180,40)
+tooltip_text = "The menu's colour: Teal, the Cyborgs' red, or gold."
+selected = 0
+item_count = 3
+popup/item_0/text = "Teal"
+popup/item_0/id = 0
+popup/item_1/text = "Cyborg red"
+popup/item_1/id = 1
+popup/item_2/text = "Gold"
+popup/item_2/id = 2
 [node name="Gap2" type="Control" parent="Center/Options/Body/Body"]
 layout_mode = 2
 custom_minimum_size = Vector2(0,6)
 mouse_filter = 2
 [node name="AudioHeading" type="Label" parent="Center/Options/Body/Body"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 13
 text = "AUDIO"
 [node name="Volume" parent="Center/Options/Body/Body" instance=ExtResource("volume")]
@@ -2215,7 +2188,7 @@ offset_right = 300.0
 offset_bottom = 300.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_styles/panel = SubResource("menu_panel")
+theme_override_styles/panel = ExtResource("menu_panel")
 [node name="Margin" type="MarginContainer" parent="GraphicsPanel"]
 layout_mode = 2
 [node name="Body" type="VBoxContainer" parent="GraphicsPanel/Margin"]
@@ -2223,13 +2196,13 @@ layout_mode = 2
 theme_override_constants/separation = 8
 [node name="Heading" type="Label" parent="GraphicsPanel/Margin/Body"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95,0.7,0.3,1)
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
 theme_override_font_sizes/font_size = 22
 text = "GRAPHICS SETTINGS"
 [node name="Intro" type="Label" parent="GraphicsPanel/Margin/Body"]
 custom_minimum_size = Vector2(520,0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 13
 text = "Saved as soon as they are chosen, and set on the next match you start."
 autowrap_mode = 3
@@ -2286,7 +2259,7 @@ popup/item_3/id = 3
 unique_name_in_owner = true
 custom_minimum_size = Vector2(488,0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 13
 text = ""
 autowrap_mode = 3

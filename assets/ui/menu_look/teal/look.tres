@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="MenuLook" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/menu_look/teal/card_frame_cyborgs.png" id="1_h64rn"]
+[ext_resource type="Texture2D" path="res://assets/ui/menu_look/teal/card_frame_knights.png" id="2_g4g2n"]
+[ext_resource type="Texture2D" path="res://assets/ui/menu_look/teal/card_frame_neutral.png" id="3_rjd64"]
+[ext_resource type="FontVariation" path="res://assets/ui/menu_look/display_font.tres" id="4_xxp3s"]
+[ext_resource type="Script" path="res://scripts/ui/menu_look.gd" id="5_d8mkp"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/menu_panel.tres" id="6_665w0"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/panel.tres" id="7_8bsyp"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/list_panel.tres" id="8_p4q03"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/list_focus.tres" id="9_ssyo5"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/list_selected.tres" id="10_yex1g"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/key_badge.tres" id="11_qm44p"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/tile_backing.tres" id="12_sbw0c"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/tile_focus.tres" id="13_wqy1l"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/card_backing.tres" id="14_h4aym"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/bar_back.tres" id="15_o8mx8"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/bar_fill.tres" id="16_0blpu"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/primary_normal.tres" id="17_xnn4l"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/primary_hover.tres" id="18_3ojgu"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/primary_pressed.tres" id="19_o5ty1"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/primary_disabled.tres" id="20_7xseu"]
+[ext_resource type="Theme" path="res://assets/ui/menu_look/teal/theme.tres" id="21_b74fj"]
+[ext_resource type="Texture2D" path="res://assets/ui/menu_look/teal/tile_frame.png" id="22_mlhsg"]
+[ext_resource type="FontVariation" path="res://assets/ui/menu_look/title_font.tres" id="23_l0iaa"]
+
+[resource]
+script = ExtResource("5_d8mkp")
+id = "teal"
+title = "Teal"
+theme = ExtResource("21_b74fj")
+styles = Dictionary[StringName, StyleBox]({
+&"bar_back": ExtResource("15_o8mx8"),
+&"bar_fill": ExtResource("16_0blpu"),
+&"card_backing": ExtResource("14_h4aym"),
+&"key_badge": ExtResource("11_qm44p"),
+&"list_focus": ExtResource("9_ssyo5"),
+&"list_panel": ExtResource("8_p4q03"),
+&"list_selected": ExtResource("10_yex1g"),
+&"menu_panel": ExtResource("6_665w0"),
+&"panel": ExtResource("7_8bsyp"),
+&"primary_disabled": ExtResource("20_7xseu"),
+&"primary_hover": ExtResource("18_3ojgu"),
+&"primary_normal": ExtResource("17_xnn4l"),
+&"primary_pressed": ExtResource("19_o5ty1"),
+&"tile_backing": ExtResource("12_sbw0c"),
+&"tile_focus": ExtResource("13_wqy1l")
+})
+display_font = ExtResource("4_xxp3s")
+title_font = ExtResource("23_l0iaa")
+tile_frame = ExtResource("22_mlhsg")
+card_frames = Dictionary[StringName, Texture2D]({
+&"arthurian_knights": ExtResource("2_g4g2n"),
+&"cyborgs": ExtResource("1_h64rn"),
+&"neutral": ExtResource("3_rjd64")
+})

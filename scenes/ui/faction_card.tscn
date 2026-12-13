@@ -1,13 +1,12 @@
 [gd_scene format=3]
 [ext_resource type="Script" path="res://scripts/ui/faction_card.gd" id="card_script"]
 [ext_resource type="PackedScene" path="res://scenes/ui/faction_preview.tscn" id="preview"]
-[ext_resource type="PackedScene" path="res://scenes/ui/deco_frame.tscn" id="frame"]
-[sub_resource type="StyleBoxFlat" id="backing"]
-bg_color = Color(0.045,0.04,0.035,0.94)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
+[ext_resource type="PackedScene" path="res://scenes/ui/menu_frame.tscn" id="frame"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/teal/styles/card_backing.tres" id="backing"]
+[ext_resource type="FontVariation" path="res://assets/ui/menu_look/display_font.tres" id="display_font"]
+[ext_resource type="Texture2D" path="res://assets/ui/menu_look/teal/card_frame_neutral.png" id="card_neutral"]
+[ext_resource type="Texture2D" path="res://assets/ui/menu_look/teal/card_frame_cyborgs.png" id="card_cyborgs"]
+[ext_resource type="Texture2D" path="res://assets/ui/menu_look/teal/card_frame_knights.png" id="card_knights"]
 [sub_resource type="Gradient" id="spot_gradient"]
 offsets = PackedFloat32Array(0,1)
 colors = PackedColorArray(1,1,1,1,1,1,1,0)
@@ -18,11 +17,8 @@ height = 256
 fill = 1
 fill_from = Vector2(0.5,0.62)
 fill_to = Vector2(0.5,0.02)
-[sub_resource type="FontVariation" id="display_font"]
-spacing_glyph = 3
-variation_embolden = 0.6
 [node name="FactionCard" type="Control"]
-editor_description = "A player's card in the main menu (docs/MAIN_MENU.md): the faction's unit on its pedestal (faction_preview.tscn) inside the game's frame, the side above it and the faction's name below. faction_card.gd sets the faction; the Knights get their own frame."
+editor_description = "A player's card in the main menu (docs/MAIN_MENU.md): the faction's unit on its pedestal (faction_preview.tscn) inside the menu look's frame (menu_frame.tscn, docs/MENU_LOOK.md), the side above it and the faction's name below. faction_card.gd sets the faction, and the frame takes its colour: red for the Cyborgs, blue for the Knights, the menu's own colour for anything else."
 custom_minimum_size = Vector2(420,540)
 layout_mode = 3
 anchors_preset = 0
@@ -41,7 +37,7 @@ offset_bottom = -12.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("backing")
+theme_override_styles/panel = ExtResource("backing")
 [node name="Spotlight" type="TextureRect" parent="."]
 unique_name_in_owner = true
 self_modulate = Color(1,0.34,0.22,0.3)
@@ -68,7 +64,7 @@ offset_bottom = -104.0
 [node name="Unknown" type="Label" parent="."]
 unique_name_in_owner = true
 visible = false
-modulate = Color(0.95,0.7,0.3,0.8)
+modulate = Color(0.45,0.87,0.95,0.8)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -79,7 +75,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_outline_color = Color(0,0,0,1)
 theme_override_constants/outline_size = 12
-theme_override_fonts/font = SubResource("display_font")
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 150
 text = "?"
 horizontal_alignment = 1
@@ -92,8 +88,8 @@ anchor_right = 1.0
 offset_top = 60.0
 offset_bottom = 82.0
 grow_horizontal = 2
-theme_override_colors/font_color = Color(0.85,0.69,0.4,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.45,0.87,0.95,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 14
 text = "YOU"
 horizontal_alignment = 1
@@ -115,8 +111,8 @@ alignment = 1
 [node name="FactionName" type="Label" parent="Nameplate"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.96,0.94,0.83,1)
-theme_override_fonts/font = SubResource("display_font")
+theme_override_colors/font_color = Color(0.9,0.96,0.98,1)
+theme_override_fonts/font = ExtResource("display_font")
 theme_override_font_sizes/font_size = 26
 text = "CYBORGS"
 horizontal_alignment = 1
@@ -124,10 +120,14 @@ horizontal_alignment = 1
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(0.75,0.72,0.62,1)
+theme_override_colors/font_color = Color(0.6,0.72,0.78,1)
 theme_override_font_sizes/font_size = 13
 horizontal_alignment = 1
 text_overrun_behavior = 3
 [node name="Frame" parent="." instance=ExtResource("frame")]
+frame = ExtResource("card_neutral")
+cyborgs_frame = ExtResource("card_cyborgs")
+knights_frame = ExtResource("card_knights")
+margins = Vector4i(56,56,56,56)
 unique_name_in_owner = true
 layout_mode = 1

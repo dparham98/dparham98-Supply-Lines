@@ -102,6 +102,13 @@ The owner asked on 2026-12-10 for a way to save certain preferences. The Options
 
 The main menu keeps its last choices in `settings.cfg`'s `[menu]` section, so the next time the game opens it shows them again: VS AI's mode, your faction and the AI's, the ladder's faction, and the custom game's name, faction and open slot. They are saved when a match, a ladder search, a lobby or a replay starts from the menu. A test that runs on the player's own settings file neither reads nor writes them (`keeps_memory()`).
 
+## Interface
+
+Asked for on 2026-12-13, with the menu's look (docs/MENU_LOOK.md). The Options screen's **INTERFACE** row has a
+**Menu colour** list: **Teal** (the default), **Cyborg red** or **Gold**. The main menu changes at once, and the
+loading screen opens in it. It is saved in `settings.cfg`'s `[interface] menu_colour`. The HUD, the pause menu and the
+end screen keep the game's own look.
+
 ## Code
 
 - `scripts/gameplay/game_settings.gd` is the `GameSettings` autoload:
@@ -110,6 +117,7 @@ The main menu keeps its last choices in `settings.cfg`'s `[menu]` section, so th
 - `MatchSetup.apply` calls `apply` (which calls `apply_shadows`) for a menu match, before the loading screen warms up. So the right shaders are compiled before play (`LOADING_SCREEN.md`).
 - `scripts/ui/main_menu.gd` and `scenes/ui/main_menu.tscn`: `%ShadowQuality` and `%ShadowNote`.
 - Gameplay: `GameSettings.PREFERENCES` lists each preference and its levels; `preference(key)`, `set_preference(key, level)` (saves, and sets the map it was last applied to), `reset_preferences()`, and `apply_preferences(scene)`. That sets the rig's `pan_speed` (its own speed times the scroll speed) and `edge_pan_enabled`, `confine_cursor` and `zoom_to_cursor` (`CAMERA_TOGGLES`: a preference can turn one off, but never on where the scene or a test has it off), the HUD's `tip_delay`, and each map overlay's `always_health`. `preferences_changed` tells the menus. The panel is `scripts/ui/preferences_panel.gd`. `remember(key, value)` and `remembered` keep the menu's choices.
+- Menu colour: `GameSettings.MENU_COLOURS` (teal, red, gold) and `MENU_COLOUR_NAMES`, `menu_colour`, `set_menu_colour(colour)` (saves; `menu_colour_changed` tells the menu, which calls `MenuLook.recolour`). `tests/menu_look_test.gd` checks it with a settings file of its own.
 - Volumes: `GameSettings.volume(bus)`, `set_volume(bus, level)` (snaps, applies, saves), `apply_volumes()` (at
   start-up and on every change), `volume_db(level)`. The sliders are `scripts/ui/volume_settings.gd`; the main menu's
   instance is `%Volume`, the pause menu's `PauseMenu/Center/Panel/Body/Volume`. `tests/audio_settings_test.gd`

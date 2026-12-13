@@ -89,7 +89,7 @@ func check_screens(menu: Control) -> bool:
 	# The card names the faction only, not its unit.
 	if not check(card.get_node("%FactionName").text == "CYBORGS" and not card.get_node("%Detail").visible,"The card should name only the faction: '%s'" % card.get_node("%Detail").text): return false
 	select(menu.get_node("%PlayerFaction"),1)
-	if not check(preview.shown == "Marine" and preview.model("Marine").is_visible_in_tree() and not preview.model("Ubermech").visible and card.get_node("%Frame/Knights").visible,"The Knights' card shows the Round Table Marine, in the Knights' frame"): return false
+	if not check(preview.shown == "Marine" and preview.model("Marine").is_visible_in_tree() and not preview.model("Ubermech").visible and card.get_node("%Frame").shown() == card.get_node("%Frame").knights_frame,"The Knights' card shows the Round Table Marine, in the Knights' frame"): return false
 	# Its flourish: the Marine looks his carbine over, and the clip ends on his rest pose, where he holds.
 	preview.flourish()
 	var marine: Node3D = preview.model()
@@ -105,7 +105,7 @@ func check_screens(menu: Control) -> bool:
 	marine.player.seek(1.0,true)
 	if not check(skeleton.get_bone_global_pose(hand).origin.y > rest.origin.y+0.03,"Midway the carbine should be raised"): return false
 	select(menu.get_node("%PlayerFaction"),0)
-	if not check(preview.shown == "Ubermech" and card.get_node("%Frame/Cyborgs").visible,"Back to the Cyborgs, the Ubermech"): return false
+	if not check(preview.shown == "Ubermech" and card.get_node("%Frame").shown() == card.get_node("%Frame").cyborgs_frame,"Back to the Cyborgs, the Ubermech"): return false
 	# Chosen, the Ubermech fires: its laser, then its pod volley, into the preview's Shots.
 	var shots: Node3D = preview.get_node("%Shots")
 	if not check(preview.model().acting(),"Chosen, the Ubermech should fire"): return false

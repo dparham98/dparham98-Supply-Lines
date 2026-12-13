@@ -7,7 +7,7 @@ extends Node
 ## camera control reading that action follows. The keys are kept in named profiles, as in StarCraft II: Standard is
 ## the defaults and can't change, so the first key rebound on it starts a profile of the player's own. The gameplay
 ## preferences (camera speed, edge scrolling, health bars, replays: docs/SETTINGS.md, Gameplay) and the choices the
-## main menu last made are kept here too.
+## main menu last made are kept here too, and the colour of the menu's look (docs/MENU_LOOK.md).
 const PATH := "user://settings.cfg"
 const HotkeyList = preload("res://scripts/ui/hotkey_list.gd")
 ## Sent when a key is rebound or put back, or another profile is chosen, for the HUD's key badges and the Hotkeys
@@ -15,6 +15,8 @@ const HotkeyList = preload("res://scripts/ui/hotkey_list.gd")
 signal hotkeys_changed
 ## Sent when a gameplay preference changes.
 signal preferences_changed
+## The menu's colour changed (menu_colour).
+signal menu_colour_changed
 ## The profile of default keys, which can't be changed or deleted.
 const STANDARD := "Standard"
 ## The name a profile started by rebinding a key on Standard takes (then "Custom 2" and so on).
@@ -84,6 +86,10 @@ const PRESET_CHOICES := {
 ## steps of VOLUME_STEP, all 100 by default. Music is the faction themes, Voice the narrator. A bus takes the square of
 ## its share, so the slider's middle sounds about half as loud rather than barely quieter (50% is -12 dB); 0 mutes it.
 const VOLUME_BUSES: Array[String] = ["Master","Music","Voice"]
+## The colours the menu's look comes in (docs/MENU_LOOK.md), the default first: each is a folder of
+## assets/ui/menu_look/ with the look's styles in that colour.
+const MENU_COLOURS: Array[String] = ["teal","red","gold"]
+const MENU_COLOUR_NAMES := {"teal": "Teal", "red": "Cyborg red", "gold": "Gold"}
 const VOLUME_STEP := 5
 var values := {}
 var volumes := {}
@@ -100,6 +106,8 @@ var alternates := {}
 var preferences := {}
 ## The main menu's last choices (its faction, opponent and mode, the ladder's faction, the lobby), kept between runs.
 var remembered := {}
+## The menu's colour (MENU_COLOURS), kept in settings.cfg's [interface] section.
+var menu_colour := MENU_COLOURS[0]
 ## The map preferences were last set on, so a change made in its pause menu reaches it at once.
 var _preference_scene: WeakRef = null
 ## The shadow level, kept as its own variable for the code that reads it by name.
@@ -124,6 +132,7 @@ func load_settings() -> void:
 	profiles = {}
 	preferences = {}
 	remembered = {}
+	menu_colour = MENU_COLOURS[0]
 	var file := ConfigFile.new()
 	if file.load(path) != OK:
 		_use(STANDARD)
@@ -151,6 +160,8 @@ func load_settings() -> void:
 		if level in PREFERENCES[key] and level != PREFERENCES[key][0]: preferences[key] = level
 	if file.has_section("menu") and keeps_memory():
 		for key in file.get_section_keys("menu"): remembered[key] = file.get_value("menu",key)
+	var colour := str(file.get_value("interface","menu_colour",MENU_COLOURS[0]))
+	if colour in MENU_COLOURS: menu_colour = colour
 
 ## One profile as saved: action → [key, alternate], each a key's name, its number, or empty for the default key and no
 ## alternate. A plain name or number is the key alone (the [input] lines of older settings). Unlisted actions, keys the
@@ -201,6 +212,7 @@ func save_settings() -> void:
 	file.set_value("hotkeys","profiles",saved)
 	if file.has_section("gameplay"): file.erase_section("gameplay")
 	for key in preferences: file.set_value("gameplay",key,preferences[key])
+	file.set_value("interface","menu_colour",menu_colour)
 	# A test on the player's own file leaves their menu choices as they were (keeps_memory).
 	if keeps_memory():
 		if file.has_section("menu"): file.erase_section("menu")
@@ -444,6 +456,15 @@ func apply_preferences(scene: Node) -> void:
 	if hud != null and "tip_delay" in hud: hud.tip_delay = TOOLTIP_DELAYS[preference("tooltip_delay")]
 	for overlay in scene.find_children("*","Control",true,false):
 		if "always_health" in overlay: overlay.always_health = preference("health_bars") == "always"
+
+## Sets the menu's colour (MENU_COLOURS) and saves it. The menu and the loading screen take it at once
+## (MenuLook.recolour). False for a colour there isn't, or the one set already.
+func set_menu_colour(colour: String) -> bool:
+	if not colour in MENU_COLOURS or colour == menu_colour: return false
+	menu_colour = colour
+	save_settings()
+	menu_colour_changed.emit()
+	return true
 
 ## Keeps one of the main menu's choices for the next run, and saves.
 func remember(key: String, value) -> void:

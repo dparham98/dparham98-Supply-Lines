@@ -56,9 +56,9 @@ runs straight from its scene with **F6**, playing as saved: you against the East
 The front screen is the title over six framed tiles, after StarCraft's menu hotspots (five in an exported game, which
 has no map editor). Each tile has a render, a line
 on what it opens and its key. Pointing at a tile or focusing it lights it: the glow behind comes up, the art lifts and
-the title brightens (`scripts/ui/menu_tile.gd`). The frames are the HUD's art-deco frame, `assets/ui/hud_frame.png`,
-drawn by `scenes/ui/deco_frame.tscn` in two nine-patch halves so the corners and the emblem keep their shape at any
-size. Four skins that would give the menu a look of its own instead are offered in docs/MENU_SKINS.md.
+the title brightens (`scripts/ui/menu_tile.gd`). The menu has its own look, Command Glass, not the HUD's: dark glass
+with cut corners and glowing brackets, in teal, the Cyborgs' red or gold as the player chooses on the Options screen
+(docs/MENU_LOOK.md). The frames are `scenes/ui/menu_frame.tscn`.
 
 | Tile | Key | Opens |
 | --- | --- | --- |

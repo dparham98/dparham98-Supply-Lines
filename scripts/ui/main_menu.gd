@@ -126,6 +126,14 @@ func _ready() -> void:
 	%GameplayOpen.visible = settings != null
 	%GameplayOpen.pressed.connect(open_preferences)
 	%PreferencesPanel.closed.connect(close_preferences)
+	# The menu's colour (docs/MENU_LOOK.md): saved in teal, shown in the player's colour, changed at once.
+	%MenuColour.get_parent().visible = settings != null
+	$Center/Options/Body/Body/InterfaceHeading.visible = settings != null
+	%MenuColour.item_selected.connect(_on_menu_colour)
+	if settings != null:
+		%MenuColour.select(maxi(0,settings.MENU_COLOURS.find(settings.menu_colour)))
+		settings.menu_colour_changed.connect(recolour)
+		recolour()
 	# The menu opens as the last match left it: the screen, the match and the choices on the ladder and in the lobby.
 	# A fresh start of the game shows the choices kept in the settings file, on the front screen.
 	var opening := "Front"
@@ -192,6 +200,13 @@ func _on_preset(index: int) -> void:
 	# Custom, the last item, only reports that the choices match no preset.
 	if settings != null and index < settings.PRESETS.size(): settings.set_preset(settings.PRESETS[index])
 	refresh()
+## Shows the menu in the player's colour (GameSettings.menu_colour, MenuLook.recolour).
+func recolour() -> void:
+	if settings != null: MenuLook.recolour(self,settings.menu_colour)
+
+func _on_menu_colour(index: int) -> void:
+	if settings != null: settings.set_menu_colour(settings.MENU_COLOURS[clampi(index,0,settings.MENU_COLOURS.size()-1)])
+
 func open_graphics() -> void:
 	$Center.visible = false
 	%GraphicsPanel.visible = true
