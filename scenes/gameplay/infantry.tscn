@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://scripts/components/visual_asset_slot.gd" id="slot"]
 [ext_resource type="PackedScene" path="res://scenes/models/infantry_model.tscn" id="model"]
 
-[ext_resource type="PackedScene" path="res://scenes/gameplay/infantry_bullet.tscn" id="bullet"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/round_table_impact.tscn" id="hit"]
 [ext_resource type="Resource" path="res://assets/units/infantry.tres" id="stats"]
 
 [ext_resource type="Resource" path="res://assets/economy/engineering_rules.tres" id="engineering"]
@@ -19,7 +19,7 @@ size = Vector2(1.7, 1.7)
 [node name="Infantry" type="Node3D"]
 script = ExtResource("agent")
 unit_stats = ExtResource("stats")
-projectile_scene = ExtResource("bullet")
+instant_impact = ExtResource("hit")
 can_construct = true
 can_repair = true
 engineering_rules = ExtResource("engineering")
@@ -64,4 +64,3 @@ pixel_size = 0.04
 outline_size = 6
 modulate = Color(1,0.8,0.35,1)
 text = "0 Ore"
-

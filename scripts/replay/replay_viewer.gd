@@ -230,6 +230,13 @@ func _shot(shot: PackedFloat32Array) -> void:
 	var team := str(actor.team) if is_instance_valid(actor) else "neutral"
 	if is_instance_valid(actor): actor.shoot()
 	if vision != "spectator" and team != vision and is_instance_valid(fog) and not fog.visible_to(vision,from) and not fog.visible_to(vision,to): return
+	if entity < entities.size() and kinds[entities[entity]].has("instant_impact"):
+		var burst := (load(kinds[entities[entity]].instant_impact) as PackedScene).instantiate() as Node3D
+		effects.add_child(burst)
+		burst.global_position = to
+		if from.distance_squared_to(to) > 0.00001:
+			burst.look_at(from,Vector3.RIGHT if absf(to.direction_to(from).y)>0.99 else Vector3.UP)
+		return
 	var path: String = kinds[entities[entity]].get("projectile",TRACER) if entity < entities.size() else TRACER
 	var scene := load(path) as PackedScene
 	if scene == null: return

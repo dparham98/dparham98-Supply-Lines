@@ -78,7 +78,7 @@ func flourish() -> void:
 	if animator == null: return
 	_flourishes += 1
 	if shown == "Deforester" and _flourishes % 2 == 1:
-		_rev_left = 2.4
+		_rev_left = 2.0
 		return
 	animator.play_action(&"shoot")
 	if shown == "Marine": _shot_in = animator.shot_lead()
@@ -97,8 +97,7 @@ func _process(delta: float) -> void:
 	if _next_flourish <= 0.0: flourish()
 	if _rev_left > 0.0:
 		_rev_left -= delta
-		# The work clip at its usual pace: two swings of the saw in 2.5 s, its teeth running.
-		model().set_motion(&"work",2.5)
+		model().set_motion(&"rev")
 	if _shot_in >= 0.0:
 		_shot_in -= delta
 		if _shot_in < 0.0: _muzzle_flash()

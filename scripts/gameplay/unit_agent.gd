@@ -120,6 +120,8 @@ func _aggro_stats() -> UnitStats:
 @export var shot_interval := 0.7
 ## What a shot looks like in flight; empty uses the map's plain tracer.
 @export var projectile_scene: PackedScene
+## A visual burst at the target on the same tick as the damage.
+@export var instant_impact: PackedScene
 @export var carry_capacity := 10
 ## One saw blow per extraction (docs/INFANTRY_MODEL.md).
 @export var harvest_interval := 1.2
@@ -630,6 +632,7 @@ func _animate(delta: float = 1.0/60) -> void:
 	elif order == "gather" and state == "Picking fruit": kind = &"pick"; value = KnightHousing.rules().farm_pick_seconds
 	elif state == "Gathering" or state.begins_with("Felling") or state.begins_with("Constructing"): kind = &"work"; value = harvest_interval
 	elif state.begins_with("Repairing"): kind = &"work"; value = engineering_rules.repair_interval if engineering_rules else 0.0
+	if model.has_method("worker_motion"): kind = model.worker_motion(kind,state,carrying())
 	model.set_motion(kind,value)
 	if can_heal and model.has_method("set_heal_target"):
 		model.set_heal_target(order_target if kind == &"heal" else null)
@@ -1485,6 +1488,16 @@ func _show_weapon_shot(model: Node3D, muzzle: Vector3, target: Node3D) -> Node3D
 	var end := _shot_end(muzzle,target,target.global_position+Vector3.UP*1.7+target_height)
 	if model != null and model.has_method("show_weapon_shot"):
 		return model.show_weapon_shot(game,end,team)
+	if instant_impact:
+		if target.is_visible_in_tree() and game.in_view(end):
+			var hit := instant_impact.instantiate() as Node3D
+			game.add_child(hit)
+			hit.global_position = end
+			if muzzle.distance_squared_to(end) > 0.00001:
+				hit.look_at(muzzle,Vector3.RIGHT if absf(end.direction_to(muzzle).y) > 0.99 else Vector3.UP)
+			var visuals := target.get_node_or_null("Visuals") as Node3D
+			hit.follow_surface(visuals if visuals else target)
+		return null
 	return game.show_shot(muzzle,end,team,projectile_scene)
 
 ## A shell's or grenade's damage, when it bursts: the target if it is still there, and splash round the burst. The
@@ -1496,7 +1509,7 @@ func _strike_on_impact(target, forced: bool, shot, weapon := 0) -> void:
 	CombatResolver.strike_at(self,target if is_instance_valid(target) else null,point,forced)
 ## Where a modelled projectile stops: on the near face of the target's body, so its impact is not buried inside.
 func _shot_end(muzzle: Vector3, target: Node3D, fallback: Vector3) -> Vector3:
-	if projectile_scene == null: return fallback
+	if projectile_scene == null and instant_impact == null: return fallback
 	var parts := preload("res://scripts/units/selection_bounds.gd").meshes(target)
 	if parts.is_empty(): return fallback
 	var box: AABB = parts[0].global_transform*parts[0].get_aabb()

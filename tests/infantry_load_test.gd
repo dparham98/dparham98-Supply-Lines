@@ -41,6 +41,15 @@ func run() -> void:
 		worker.cargo_kind = kind
 		worker._update_display()
 		if not check(shown(worker) == [str(kind).capitalize()],"Carrying %s should show that load: %s" % [kind,shown(worker)]): return
+	var model = worker.get_node("Visuals/Model")
+	worker._animated_from = worker.global_position
+	worker._animate()
+	model._process(0.016)
+	if not check(model.current_clip() == &"CarryIdle","Missing loaded stance"): return
+	worker._animated_from -= Vector3.RIGHT
+	worker._animate()
+	model._process(0.016)
+	if not check(model.current_clip() == &"Carry","Missing loaded gait"): return
 	worker.cargo = 0
 	worker._update_display()
 	if not check(shown(worker).is_empty(),"The load should go when the cargo does"): return

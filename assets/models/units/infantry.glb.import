@@ -24,14 +24,14 @@ nodes/import_as_skeleton_bones=false
 nodes/use_name_suffixes=true
 nodes/use_node_type_suffixes=true
 meshes/ensure_tangents=true
-meshes/generate_lods=true
+meshes/generate_lods=false
 meshes/create_shadow_meshes=true
 meshes/light_baking=1
 meshes/lightmap_texel_size=0.2
-meshes/force_disable_compression=false
+meshes/force_disable_compression=true
 skins/use_named_skins=true
 animation/import=true
-animation/fps=30
+animation/fps=24
 animation/trimming=false
 animation/remove_immutable_tracks=true
 animation/import_rest_as_RESET=false
@@ -40,7 +40,12 @@ materials/extract=0
 materials/extract_format=0
 materials/extract_path=""
 _subresources={
+"nodes": {"PATH:AnimationPlayer": {"optimizer/enabled": false}},
 "animations": {
+"Build": {"settings/loop_mode": 1},
+"Rev": {"settings/loop_mode": 1},
+"Carry": {"settings/loop_mode": 1},
+"CarryIdle": {"settings/loop_mode": 1},
 "Hack": {
 "save_to_file/enabled": false,
 "save_to_file/fallback_path": "",

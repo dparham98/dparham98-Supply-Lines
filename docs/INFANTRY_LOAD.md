@@ -6,11 +6,9 @@ Asked for on 2026-11-19.
 
 - **What shows:** while a worker carries cargo, a small load of that kind rides on its back: three iron ingots, a
   bundle of three logs, or a sack of coal with lumps on top, each held by a strap. It goes when the cargo does.
-- **Where it lives:** saved in `scenes/models/infantry_model.tscn` as `Rig/infantry_rig2/Skeleton3D/BackLoad`, a
+- **Where it lives:** saved in `scenes/models/infantry_model.tscn` as `Rig/Deforester/Skeleton3D/BackLoad`, a
   `BoneAttachment3D` on the `chest` bone with one hidden child per kind (`Iron`, `Wood`, `Coal`). It is built from
-  plain meshes and materials in the scene, so it moves with the body's animation. The chest bone has no rotation,
-  so its children are placed in the rig's own axes: the back is −Z and its surface is at z −0.24; the loads sit at
-  y +0.12, z −0.37 from the bone.
+  plain meshes and materials in the scene, so it moves with the body's animation. The loads sit 0.01 m above and 0.258 m behind the chest joint. Carry and CarryIdle lean into the load while moving and standing.
 - **Showing it:** `_show_back_load` in `scripts/gameplay/unit_agent.gd` shows the child named after `cargo_kind`
   (capitalised) while `cargo > 0`, and none otherwise. It only switches visibility; nothing is created at runtime.
 - **Changing the art:** the nodes were written by a small generator script; edit them in the editor (or replace
