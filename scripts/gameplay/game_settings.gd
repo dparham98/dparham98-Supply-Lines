@@ -64,8 +64,6 @@ const LOW_SHADOW_MAP := 2048
 ## - scenery_motion: the wind in the trees and the drifting cloud shadows (Two Lakes).
 ## - ground_marks: scorch, tread lines and packed earth left by play (docs/GROUND_MARKS.md).
 ## - vsync: frames kept in step with the monitor.
-## - model_detail: how far off a model drops to Godot's simpler versions of it (meshes/generate_lods). Ultra keeps every
-##   model whole at any distance; Low simplifies soonest. See MODEL_LOD_THRESHOLD and docs/SETTINGS.md.
 const CHOICES := {
 	"shadow_quality": ["high","medium","low","off"],
 	"antialiasing": ["off","fxaa","msaa2","msaa4"],
@@ -75,21 +73,14 @@ const CHOICES := {
 	"scenery_motion": ["on","off"],
 	"ground_marks": ["on","off"],
 	"vsync": ["on","off"],
-	"model_detail": ["ultra","high","medium","low"],
 }
-## A choice whose default isn't its first level: the menu lists Model detail best first, and High is the default.
-const DEFAULT_CHOICES := {"model_detail": "high"}
-## The viewport's mesh_lod_threshold for each Model detail level: how many pixels of error a simpler version may show
-## before the full one is drawn. Godot's own default is 1; 0 never simplifies.
-const MODEL_LOD_THRESHOLD := {"ultra": 0.0, "high": 1.0, "medium": 2.0, "low": 4.0}
 ## Presets, best first. High is every default. A set of choices that matches none of them is shown as Custom.
 const PRESETS: Array[String] = ["best","high","medium","low"]
 const PRESET_CHOICES := {
-	"best": {"antialiasing": "msaa4", "model_detail": "ultra"},
+	"best": {"antialiasing": "msaa4"},
 	"high": {},
-	"medium": {"shadow_quality": "medium", "render_scale": "85", "model_detail": "medium"},
-	"low": {"shadow_quality": "low", "render_scale": "70", "ambient_occlusion": "off", "glow": "off", "scenery_motion": "off",
-		"model_detail": "low"},
+	"medium": {"shadow_quality": "medium", "render_scale": "85"},
+	"low": {"shadow_quality": "low", "render_scale": "70", "ambient_occlusion": "off", "glow": "off", "scenery_motion": "off"},
 }
 ## Volumes (docs/SETTINGS.md, Audio): per cent of full volume for each audio bus (default_bus_layout.tres), 0 to 100 in
 ## steps of VOLUME_STEP, all 100 by default. Music is the faction themes, Voice the narrator. A bus takes the square of
@@ -133,11 +124,7 @@ func _ready() -> void:
 	if Engine.get_main_loop().get_script() == null: apply_hotkeys()
 
 func choice(key: String) -> String:
-	return values.get(key,default_choice(key))
-
-## The level a choice has until the player changes it: its first, unless DEFAULT_CHOICES says otherwise.
-func default_choice(key: String) -> String:
-	return DEFAULT_CHOICES.get(key,CHOICES[key][0])
+	return values.get(key,CHOICES[key][0])
 
 func load_settings() -> void:
 	values = {}
@@ -151,7 +138,7 @@ func load_settings() -> void:
 		_use(STANDARD)
 		return
 	for key in CHOICES:
-		var value := str(file.get_value("graphics",key,default_choice(key)))
+		var value := str(file.get_value("graphics",key,CHOICES[key][0]))
 		if value in CHOICES[key]: values[key] = value
 	for bus in VOLUME_BUSES:
 		var level = file.get_value("audio",bus.to_lower(),100)
@@ -534,7 +521,7 @@ func preset() -> String:
 		for key in CHOICES:
 			# Vertical sync and the marks are the player's taste, not quality: no preset changes them.
 			if key == "vsync" or key == "ground_marks": continue
-			if choice(key) != PRESET_CHOICES[name].get(key,default_choice(key)): matches = false
+			if choice(key) != PRESET_CHOICES[name].get(key,CHOICES[key][0]): matches = false
 		if matches: return name
 	return "custom"
 
@@ -543,7 +530,7 @@ func set_preset(name: String) -> void:
 	if not PRESET_CHOICES.has(name): return
 	for key in CHOICES:
 		if key == "vsync" or key == "ground_marks": continue
-		values[key] = PRESET_CHOICES[name].get(key,default_choice(key))
+		values[key] = PRESET_CHOICES[name].get(key,CHOICES[key][0])
 	save_settings()
 
 ## Sets every graphics choice and gameplay preference on a map that has just been loaded.
@@ -556,7 +543,7 @@ func apply(scene: Node) -> void:
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if choice("vsync") == "on" else DisplayServer.VSYNC_DISABLED)
 
-## Edge smoothing, render scale and model detail, on the viewport the map is drawn in.
+## Edge smoothing and render scale, on the viewport the map is drawn in.
 func apply_view(view: Viewport) -> void:
 	if view == null: return
 	var smoothing := choice("antialiasing")
@@ -564,7 +551,6 @@ func apply_view(view: Viewport) -> void:
 	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if smoothing == "fxaa" else Viewport.SCREEN_SPACE_AA_DISABLED
 	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	view.scaling_3d_scale = float(choice("render_scale"))/100.0
-	view.mesh_lod_threshold = MODEL_LOD_THRESHOLD[choice("model_detail")]
 
 ## Ambient occlusion and glow, on the map's sky. On puts back what the map saved, kept on the environment as
 ## `saved_effects` meta, so a map lit without one never gains it.
