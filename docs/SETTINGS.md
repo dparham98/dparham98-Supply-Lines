@@ -37,8 +37,17 @@ The owner asked on 2026-12-13 for model detail in the graphics settings, the hig
 | **Medium** | 2 px | Simpler versions a little sooner |
 | **Low** | 4 px | Simplest soonest |
 
-- **Only models with simpler versions change.** A model imported with `generate_lods=false`, such as the Deforester (`docs/INFANTRY_MODEL.md`), is drawn whole at every level.
-- **Measured on the Deforester:** with simpler versions generated, 80 of them on Two Lakes ran at 108 fps against 78 fps without, on the RTX 5070 Ti at 1600 × 900 (2026-12-13).
+- **Only models with simpler versions change.** A model imported with `generate_lods=false` is drawn whole at every level.
+- **The Deforester** (`docs/INFANTRY_MODEL.md`) has simpler versions since 2026-12-13, with geometry compression still off. 80 of them near the player's start on Two Lakes, RTX 5070 Ti at 1600 × 900:
+
+| Level | Play zoom | Close zoom | Triangles drawn |
+|---|---|---|---|
+| Ultra | 78 fps | 79 fps | 94 M |
+| High | 110 fps | 115 fps | 30 M |
+| Medium | 111 fps | 115 fps | 30 M |
+| Low | 113 fps | 114 fps | 30 M |
+
+  Before, every level ran at about 78 fps.
 - **Still to come:** Ultra is to swap in each model's full-detail export where one exists, while the other levels keep the trimmed game export. That is a later change.
 
 ## Shadows
