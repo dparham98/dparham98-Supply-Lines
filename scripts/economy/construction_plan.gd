@@ -20,6 +20,8 @@ var energy_paid := 0
 ## Whether the player was warned that builders stopped here for want of resources (docs/SHORTFALL_WARNINGS.md).
 ## Cleared when the build goes on, so each stall is told once.
 var stall_told := false
+## Set down part built by a Sky-Pavilion (docs/ROUND3_SKY_PAVILION.md), with the rest of its materials on the site.
+var set_down := false
 ## How close a vehicle or worker must get to the plan's centre to use the site.
 var dropoff_range := 3.0
 ## Rally points set while it is still being built (docs/RALLY_POINTS.md); the finished building takes them.
@@ -358,7 +360,7 @@ func refresh_label() -> void:
 		$Label.text = "PLAN · %s · %d E / %d I\n%s" % [spec.title,spec.energy,spec.iron,state]
 		return
 	var cost_line := "%d E / %d I" % [spec.energy,spec.iron] if spec.get("food",0) == 0 and spec.get("wood",0) == 0 else _cost_summary()
-	$Label.text = "PLAN · %s · %s\n%s\n%s" % [spec.title,cost_line,site_text(),state]
+	$Label.text = "%s · %s · %s\n%s\n%s" % ["SKY-PAVILION SITE" if set_down else "PLAN",spec.title,cost_line,site_text(),state]
 	var model := get_node_or_null("Visuals/Model")
 	if model != null: model.show_construction(progress_fraction())
 	var shown := site_state()

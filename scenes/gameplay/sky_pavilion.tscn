@@ -2,13 +2,13 @@
 
 [ext_resource type="Script" path="res://scripts/gameplay/sky_pavilion.gd" id="agent"]
 [ext_resource type="Script" path="res://scripts/components/visual_asset_slot.gd" id="slot"]
-[ext_resource type="PackedScene" path="res://scenes/models/air_balloon_model.tscn" id="model"]
+[ext_resource type="PackedScene" path="res://scenes/models/sky_pavilion_model.tscn" id="model"]
 [ext_resource type="Resource" path="res://assets/units/sky_pavilion.tres" id="stats"]
 [ext_resource type="Material" path="res://assets/materials/units/team_marker.tres" id="team_marker"]
 
 [sub_resource type="PlaneMesh" id="team_marker_mesh"]
 material = ExtResource("team_marker")
-size = Vector2(3.2, 3.2)
+size = Vector2(5, 5)
 
 [node name="SkyPavilion" type="Node3D"]
 script = ExtResource("agent")
@@ -25,14 +25,13 @@ script = ExtResource("slot")
 model_scene = ExtResource("model")
 
 [node name="Model" parent="Visuals" instance=ExtResource("model")]
-transform = Transform3D(1.4, 0, 0, 0, 1.4, 0, 0, 0, 1.4, 0, 0, 0)
 
 [node name="TeamMarker" type="MeshInstance3D" parent="Visuals"]
 position = Vector3(0, -0.15, 0)
 visible = false
 cast_shadow = 0
 mesh = SubResource("team_marker_mesh")
-instance_shader_parameters/half_size = Vector2(1.6, 1.6)
+instance_shader_parameters/half_size = Vector2(2.5, 2.5)
 metadata/not_selectable = true
 
 [node name="Status" type="Label3D" parent="."]

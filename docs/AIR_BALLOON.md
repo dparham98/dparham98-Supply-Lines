@@ -70,6 +70,8 @@ It takes no housing.
 - **Model:**
   - `scenes/models/air_balloon_model.tscn` (Rest, Run, Die clips on `character_animator.gd`) and `air_balloon_death_fx.tscn`.
   - Blender source: `Blender/Vehicles/AirBalloon/`.
+  - **Look (2026-12-10):** an Art Deco lantern. A stepped envelope of sixteen flat gores, ivory and team colour by turns, with gold ribs, amber panes and an obsidian crown; a team-glow dragon-fin rudder; an oak marquetry gondola; two gold sunburst fans.
+  - **Crates:** four crates hang on gold claws fore, aft and to each side. In flight the model shows one for each crate carried (`air_balloon.gd` `_show_crates`); before launch, and on its card, all four show.
 - **Command card:**
   - **HUD:** the LaunchBalloon tile on the Keep card, slot 2, with key L (`command_launch_balloon`).
     - While it is armed, `skirmish_hud.gd` `balloon_keep()` turns the Load page into the balloon's manifest. `edit_manifest`, `lower_manifest`, `clear_manifest` and `_update_balloon_manifest` handle it.

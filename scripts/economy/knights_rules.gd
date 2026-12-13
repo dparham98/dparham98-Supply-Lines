@@ -75,6 +75,9 @@ extends Resource
 ## The chartered Sky-Pavilion (docs/ROUND3_SKY_PAVILION.md) cruises this high; it lifts off the balloon's dock and
 ## climbs at the balloon's rate. Its price, prep time, health, speed and sight are in assets/units/sky_pavilion.tres.
 @export_range(1.0,40.0,0.5) var pavilion_cruise_height := 11.0
+## The share of the Keep already built in the site a Sky-Pavilion sets down. The rest of the Keep's Wood and Iron
+## comes down with it as piles on the site, for a Forester Maiden to build in.
+@export_range(0.0,0.95,0.05) var pavilion_site_built := 0.5
 @export_group("Roads")
 ## King's Roads (docs/KINGS_ROADS.md), Build → Road (D): a road costs this much Wood a metre of its centre line, paid
 ## by a friendly Keep whose range covers either end. Only new road is paid for, not road the side already has.

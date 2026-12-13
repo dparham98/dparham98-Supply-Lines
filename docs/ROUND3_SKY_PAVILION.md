@@ -2,7 +2,7 @@
 
 Part of item 7 of the Round 3 balance handoff (2026-11-25), for the Knights. Stacked on item 6 (`docs/ROUND3_HEARTH_WAIN.md`). The rest of item 7, troop cars, Railheads and Food on trains, is in `docs/ROUND3_TROOP_TRAINS.md`.
 
-- **Sky-Pavilion:** a Keep's **Found Keep (P)** charters one. It flies to land the side has explored and unfolds into a new Keep with a Forester Maiden.
+- **Sky-Pavilion:** a Keep's **Found Keep (P)** charters one. It flies to land the side has explored and sets down a part-built Keep site, which a Forester Maiden must finish. It brings no Maiden (changed 2026-12-10).
 - **Supply Balloon:** the Keep's **Launch balloon (L)** now takes a manifest of up to 4 crates straight from the Keep's stock. It can fly to any land the side has explored.
 
 **King's Roads** (Build → Road), the last of item 7, came later, once the owner said to go ahead: see `docs/KINGS_ROADS.md`.
@@ -24,15 +24,22 @@ Part of item 7 of the Round 3 balance handoff (2026-11-25), for the Knights. Sta
 **The flight.** It lifts off the Keep's rooftop dock (6 m) to `pavilion_cruise_height` (11 m) and flies straight to the site at 5.5 m/s on the air layer.
 - **No orders:** like the balloon it takes no orders, and if stopped it carries on.
 - **Shot down:** it has 80 health and any unit can shoot it. Shot down, it drops nothing and its housing is freed.
+- **Over the site:** it stops, swings its four pylons down one after another (the model's `Land` clip) and comes down.
 
-**The landing.**
-- **Site still good:** it unfolds into an empty Keep of the side (no Food, Wood or Iron) and a Forester Maiden at the new Keep's gate (`DepotNetwork.found_keep`). Its housing passes to the Maiden, and the new Keep adds its own housing room.
-- **Site taken:** if something has taken the site in the meantime, it sets down 2 Wood and 2 Iron crates (50 each) and the Maiden instead.
+**The landing** (changed 2026-12-10; before, it stood a finished Keep and a free Forester Maiden).
+- **Site still good:** it sets down a Keep build site (`DepotNetwork.found_keep_site`), labelled SKY-PAVILION SITE.
+  - **Part built:** half of the Keep's 50 Wood and 50 Iron is already built in (`pavilion_site_built`, 0.5), so the site shows the Keep half up.
+  - **The rest:** the other 25 Wood and 25 Iron lie on the site as piles. Nothing more has to be carried there.
+  - **Finishing it:** order a Forester Maiden to construct it, as with any Keep site. Until then it is a plan: it has no range, stores nothing and can be cancelled, which leaves its materials as piles.
+  - **The Keep:** finished, it is an empty Keep of the side (no Food, Wood or Iron).
+- **Site taken:** if something has taken the site in the meantime, it sets down 2 Wood and 2 Iron crates (50 each) instead.
+- **No Maiden:** neither landing gives a Forester Maiden, and the pavilion's housing is freed when it lands. The Knights get no free unit from a Keep: one built from a plan gives none either (only a Cyborg Depot gives a Deforester).
+- **Leaving:** the crown and pylons stay as the site, and the empty wyvern climbs away and is gone (the model's `Depart` clip). It is only for show.
 
 **The HUD.**
 - **Tile:** the Keep card's FoundKeep tile (slot 5, P, `command_found_keep`; it was on slot 3 under Make crates until 2026-12-06). It shows the price with what's short, and its tip explains the rest.
 - **While flying:** the pavilion's card is titled SKY-PAVILION and says it is flying to found a Keep.
-- **Art:** its icon, portrait and card are rendered from the Air Balloon's model scaled 1.4x (`render_hud_images.gd -- sky_pavilion`), until it has art of its own.
+- **Art:** its icon, portrait and card are rendered from its own model (`render_hud_images.gd -- sky_pavilion`, `docs/SKY_PAVILION_MODEL.md`).
 
 ## Supply Balloon manifest
 
@@ -56,6 +63,7 @@ Part of item 7 of the Round 3 balance handoff (2026-11-25), for the Knights. Sta
 | Mobility | `assets/units/sky_pavilion.tres` | the Drone's air layer |
 | Housing | `assets/economy/knights_rules.tres` | 1 |
 | Cruise height | `assets/economy/knights_rules.tres` | 11 m |
+| Share of the site already built | `scripts/economy/knights_rules.gd` `pavilion_site_built` | 0.5 |
 | Blocked-site crates | `scripts/gameplay/sky_pavilion.gd` | 2 Wood + 2 Iron of 25 |
 | Balloon crates | `assets/economy/knights_rules.tres` | 4 of 25 |
 
@@ -65,7 +73,7 @@ Part of item 7 of the Round 3 balance handoff (2026-11-25), for the Knights. Sta
   - `scripts/gameplay/sky_pavilion.gd` extends `air_balloon.gd`. `air_balloon.gd` now asks `cruise_height()`.
   - The unit scene is `scenes/gameplay/sky_pavilion.tscn`.
 - **Keep:** `scripts/gameplay/keep.gd` has `pavilion_scene`, `pavilion_sites`, `pavilion_refusal(point)`, `request_pavilion(point)` and `_launch_pavilion()`, plus the balloon manifest (see `docs/AIR_BALLOON.md`).
-- **Founding:** `scripts/economy/depot_network.gd` has `keep_site_refusal(point, team)` and `found_keep(point, team)`.
+- **Founding:** `scripts/economy/depot_network.gd` has `keep_site_refusal(point, team)` and `found_keep_site(point, team, built)`. `found_keep(point, team)` stands a finished Keep at once and is left for tests. A set-down plan has `set_down` true (`construction_plan.gd`).
 - **HUD:**
   - `skirmish_hud.gd`: the FoundKeep tile, the pavilion's card and the balloon manifest page (`balloon_keep()`, `_update_balloon_manifest`).
   - `skirmish.gd`: the armed `found_keep` click.
@@ -80,8 +88,10 @@ Part of item 7 of the Round 3 balance handoff (2026-11-25), for the Knights. Sta
   - a scout explores the site and leaves, and the site is taken while out of sight;
   - the Keep pays, and Cancel refunds;
   - it lifts off after 15 s from the dock, and takes no orders;
-  - it lands and unfolds into an empty Keep with a Maiden, its housing passing to her;
-  - a second one finds its site taken by a Keep and sets down 2 Wood and 2 Iron crates and a Maiden.
+  - it lands and sets down a half-built Keep site with 25 Wood and 25 Iron on it, with no Maiden and its housing freed;
+  - worked, the site becomes an empty Keep, still with no Maiden;
+  - a Keep built from a plan gives no Maiden;
+  - a second one finds its site taken by that Keep and sets down 2 Wood and 2 Iron crates and no Maiden.
 - **Balloon manifest:**
   - the page and its tiles, the 4-crate cap and taking crates off;
   - unexplored land refused;
@@ -97,5 +107,6 @@ Part of item 7 of the Round 3 balance handoff (2026-11-25), for the Knights. Sta
 - **King's Roads:** built later, in `docs/KINGS_ROADS.md`.
 - **Site preview:** the handoff's green/red Keep-site preview with the spacing ring isn't drawn while Found Keep is armed. A refused click says why.
 - **AI:** the Knights AI neither charters pavilions nor sets balloon manifests.
-- **Art:** the pavilion uses the balloon's model, scaled, with no banners.
+- **Art:** done on 2026-12-10, see `docs/SKY_PAVILION_MODEL.md`.
+- **Price:** still 50 W / 50 I / 45 F, set when it gave a finished Keep and a Maiden. Not reviewed since it gives a half-built site.
 - **Not played:** nobody has played any of this yet.

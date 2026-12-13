@@ -2,11 +2,15 @@
 
   blender Blender/Buildings/HydroDam/HydroDam.blend --background --python-exit-code 1 --python Blender/Buildings/HydroDam/build/export_hydro_dam.py
 
+Before baking, the Yangtze dam's dense meshes (about 200,000 triangles) are thinned for the game camera to about
+35,000 (`reduce_for_game`): flat faces merged, then collapsed to a share per part. Pass --full-detail to skip it.
+
 glTF Binary, +Y up, modifiers applied, animations as NLA tracks, no cameras or lights:
   hydro_dam          -> assets/models/buildings/hydro_dam.glb (Idle, Run, Build, Die)
   hydro_dam_death_fx -> assets/models/effects/hydro_dam_death_fx.glb (Death)
 """
 import bpy
+import math
 import os
 import sys
 
@@ -21,6 +25,54 @@ for child in bpy.context.view_layer.layer_collection.children:
     child.exclude = False
 bpy.context.view_layer.update()
 bpy.context.scene.frame_set(0)
+
+# Share of its triangles each part keeps (`reduce_for_game`). Parts not named keep ARCHITECTURE; the small moving parts
+# keep all of theirs.
+ARCHITECTURE = 0.2
+KEEP = {"gate_1", "gate_2", "gate_3", "dam_fang", "turbine_rotor"}
+SHARES = {
+    **{name: 0.10 for name in ("water_chute_1", "water_chute_2", "water_chute_3", "water_tailrace", "water_reservoir")},
+    **{f"spray_{i}": 0.08 for i in range(1, 7)},
+}
+
+
+def triangles(collection):
+    graph = bpy.context.evaluated_depsgraph_get()
+    total = 0
+    for ob in bpy.data.collections[collection].all_objects:
+        if ob.type != "MESH":
+            continue
+        mesh = ob.evaluated_get(graph).to_mesh()
+        mesh.calc_loop_triangles()
+        total += len(mesh.loop_triangles)
+        ob.evaluated_get(graph).to_mesh_clear()
+    return total
+
+
+def reduce_for_game(collection):
+    before = triangles(collection)
+    for ob in bpy.data.collections[collection].all_objects:
+        if ob.type != "MESH" or ob.name in KEEP:
+            continue
+        if ob.data.users > 1:
+            ob.data = ob.data.copy()
+        if ob.name not in SHARES:
+            planar = ob.modifiers.new("game_planar", "DECIMATE")
+            planar.decimate_type = "DISSOLVE"
+            planar.angle_limit = math.radians(2)
+            planar.delimit = {"MATERIAL", "UV"}
+        collapse = ob.modifiers.new("game_collapse", "DECIMATE")
+        collapse.ratio = SHARES.get(ob.name, ARCHITECTURE)
+        collapse.use_collapse_triangulate = True
+        with bpy.context.temp_override(object=ob, active_object=ob):
+            for name in ("game_planar", "game_collapse"):
+                if name in ob.modifiers:
+                    bpy.ops.object.modifier_apply(modifier=name)
+    print("REDUCED", collection, before, "->", triangles(collection), "triangles")
+
+
+if "--full-detail" not in sys.argv:
+    reduce_for_game("hydro_dam")
 
 
 def export(collection, path):

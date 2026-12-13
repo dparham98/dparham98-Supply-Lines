@@ -95,10 +95,18 @@ func covering_keep() -> Node3D:
 		if SupplySource.covers(keep,global_position,team): return keep
 	return null
 func _show_cargo() -> void:
+	_show_crates()
 	var label := get_node_or_null("Cargo") as Label3D
 	if label == null: return
 	label.visible = not crates.is_empty()
 	label.text = cargo_text()
+## Shows one of the model's four hung crates for each crate carried (all four before it is launched, as on its card).
+func _show_crates() -> void:
+	var model := get_node_or_null("Visuals/Model")
+	if model == null: return
+	for i in 4:
+		var slot := model.find_child("crate_slot_%d" % (i+1),true,false) as Node3D
+		if slot != null: slot.visible = not launched or i < crates.size()
 func _update_display() -> void:
 	super._update_display()
 	_show_cargo()

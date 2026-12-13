@@ -265,8 +265,10 @@ func run() -> void:
 	var before := 0
 	for coal in first.cells: before += Approach.candidates(ground, ground.coal_source(coal), reach, MobilityRules.Layer.GROUND, "").size()
 	if not check(source != null and before == 0, "Live terrain lets a worker stand within reach of enclosed coal"): return
+	# A cut takes a whole 2 x 2 stand (docs/FOREST_STANDS.md), so check the corridor is forest before cutting it.
 	for cell in first.corridor:
-		if not check(ground.clear_forest(cell), "Corridor cell %s is not forest on the live terrain" % cell): return
+		if not check(ground.get_terrain(cell) == 3, "Corridor cell %s is not forest on the live terrain" % cell): return
+	for cell in first.corridor: ground.clear_forest(cell)
 	var after := 0
 	for coal in first.cells:
 		for cell in Approach.candidates(ground, ground.coal_source(coal), reach, MobilityRules.Layer.GROUND, ""):

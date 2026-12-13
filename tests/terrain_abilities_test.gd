@@ -44,8 +44,11 @@ func run() -> void:
 	if not check(tank.global_position.distance_to(tank.move_goal) < 0.01 and ground.get_terrain(destination) == 0,"Tank did not cross/clear forest"): return
 	var count: int = ground.cleared_forest.size()
 	if not check(count > 0 and not ground.is_tile_valid(destination),"Clearing lost the occupying Tank reservation"): return
+	# Crossing a forest cell clears its whole 2 x 2 stand (docs/FOREST_STANDS.md), and nothing else.
+	var crossed := {}
+	for cell in planned: crossed[ground.stand_of(cell)] = true
 	for cell in ground.cleared_forest:
-		if not check(planned.has(cell) and ground.terrain_cells[cell.y*500+cell.x] == 3,"Clearing affected unvisited or source cells"): return
+		if not check(crossed.has(ground.stand_of(cell)) and ground.terrain_cells[cell.y*500+cell.x] == 3,"Clearing affected unvisited or source cells"): return
 	# The saved tree batches are duplicated per match; crossed-cell patch instances disappear.
 	var visuals = game.get_node("Terrain").forest_state
 	var hidden := 0

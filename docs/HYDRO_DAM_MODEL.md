@@ -2,7 +2,19 @@
 
 Modeled off China's Three Gorges Dam in the Cyborg Brutalist Dieselpunk military-cybernetics visual identity (`Blender/Buildings/HydroDam/HydroDam.blend`). Replaces the earlier box placeholder on the `4 × 4` m shoreline footprint (`assets/buildings/hydro_dam.tres`).
 
-## Model & Effects
+## Yangtze rework (2026-12-12)
+
+The model was reworked in `HydroDam.blend` (made in a Codex/ChatGPT project as `HydroDam-Yangtze.blend`, then copied over the working file). The parts, names and clips below stay the same, so `hydro_dam_rig.gd` and the game code are unchanged. What it looks like now:
+
+- **Ship lift:** the left flank is a twin-tower ship lift, in pale concrete with slate standing-seam roofs, window bands and a lift chamber between the towers. The `team_color` emblem is on the tower face.
+- **Crest:** a three-bay spillway with numbered piers (01–03), and a red gantry crane and service vehicles on the asphalt crest road.
+- **Downstream:** penstocks down the right-hand face, and a glazed turbine hall with a zinc-blue roof over the tailrace.
+- **Water:** jade headwater behind the crest, and the same three cascades, tailrace and spray, still on the game's water shaders.
+- **Game detail:** the working file has about 200,000 triangles. `export_hydro_dam.py` thins it to about 27,500 before baking (`reduce_for_game`: flat faces merged, then architecture collapsed to 20 %, water to 10 % and spray to 8 %; the gates, rotor and emblem are untouched). `--full-detail` skips this.
+- **Glass:** its three glass finishes stay their own glossy materials, so `painted_buildings_test.gd` allows the dam 24 untextured surfaces.
+- **Rendered check:** `tests/hydro_dam_runtime_check.gd` stands it on the Two Lakes shore, running, and saves `hydro_dam_running.png`.
+
+## Model & Effects (first version, 2026-12-10)
 
 - **Footprint & Facing:** `4 × 4` m shoreline base (`X ±1.93`, `Y ±1.93` in Blender). Downstream 3-bay spillway & exposed horizontal turbine face `-Y` in Blender (`+Z` in Godot). At spawn (`scripts/economy/hydro_dam.gd`), `_face_nearest_water()` snaps `$Visuals.rotation.y` to the nearest 90° cardinal heading pointing toward the closest shoreline water tile.
 - **Architecture:**

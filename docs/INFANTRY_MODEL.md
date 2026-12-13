@@ -1,40 +1,19 @@
-# Infantry model and animation
+# Deforester model and animation
 
-The Infantry is a 1.8 m cyborg with a pistol and a chainsaw. The unit agent reports its activity each frame so the model can play the matching clip.
+The Cyborg faction's Infantry uses the [Deforester art master](../Blender/Characters/Deforester/README.md). The original Infantry unit identifier, training queue and save references stay in place. The [Astra Cyborg](../Blender/Characters/Infantry/Astra_Cyborg/README.md) is the earlier design.
 
-## Playable cyborg
+## Character
 
-The game uses the cyborg from `Blender/Characters/Infantry/Astra_Cyborg/`. Its cast faceplate, cheek hinges and concentric red optic follow the Ubermech. Both sides keep the red optic. The helmet stripe, epaulettes and back yoke take the owning side’s paint. The full-detail model has 33,905 triangles, six meshes and 28 materials. A 256 × 256 texture supplies roughness and metallic values for the steel helmet. The earlier `Infantry.blend` supplies the 22-bone rig and its Rest, Run, Hack, Shoot and Die clips. [Editable model and export instructions](../Blender/Characters/Infantry/Astra_Cyborg/README.md)
+`scenes/models/infantry_model.tscn` wraps `assets/models/units/infantry.glb`. The exported body is one skinned mesh with 306,432 triangles. Its first surface uses `assets/shaders/deforester.gdshader` for the baked finishes, face and eye textures, optic glow and animated effects. The second takes team paint. Keep mesh LOD generation, geometry compression and animation optimization disabled for this import. The short flash relies on the original animation keys.
 
-## Pieces
+`scripts/components/deforester.gd` extends the shared character animator. The unit reports movement, work and load state. Unloaded units play Rest or Run. Carry and CarryIdle support [wood, iron and coal](INFANTRY_LOAD.md) with interchangeable props. Gathering and felling use Hack. Construction and repairs use Build. The faction preview also uses Rev. The [HUD](UNIT_PORTRAITS.md) plays separate rendered clips with a shared neutral pose.
 
-- `assets/models/units/infantry.glb` contains the skinned body, pistol, chainsaw, eye lens, muzzle flash and separate `chainsaw_teeth_rig` mesh. The import loops Rest, Run and Hack. Shoot and Die play once.
-- `scenes/models/infantry_model.tscn` wraps the glb turned 180 deg so the face points -Z. It overrides the saw's materials so the tool reads against the dark coat: a bright steel `StandardMaterial3D` on `chainsaw_rig` and `assets/shaders/chainsaw_teeth.gdshader` with a steel albedo on the teeth mesh; both are sub-resources of the scene, so colours are tuned in the Inspector without touching Blender. Its root carries `scripts/components/character_animator.gd`.
-- `character_animator.gd`: `set_motion(kind, speed)` records this frame's motion (`run`, `work` or `idle`; it lapses after a frame without a call), `play_action(&"shoot")` plays the shot clip once and then returns to the motion clip, `muzzle_position()` is `muzzle_bone`, the `flash` bone at the barrel tip, and the teeth shader's `speed` instance uniform runs while working. Run's playback rate scales with the reported speed against `run_reference_speed` (2 m/s, the Infantry's pace), clamped to 0.5-2x. Clip names are exported properties; a model missing a clip falls back to idle.
-- Aiming: at ready the animator samples the shoot clip at `gun_sample_time` and records where the pistol sits and points in the model's frame (`gun_rest_axis` names the barrel axis in skeleton space at rest). `aim_yaw(target)` returns the body yaw at which the gun line from the muzzle, not the face, runs through the target; because the pistol hangs beside the body the yaw differs from a plain face-the-target turn by several degrees at close range. `gun_direction()` reads the live barrel direction for checks.
-- Between shots the gun stays on the target: while a target is in range the agent reports `aim`, and the animator holds the shoot clip's end frame, which is the extended pose. Each shot replays the clip from that pose, so it reads as a recoil kick rather than a return to Rest. Moving, or losing the target, blends back to Run or Rest.
-- Work pacing: `work` is reported with the cycle period and the animator scales the clip so `work_swings_per_cycle` (1 on this model) swings of the one-swing Hack clip fit it; the clip restarts when a cycle starts (`sync_work()`). The gather cycle is 1.2 s per 5 units, so Hack plays at almost exactly its authored speed and lands one blow per extraction; repair uses the same rule on its 1.0 s interval.
-- Hack is a two-footed sword blow, baked per frame in `Blender/Characters/Infantry/Infantry.blend`. From a low guard the figure coils back onto the rear leg with the saw cocked behind the shoulder (frames 11 to 13), drives it overhead with the hips leading, and lands it low and forward at frame 18 with the front knee deep and the pistol arm thrown back. The saw judders in the cut, then is wrenched free. Both feet stay planted through leg IK and the blade's flat faces sideways, so its edge leads the swing.
-- `scripts/gameplay/unit_agent.gd` calls `_animate()` at the end of `_process`: a position change since the last frame is `run`, a target in range this frame is `aim`, the states "Gathering" and "Repairing ..." are `work` with their interval, anything else is `idle`. `_shoot` calls `play_action(&"shoot")` when a shot fires, turns the body with `aim_yaw()` when the model has a gun line (else the old face turn), and starts the tracer at the model's `muzzle_position()` when it has one. Units whose model has no animator (trucks, the prototype hostiles) are unchanged.
+## Combat and death
 
-## Gunfire
+Infantry assigns an `instant_impact` scene. Shoot plays once and the target takes damage on the firing tick. A visible target gets an impact effect on its surface. Replays use the same presentation. Other units keep their existing projectile behavior.
 
-- `Shoot` holds the aimed pose for two frames. The `flash` bone opens to full size on frame 3, shrinks on frames 4 and 5 and is shut by frame 6 (stepped keys). The barrel kicks up about 12 degrees over frames 3 to 5 and is back on aim by frame 11. The first and last frames match, so repeated shots do not pop.
-- The `flash` bone stays at almost zero scale in Rest, Run and Hack. The `Muzzle flash` mesh rides on it, and the `Muzzle light` follows its scale through `flash_bone`, `flash_light_path` and `flash_light_energy` on the animator.
-- The clip must start before the shot so the flash lands on it. `shot_lead_time` (0.125 s, frame 3 in the exported clip) tells `unit_agent.gd` how early to start it.
-- `projectile_scene` on `infantry.tscn` is `scenes/gameplay/infantry_bullet.tscn` (`scripts/gameplay/projectile.gd`, model `assets/models/projectiles/infantry_bullet.glb`). It flies from the muzzle to the near face of the target body and disappears. It is only what the player sees: damage still lands when the shot is fired. Units without a `projectile_scene` keep the plain tracer.
-- In `Infantry.blend` the bullet is in the `infantry_projectile` collection, parked beside the figure. It exports to its own glb and is not part of `infantry.glb`.
-- After replacing `infantry.glb`, reimport it (open the editor or run Godot with `--import`). A stale import has no `flash` bone and the model scene warns that its nodes have vanished.
+The unit leaves gameplay immediately on death. Its detached visual plays Die over 100 frame intervals at 24 fps. The paired `scenes/models/infantry_death_fx.tscn` adds oil spray, spreading slick and sparks. Regenerate both exports together if the fall changes.
 
-## Behaviour and limits
+## Checks
 
-- Only the Infantry scene uses the model. Hostiles keep their prototype; the Depot truck keeps the engineer prototype.
-- Hack is used for both wood and iron gathering and for repair, since the saw is the only tool. Construction work is driven elsewhere and shows Rest for now.
-- The old static infantry file is kept at `Blender/Backups/Infantry/Infantry_2026-10-15_static.blend`.
-- Checks: `tests/infantry_model_test.gd` (headless: clips and loops, size and facing, the saw's steel override, Run while walking with pace, Hack and teeth while gathering, Shoot once then Rest, muzzle at the pistol, gun line through the target within 25 cm) and `tests/infantry_model_runtime_check.gd` (screenshots `infantry_idle`, `infantry_run`, `infantry_hack`, `infantry_shoot`, pickable). How the clips read at play speed, blend timing and the figure's scale next to the tank need a human look.
-
-## Death
-
-`Die` is one 4.17 s clip: the fall (about 1.9 s), the corpse lying there with a few twitches for about two seconds, then a short sink into the ground. `scripts/gameplay/unit_agent.gd` hands the model to the game when the unit dies and frees the unit at once, so gameplay is unchanged and a corpse cannot be selected, targeted or walked into. The model plays the clip and frees itself when it ends.
-
-`scenes/models/infantry_death_fx.tscn` is spawned on the corpse at that moment: oil jets, droplets, splats and a spreading pool, exposed wiring and sparks from `assets/models/effects/infantry_death_oil.glb`, which is keyed to the body's movement frame by frame. To change the timing or length, change the clip and rebuild the effect together in Blender.
+Run `tests/infantry_model_test.gd`, `tests/infantry_load_test.gd`, `tests/cyborg_death_test.gd`, `tests/team_paint_test.gd` and `tests/portrait_clips_test.gd` headlessly. Run `tests/infantry_model_runtime_check.gd` with a renderer for pose and picking checks. Review frame time with large armies on target hardware before merging.

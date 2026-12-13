@@ -313,13 +313,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Fell also takes a box: drag across the trees to fell (docs/FELL.md).
 	if pending_unit_command == "fell" and fell_dragging and event is InputEventMouseMotion:
 		fell_drag_to = event.position
+		# The stands the box takes, circled as it is dragged (docs/FOREST_STANDS.md).
+		fell_drag_stands = fell_box_stands(fell_drag_from,fell_drag_to) if fell_drag_from.distance_to(fell_drag_to) >= FELL_DRAG else []
 	if pending_unit_command == "fell" and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			fell_dragging = true
 			fell_drag_from = event.position
 			fell_drag_to = event.position
+			fell_drag_stands = []
 		elif fell_dragging:
 			fell_dragging = false
+			fell_drag_stands = []
 			if fell_drag_from.distance_to(event.position) < FELL_DRAG: issue_card_order(fell_drag_from,event.shift_pressed)
 			else: order_fell_box(fell_drag_from,event.position,event.shift_pressed)
 		get_viewport().set_input_as_handled()
@@ -701,10 +705,16 @@ const FELL_DRAG := 6.0
 var fell_dragging := false
 var fell_drag_from := Vector2.ZERO
 var fell_drag_to := Vector2.ZERO
-## Fell across the cells under a dragged screen box: the grid box round the four corners on the ground.
-func order_fell_box(from: Vector2, to: Vector2, queued := false) -> void:
-	if queued: _queued_armed = true
+## The stands inside the Fell box being dragged, for the overlay's circles.
+var fell_drag_stands: Array = []
+## The forest stands inside a dragged screen box, as their anchors (docs/FOREST_STANDS.md): those whose middle is
+## inside it on screen, as units are box-selected, so what the hover circles show while dragging is what is felled.
+func fell_box_stands(from: Vector2, to: Vector2) -> Array:
 	var camera := get_viewport().get_camera_3d()
+	var stands: Array = []
+	if camera == null: return stands
+	var screen := Rect2(from,Vector2.ZERO).expand(to)
+	# The grid box round the screen box's corners on the ground holds every stand that can be inside it.
 	var low := Vector2i(ground.grid_size)
 	var high := Vector2i(-1,-1)
 	for corner in [from,Vector2(to.x,from.y),to,Vector2(from.x,to.y)]:
@@ -713,35 +723,45 @@ func order_fell_box(from: Vector2, to: Vector2, queued := false) -> void:
 		var cell: Vector2i = ground.clamped_tile_at(point)
 		low = Vector2i(mini(low.x,cell.x),mini(low.y,cell.y))
 		high = Vector2i(maxi(high.x,cell.x),maxi(high.y,cell.y))
-	if high.x < 0: return
-	var area := Rect2i(low,high-low+Vector2i.ONE)
-	var middle: Vector2i = area.position+area.size/2
-	order_fell(middle,area,ground.tile_to_world(middle),queued)
-## Whether `unit` has a tree to fell for this order: in the box; or on its line to `cell`, or round `cell`.
-func _fell_has_trees(unit: Node3D, cell: Vector2i, area: Rect2i) -> bool:
-	var reach: int = ground.harvesting_rules.fell_radius_cells
-	var box := area if area.has_area() else Rect2i(cell-Vector2i.ONE*reach,Vector2i.ONE*(reach*2+1))
-	for z in range(box.position.y,box.end.y):
-		for x in range(box.position.x,box.end.x):
-			var at := Vector2i(x,z)
-			if ground.forest_amount(at) > 0 and (area.has_area() or cell.distance_squared_to(at) <= reach*reach): return true
-	if area.has_area(): return false
+	if high.x < 0: return stands
+	var grow: int = ground.STAND_CELLS
+	var area := Rect2i(low-Vector2i.ONE*grow,high-low+Vector2i.ONE*(grow*2+1)).intersection(Rect2i(Vector2i.ZERO,Vector2i(ground.grid_size)))
+	for stand in ground.stands_in(area):
+		var middle: Vector3 = ground.stand_center(stand)
+		if not camera.is_position_behind(middle) and screen.has_point(camera.unproject_position(middle)): stands.append(stand)
+	return stands
+## Fell the stands under a dragged screen box.
+func order_fell_box(from: Vector2, to: Vector2, queued := false) -> void:
+	if queued: _queued_armed = true
+	var stands := fell_box_stands(from,to)
+	var camera := get_viewport().get_camera_3d()
+	var middle = Plane(Vector3.UP,0).intersects_ray(camera.project_ray_origin((from+to)*0.5),camera.project_ray_normal((from+to)*0.5))
+	var point: Vector3 = middle if middle != null else Vector3.ZERO
+	var cell = ground.get_tile_at_position(point)
+	if cell == null: cell = stands[0] if not stands.is_empty() else Vector2i.ZERO
+	order_fell(cell,stands,point,queued)
+## Whether `unit` has a tree to fell for this order: a listed stand; or the stand at `cell`, or one on its line.
+func _fell_has_trees(unit: Node3D, cell: Vector2i, stands) -> bool:
+	if stands is Array: return stands.any(func(stand): return ground.forest_amount(stand) > 0)
+	if ground.forest_amount(cell) > 0: return true
 	var here = ground.get_tile_at_position(unit.global_position)
 	return here != null and not FellLane.lane(ground,here,cell).is_empty()
-## Fell to `cell`, or across `area`, for the selected workers (docs/FELL.md).
-func order_fell(cell: Vector2i, area: Rect2i, point: Vector3, queued := false) -> void:
+## Fell to `cell`, or the listed stands (or those with a cell in a Rect2i box), for the selected workers
+## (docs/FELL.md). Every worker gets the one list, so a stand felled by one is struck off for all.
+func order_fell(cell: Vector2i, stands, point: Vector3, queued := false) -> void:
+	if stands is Rect2i: stands = ground.stands_in(stands) if stands.has_area() else null
 	var workers: Array[Node3D] = []
 	var trees := false
 	for unit in get_tree().get_nodes_in_group("units"):
 		if unit.team != "player" or not unit.is_selected or not unit.can_gather or unit.is_depot_truck or unit.is_cargo_vehicle: continue
 		workers.append(unit)
 		# A queued order starts from wherever the queue leaves the worker, so it is not checked.
-		trees = trees or queued or _fell_has_trees(unit,cell,area)
+		trees = trees or queued or _fell_has_trees(unit,cell,stands)
 	if workers.is_empty(): return
 	if not trees:
-		alert("No trees to fell in that box." if area.has_area() else "Nothing to fell: the way there is already open.",point)
+		alert("No trees to fell in that box." if stands is Array else "Nothing to fell: the way there is already open.",point)
 		return
-	for unit in workers: give_order(unit,{kind = "fell", cell = cell, area = area, point = point},queued)
+	for unit in workers: give_order(unit,{kind = "fell", cell = cell, stands = stands, point = point},queued)
 	notify("Fell %s. %s" % ["queued" if queued else "ordered","Shift-click adds more; Esc stops." if queued else "The wood is left where it falls."])
 	if not queued: pending_unit_command = ""
 func issue_card_order(screen, queued := false) -> void:
@@ -833,7 +853,7 @@ func issue_card_order(screen, queued := false) -> void:
 	elif pending_unit_command == "fell":
 		# Fell takes any spot: the trees on a roughly straight line to it are felled (docs/FELL.md).
 		var point = ground_at(screen)
-		if point != null and ground.get_tile_at_position(point) != null: order_fell(ground.get_tile_at_position(point),Rect2i(),point,queued)
+		if point != null and ground.get_tile_at_position(point) != null: order_fell(ground.get_tile_at_position(point),null,point,queued)
 		return
 	elif pending_unit_command == "repair":
 		target = pick_unit_to_repair(screen)
