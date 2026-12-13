@@ -20,7 +20,13 @@ const SPACING := 1.6
 const SCENARIOS := {
 	"map": [],
 	"deforesters": [["infantry_model", 80]],
+	## The model scenes the units use in the game (merged ones where merge_model_parts.gd makes them).
 	"army": [
+		["infantry_model", 20], ["scout_model_merged", 10], ["tank_model_merged", 10],
+		["round_table_marine_model_merged", 20], ["forester_maiden_model_merged", 10], ["warhound_model_merged", 10],
+	],
+	## The same army from the models as exported, to show what merging saves.
+	"army_unmerged": [
 		["infantry_model", 20], ["scout_model", 10], ["tank_model", 10],
 		["round_table_marine_model", 20], ["forester_maiden_model", 10], ["warhound_model", 10],
 	],

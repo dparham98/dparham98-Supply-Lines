@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/units/round_table_marine.gd" id="agent"]
 [ext_resource type="Script" path="res://scripts/components/visual_asset_slot.gd" id="slot"]
-[ext_resource type="PackedScene" path="res://scenes/models/round_table_marine_model.tscn" id="model"]
+[ext_resource type="PackedScene" path="res://scenes/models/round_table_marine_model_merged.tscn" id="model"]
 [ext_resource type="Resource" path="res://assets/units/round_table_marine.tres" id="stats"]
 [ext_resource type="Material" path="res://assets/materials/units/team_marker.tres" id="team_marker"]
 [ext_resource type="Material" path="res://assets/materials/units/unit_ground_disc.tres" id="ground_disc"]
