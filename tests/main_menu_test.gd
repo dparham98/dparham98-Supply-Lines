@@ -7,7 +7,7 @@ extends SceneTree
 # Knights puts a Keep and two Forester Maidens at the West start in place of the Cyborg start.
 # The menu's background is a looping clip (a placeholder over Two Lakes), never the first map's picture.
 # The menu opens on its front screen, whose tiles (and their keys) open VS AI, the ladder, custom games and the options;
-# Esc goes back. Your side's card shows the Ubermech for the Cyborgs (firing its laser and pod volley) and the Round Table Marine for the Knights (inspecting his carbine). The
+# Esc goes back. Your side's card shows the Deforester for the Cyborgs (revving its chainsaw, then firing its pistol) and the Round Table Marine for the Knights (inspecting his carbine). The
 # ladder searches without finding anyone, its faction locked while it does, and Practice vs AI plays the queued faction.
 # Custom games list no lobbies; a hosted lobby waits on an open slot and starts with the computer or a closed slot, and
 # the menu opens on the screen a match was started from.
@@ -85,11 +85,11 @@ func check_screens(menu: Control) -> bool:
 	menu.get_node("%VsAITile").pressed.emit()
 	var card: Control = menu.get_node("%SkirmishCard")
 	var preview: Control = card.preview()
-	if not check(preview.shown == "Ubermech" and preview.model("Ubermech").is_visible_in_tree() and not preview.model("Marine").visible,"The Cyborgs' card shows the Ubermech"): return false
+	if not check(preview.shown == "Deforester" and preview.model("Deforester").is_visible_in_tree() and not preview.model("Marine").visible,"The Cyborgs' card shows the Deforester"): return false
 	# The card names the faction only, not its unit.
 	if not check(card.get_node("%FactionName").text == "CYBORGS" and not card.get_node("%Detail").visible,"The card should name only the faction: '%s'" % card.get_node("%Detail").text): return false
 	select(menu.get_node("%PlayerFaction"),1)
-	if not check(preview.shown == "Marine" and preview.model("Marine").is_visible_in_tree() and not preview.model("Ubermech").visible and card.get_node("%Frame").shown() == card.get_node("%Frame").knights_frame,"The Knights' card shows the Round Table Marine, in the Knights' frame"): return false
+	if not check(preview.shown == "Marine" and preview.model("Marine").is_visible_in_tree() and not preview.model("Deforester").visible and card.get_node("%Frame").shown() == card.get_node("%Frame").knights_frame,"The Knights' card shows the Round Table Marine, in the Knights' frame"): return false
 	# Its flourish: the Marine looks his carbine over, and the clip ends on his rest pose, where he holds.
 	preview.flourish()
 	var marine: Node3D = preview.model()
@@ -105,16 +105,12 @@ func check_screens(menu: Control) -> bool:
 	marine.player.seek(1.0,true)
 	if not check(skeleton.get_bone_global_pose(hand).origin.y > rest.origin.y+0.03,"Midway the carbine should be raised"): return false
 	select(menu.get_node("%PlayerFaction"),0)
-	if not check(preview.shown == "Ubermech" and card.get_node("%Frame").shown() == card.get_node("%Frame").cyborgs_frame,"Back to the Cyborgs, the Ubermech"): return false
-	# Chosen, the Ubermech fires: its laser, then its pod volley, into the preview's Shots.
-	var shots: Node3D = preview.get_node("%Shots")
-	if not check(preview.model().acting(),"Chosen, the Ubermech should fire"): return false
-	preview._process(0.5)
-	if not check(shots.get_child_count() >= 1,"The Ubermech's laser should show in the preview"): return false
-	var before: int = shots.get_child_count()
+	if not check(preview.shown == "Deforester" and card.get_node("%Frame").shown() == card.get_node("%Frame").cyborgs_frame,"Back to the Cyborgs, the Deforester"): return false
+	# Chosen, the Deforester revs its chainsaw, then fires its pistol.
+	preview._process(0.1)
+	if not check(preview.model().motion() == &"work","Chosen, the Deforester revs its chainsaw"): return false
 	preview.flourish()
-	preview._process(0.5)
-	if not check(shots.get_child_count() > before,"The Ubermech's pod volley should show in the preview"): return false
+	if not check(preview.model().acting(),"Next, the Deforester fires its pistol"): return false
 	menu.get_node("%ModeSpectate").button_pressed = true
 	if not check(card.side == "WEST AI","Spectating, the card is the West AI's"): return false
 	menu.get_node("%ModeAI").button_pressed = true
@@ -123,7 +119,7 @@ func check_screens(menu: Control) -> bool:
 	menu.get_node("%LadderTile").pressed.emit()
 	var you: Control = menu.get_node("%LadderYou")
 	var them: Control = menu.get_node("%LadderOpponent")
-	if not check(you.preview().shown == "Ubermech" and you.preview().model("Ubermech").is_visible_in_tree() and them.preview().cycling() and them.get_node("%Unknown").visible,"Queuing as the Cyborgs shows the Ubermech against an unknown opponent"): return false
+	if not check(you.preview().shown == "Deforester" and you.preview().model("Deforester").is_visible_in_tree() and them.preview().cycling() and them.get_node("%Unknown").visible,"Queuing as the Cyborgs shows the Deforester against an unknown opponent"): return false
 	if not check(not you.get_node("%Detail").visible and them.get_node("%Detail").visible and them.get_node("%Detail").text == "Not searching","Your card names only your faction; the opponent's says it isn't being searched for"): return false
 	menu.get_node("%LadderKnights").button_pressed = true
 	if not check(menu.ladder_faction == &"arthurian_knights" and you.preview().shown == "Marine" and you.preview().model("Marine").is_visible_in_tree(),"Queuing as the Knights shows the Round Table Marine"): return false

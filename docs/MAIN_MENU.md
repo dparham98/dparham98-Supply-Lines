@@ -10,8 +10,9 @@ Built on the enemy AI (docs/ENEMY_AI.md), which plays either side.
 
 Asked for on 2026-12-09: a StarCraft-style front screen that leads to every way to play and the game settings: VS AI,
 an online ladder, and custom games where a player joins or creates a lobby. While queuing, your side shows your
-faction's unit, the Ubermech or a Marine, and this can be seen before any online matchmaking exists. (Until
-2026-12-11 the Cyborgs showed the Deforester, and the Marine's flourish was a shot.)
+faction's unit, the Deforester or a Marine, and this can be seen before any online matchmaking exists. (Until
+2026-12-11 the Marine's flourish was a shot. The Cyborgs showed the Ubermech for a while in PR #275; on 2026-12-13
+they went back to the Deforester, now that it has its full-detail model.)
 
 Asked for on 2026-12-10: the Hotkeys menu redone in StarCraft II's style with the camera keys (docs/CUSTOM_HOTKEYS.md),
 preferences the player can save (docs/SETTINGS.md, Gameplay), and replays with a StarCraft II-like replay viewer
@@ -83,14 +84,13 @@ editor**) goes back to the editor, not the menu, and the test isn't recorded as 
 **Your unit:** VS AI, the ladder and the lobby show your faction's unit on a pedestal in a card
 (`scenes/ui/faction_card.tscn`, which holds `scenes/ui/faction_preview.tscn`):
 
-- **The Cyborgs** show the Ubermech (`scenes/models/ubermech_model.tscn`, at 0.4 scale so it stands on the
-  pedestal) in the Cyborgs' frame, with a red ring and rim light.
+- **The Cyborgs** show the Deforester (`scenes/models/infantry_model.tscn`) in the Cyborgs' frame, with a red ring
+  and rim light.
 - **The Arthurian Knights** show the Round Table Marine (`scenes/models/round_table_marine_model.tscn`) in the
   Knights' frame (`knights_hud_frame.png`), with a blue ring and rim light.
 - The unit sways slowly on its turntable, and dragging it with the left button turns it.
 - Every 7 seconds, and when the faction is chosen, it shows off:
-  - The Ubermech takes turns firing its laser and its six-pod volley, with the beam, rounds and smoke it has in a
-    match. They go into the preview's `Shots` node (`scripts/ui/preview_shots.gd`), scaled as the Ubermech is.
+  - The Deforester takes turns revving its chainsaw (its work clip, 2.4 s) and firing its pistol.
   - The Marine inspects his carbine (his `Inspect` clip, 3.4 s): from his rest pose, the carbine held across the
     body, he lifts it to port arms, turns it to look over one side and then the other, and lowers it again. The clip
     ends on the rest pose, so he goes back to holding position without a jump. It is authored in Blender by
@@ -265,9 +265,9 @@ Under its buttons, AUDIO has the Master, Music and Voice sliders, the same as th
 - the Map editor tile (key E) opens the map editor, and its Exit comes back to the front screen with the tile focused;
   the editor's Test Map starts the sandbox with the pause menu's Back to editor, records no replay, and leaving it
   opens the editor again;
-- your card shows the Ubermech for the Cyborgs and the Round Table Marine for the Knights, in the Knights' frame; the
+- your card shows the Deforester for the Cyborgs and the Round Table Marine for the Knights, in the Knights' frame; the
   Marine's flourish plays his Inspect clip, which raises the carbine midway and ends on his rest pose, and the
-  Ubermech's fires its laser and then its pod volley into the preview; the card names the faction only, with no
+  Deforester revs its chainsaw and then fires its pistol; the card names the faction only, with no
   unit name under it; spectating, the card is the West AI's;
 - the ladder shows your faction's unit against an unknown opponent, and both units as silhouettes for Random; Find
   match runs the clock, locks the faction and turns over the opponent's silhouettes; Esc stops the search, then goes
