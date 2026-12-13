@@ -227,6 +227,7 @@ func _kind_of(node: Node) -> int:
 	var vision = node.get("vision")
 	if vision is float and vision > 0.0: kind.vision = vision
 	if node.get("projectile_scene") is PackedScene: kind.projectile = node.projectile_scene.resource_path
+	if node.get("instant_impact") is PackedScene: kind.instant_impact = node.instant_impact.resource_path
 	# Crates and piles show their material and how much they hold, so the viewer builds the whole thing.
 	if node.is_in_group("supply_crates") or node.is_in_group("material_piles"): kind.whole = true
 	if plan:

@@ -83,7 +83,7 @@ func check_screens(menu: Control) -> bool:
 	select(menu.get_node("%PlayerFaction"),0)
 	if not check(preview.shown == "Deforester" and card.get_node("%Frame/Cyborgs").visible,"Back to the Cyborgs, the Deforester"): return false
 	preview._process(0.1)
-	if not check(preview.model().motion() == &"work","Chosen, the Deforester revs its chainsaw"): return false
+	if not check(preview.model().motion() == &"rev","Chosen, the Deforester revs its chainsaw"): return false
 	menu.get_node("%ModeSpectate").button_pressed = true
 	if not check(card.side == "WEST AI","Spectating, the card is the West AI's"): return false
 	menu.get_node("%ModeAI").button_pressed = true
