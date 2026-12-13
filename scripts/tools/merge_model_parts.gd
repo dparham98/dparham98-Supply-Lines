@@ -131,6 +131,15 @@ func merge(id: String, entry: Dictionary) -> Error:
 		var err := ResourceSaver.save(node.mesh,path)
 		if err != OK: return err
 		node.mesh.take_over_path(path)
+	# Scripts ran when the model entered the tree (the animator samples its Shoot clip), so its skeletons are posed.
+	# Save them as the source scene has them, or the animator measures its gun line from the wrong pose.
+	var unposed: Node = load(entry.source).instantiate()
+	for skeleton in model.find_children("*","Skeleton3D",true,false):
+		var clean := unposed.get_node_or_null(model.get_path_to(skeleton)) as Skeleton3D
+		if clean == null: push_error("%s: no skeleton at %s in the source" % [id,model.get_path_to(skeleton)]); unposed.free(); return ERR_INVALID_DATA
+		for b in skeleton.get_bone_count():
+			skeleton.set_bone_pose(b,clean.get_bone_pose(b))
+	unposed.free()
 	# Everything in the model becomes the new scene's own, except inside the effects scenes.
 	for node in model.find_children("*","",true,false):
 		if _in_effect(model,node) and not (not node.scene_file_path.is_empty() and not node.scene_file_path.ends_with(".glb")): continue

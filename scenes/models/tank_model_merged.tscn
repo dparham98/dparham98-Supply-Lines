@@ -55,13 +55,13 @@ shader_parameter/metal_rough_texture = ExtResource("24_o6twp")
 shader_parameter/emission_texture = ExtResource("23_k8f4j")
 shader_parameter/wheel_spacing = 2.0
 
-[node name="TankModel" type="Node3D" unique_id=567360230]
+[node name="TankModel" type="Node3D" unique_id=8285613]
 script = ExtResource("1_l0dy3")
 death_scenes = Array[PackedScene]([ExtResource("2_7ae1w"), ExtResource("3_n6pkv"), ExtResource("4_bp4fg")])
 turret_path = NodePath("Tank/Tank_Root/Tank_Hull/Tank_Turret")
 muzzle_path = NodePath("Tank/Tank_Root/Tank_Hull/Tank_Turret/Barrel_Mount/MuzzleFx")
 
-[node name="Tank" type="Node3D" parent="." unique_id=806161778]
+[node name="Tank" type="Node3D" parent="." unique_id=342690052]
 transform = Transform3D(-0.6, 0, 0, 0, 0.6, 0, 0, 0, -0.6, 0, 0, 0)
 
 [node name="Tank_Root" type="Node3D" parent="Tank" unique_id=51113083]
@@ -116,7 +116,7 @@ skeleton = NodePath("")
 mesh = ExtResource("15_58cg7")
 skeleton = NodePath("")
 
-[node name="MuzzleFx" type="Node3D" parent="Tank/Tank_Root/Tank_Hull/Tank_Turret/Barrel_Mount" unique_id=660164957 instance=ExtResource("16_p7st0")]
+[node name="MuzzleFx" type="Node3D" parent="Tank/Tank_Root/Tank_Hull/Tank_Turret/Barrel_Mount" unique_id=1337623137 instance=ExtResource("16_p7st0")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5.65)
 script = ExtResource("17_qwrl8")
 flash_path = NodePath("Model/Muzzle_Flash")
@@ -139,7 +139,7 @@ skeleton = NodePath("")
 [node name="Aux_Muzzle" type="Node3D" parent="Tank/Tank_Root/Tank_Hull/Tank_Turret/Turret_Hatch/Aux_Turret" unique_id=578652706]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.26499987, 1.52)
 
-[node name="AuxMuzzleFx" type="Node3D" parent="Tank/Tank_Root/Tank_Hull/Tank_Turret/Turret_Hatch/Aux_Turret/Aux_Muzzle" unique_id=1562306270 instance=ExtResource("16_p7st0")]
+[node name="AuxMuzzleFx" type="Node3D" parent="Tank/Tank_Root/Tank_Hull/Tank_Turret/Turret_Hatch/Aux_Turret/Aux_Muzzle" unique_id=2038690973 instance=ExtResource("16_p7st0")]
 transform = Transform3D(0.45, 0, 0, 0, 0.45, 0, 0, 0, 0.45, 0, 0, 0)
 script = ExtResource("17_qwrl8")
 flash_path = NodePath("Model/Muzzle_Flash")
