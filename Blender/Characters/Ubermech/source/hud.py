@@ -12,9 +12,10 @@ sys.path.insert(0, str(source))
 sys.dont_write_bytecode = True
 import mech
 import studio
+import photo
 
 scene = bpy.context.scene
-out = source.parents[3]/'.godot'/'ubermech_frames'
+out = source.parents[3]/'.godot'/('ubermech_test' if 'test' in sys.argv else 'ubermech_master')
 out.mkdir(parents=True, exist_ok=True)
 arm = next(o for o in scene.objects if o.type=='ARMATURE')
 arm.animation_data.use_nla = False
@@ -27,20 +28,22 @@ for frame in range(30):
     poses.append({b.name:b.matrix_basis.copy() for b in arm.pose.bones})
 arm.animation_data.action=None
 camera = scene.camera
-center = Vector((-.025,-.16,4.555))
-direction = Vector((-.255,-1,.047)).normalized()
+center = Vector((-.025,-.16,4.57))
+direction = Vector((-.256,-1,-.004)).normalized()
 right = Vector((-direction.y,direction.x,0)).normalized()
 up = direction.cross(right)
-studio.camera(scene,center,direction,1.48,(360,427))
+test='test' in sys.argv
+scale=1 if test else 3
+studio.camera(scene,center,direction,1.48,(360*scale,427*scale))
 scene.objects['Studio sweep'].hide_render = True
 camera.data.type = 'PERSP'
 camera.location = center+direction*5
-camera.data.lens = 123
+camera.data.lens = 135
 camera.data.dof.use_dof = True
 camera.data.dof.focus_distance = 4.81
-camera.data.dof.aperture_fstop = 2.8
+camera.data.dof.aperture_fstop = 2.3
 scene.render.use_persistent_data = True
-scene.cycles.samples = 24
+scene.cycles.samples = 40 if test else 72
 prefs = bpy.context.preferences.addons['cycles'].preferences
 prefs.compute_device_type = 'OPTIX'
 prefs.refresh_devices()
@@ -53,22 +56,10 @@ else:
     scene.cycles.device='CPU'
     scene.cycles.denoiser='OPENIMAGEDENOISE'
 
-# Cool shift light from the yard, amber spill from the furnaces.
-for ob in scene.objects:
-    if ob.type=='LIGHT':
-        studio.aim(ob,center)
-        if ob.name.startswith('Key'):
-            ob.data.color=(.64,.8,1)
-            ob.data.energy=940
-        elif ob.name.startswith('Rim'):
-            ob.data.color=(1,.37,.13)
-            ob.data.energy=2000
-        elif ob.name.startswith('Fill'):
-            ob.data.color=(1,.74,.54)
-            ob.data.energy=400
-sky=scene.world.node_tree.nodes['Background']
-sky.inputs[0].default_value=(.28,.47,.68,1)
-sky.inputs[1].default_value=.48
+photo.lighting(scene,center)
+photo.covers(arm)
+photo.surface()
+photo.bloom(scene)
 
 def bsdf(mat):
     return mat.node_tree.nodes.get('Principled BSDF').inputs
@@ -91,7 +82,7 @@ def box(x,d,z,size,mat):
 def pipe(a,b,r,mat):
     return mech.rod('Gantry',place(*a),place(*b),r,mat,'Yard',16,.002)
 
-haze=lamp('Blue hour',(.28,.51,.68),.85)
+haze=lamp('Blue hour',(.28,.51,.68),.48)
 nodes=haze.node_tree.nodes
 link=haze.node_tree.links.new
 coords=nodes.new('ShaderNodeTexCoord')
@@ -104,20 +95,20 @@ ramp.elements[0].position=.56
 ramp.elements[0].color=(1,.46,.20,1)
 ramp.elements[1].position=.78
 ramp.elements[1].color=(.04,.105,.20,1)
-ramp.elements.new(.66).color=(.29,.36,.47,1)
+ramp.elements.new(.66).color=(.25,.36,.45,1)
 link(gradient.outputs[0],bsdf(haze)['Emission Color'])
 bsdf(haze)['Base Color'].default_value=(.02,.03,.05,1)
 heat=lamp('Furnace', (1,.29,.06),4)
 beacon=lamp('Beacon',(1,.04,.012),7)
 box(0,11,0,(16,.04,9),haze)
-for i,(x,z) in enumerate([(-1.03,1.21),(-.78,.97),(.94,.63),(1.07,1.08)]):
-    d=4.5+i*.3
-    pipe((x,d,-1),(x,d,z),.101,'edge')
+for i,(x,z) in enumerate([(-1.03,1.11),(-.78,.93),(.94,.63),(1.07,1.08)]):
+    d=4.7+i*.36
+    pipe((x,d,-1),(x,d,z),.082,'edge')
     for j in range(3):
-        h=z-j*.16
-        pipe((x,d,h-.07),(x,d,h),.108,'enamel')
-        pipe((x,d,h),(x,d,h+.013),.115,'steel')
-    pipe((x,d,z),(x,d,z+.033),.032,beacon)
+        h=z-j*.135
+        pipe((x,d,h-.07),(x,d,h),.086,'bone_shadow')
+        pipe((x,d,h),(x,d,h+.013),.09,'joint')
+    pipe((x,d,z),(x,d,z+.033),.015,beacon)
 for x,d,z in [(-1.14,3,.32),(1.15,3.1,.36),(.45,6,.86),(-.6,6,.52)]:
     box(x,d,z-.57,(.68,.38,1.14),'edge')
     for i in range(4):
@@ -128,20 +119,7 @@ for z in (.79,.92):
 for j in range(9):
     pipe((.23+.16*j,3.9,.79),(.39+.16*j,3.9,.92),.012,'plate')
 
-# Subtle cast texture and pitting on the ceramic cheek and helmet.
-for name in ['ivory','graphite','plate','bone_shadow']:
-    mat=bpy.data.materials[name]
-    nodes=mat.node_tree.nodes
-    link=mat.node_tree.links.new
-    tex=nodes.new('ShaderNodeTexNoise')
-    tex.inputs['Scale'].default_value=165
-    tex.inputs['Detail'].default_value=4
-    link(nodes.new('ShaderNodeTexCoord').outputs['Object'],tex.inputs['Vector'])
-    bump=nodes.new('ShaderNodeBump')
-    bump.inputs['Strength'].default_value=.32
-    bump.inputs['Distance'].default_value=.00068
-    link(tex.outputs['Fac'],bump.inputs['Height'])
-    link(bump.outputs['Normal'],bsdf(mat)['Normal'])
+photo.yard_detail(place,pipe,heat)
 
 # Local transforms sit below the head bone. No change to the game skeleton.
 parts=[(ob,ob.matrix_basis.copy()) for ob in scene.objects if ob.parent_bone=='Head']
@@ -153,12 +131,12 @@ def rot(axis,degrees):
 def pulse(t,c,w):
     return exp(-((t-c)/w)**2)
 axis=Vector((-.245,-.966,.047)).normalized()
-optic=Vector((-.129,-.325,4.721))+axis*.105
-voice=lamp('Voice coil',(.85,.064,.008),0)
+optic=Vector((-.129,-.325,4.721))+axis*.088
+voice=lamp('Voice coil',(.29,.018,.002),0)
 for ob,_ in parts:
     if ob.name.startswith('Vocoder | reed'):
         ob.data.materials[0]=voice
-core=bsdf(bpy.data.materials['glow_core'])['Emission Strength']
+core=bsdf(bpy.data.materials['Focus spot'])['Emission Strength']
 base_core=core.default_value
 
 glow=bpy.data.objects.new('Optic spill',bpy.data.lights.new('Red spill','POINT'))
@@ -184,23 +162,23 @@ def render(kind,i):
     opening=sum(pulse(t,c,w)*weight for c,w,weight in [
         (.14,.044,.7),(.28,.052,.95),(.39,.035,.54),(.57,.059,1),(.72,.04,.66),(.83,.038,.82)]) if talk else 0
     focus=min(1,a*1.7)*(.72+.28*cos(4*pi*t)) if scan else 0
-    core.default_value=base_core*(1+.18*a+8*focus)
+    core.default_value=base_core*(1+.18*a+2.2*focus)
     bpy.context.view_layer.update()
-    glow.data.energy=.045+2.6*focus
+    glow.data.energy=.68+3.9*focus
     glow.location=arm.matrix_world @ head.matrix @ head.bone.matrix_local.inverted() @ (optic+axis*.049)
-    bsdf(voice)['Emission Strength'].default_value=.74*opening
+    bsdf(voice)['Emission Strength'].default_value=.52*opening
     for ob,rest in parts:
         n=ob.name
         if n.startswith('Mandible'):
-            m=pivot((0,-.16,4.49),rot('X',8.4*opening))
+            m=pivot((0,-.16,4.49),rot('X',7.9*opening))
         elif n.startswith('Gaze'):
             m=Matrix.Translation((look*.001,look*.00023,-.004*a))
         elif n.startswith('Shutter'):
             m=Matrix.Translation((0,-.004*close,-brow*.001))
-        elif n.startswith(('Optic | hot center','Optic | iris')):
+        elif n=='Optic | hot center':
             m=pivot(optic,Matrix.Scale(1-.58*focus,4))
-        elif n.startswith('Optic | scale'):
-            m=pivot(optic,rot(axis,85*focus))
+        elif n.startswith(('Optic | scale','Optic | iris leaf')):
+            m=pivot(optic,rot(axis,45*focus))
         else:
             continue
         ob.matrix_basis=m @ rest
@@ -208,7 +186,7 @@ def render(kind,i):
     bpy.ops.render.render(write_still=True)
 
 render('idle',0)
-if 'test' in sys.argv:
+if test:
     for k,i in [('talking',8),('scan',18),('scan',8)]:
         render(k,i)
 else:

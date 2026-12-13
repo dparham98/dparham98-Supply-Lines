@@ -83,12 +83,13 @@ def main():
         skeleton=next(obj for obj in bpy.context.scene.objects if obj.type=="ARMATURE")
         publish(skeleton,pieces,args.glb)
         return
-    import arms,body,head,legs,rig,finish
+    import arms,body,head,legs,rig,finish,patina
     from studio import stage,camera
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene=bpy.context.scene
     for component in (body,legs,head,arms):
         component.build()
+    patina.apply()
     pieces=sorted((obj for obj in scene.objects if obj.type=="MESH"),key=lambda p:p.name)
     pieces.extend(finish.build(pieces))
     skeleton=rig.create(pieces)
