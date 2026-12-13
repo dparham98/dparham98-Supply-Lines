@@ -26,7 +26,7 @@ The material `team_color` is shared by the helmet stripe, shoulder plates, arm m
 
 ## Game build
 
-The ground pivot sits between the feet. The character faces −Y, Z up. The 55 editable meshes become a single skinned body with 306,432 triangles after render modifiers. The two surfaces are the baked body and the team's paint. The game's three optional cargo props attach to the chest. The impact and oil effects only spawn on demand. Keep the Godot animation optimizer and geometry compression off for this asset. Optimizing the animation removes the brief flash, and compression would round the UV2 finish data. Godot generates its simpler versions (LOD) on import, for every Model detail level below Ultra.
+The ground pivot sits between the feet. The character faces −Y, Z up. The 55 editable meshes become a single skinned body with 306,432 triangles after render modifiers. The two surfaces are the baked body and the team's paint. The game's three optional cargo props attach to the chest. The impact and oil effects only spawn on demand. Keep the Godot animation optimizer and geometry compression off for this asset. Optimizing the animation removes the brief flash, and compression would round the UV2 finish data. Godot generates its simpler versions (LOD) on import and draws them at a distance.
 
 From the repository root, run these commands against the saved file. The exporter works in memory and does not save over the master. It bakes face-corner color and material properties into the GLB. The shader reads UV2 for roughness, metal, texture selection and emission. If the facial maps change, copy windburn.png and iris.png to assets/models/units/deforester_face.png and deforester_eye.png respectively.
 

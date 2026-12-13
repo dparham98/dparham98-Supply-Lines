@@ -45,8 +45,8 @@ func run() -> void:
 	for clip in ["Rest","Run","Hack"]:
 		player.play(clip); player.seek(0.1,true); model.skeleton.force_update_all_bone_transforms()
 		if not check(model.skeleton.get_bone_pose_scale(flash_bone).x < 0.05,"%s should keep the flash shut" % clip): return
-	# One skinned body, two surfaces including the shared team paint. The full body is kept whole for Ultra model detail,
-	# with simpler versions generated on import for the other levels (docs/SETTINGS.md).
+	# One skinned body, two surfaces including the shared team paint. The full body is kept whole, with simpler versions
+	# generated on import for the distance (docs/INFANTRY_MODEL.md).
 	var meshes := Bounds.meshes(unit)
 	if not check(meshes.size() == 1,"Expected a single skinned body"): return
 	var body := meshes[0]
@@ -55,7 +55,7 @@ func run() -> void:
 		tris += body.mesh.surface_get_arrays(i)[Mesh.ARRAY_INDEX].size()/3
 	if not check(body.skin != null and body.mesh.get_surface_count() == 2 and tris >= 306432 and body.get_active_material(0) is ShaderMaterial,"Full body bake missing or reduced: %d" % tris): return
 	var body_lods: Array = RenderingServer.mesh_get_surface(body.mesh.get_rid(),0).get("lods",[])
-	if not check(body_lods.size() > 0,"The Deforester's body should have simpler versions for lower model detail"): return
+	if not check(body_lods.size() > 0,"The Deforester's body should have simpler versions for the distance"): return
 	var low := INF; var high := -INF; var left := INF; var right := -INF
 	for mesh in meshes:
 		for i in range(8):

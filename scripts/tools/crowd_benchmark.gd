@@ -1,16 +1,15 @@
 extends SceneTree
-## Measures what the unit and building models cost to draw at each Model detail level (docs/PERFORMANCE.md, Model
-## detail budgets). It puts model crowds on Two Lakes near the player's start, playing their move clips, and times
-## 5 s at each level. Only the models are spawned: no unit scripts, economy or AI, so the figures are the drawing.
+## Measures what the unit and building models cost to draw (docs/PERFORMANCE.md, Model budgets). It puts model crowds
+## on Two Lakes near the player's start, playing their move clips, and times 5 s of each. Only the models are spawned:
+## no unit scripts, economy or AI, so the figures are the drawing.
 ## Run it with a window, from the project folder, on the machine to be measured:
 ##   Godot --path . --script res://scripts/tools/crowd_benchmark.gd
-##   Godot --path . --script res://scripts/tools/crowd_benchmark.gd -- deforesters high,ultra
-## The first argument picks scenarios (comma-separated, default all), the second the levels (default all).
+##   Godot --path . --script res://scripts/tools/crowd_benchmark.gd -- deforesters,army
+## The argument picks scenarios (comma-separated, default all).
 ## The player's saved Shadows and smoothing settings are used and printed; nothing is saved.
 ## Results print as BENCH lines and go to crowd_benchmark.json under the test output folder.
 
 const TestOutput = preload("res://tests/test_output.gd")
-const GameSettings = preload("res://scripts/gameplay/game_settings.gd")
 const TeamPaint = preload("res://scripts/components/team_paint.gd")
 
 const SECONDS := 5.0
@@ -31,10 +30,9 @@ const SCENARIOS := {
 	],
 }
 const BUILDING_SCENARIOS := ["buildings"]
-## Budgets on the reference machine (an RTX 5070 Ti at 1600 × 900, shadows as saved). A level misses its budget when
-## a crowd scenario runs below its frame rate, or video memory goes over VRAM_BUDGET_MB. Lower levels only draw fewer
-## triangles, so they share High's floor: a crowd held back by draw calls (the mixed army) runs no faster on them.
-const MIN_FPS := {"ultra": 45.0, "high": 60.0, "medium": 60.0, "low": 60.0}
+## Budgets on the reference machine (an RTX 5070 Ti at 1600 × 900, shadows as saved). A scenario misses when a crowd
+## runs below MIN_FPS, or video memory goes over VRAM_BUDGET_MB.
+const MIN_FPS := 60.0
 ## Frames played before the first measurement, so shader compiles land outside it.
 const WARM_UP_FRAMES := 300
 const VRAM_BUDGET_MB := 2048
@@ -54,15 +52,10 @@ func _initialize() -> void:
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var scenarios: Array = SCENARIOS.keys()
-	var levels: Array = GameSettings.CHOICES["model_detail"]
 	if args.size() > 0 and not str(args[0]).is_empty() and str(args[0]) != "all": scenarios = str(args[0]).split(",")
-	if args.size() > 1 and not str(args[1]).is_empty(): levels = str(args[1]).split(",")
 	for s in scenarios:
 		if not SCENARIOS.has(s):
 			printerr("Unknown scenario %s; choose from %s" % [s,SCENARIOS.keys()]); quit(1); return
-	for l in levels:
-		if not GameSettings.MODEL_LOD_THRESHOLD.has(l):
-			printerr("Unknown level %s; choose from %s" % [l,GameSettings.MODEL_LOD_THRESHOLD.keys()]); quit(1); return
 
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
@@ -88,9 +81,7 @@ func run() -> void:
 		if not warmed:
 			for _f in WARM_UP_FRAMES: await process_frame
 			warmed = true
-		for level in levels:
-			root.mesh_lod_threshold = GameSettings.MODEL_LOD_THRESHOLD[level]
-			await measure(scenario,level)
+		await measure(scenario)
 		clear()
 
 	var summary := {"window": [root.size.x,root.size.y], "shadows": settings.shadow_quality,
@@ -148,7 +139,7 @@ func clear() -> void:
 	spawned.clear()
 
 
-func measure(scenario: String, level: String) -> void:
+func measure(scenario: String) -> void:
 	for _i in SETTLE_FRAMES: await process_frame
 	var frames := 0
 	var worst := 0.0
@@ -167,14 +158,14 @@ func measure(scenario: String, level: String) -> void:
 	var draws := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 	var vram := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)/1048576
 	var crowd := scenario != "map"
-	var under: bool = crowd and fps < float(MIN_FPS[level])
+	var under: bool = crowd and fps < MIN_FPS
 	var over := vram > VRAM_BUDGET_MB
 	var verdict := "ok"
 	if under or over:
 		misses += 1
-		verdict = "MISS" + (" fps < %d" % MIN_FPS[level] if under else "") + (" VRAM > %d MB" % VRAM_BUDGET_MB if over else "")
-	results.append({"scenario": scenario, "level": level, "fps": snappedf(fps,0.1), "worst_ms": snappedf(worst,0.1),
+		verdict = "MISS" + (" fps < %d" % MIN_FPS if under else "") + (" VRAM > %d MB" % VRAM_BUDGET_MB if over else "")
+	results.append({"scenario": scenario, "fps": snappedf(fps,0.1), "worst_ms": snappedf(worst,0.1),
 			"gpu_ms": snappedf(gpu/maxi(frames,1),0.01), "triangles": triangles, "draw_calls": draws, "vram_mb": vram,
 			"verdict": verdict})
-	print("BENCH | %-11s | %-6s | %6.1f fps | worst %5.1f ms | GPU %5.2f ms | %6.1f M triangles | %6d draw calls | VRAM %5d MB | %s" % [
-			scenario,level,fps,worst,gpu/maxi(frames,1),triangles/1e6,draws,vram,verdict])
+	print("BENCH | %-11s | %6.1f fps | worst %5.1f ms | GPU %5.2f ms | %6.1f M triangles | %6d draw calls | VRAM %5d MB | %s" % [
+			scenario,fps,worst,gpu/maxi(frames,1),triangles/1e6,draws,vram,verdict])
