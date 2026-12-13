@@ -164,41 +164,69 @@ def cast_face():
             axis=Vector((s*.66,-.75,0))
             bar("Face | jaw fastener",c,c+axis*3.5,4.5,"edge",8,.45)
 
-    # The mouth line turns slightly down at the corners. The darker return and
-    # lower lip break the face into a compressed, stern expression.
-    lip=[(-106,180),(-81,198),(-34,211),(0,208),(33,211),(80,199),(106,180),
-         (80,187),(32,197),(0,196),(-32,197),(-79,188)]
-    fitted("Face | recessed mouth",lip,"black",10,1.2)
-    fitted("Face | cast lower lip",[(-74,178),(-28,189),(26,189),(73,178),
-           (48,169),(0,163),(-45,169)],"ivory",9,.9)
-    fitted("Face | metal chin socket",[(-122,104),(-83,141),(78,141),(120,105),
-           (108,49),(69,15),(0,6),(-72,15),(-108,44)],"graphite",10)
-    for x in (-62,-21,21,62):
-        fitted("Face | vented chin bar",[(x-13,108),(x-9,123),(x+9,123),
-               (x+13,110),(x+12,43),(x+7,30),(x-10,39)],"edge",19,2)
-    fitted("Face | chin lip",[(-112,100),(-79,142),(75,142),(112,104),
-           (94,101),(66,127),(-67,127),(-92,100)],"edge",19)
+    # A dark throat behind two interlocking banks of ceramic voice vanes.
+    # The lower assembly pivots as a unit around the cheek bearings.
+    fitted("Vocoder | baffle",[(-144,219),(-81,255),(0,251),(81,255),(144,219),
+           (136,104),(94,45),(0,33),(-94,45),(-136,104)],"black",14)
+    for i in range(-5,6):
+        x=i*19
+        z=216-abs(i)**2*.81
+        fitted("Vocoder | key",[(x-8,z+16),(x+8,z+16),(x+7,z-8),
+                (x+4,z-12),(x-6,z-12)],"steel",26)
+        fitted("Mandible | key",[(x-8,z-17),(x+6,z-17),(x+8,z-39),(x-7,z-39)],"bone_shadow",27)
+        fitted("Vocoder | reed",[(x-3,184),(x+3,184),(x+3,128),(x-3,128)],"enamel",18)
+    for s in (-1,1):
+        def plate(name,outline,mat,d):
+            fitted(name,[(x*s,z) for x,z in outline],mat,d)
+        plate("Vocoder | upper guard",[(0,270),(25,281),(83,254),(140,218),
+              (122,198),(69,225),(0,230)],"bone_shadow",32)
+        plate("Vocoder | maxilla",[(0,271),(36,277),(98,245),(130,222),
+              (110,217),(63,237),(0,243)],"ivory",36)
+        plate("Face | cheek reveal",[(64,351),(104,368),(198,384),(174,323),
+              (129,266),(120,236),(88,267),(111,307)],"joint",15)
+        plate("Face | ceramic zygoma",[(66,354),(107,364),(199,390),(178,337),
+              (130,278),(108,276),(124,316)],"ivory",25)
+        plate("Face | chamfer",[(66,354),(124,316),(108,276),(91,277),(103,310)],"bone_shadow",24)
+        plate("Face | lower seam",[(62,321),(86,287),(86,276),(50,313)],"joint",13)
+        plate("Mandible | cheek link",[(146,205),(187,237),(164,121),(112,57),
+              (100,106),(131,147)],"plate",27)
+        plate("Mandible | porcelain saddle",[(132,187),(160,211),(143,127),
+              (100,83),(105,140)],"ivory",37)
+        for x,z in [(150,345),(130,149)]:
+            c=Vector((s*x,skin(s*x,z,35),z))
+            a=Vector((s*.36,-.93,0))
+            prefix="Mandible" if z<200 else "Face"
+            bar(prefix+" | collar",c-a*12,c+a*5,9,"edge",12,1)
+            bar(prefix+" | socket",c+a*4,c+a*6,5,"joint",6,.4)
+    fitted("Mandible | jaw",[(-131,171),(-94,181),(0,195),(94,181),(131,171),
+           (120,79),(77,17),(0,4),(-77,17),(-120,79)],"graphite",33)
+    fitted("Mandible | sill",[(-123,169),(-85,183),(0,192),(85,183),(123,169),
+           (97,133),(0,152),(-97,133)],"ivory",41)
+    fitted("Mandible | grille",[(-93,123),(0,140),(93,123),(68,45),(0,25),(-68,45)],"joint",41)
+    for x in range(-66,67,22):
+        h=130-abs(x)*.17
+        fitted("Mandible | heat sink",[(x-6,h),(x+6,h),(x*.79+5,42+abs(x)*.24),
+                (x*.79-5,42+abs(x)*.24)],"edge",49)
 
 
 def eye_and_optic():
-    # The natural eye is a recessed almond with a separate brow, lower lid,
-    # iris and catchlight. Their depths follow the curved face rather than a decal.
-    fitted("Eye | socket",[(43,442),(60,470),(182,493),(206,469),(180,425),
-           (134,413),(76,421)],"black",11)
-    fitted("Eye | sclera",[(60,447),(111,455),(177,467),(166,445),(137,430),
-           (107,426),(81,433)],"white",17,.7)
-    c=Vector((120,skin(120,446,18),446))
-    normal=Vector((.25,-.969,.012))
-    for name,rd,depth,mat in [("iris",13,4,"bone_shadow"),("pupil",9,6,"black")]:
-        bar("Eye | "+name,c+normal*(depth-3),c+normal*depth,rd,mat,18,.4)
-    glint=c+normal*7.5+Vector((-3.7,0,4.3))
-    bar("Eye | catchlight",glint,glint+normal,1.8,"white",10,.15)
-    fitted("Eye | upper brow return",[(35,441),(46,488),(178,512),(205,491),
-           (174,471),(75,449)],"graphite",24,2)
-    fitted("Eye | armoured brow",[(39,456),(47,495),(173,519),(199,495),
-           (171,481),(84,462)],"ivory",27,2.5)
-    fitted("Eye | lower orbital lip",[(70,423),(91,428),(126,425),(174,440),
-           (156,420),(108,411)],"ivory",16)
+    fitted("Eye | socket",[(36,445),(58,487),(182,503),(208,471),(179,420),
+           (126,400),(71,415)],"joint",18)
+    fitted("Eye | vitreous",[(55,450),(112,463),(182,475),(162,437),(134,427),
+           (107,422),(75,432)],"white",25)
+    c=Vector((115,skin(115,445,29),445))
+    normal=Vector((.22,-.975,.012))
+    for name,rd,depth,mat in [("rim",23,5,"black"),("iris",19,7,"warning"),
+                               ("limbus",15,9,"bone_shadow"),("pupil",11,11,"black")]:
+        bar("Gaze | "+name,c+normal*(depth-4),c+normal*depth,rd,mat,32,.6)
+    glint=c+normal*13+Vector((-6,0,6))
+    bar("Gaze | reflection",glint,glint+normal,4,"white",12,.3)
+    fitted("Shutter | seal",[(38,443),(43,496),(180,523),(203,496),
+           (176,471),(108,455),(71,446)],"graphite",47)
+    fitted("Shutter | brow",[(35,451),(46,501),(169,528),(205,496),
+           (176,481),(94,466)],"ivory",52)
+    fitted("Eye | orbital lip",[(60,424),(81,430),(119,419),(166,437),
+           (184,452),(167,416),(124,398),(82,408)],"bone_shadow",39)
 
     c=Vector((-129,-325,451))
     axis=Vector((-.245,-.966,.047)).normalized()
@@ -210,9 +238,15 @@ def eye_and_optic():
         ("rear socket",0,43,101,"black",12),("flanged housing",30,66,96,"steel",16),
         ("guard collar",58,81,88,"graphite",16),("insulator",76,86,74,"black",32),
         ("red annulus",84,89,68,"glow_red",32),("floating lens mount",88,94,59,"enamel",32),
-        ("dark iris",92,96,52,"black",32),("ruby glass",95,98,45,"glow_red",32),
-        ("hot center",97,100,29,"glow_core",32)]:
+        ("dark iris",92,96,52,"black",32),("focus rim",95,99,46,"steel",48),
+        ("ruby glass",99,103,41,"glow_red",48),("iris",103,105,31,"enamel",48),
+        ("hot center",105,107,21,"glow_core",48)]:
         bar("Optic | "+label,c+axis*lo,c+axis*hi,radius,mat,sides,1.1)
+    for i in range(24):
+        angle=i*pi/12
+        radial=u*cos(angle)+v*sin(angle)
+        p=c+axis*95+radial*55
+        bar("Optic | scale",p,p+axis*2,2.8 if i%3==0 else 1.3,"steel",8,.2)
     for a in (18,78,138,198,258,318):
         p=c+axis*78+(u*cos(radians(a))+v*sin(radians(a)))*82
         bar("Optic | keeper bolt",p,p+axis*4,5,"edge",6,.8)
