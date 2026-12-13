@@ -1,68 +1,109 @@
-"""Exports Keep game GLBs from Keep.blend. Nothing is saved back to Keep.blend.
+"""Exports the Keep's game files from Keep.blend. Nothing is saved back to Keep.blend.
 
-Run in headless Blender 4.5:
-  blender Keep.blend --background --python export_keep.py
-  blender Keep.blend --background --python export_keep.py -- --to-assets
+  blender Keep.blend --background --python-exit-code 1 --python build/export_keep.py -- --to-assets
 
-Exports into Blender/Buildings/Keep/export/ by default (or assets/models/ with --to-assets):
-  - buildings/keep.glb (from `keep` collection)
-  - effects/keep_death_fx.glb (from `keep_death_fx` collection)
+Without --to-assets the files go to Blender/Buildings/Keep/export/ for checking (build/check_keep.py).
 
-glTF Binary, +Y up, modifiers applied, animations as NLA tracks, no cameras or lights.
-Front gatehouse faces -Y in Blender, which becomes +Z in Godot toward the default camera.
+Before baking, the Art Deco Keep (about 205,000 triangles) is thinned for the game camera (`reduce_for_game`): flat
+faces merged, then each part collapsed to a share of its triangles. The death effect is thinned the same way. Pass
+--full-detail to skip it. The light flutes on the towers, gatehouse and roof are the owner's colour: their material is
+exported as team_color_glow, which scripts/components/team_paint.gd paints as a glow in the side's colour. The roof's
+cobalt enamel stays neutral.
+
+glTF Binary, +Y up, modifiers applied, animations as NLA tracks, no cameras or lights:
+  keep          -> buildings/keep.glb (Idle, Build, Train, LaunchBalloon, Die)
+  keep_death_fx -> effects/keep_death_fx.glb (Death)
+The gatehouse faces -Y in Blender, which becomes +Z in Godot toward the default camera.
 """
-
-from __future__ import annotations
-
+import math
 import os
 import sys
 
 import bpy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TO_ASSETS = "--to-assets" in (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
-
-if TO_ASSETS:
-    ASSETS = os.path.normpath(os.path.join(HERE, "..", "..", "..", "..", "assets", "models"))
-    KEEP_OUT = os.path.join(ASSETS, "buildings", "keep.glb")
-    FX_OUT = os.path.join(ASSETS, "effects", "keep_death_fx.glb")
+ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+if "--to-assets" in ARGS:
+    OUT = os.path.normpath(os.path.join(HERE, "..", "..", "..", "..", "assets", "models"))
+    KEEP_OUT = os.path.join(OUT, "buildings", "keep.glb")
+    FX_OUT = os.path.join(OUT, "effects", "keep_death_fx.glb")
 else:
-    OUT_DIR = os.path.normpath(os.path.join(HERE, "..", "export"))
-    KEEP_OUT = os.path.join(OUT_DIR, "keep.glb")
-    FX_OUT = os.path.join(OUT_DIR, "keep_death_fx.glb")
+    OUT = os.path.normpath(os.path.join(HERE, "..", "export"))
+    KEEP_OUT = os.path.join(OUT, "keep.glb")
+    FX_OUT = os.path.join(OUT, "keep_death_fx.glb")
+LIB = os.path.normpath(os.path.join(HERE, "..", "..", "..", "lib"))
+if LIB not in sys.path:
+    sys.path.insert(0, LIB)
+import painterly_bake
 
-lc = bpy.context.view_layer.layer_collection.children
-for child in lc:
+for child in bpy.context.view_layer.layer_collection.children:
     child.exclude = False
 for ob in bpy.data.objects:
     if ob.animation_data:
         for track in ob.animation_data.nla_tracks:
             track.mute = False
-bpy.context.scene.frame_end = 240
 bpy.context.view_layer.update()
 bpy.context.scene.frame_set(0)
 
+TEAM_MATERIAL = "Amber_Light_Flute"
+# Share of its triangles each part keeps. The small moving parts, and parts under SMALL triangles (embers, rubble
+# chips, which collapse into invalid meshes), keep all of theirs.
+ARCHITECTURE = 0.14
+FX_SHARE = 0.35
+SMALL = 400
+KEEP_WHOLE = {"portcullis", *(f"mooring_clamp_{i:02d}" for i in range(1, 5))}
 
-def export_collection(collection_name: str, target_path: str) -> None:
+
+def triangles(collection):
+    graph = bpy.context.evaluated_depsgraph_get()
+    total = 0
+    for ob in bpy.data.collections[collection].all_objects:
+        if ob.type != "MESH":
+            continue
+        mesh = ob.evaluated_get(graph).to_mesh()
+        mesh.calc_loop_triangles()
+        total += len(mesh.loop_triangles)
+        ob.evaluated_get(graph).to_mesh_clear()
+    return total
+
+
+def reduce_for_game(collection, share, planar):
+    before = triangles(collection)
+    for ob in bpy.data.collections[collection].all_objects:
+        if ob.type != "MESH" or ob.name in KEEP_WHOLE or len(ob.data.polygons) * 2 < SMALL:
+            continue
+        if ob.data.users > 1:
+            ob.data = ob.data.copy()
+        names = []
+        if planar:
+            dissolve = ob.modifiers.new("game_planar", "DECIMATE")
+            dissolve.decimate_type = "DISSOLVE"
+            dissolve.angle_limit = math.radians(2)
+            dissolve.delimit = {"MATERIAL", "UV"}
+            names.append(dissolve.name)
+        collapse = ob.modifiers.new("game_collapse", "DECIMATE")
+        collapse.ratio = share
+        collapse.use_collapse_triangulate = True
+        names.append(collapse.name)
+        with bpy.context.temp_override(object=ob, active_object=ob):
+            for name in names:
+                bpy.ops.object.modifier_apply(modifier=name)
+    print("REDUCED", collection, before, "->", triangles(collection), "triangles")
+
+
+def export(collection, target):
     bpy.ops.object.select_all(action="DESELECT")
-    col = bpy.data.collections.get(collection_name)
-    if col is None:
-        raise RuntimeError(f"Missing collection '{collection_name}' in Keep.blend")
-    objects = list(col.all_objects)
-    if not objects:
-        raise RuntimeError(f"Collection '{collection_name}' has no objects to export")
+    objects = list(bpy.data.collections[collection].all_objects)
     for ob in objects:
         ob.hide_set(False)
         ob.select_set(True)
     bpy.context.view_layer.objects.active = objects[0]
-    os.makedirs(os.path.dirname(target_path), exist_ok=True)
+    os.makedirs(os.path.dirname(target), exist_ok=True)
     bpy.ops.export_scene.gltf(
-        filepath=target_path,
+        filepath=target,
         export_format="GLB",
         use_selection=True,
         export_yup=True,
-        export_image_format="JPEG" if collection_name == "keep" else "AUTO",
-        export_jpeg_quality=89,
         export_apply=True,
         export_cameras=False,
         export_lights=False,
@@ -73,8 +114,20 @@ def export_collection(collection_name: str, target_path: str) -> None:
         export_optimize_animation_size=False,
         export_optimize_animation_keep_anim_object=True,
     )
-    print(f"EXPORTED {target_path} ({len(objects)} objects, {os.path.getsize(target_path)} bytes)")
+    print("EXPORTED", target, len(objects), "objects", os.path.getsize(target), "bytes")
 
 
-export_collection("keep", KEEP_OUT)
-export_collection("keep_death_fx", FX_OUT)
+team = bpy.data.materials.get(TEAM_MATERIAL)
+if team is None:
+    raise RuntimeError(f"Missing material '{TEAM_MATERIAL}' in Keep.blend")
+team.name = "team_color_glow"
+
+if "--full-detail" not in ARGS:
+    reduce_for_game("keep", ARCHITECTURE, planar=True)
+    reduce_for_game("keep_death_fx", FX_SHARE, planar=False)
+
+if "--no-bake" not in ARGS:
+    painterly_bake.bake_collection("keep", "keep", "knights")
+
+export("keep", KEEP_OUT)
+export("keep_death_fx", FX_OUT)

@@ -69,18 +69,18 @@ func run() -> void:
 		var painted := TeamPaint.apply(model, "player")
 		if not check(painted >= 1, "%s painted 0 team surfaces" % model_name): return
 		if model_name == "keep_model":
-			var roof := model.find_child("roof", true, false) as MeshInstance3D
+			var roof := model.find_child("roof_ziggurat", true, false) as MeshInstance3D
 			if not check(roof != null and roof.mesh != null, "Keep roof missing"): return
 			var neutral_roof := false
 			var team_inlay := false
 			for i in roof.mesh.get_surface_count():
 				var finish := roof.mesh.surface_get_material(i)
-				if finish != null and finish.resource_name == "Obsidian_Roof":
+				if finish != null and finish.resource_name == "keep_painted_pbr":
 					neutral_roof = roof.get_active_material(i) == finish
 				if finish != null and finish.resource_name in ["team_color", "team_color_glow"]:
 					team_inlay = team_inlay or roof.get_active_material(i) != finish
 			if not check(neutral_roof and team_inlay,
-					"The Keep roof should pair neutral Obsidian_Roof armor with team-painted Art Deco inlays"): return
+					"The Keep roof should pair its neutral painted enamel with team-painted Art Deco light flutes"): return
 		model.free()
 
 	# 3. Keep model clips & wreck lifecycle check.
@@ -109,8 +109,8 @@ func run() -> void:
 	if not check(keep_probe.player.assigned_animation == &"LaunchBalloon", "Keep model did not play LaunchBalloon"): return
 	var launch: AnimationPlayer = keep_probe.player
 	for i in range(1,5):
-		var claw := pad.find_child("mooring_clamp_%02d" % i, true, false) as Node3D
-		if not check(claw != null, "Keep mooring clamp %d is missing from the moving pad" % i): return
+		var claw := keep_probe.find_child("mooring_clamp_%02d" % i, true, false) as Node3D
+		if not check(claw != null and claw.global_position.y > 6.5, "Keep mooring clamp %d is missing from the rooftop dock" % i): return
 		launch.seek(0, true)
 		var latched := claw.quaternion
 		launch.seek(launch.current_animation_length * 0.5, true)

@@ -10,14 +10,14 @@ albedo_color = Color(1, 0.86, 0.5, 1)
 [node name="KeepDeathFx" type="Node3D"]
 script = ExtResource("burst")
 clip = &"Death"
-flash_path = NodePath("Model/Flash_Crown")
+flash_path = NodePath("Model/Flash_Cupola")
 light_path = NodePath("Light")
 light_energy = 5.0
 one_shot = true
 
 [node name="Model" parent="." instance=ExtResource("model")]
 
-[node name="Flash_Crown" parent="Model" index="0"]
+[node name="Flash_Cupola" parent="Model" index="0"]
 material_override = SubResource("flash_hot")
 
 [node name="Light" type="OmniLight3D" parent="."]
