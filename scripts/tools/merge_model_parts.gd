@@ -7,6 +7,12 @@ extends SceneTree
 ## - `keep` names the pieces that must stay their own nodes: the ones a script or a death clip moves, hides, recolours
 ##   or looks up by name. Everything else that is a MeshInstance3D with no children of its own is folded into its
 ##   nearest kept MeshInstance3D ancestor, one surface per material (so team paint, found by material name, still works).
+## - `fold` (default true) folds those pieces. Set it false to keep every piece and only flatten.
+## - `flatten` (default false) then turns each piece's plain-colour surfaces into one: a StandardMaterial3D with no
+##   textures, glow or transparency, whose only settings are its colour, roughness, metallic, vertex colour and sides.
+##   The colour goes into the vertex colour (sRGB, times any vertex colour it used), roughness and metallic into UV2,
+##   and one shared flat_finish shader reads them back. Team paint, glowing, see-through and textured surfaces stay
+##   their own. Pieces keep their names, so scripts and clips that look them up still find them.
 ## - Effects scenes inside the model (muzzle flashes) stay instances and are left alone.
 ## - The merged meshes are saved beside the GLB in `assets/models/units/merged/`, the scene at `out`.
 ## The source scene, the GLB and the Blender files are not changed. Run it again whenever the model changes:
@@ -15,12 +21,30 @@ const MODELS := {
 	"tank": {
 		"source": "res://scenes/models/tank_model.tscn",
 		"out": "res://scenes/models/tank_model_merged.tscn",
+		"flatten": true,
 		"keep": ["Tank_Hull","Tank_Turret","Barrel_Mount","Tank_Barrel","Turret_Hatch","Aux_Turret","Hull_Driver_Hatch",
 			"Drive_Sprocket_L","Drive_Sprocket_R","Idler_Wheel_L","Idler_Wheel_R",
 			"Track_Links_L","Track_Links_R","Road_Wheels_L","Road_Wheels_R","Return_Rollers_L","Return_Rollers_R",
 			"Neon_Headlamp_L","Neon_Headlamp_R","Neon_Sensor_Lens"],
 	},
+	"scout": {"source": "res://scenes/models/scout_model.tscn", "out": "res://scenes/models/scout_model_merged.tscn",
+		"fold": false, "flatten": true},
+	"round_table_marine": {"source": "res://scenes/models/round_table_marine_model.tscn",
+		"out": "res://scenes/models/round_table_marine_model_merged.tscn", "fold": false, "flatten": true},
+	"forester_maiden": {"source": "res://scenes/models/forester_maiden_model.tscn",
+		"out": "res://scenes/models/forester_maiden_model_merged.tscn", "fold": false, "flatten": true},
+	"warhound": {"source": "res://scenes/models/warhound_model.tscn", "out": "res://scenes/models/warhound_model_merged.tscn",
+		"fold": false, "flatten": true},
 }
+const FLAT_SHADERS := {
+	BaseMaterial3D.CULL_BACK: preload("res://assets/shaders/flat_finish_one_sided.gdshader"),
+	BaseMaterial3D.CULL_DISABLED: preload("res://assets/shaders/flat_finish_two_sided.gdshader"),
+}
+## The settings a flattened material may differ in from a new StandardMaterial3D.
+const FLAT_FREE := ["albedo_color","roughness","metallic","vertex_color_use_as_albedo","vertex_color_is_srgb","cull_mode",
+	"resource_name","resource_path","resource_local_to_scene","script"]
+var _flat_materials := {}
+var _plain_signature := {}
 const MESH_DIR := "res://assets/models/units/merged/"
 
 func _initialize() -> void: call_deferred("run")
@@ -47,10 +71,10 @@ func _in_effect(model: Node, node: Node) -> bool:
 func merge(id: String, entry: Dictionary) -> Error:
 	var model: Node3D = load(entry.source).instantiate()
 	root.add_child(model)
-	var keep: Array = entry.keep
+	var keep: Array = entry.get("keep",[])
 	var folded := 0
 	var groups := {}  # kept MeshInstance3D -> Array of [MeshInstance3D, Transform3D relative to it]
-	for node in model.find_children("*","MeshInstance3D",true,false):
+	for node in (model.find_children("*","MeshInstance3D",true,false) if entry.get("fold",true) else []):
 		if _in_effect(model,node): continue
 		if keep.has(String(node.name)):
 			if not groups.has(node): groups[node] = [[node,Transform3D.IDENTITY]]
@@ -81,6 +105,7 @@ func merge(id: String, entry: Dictionary) -> Error:
 			var tool: SurfaceTool = by_material[material]
 			tool.set_material(material)
 			tool.commit(mesh)
+		mesh = _with_lods(mesh)
 		var path := MESH_DIR+"%s_%s.res" % [id,String(target.name).to_lower()]
 		var err := ResourceSaver.save(mesh,path)
 		if err != OK: return err
@@ -92,6 +117,11 @@ func merge(id: String, entry: Dictionary) -> Error:
 				part[0].get_parent().remove_child(part[0])
 				part[0].free()
 				folded += 1
+	var flattened := 0
+	if entry.get("flatten",false):
+		for node in model.find_children("*","MeshInstance3D",true,false):
+			if _in_effect(model,node): continue
+			flattened += flatten(node as MeshInstance3D)
 	# Pieces kept as they were keep their meshes in files too, so the scene stays small text.
 	for node in model.find_children("*","MeshInstance3D",true,false):
 		if _in_effect(model,node) or node.mesh == null: continue
@@ -113,6 +143,99 @@ func merge(id: String, entry: Dictionary) -> Error:
 	var meshes := model.find_children("*","MeshInstance3D",true,false).filter(func(m): return not _in_effect(model,m))
 	var surfaces := 0
 	for m in meshes: surfaces += m.mesh.get_surface_count() if m.mesh else 0
-	print("%s: folded %d pieces; %d model pieces, %d surfaces -> %s" % [id,folded,meshes.size(),surfaces,entry.out])
+	print("%s: folded %d pieces, flattened %d surfaces; %d model pieces, %d surfaces -> %s" % [id,folded,flattened,meshes.size(),surfaces,entry.out])
 	model.free()
 	return err
+
+## A material flatten() may fold: a StandardMaterial3D set only in the FLAT_FREE settings, with one or two sides.
+func _plain(material: Material) -> bool:
+	if not (material is StandardMaterial3D) or material.resource_name.begins_with("team_color"): return false
+	var b := material as StandardMaterial3D
+	if not FLAT_SHADERS.has(b.cull_mode): return false
+	var key := b.cull_mode
+	if not _plain_signature.has(key):
+		var fresh := StandardMaterial3D.new()
+		fresh.cull_mode = key
+		_plain_signature[key] = _signature(fresh)
+	return _signature(b) == _plain_signature[key]
+
+func _signature(material: StandardMaterial3D) -> String:
+	var out := []
+	for p in material.get_property_list():
+		if p.usage & PROPERTY_USAGE_STORAGE and not FLAT_FREE.has(p.name): out.append("%s=%s" % [p.name,material.get(p.name)])
+	return ",".join(out)
+
+## Folds the piece's plain-colour surfaces into one per side setting; returns how many surfaces went.
+func flatten(piece: MeshInstance3D) -> int:
+	var source := piece.mesh as ArrayMesh
+	if source == null or piece.material_override != null or source.get_blend_shape_count() > 0: return 0
+	var flat := {}  # cull mode -> Array of surface arrays
+	var plain_count := 0
+	for s in source.get_surface_count():
+		if _plain(piece.get_active_material(s)) and source.surface_get_primitive_type(s) == Mesh.PRIMITIVE_TRIANGLES:
+			var arrays := source.surface_get_arrays(s)
+			if arrays[Mesh.ARRAY_TEX_UV2] != null: return 0
+			plain_count += 1
+	if plain_count < 2: return 0
+	var mesh := ArrayMesh.new()
+	var kept := []
+	var weights := SurfaceTool.SKIN_4_WEIGHTS
+	for s in source.get_surface_count():
+		var material := piece.get_active_material(s)
+		if source.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS: weights = SurfaceTool.SKIN_8_WEIGHTS
+		if not (_plain(material) and source.surface_get_primitive_type(s) == Mesh.PRIMITIVE_TRIANGLES):
+			kept.append([s,material])
+			continue
+		var b := material as StandardMaterial3D
+		var arrays := source.surface_get_arrays(s)
+		var count: int = (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		var colours := PackedColorArray()
+		colours.resize(count)
+		var finish := PackedVector2Array()
+		finish.resize(count)
+		var own = arrays[Mesh.ARRAY_COLOR]
+		var base := b.albedo_color.srgb_to_linear()
+		for i in count:
+			var c := base
+			if b.vertex_color_use_as_albedo and own != null:
+				var v: Color = own[i]
+				c = base*(v.srgb_to_linear() if b.vertex_color_is_srgb else v)
+			colours[i] = Color(c.r,c.g,c.b,1.0).linear_to_srgb()
+			finish[i] = Vector2(b.roughness,b.metallic)
+		arrays[Mesh.ARRAY_COLOR] = colours
+		arrays[Mesh.ARRAY_TEX_UV2] = finish
+		if not flat.has(b.cull_mode): flat[b.cull_mode] = []
+		flat[b.cull_mode].append([arrays,source.surface_get_format(s)])
+	for cull in flat:
+		var tool := SurfaceTool.new()
+		tool.set_skin_weight_count(weights)
+		for part in flat[cull]:
+			var one := ArrayMesh.new()
+			one.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,part[0],[],{},part[1] & ~Mesh.ARRAY_FORMAT_BLEND_SHAPE_MASK | Mesh.ARRAY_FORMAT_COLOR | Mesh.ARRAY_FORMAT_TEX_UV2)
+			tool.append_from(one,0,Transform3D.IDENTITY)
+		if not _flat_materials.has(cull):
+			var material := ShaderMaterial.new()
+			material.shader = FLAT_SHADERS[cull]
+			material.resource_name = "flat_finish"
+			_flat_materials[cull] = material
+		tool.set_material(_flat_materials[cull])
+		tool.commit(mesh)
+	for entry in kept:
+		var arrays := source.surface_get_arrays(entry[0])
+		mesh.add_surface_from_arrays(source.surface_get_primitive_type(entry[0]),arrays,[],{},source.surface_get_format(entry[0]) & ~Mesh.ARRAY_FORMAT_BLEND_SHAPE_MASK)
+		mesh.surface_set_material(mesh.get_surface_count()-1,entry[1])
+		mesh.surface_set_name(mesh.get_surface_count()-1,source.surface_get_name(entry[0]))
+	mesh = _with_lods(mesh)
+	piece.mesh = mesh
+	for s in mesh.get_surface_count(): piece.set_surface_override_material(s,null)
+	return plain_count - flat.size()
+
+## Gives a rebuilt mesh simpler versions for the distance again, as the import gave the pieces it came from
+## (docs/PERFORMANCE.md); without them a merged model draws every triangle at any zoom.
+func _with_lods(mesh: ArrayMesh) -> ArrayMesh:
+	var importer := ImporterMesh.new()
+	for s in mesh.get_surface_count():
+		importer.add_surface(mesh.surface_get_primitive_type(s),mesh.surface_get_arrays(s),[],{},mesh.surface_get_material(s),
+			mesh.surface_get_name(s),mesh.surface_get_format(s) & ~Mesh.ARRAY_FORMAT_BLEND_SHAPE_MASK)
+	importer.generate_lods(25.0,60.0,[])
+	return importer.get_mesh()

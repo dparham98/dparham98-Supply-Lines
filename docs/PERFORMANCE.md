@@ -108,6 +108,15 @@ Added 2026-11-22, starting with the Tank.
   - Folded in: the aprons, skirts, axle caps, headlamp housings, rear deck and turret ring into the hull; the visor, optics, service housing, vents and shoulder plates into the turret; the muzzle brake into the barrel; the roof gun's bearing into the hatch; its barrel into the roof gun.
 - **Looks.** Rendered from four sides in both teams' paint, the merged Tank matches the original pixel for pixel.
 - **Measured.** About 200 Tanks fighting, camera on them: 21.5 fps unmerged, 30.9 fps merged (mean from 10 s on).
+- **Flattening** (added 2026-12-13). A model's plain-colour surfaces can also become one surface per piece.
+  - A plain-colour surface is a StandardMaterial3D with no textures, glow or transparency, set only in its colour, roughness, metallic, vertex colour and sides.
+  - Its colour goes into the mesh's vertex colours, its roughness and metallic into UV2. One shared shader, `assets/shaders/flat_finish_one_sided.gdshader` (or `_two_sided`), reads them back with a StandardMaterial3D's defaults.
+  - Team paint, glowing, see-through and textured surfaces keep their own materials. Every piece keeps its name and node, so skinned pieces still follow their bones and scripts still find them.
+  - An entry turns it on with `"flatten": true`; `"fold": false` keeps every piece and only flattens.
+  - The rebuilt meshes get simpler versions for the distance again (as the import gave them), or the army would draw two and a half times the triangles.
+- **Flattened models,** which the game's unit scenes now use: the Tank (also folded; 20 pieces, 26 surfaces), the Scout (25 pieces, 102 → 48 surfaces), the Round Table Marine (51 → 10), the Forester Maiden (109 → 52) and the Warhound (60 → 29).
+  - Rendered from three sides in the same pose, each matches its original within 0.02 mean colour difference (edges and distance shading); side by side they look the same.
+  - The original model scenes stay, and the source of each merge. The faction preview still shows the original Round Table Marine; run the tool again after any change to a model.
 
 ## Model budgets
 
@@ -124,7 +133,8 @@ Added 2026-12-13, after the Model detail setting was tried and removed (`SETTING
 - **Scenarios:**
   - `map`: the map alone.
   - `deforesters`: 80 Deforesters.
-  - `army`: 80 mixed units (20 Deforesters, 10 Scouts, 10 Tanks, 20 Round Table Marines, 10 Forester Maidens, 10 Warhounds).
+  - `army`: 80 mixed units (20 Deforesters, 10 Scouts, 10 Tanks, 20 Round Table Marines, 10 Forester Maidens, 10 Warhounds), from the model scenes the game uses.
+  - `army_unmerged`: the same army from the models as exported, to show what merging saves.
   - `buildings`: the Keep, Dragon Yard, Hydro Dam, Chapterhouse, Barracks, Tank Factory, Depot and Foundry.
 - **Budgets,** on the reference machine (RTX 5070 Ti, 1600 × 900): a crowd runs at 60 fps or more, and video memory stays within 2 GB. A scenario under its budget prints `MISS`.
 
@@ -134,10 +144,11 @@ Measured on 2026-12-13, shadows High, MSAA 4×, two runs:
 |---|---|---|---|---|
 | Map only | 262–272 fps | 1.6 M | 846 | 553 MB |
 | 80 Deforesters | 111 | 30 M | 1,327 | 1,393 MB |
-| Mixed army of 80 | 56 **MISS** | 10 M | 10,705 | 874 MB |
+| Mixed army of 80 | 88 | 9.9 M | 4,705 | 875 MB |
+| Same army, unmerged | 56–58 **MISS** | 10 M | 10,600 | 877 MB |
 | Eight buildings | 200 | 1.8 M | 1,963 | 595 MB |
 
-- **The mixed army misses.** It makes about 10,700 draw calls a frame while the GPU takes under 5 ms: the cost is the number of model pieces and materials, not triangles. The fix is the merging below.
+- **The mixed army** made about 10,700 draw calls a frame while the GPU took under 5 ms: the cost was the number of model pieces and materials, not triangles. Flattening its models (Merged models above) cut that to 4,700 and lifted it from 57 to 88 fps.
 - **The Deforesters** draw their simpler versions at a distance (PR #286); drawn whole they ran at 76 fps.
 - Video memory stays well within budget. Most of the Deforesters' (about 840 MB over the map) is the Deforester's full-resolution model.
 
@@ -145,8 +156,8 @@ Measured on 2026-12-13, shadows High, MSAA 4×, two runs:
 
 The remaining cost is mostly the unit models: their pieces, and drawing them.
 
-- **Merge the other models** with `merge_model_parts.gd` (the mixed army misses its frame-rate budget on draw calls; Model budgets above): the Motorcycle (38 pieces), Scout (25), Deforester (24), Grenadier (18) and Drone (15). The skinned figures need their own handling: their pieces follow bones. Each needs its kept pieces worked out and a check that it looks the same.
-- **Fewer materials:** the merged Tank still has 52 surfaces, one per material in each kept piece. Fewer, shared materials (a texture atlas) would cut that further, but that is work on the Blender files.
+- **Flatten the other models** with `merge_model_parts.gd`: the Grenadier (117 surfaces), Motorcycle (113), Azure Dragon (301), Grail Sentinel (54), Questing Marine (30) and Drone (34). Each needs a check that it looks the same.
+- **Fewer materials:** flattened models keep one surface per glowing, see-through, textured or team-paint material in each piece. Fewer, shared materials (a texture atlas) would cut that further, but that is work on the Blender files.
 - **Shadows:**
   - The sun's shadows reach 340 m with 4 cascades, and units off screen are drawn into them.
   - Fewer cascades or a shorter reach would cut drawing a lot, but it changes the look. A graphics-quality setting may be the right home for it.

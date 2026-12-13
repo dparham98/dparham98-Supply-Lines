@@ -27,7 +27,7 @@ func run() -> void:
 	game.get_node("Entities/Units").add_child(unit); unit.set_process(false)
 	for frame in range(3): await process_frame
 	var model = unit.get_node("Visuals/Model")
-	if not check(model.scene_file_path == "res://scenes/models/scout_model.tscn","Scout still uses the prototype"): return
+	if not check(model.scene_file_path == "res://scenes/models/scout_model_merged.tscn","Scout still uses the prototype"): return
 	model.set_process(false)
 	unit.get_node("Visuals").rotation.y = deg_to_rad(-150)
 	var rig = game.get_node("CameraRig")
