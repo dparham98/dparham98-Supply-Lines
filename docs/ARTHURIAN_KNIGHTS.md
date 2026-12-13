@@ -29,7 +29,7 @@ same day it was moved onto its own branch from main and merged onto main's newer
 - It has no Depot Truck strip.
 - A Forester Maiden builds it.
 
-**Or by air (Round 3):** a Keep's Found Keep (P) sends a Sky-Pavilion that unfolds into a new Keep and a Forester Maiden on land the side has explored (`docs/ROUND3_SKY_PAVILION.md`).
+**Or by air (Round 3):** a Keep's Found Keep (P) sends a Sky-Pavilion that sets down a part-built Keep site, for a Forester Maiden to finish, on land the side has explored (`docs/ROUND3_SKY_PAVILION.md`).
 
 ## Units
 

@@ -20,11 +20,19 @@ var energy_paid := 0
 ## Whether the player was warned that builders stopped here for want of resources (docs/SHORTFALL_WARNINGS.md).
 ## Cleared when the build goes on, so each stall is told once.
 var stall_told := false
+## Set down part built by a Sky-Pavilion (docs/ROUND3_SKY_PAVILION.md), with the rest of its materials on the site.
+var set_down := false
+## The founding frame a Sky-Pavilion leaves on its site (docs/SKY_PAVILION_MODEL.md): the saved model stood there.
+@export var set_down_scene: PackedScene
+## How much of the build was already in the frame when it was set down. The building's own model starts from
+## nothing there and goes up over the rest of the work, round the frame.
+var set_down_from := 0.0
 ## How close a vehicle or worker must get to the plan's centre to use the site.
 var dropoff_range := 3.0
 ## Rally points set while it is still being built (docs/RALLY_POINTS.md); the finished building takes them.
 var rally_points: Array[Dictionary] = []
 const Rally = preload("res://scripts/production/rally.gd")
+const TeamPaint = preload("res://scripts/components/team_paint.gd")
 ## Whether the building it becomes trains units (plan_spec's makes_units).
 func makes_units() -> bool:
 	return spec.get("makes_units",false)
@@ -125,15 +133,16 @@ func receive(material: StringName, amount: int) -> int:
 	refresh_label()
 	return accepted
 ## Puts `amount` of `material` on the site: onto a pile of that kind inside the footprint, or a new pile on a free
-## footprint cell.
-func pile_up(material: StringName, amount: int) -> void:
+## footprint cell, or at `at` (a Marker3D, whose facing it takes) when one is given.
+func pile_up(material: StringName, amount: int, at: Node3D = null) -> void:
 	for node in site_stores():
 		if node.is_in_group("material_piles") and node.resource_kind == material:
 			node.add(amount)
 			return
 	var pile = network.game.pile_scene.instantiate()
 	pile.material_kind = str(material); pile.amount = amount
-	pile.position = pile_point()
+	pile.position = pile_point() if at == null else Vector3(at.global_position.x,global_position.y,at.global_position.z)
+	if at != null: pile.rotation.y = at.global_rotation.y
 	network.game.get_node("Entities/Resources").add_child(pile,true)
 ## The footprint cell nearest the centre without a pile on it, else the centre.
 func pile_point() -> Vector3:
@@ -243,6 +252,10 @@ func progress_fraction() -> float:
 	for material in materials():
 		total += materials()[material]; done += added.get(material,0)
 	return 1.0 if total == 0 else float(done)/total
+## How far up the building's model stands: the work done, or on a set-down site the work done since it was set down.
+func shown_fraction() -> float:
+	if not set_down: return progress_fraction()
+	return clampf((progress_fraction()-set_down_from)/(1.0-set_down_from),0.0,1.0)
 ## A building model with a construction clip stands on the site and goes up with the work
 ## (docs/BARRACKS_MODEL.md). It is the building's own saved model scene; others show only the grid.
 func _add_site_model() -> void:
@@ -255,6 +268,23 @@ func _add_site_model() -> void:
 	model.name = "Model"
 	model.position = Vector3($Visuals/Grid.position.x,0,$Visuals/Grid.position.z)
 	$Visuals.add_child(model)
+## Makes this the site a Sky-Pavilion set down: `built` of the work is already in the founding frame, which stands
+## where the pavilion lowered it (`placed`, its model's place and facing). The frame came by air, so there is no
+## fence round it. Returns the frame, whose WoodPile and IronPile markers are where the loose materials rode.
+func stand_set_down(built: float, placed: Transform3D) -> Node3D:
+	set_down = true
+	set_down_from = clampf(built,0.0,0.95)
+	var fence := get_node_or_null("Visuals/Site")
+	if fence != null: fence.free()
+	# The frame's apron and the piles on it are ankle high: the grid lies under them, not over.
+	$Visuals/Grid.position.y = 0.03
+	if set_down_scene == null: return null
+	var frame := set_down_scene.instantiate() as Node3D
+	frame.name = "SetDown"
+	$Visuals.add_child(frame)
+	frame.global_transform = Transform3D(placed.basis.orthonormalized(),Vector3(placed.origin.x,global_position.y,placed.origin.z))
+	TeamPaint.apply(frame,team)
+	return frame
 ## The fence, lamps and site board round the footprint: the saved site scene for this footprint size.
 func _add_site_fence() -> void:
 	var size: Vector2i = spec.size
@@ -357,9 +387,9 @@ func refresh_label() -> void:
 		$Label.text = "PLAN · %s · %d E / %d I\n%s" % [spec.title,spec.energy,spec.iron,state]
 		return
 	var cost_line := "%d E / %d I" % [spec.energy,spec.iron] if spec.get("food",0) == 0 and spec.get("wood",0) == 0 else _cost_summary()
-	$Label.text = "PLAN · %s · %s\n%s\n%s" % [spec.title,cost_line,site_text(),state]
+	$Label.text = "%s · %s · %s\n%s\n%s" % ["SKY-PAVILION SITE" if set_down else "PLAN",spec.title,cost_line,site_text(),state]
 	var model := get_node_or_null("Visuals/Model")
-	if model != null: model.show_construction(progress_fraction())
+	if model != null: model.show_construction(shown_fraction())
 	var shown := site_state()
 	var tint := TINT_WAITING
 	if shown == &"building": tint = TINT_BUILDING

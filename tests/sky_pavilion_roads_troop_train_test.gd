@@ -6,8 +6,10 @@ extends SceneTree
 # - Forward Railhead: 30 iron, 4 x 4, only beside friendly track. A Knights train carries the 6 Food crates and
 #   6 Marines out to one beyond the Keep's range, sets the crates down round it and lets the Marines off there.
 # - Sky-Pavilion (docs/ROUND3_SKY_PAVILION.md): Found Keep (P) charters one for 50 W / 50 I / 45 F and 1 housing. It
-#   flies only to land the side has explored, unfolds there into an empty Keep with a Forester Maiden, and on a site
-#   blocked by the time it lands sets down 2 Wood and 2 Iron crates and the Maiden instead.
+#   flies only to land the side has explored and sets down a Keep site that is half built, with the rest of its
+#   Wood and Iron on it; a worker finishes it into an empty Keep. It brings no Forester Maiden and frees its housing.
+#   On a site blocked by the time it lands it sets down 2 Wood and 2 Iron crates. A Keep built from a plan gives
+#   no Maiden either.
 # - Supply Balloon manifest: Launch balloon opens the Load tiles as a manifest of up to 4 crates from the Keep's
 #   stock (Food, Wood, Iron, Coal); the balloon carries them to explored land out of sight. With no manifest set
 #   it still takes the crates packed beside the Keep.
@@ -295,15 +297,39 @@ func pavilion() -> bool:
 	pavilion.command_move(keep.global_position)
 	if not check(pavilion.move_goal.distance_to(Vector3(site.x,0,site.z)) < 0.01,"It takes no orders"): return false
 	if not check(await fly(pavilion),"It should land and be gone"): return false
+	if not check(get_nodes_in_group("keeps").size() == keeps,"It stands no Keep by itself"): return false
+	var set_down: Node3D = null
+	for plan in get_nodes_in_group("construction_plans"):
+		if plan.team == "player" and plan.kind == &"keep" and flat(plan.global_position,site) < 6.0: set_down = plan
+	if not check(set_down != null and set_down.set_down,"It sets down a Keep site"): return false
+	if not check(set_down.added.get(&"wood",0) == 25 and set_down.added.get(&"iron",0) == 25 and set_down.progress_percent() == 50,"The site is half built: %s" % set_down.added): return false
+	if not check(set_down.on_site(&"wood") == 25 and set_down.on_site(&"iron") == 25 and set_down.materials_covered(),"The rest of its Wood and Iron lies on the site"): return false
+	# What it leaves is what it carried: the founding frame, no fence, and the two piles in front of the frame. The Keep's
+	# own model has not started, and goes up over the rest of the work.
+	var frame := set_down.get_node_or_null("Visuals/SetDown") as Node3D
+	if not check(frame != null and set_down.get_node_or_null("Visuals/Site") == null,"The site shows the frame it was given, and no fence"): return false
+	if not check(flat(frame.global_position,site) < 1.6,"The frame stands where the pavilion came down"): return false
+	if not check(is_zero_approx(set_down.shown_fraction()),"The Keep's own model hasn't started: %s" % set_down.shown_fraction()): return false
+	var lying := 0
+	for pile in get_nodes_in_group("material_piles"):
+		if flat(pile.global_position,frame.global_position) < 2.6 and flat(pile.global_position,frame.global_position) > 1.8: lying += 1
+	if not check(lying == 2,"The Wood and the Iron lie on the frame's apron: %d" % lying): return false
+	set_down.work(null,5)
+	if not check(is_equal_approx(set_down.shown_fraction(),0.1),"A tenth of the remaining work shows a tenth of the Keep: %s" % set_down.shown_fraction()): return false
+	if not check(maidens("player").size() == before,"It brings no Forester Maiden"): return false
+	if not check(KnightHousing.used(self,"player") == housed,"Its housing is freed"): return false
+	# A worker finishes it into an empty Keep, and no Maiden comes with it.
+	for i in range(8):
+		if is_instance_valid(set_down) and not set_down.finished: set_down.work(null,25)
+	await process_frame
 	var founded: Node3D = null
 	for node in get_nodes_in_group("keeps"):
 		if node.team == "player" and node != keep and Vector2(node.global_position.x-site.x,node.global_position.z-site.z).length() < 6.0: founded = node
-	if not check(founded != null and get_nodes_in_group("keeps").size() == keeps+1,"It unfolds into a Keep at the site"): return false
+	if not check(founded != null and get_nodes_in_group("keeps").size() == keeps+1,"Finished, the site is a Keep"): return false
 	if not check(founded.stockpile.amount(&"food") == 0 and founded.stockpile.amount(&"wood") == 0 and founded.stockpile.amount(&"iron") == 0,"The new Keep starts empty"): return false
-	var now := maidens("player")
-	if not check(now.size() == before+1 and now.any(func(m): return m.global_position.distance_to(founded.global_position) < 14.0),"A Forester Maiden stands at its gate"): return false
-	if not check(KnightHousing.used(self,"player") == housed+1,"Its housing passes to the Maiden"): return false
-	# The next one finds its site taken by the time it lands: 2 Wood and 2 Iron crates and the Maiden instead.
+	for i in range(10): await process_frame
+	if not check(maidens("player").size() == before and KnightHousing.used(self,"player") == housed,"The finished Keep gives no Forester Maiden"): return false
+	# The next one finds its site taken by the time it lands: 2 Wood and 2 Iron crates instead, and no Maiden.
 	var second = null
 	for d in [60.0,80.0,100.0,120.0]:
 		for angle in range(0,360,20):
@@ -318,9 +344,16 @@ func pavilion() -> bool:
 	if not check(flying.size() == 1,"The second one lifts off"): return false
 	pavilion = flying[0]
 	pavilion.set_process(false)
-	var blocker: Node3D = network.found_keep(second,"player")
-	if not check(blocker != null,"A Keep should stand on the second site first"): return false
-	await process_frame
+	# A Keep built there from a plan in the meantime takes the site. It gives no Maiden either.
+	var manual: Node3D = network.queue_plan(second,&"keep",null,false,false,"player")
+	if not check(manual != null,"A Keep plan should go on the second site first"): return false
+	manual.pile_up(&"wood",50)
+	manual.pile_up(&"iron",50)
+	for i in range(8):
+		if is_instance_valid(manual) and not manual.finished: manual.work(null,25)
+	for i in range(10): await process_frame
+	if not check(get_nodes_in_group("keeps").size() == keeps+2,"The planned Keep should be built"): return false
+	if not check(maidens("player").size() == before,"A Keep built from a plan gives no Forester Maiden"): return false
 	keeps = get_nodes_in_group("keeps").size()
 	before = maidens("player").size()
 	if not check(await fly(pavilion),"The second one should land and be gone"): return false
@@ -329,7 +362,7 @@ func pavilion() -> bool:
 	for crate in get_nodes_in_group("supply_crates"):
 		if crate.team == "player" and flat(crate.global_position,second) < 16.0 and crate.amount == 25: dropped[crate.resource_kind] = dropped.get(crate.resource_kind,0)+1
 	if not check(dropped.get(&"wood",0) == 2 and dropped.get(&"iron",0) == 2,"A blocked site gets 2 Wood and 2 Iron crates: %s" % dropped): return false
-	if not check(maidens("player").size() == before+1,"And a Forester Maiden"): return false
+	if not check(maidens("player").size() == before,"And no Forester Maiden"): return false
 	return true
 ## Distance on the ground, ignoring height.
 func flat(a: Vector3, b: Vector3) -> float:
