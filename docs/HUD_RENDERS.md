@@ -47,7 +47,7 @@ Add ids after `--` to render only those, for example `-- tank depot`.
 | land_mine | `land_mine.tscn`, arming | lay_mine |
 | foundry, forge | their scenes (docs/FOUNDRY_MODEL.md, docs/FORGE_MODEL.md) | build_foundry, build_forge |
 | **Arthurian Knights** | | |
-| keep | `keep.tscn` (timber and iron, PR #142) | build_keep |
+| keep | `keep.tscn` (Art Deco, PR #284) | build_keep |
 | chapterhouse | `chapterhouse.tscn` (the Academy, 2026-11-29; it replaced the Marine armory yard) | build_chapterhouse |
 | farm | `farm.tscn` (the vineyard) | build_farm |
 | house | `house.tscn` | build_house |
