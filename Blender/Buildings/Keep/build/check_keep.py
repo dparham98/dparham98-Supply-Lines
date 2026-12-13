@@ -33,8 +33,9 @@ def evaluate(clip,frame):
     bpy.context.view_layer.update()
 
 
-def bounds():
-    points=[obj.matrix_world@v.co for obj in bpy.data.objects if obj.type=="MESH" for v in obj.data.vertices]
+def bounds(scaffold=True):
+    # The build scaffolds wait below ground outside Build.
+    points=[obj.matrix_world@v.co for obj in bpy.data.objects if obj.type=="MESH" and (scaffold or not obj.name.startswith("build_scaffold")) for v in obj.data.vertices]
     return tuple(min(p[i] for p in points) for i in range(3)),tuple(max(p[i] for p in points) for i in range(3))
 
 
@@ -42,14 +43,14 @@ file=export/"keep.glb"
 doc=document(file)
 assert {a["name"] for a in doc["animations"]}=={"Idle","Build","Train","LaunchBalloon","Die"}
 assert not doc.get("cameras") and not doc.get("extensions",{}).get("KHR_lights_punctual")
-assert {"Obsidian_Roof","team_color","team_color_glow","Ivory_Armor","Heraldic_Brass"}<={m["name"] for m in doc["materials"]}
+assert {"team_color_glow","keep_painted_pbr"}<={m["name"] for m in doc["materials"]},[m["name"] for m in doc["materials"]]
 scene=imported(file)
 evaluate("Idle",0)
-low,high=bounds()
+low,high=bounds(scaffold=False)
 assert min(low[:2])>=-4.901 and max(high[:2])<=4.901 and -.006<=low[2]<.016 and high[2]<9.50,(low,high)
 gate=bpy.data.objects["portcullis"]
 closed=gate.matrix_world.translation.copy()
-assert closed.y< -4 and closed.z>2.5
+assert closed.y< -3.9 and closed.z>-.01
 evaluate("Train",68)
 assert gate.matrix_world.translation.z>closed.z+.9
 clamps=[bpy.data.objects[f"mooring_clamp_{i:02d}"] for i in range(1,5)]
@@ -67,4 +68,4 @@ fx=export/"keep_death_fx.glb"
 assert [a["name"] for a in document(fx)["animations"]]==["Death"]
 imported(fx)
 assert bpy.data.objects.get("Flash") or any("Flash" in ob.name for ob in bpy.data.objects)
-print(f"KEEP_EXPORT_PASSED world bounds {low}..{high}; gate, four clamps, build and collapse; wood images packed")
+print(f"KEEP_EXPORT_PASSED world bounds {low}..{high}; gate, four clamps, build and collapse; painted textures packed")

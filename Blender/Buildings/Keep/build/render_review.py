@@ -40,7 +40,7 @@ want = args[1:] if (args and not args[0].startswith(("turnaround", "compare", "c
     ]
 )
 os.makedirs(OUT, exist_ok=True)
-CONCEPT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "References", "ArthurianCivilian", "Keep_timber_and_iron_concept.png"))
+CONCEPT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "References", "ArthurianCivilian", "Keep_ArtDeco_concept.png"))
 
 scene = bpy.context.scene
 scene.render.engine = "CYCLES"

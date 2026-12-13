@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://mdfc0klor2hk"
-path="res://.godot/imported/keep_Heart_Oak_grain.jpg-1f8ce3e9aef5f4bce7eae814520bb016.ctex"
+uid="uid://cnsaqbdcatgbo"
+path="res://.godot/imported/keep_painted_albedo.jpg-c3792899c9b23ba34ed3b8abe767c684.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "bc54f9891e2d7e87c89a45695e034170"
+"md5": "cdc50812f125f0cf18efd2adc7ff2349"
 }
 
 [deps]
 
-source_file="res://assets/models/buildings/keep_Heart_Oak_grain.jpg"
-dest_files=["res://.godot/imported/keep_Heart_Oak_grain.jpg-1f8ce3e9aef5f4bce7eae814520bb016.ctex"]
+source_file="res://assets/models/buildings/keep_painted_albedo.jpg"
+dest_files=["res://.godot/imported/keep_painted_albedo.jpg-c3792899c9b23ba34ed3b8abe767c684.ctex"]
 
 [params]
 

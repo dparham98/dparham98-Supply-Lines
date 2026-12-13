@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dmciljsd10l71"
-path="res://.godot/imported/keep_Smoked_Oak_grain.jpg-796fb46ca18c429e967b21f1e48dba53.ctex"
+uid="uid://bbvt6v61rdps1"
+path="res://.godot/imported/keep_painted_orm.png-249e97328064408e9a9270a77c5953f9.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "adb7389554894a1a3e1bf5b360156f7f"
+"md5": "b4f1cd9583b447c7c78599e5c78412fb"
 }
 
 [deps]
 
-source_file="res://assets/models/buildings/keep_Smoked_Oak_grain.jpg"
-dest_files=["res://.godot/imported/keep_Smoked_Oak_grain.jpg-796fb46ca18c429e967b21f1e48dba53.ctex"]
+source_file="res://assets/models/buildings/keep_painted_orm.png"
+dest_files=["res://.godot/imported/keep_painted_orm.png-249e97328064408e9a9270a77c5953f9.ctex"]
 
 [params]
 
