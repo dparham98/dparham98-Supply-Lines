@@ -1,6 +1,6 @@
 # Rail tile grid and track shape study
 
-Status: study, 2026-12-14. `scripts/rails/rail_grid.gd` exists but is **not wired into the router yet**, and has no equivalence test against `RailNetwork.cells_for` / `ground_clear`. The lattice router is unchanged. The disk plan (`docs/RAIL_DISKS_PLAN.md`) is kept as history; this work optimises the lattice system instead.
+Status: 2026-12-14. Built and tested: cached tile footprints, connected regions, and the flat-array search (below). Not changed: the track scenes and art, forks, and who calls the router. The disk plan (`docs/RAIL_DISKS_PLAN.md`) is kept as history; this work optimises the lattice system instead.
 
 ## What the grid does
 
@@ -47,10 +47,38 @@ What it shows:
 
 Limits of the study: one map, 40 pairs, a goal reached when a piece's far end is inside the ring (the router checks along the piece), no forks, no joining to laid track. It says which shapes are worth trying in the real router, not that one is right.
 
-## Suggested next steps
+## What was built (all in `scripts/rails/`, tested by `tests/rail_grid_test.gd` and the existing rail suites)
 
-1. Keep the search piece at L4.8 and an odd radius; try W2.4 as the track bed's footprint width (the mesh can stay 3 m wide). L4.8 R12.0 W2.4 is no worse than today and, in this one run, about 15 % cheaper (timings are single runs).
-2. Draw the track with smaller modules than the piece the search uses: a MultiMesh of short modules along a piece, cut to length, costs one draw call a piece whatever the module size. Search cost follows the search piece, not the module.
-3. Wire `RailGrid` footprints into `cells_for`/`ground_clear`, so the search and laid piece agree and the retry loop can go; add an equivalence test against the current functions on Two Lakes.
-4. Label connected open regions, so a walled-in or unreachable mine is turned down at once.
-5. Replace the router's Dictionary states and Array heap with the flat arrays the study uses, then measure again before thinking about C++ or a worker thread.
+1. **Cached footprints** (`RailNetwork.cells_for`; the old rule stays as `cells_for_geometric`). A piece's tiles are looked up by kind, facing and where its start sits in a tile, so the search and the laid piece always agree and `unfit_moves` finds nothing. The bed's side edges are half-open, so a 3 m bed always covers 3 tiles across; before, a centre line on a tile edge took 4 tiles or 2 depending on float noise (498 of 960 pieces tested had such an edge tile). A lookup costs about 15-25 us against about 1100-2000 us.
+2. **Connected regions** (`RailGrid`, used by the router's `_hopeless`). A bed always covers the 2x2 tiles round its centre line, so a centre line runs through corners where four open-terrain tiles meet. Two places with no chain of such corners between them can never be joined, and no search is run. It labels the map on a worker thread at load (about 0.45 s), joins forest cleared later, and only counts terrain, so it never turns down a path that exists. On Two Lakes it turns down exactly the four mines nothing reaches (Mine09-12), at about 3 ms each instead of 1.8-2.3 s.
+3. **Flat-array search** (`RailRouter`): states, costs, parents and the open set are packed arrays stamped by search epoch, with the same heap order, so every route is the same as before (same pieces, same states expanded). Each state's tile, phase and the goal and cursor distances are worked out once for its three moves.
+
+## Timings, Depot to each of the 20 Two Lakes mines (`tests/rail_grid_baseline_bench.gd`, one machine, single runs)
+
+| | all 20 mines | farthest reachable mine (13317 states) |
+| --- | --- | --- |
+| Before | 12.9 s | 727 ms |
+| Regions | 4.9 s | 608 ms |
+| Flat arrays | 4.0 s | 480 ms |
+
+A search now costs about 35 us a state. Measured on the farthest mine: the footprint check is about 18 us of that, the heap about 4 us, the tile and world maths about 1 us, and the rest is GDScript loop overhead. So the heap and the Dictionary states were not the cost; the footprint check is.
+
+## Track shape in the real router (`tests/rail_shape_bench.gd`; shapes set in memory only, no scene changed)
+
+| Shape (straight, radius, bed) | mines reached | iron a route | states a route | ms a mine | pieces a route |
+| --- | --- | --- | --- | --- | --- |
+| today 4.8 / 12.0 / 3.0 | 16 of 20 | 631 | 5856 | 186 | 37.7 |
+| 4.8 / 12.0 / 2.4 | 16 | 623 | 5331 | 183 | 37.1 |
+| **6.0 / 15.0 / 2.4** | 16 | 623 | 2916 | 133 | 29.2 |
+| 6.0 / 15.0 / 3.0 | 16 | 636 | 3010 | 143 | 29.0 |
+| 3.6 / 9.0 / 3.0 | 16 | 633 | 10400 | 285 | 48.2 |
+| 4.8 / 7.2 / 3.0 | 14 | 629 | 7014 | 333 | 43.9 |
+
+The mine count is the ceiling (the four unreachable mines); the iron a route costs hardly changes with the shape. A 6 m straight with a 15 m curve halves the states and takes about 30 % less time than today at the same reach; 3.6 m pieces cost half as much again for nothing; a tight 7.2 m curve loses mines the study had found. Changing the real track would also change the visible pieces, fork length (three straights), the trains' fit and the glb models, which is art and design scope, not done here.
+
+## Next steps, in the order I'd take them
+
+1. **Smaller modules for drawing, not for searching.** Keep the search piece (6 m with 15 m curves if the art can follow) and draw each as a MultiMesh of short modules cut to length: one draw call a piece whatever the module.
+2. **Bit-packed tile rows for the footprint check.** Keep, per tile row, one bit set for "read" and one for "open", so a move's check is a few masked word compares instead of 30-70 tile reads. That should take the 18 us to about 5 us; GDScript only.
+3. **A persistent open mask kept up to date by tile changes**, with the search run on a worker thread against a copy. This is what would take the search off the main thread, but it needs every writer of a tile's occupied, buildable, field or rail state to report it (`terrain_grid.gd`, the build code, `RailNetwork.register`), so it is a decision for you, not a quiet change. Laying already re-checks the real ground, so a stale mask could only waste a plan, not lay bad track.
+4. **C++** only if the searches above are still too slow after 2 and 3: the footprint loop is the natural thing to move, as a small isolated class.
