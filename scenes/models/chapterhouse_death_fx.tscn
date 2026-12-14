@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/components/burst_effect.gd" id="burst"]
+[ext_resource type="Script" path="res://scripts/components/depot_destruction_vfx.gd" id="vfx"]
 [ext_resource type="PackedScene" path="res://assets/models/effects/chapterhouse_death_fx.glb" id="model"]
 
 [sub_resource type="StandardMaterial3D" id="flash_hot"]
@@ -17,8 +18,12 @@ one_shot = true
 
 [node name="Model" parent="." instance=ExtResource("model")]
 
-[node name="Flash_Spire" parent="Model" index="22"]
+[node name="Flash_Spire" parent="Model" index="0"]
 material_override = SubResource("flash_hot")
+
+[node name="VolumetricVfx" type="Node3D" parent="."]
+script = ExtResource("vfx")
+preset = "academy"
 
 [node name="Light" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.8, 0)
