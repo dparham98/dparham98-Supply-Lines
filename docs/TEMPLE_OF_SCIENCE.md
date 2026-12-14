@@ -20,7 +20,7 @@ All the figures are provisional.
 - **Paying.** Research pays from the Depot the Temple picks, as factories do (`payer_for`): the Depot it has while that Depot can pay, else the nearest covering Depot that can.
 - **Model.** `scenes/models/temple_of_science_model.tscn` is the armoured observatory temple, `assets/models/buildings/temple_of_science.glb`, in the `Visuals` slot (docs/TEMPLE_OF_SCIENCE_MODEL.md).
 
-  While research runs, the armillary turns and the orb brightens (`scripts/components/temple_model.gd`, `show_research`). The construction site shows the plain plan grid, since the model has no construction clip.
+  While research runs, the model plays its looping Research clip (`scripts/components/research_rig.gd`, `show_research`). The construction site plays its Build clip, and a destroyed Temple plays Die with its plasma-overload death effect.
 
 ## Research
 

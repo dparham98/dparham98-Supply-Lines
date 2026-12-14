@@ -11,7 +11,7 @@ const MODELS := {
 	# The Yangtze dam keeps its three glass finishes as their own glossy materials on four parts (docs/HYDRO_DAM_MODEL.md).
 	"hydro_dam": {"team": true, "clips": ["Idle", "Build", "Die", "Run"], "flat": 24},
 	"tank_factory": {"team": false, "clips": ["Idle", "Build", "Die", "Produce"]},
-	"temple_of_science": {"team": true, "clips": []},
+	"temple_of_science": {"team": true, "clips": ["Idle", "Build", "Die", "Research"]},
 	# Batch 2. The train scene holds the cargo car's model, whose baked material carries the car's name.
 	"iron_mine": {"clips": []},
 	"portal_mine": {"clips": []},
