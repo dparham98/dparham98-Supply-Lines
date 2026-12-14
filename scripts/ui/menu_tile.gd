@@ -4,8 +4,8 @@ extends Button
 ## and the title brightens. Its parts are saved in the scene (Glow, Art, Title); this only animates them.
 const LIFT := 1.07
 const SECONDS := 0.14
-@export var title_color := Color(0.95,0.7,0.3)
-@export var lit_title_color := Color(1,0.9,0.66)
+@export var title_color := Color(0.45,0.87,0.95)
+@export var lit_title_color := Color(0.82,0.98,1)
 var lit := false
 var _tween: Tween
 func _ready() -> void:
@@ -32,3 +32,7 @@ func _update(instant := false) -> void:
 	_tween.tween_property($Glow,"modulate:a",glow,SECONDS)
 	_tween.tween_property($Art,"scale",lift,SECONDS)
 	_tween.tween_property($Title,"modulate",title,SECONDS)
+
+## MenuLook.recolour has changed the title colours: show them.
+func recoloured(_look: Resource) -> void:
+	_update(true)

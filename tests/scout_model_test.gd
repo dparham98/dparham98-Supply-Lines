@@ -30,7 +30,7 @@ func run() -> void:
 	var unit := actor("scout","player",origin)
 	await process_frame
 	var model = unit.get_node("Visuals/Model")
-	if not check(model.scene_file_path == "res://scenes/models/scout_model.tscn" and model.has_method("set_motion"),"Scout does not use the animated model"): return
+	if not check(model.scene_file_path == "res://scenes/models/scout_model_merged.tscn" and model.has_method("set_motion"),"Scout does not use the animated model"): return
 	model.set_process(false)
 	var player: AnimationPlayer = model.player
 	for clip in ["idle","run"]:

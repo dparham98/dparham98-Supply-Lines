@@ -1,0 +1,28 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://scripts/ui/menu_frame.gd" id="frame_script"]
+[ext_resource type="Texture2D" path="res://assets/ui/menu_look/teal/tile_frame.png" id="tile_frame"]
+[node name="MenuFrame" type="Control"]
+editor_description = "The menu look's frame (docs/MENU_LOOK.md): thin glass edges with bright corner brackets, one nine-patch. A faction card sets cyborgs_frame and knights_frame, and faction_card.gd picks one with `style`. MenuLook.recolour swaps the frames for the player's menu colour."
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("frame_script")
+frame = ExtResource("tile_frame")
+[node name="Patch" type="NinePatchRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("tile_frame")
+draw_center = false
+patch_margin_left = 40
+patch_margin_top = 40
+patch_margin_right = 40
+patch_margin_bottom = 40

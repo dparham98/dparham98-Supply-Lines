@@ -2,10 +2,9 @@ extends SubViewportContainer
 ## A faction's unit on a pedestal, for the side being set up in the main menu (docs/MAIN_MENU.md): the Cyborgs show
 ## the Deforester and the Arthurian Knights the Round Table Marine. Both models are saved in
 ## scenes/ui/faction_preview.tscn; this only chooses which one shows, colours the ring and the rim light, sways the
-## turntable and plays a flourish now and then (the Deforester revs its chainsaw or fires its pistol, the Marine fires
-## a shot). `random` and `unknown` (an opponent not found yet) cycle the two models as dark silhouettes. Dragging with
-## the left button turns the model.
-const MuzzleFlash := preload("res://scenes/models/round_table_muzzle_fx.tscn")
+## turntable and plays a flourish now and then: the Deforester revs its chainsaw or fires its pistol, the
+## Marine inspects his carbine (his Inspect clip) and goes back to holding it at rest. `random` and `unknown` (an
+## opponent not found yet) cycle the two models as dark silhouettes. Dragging with the left button turns the model.
 const RANDOM := &"random"
 const UNKNOWN := &"unknown"
 ## The model each faction shows and its accent colour. A faction missing here shows the Deforester.
@@ -15,7 +14,8 @@ const FACTIONS := {
 }
 const MODELS: Array[String] = ["Deforester","Marine"]
 const SILHOUETTE := Color(0.05,0.05,0.06)
-const MARINE_SOCKET := "Rig/Marine_Rig/Skeleton3D/MuzzleSocket"
+## The Marine's flourish: looking his carbine over (Blender/Characters/RoundTableMarine/animate_round_table_marine_inspect.py).
+const INSPECT := &"Inspect"
 ## A faction id from MatchSetup.FACTIONS, or `random` or `unknown`.
 @export var faction: StringName = &"cyborgs": set = set_faction
 ## Degrees the model is turned from facing the camera: positive looks to the right of the screen.
@@ -37,7 +37,6 @@ var _dragging := false
 var _next_flourish := 1.2
 var _flourishes := 0
 var _rev_left := 0.0
-var _shot_in := -1.0
 var _cycle_left := 0.0
 @onready var turntable: Node3D = %Turntable
 @onready var rim: OmniLight3D = %Rim
@@ -67,21 +66,23 @@ func _apply() -> void:
 func _show(model_name: String) -> void:
 	if model_name != shown:
 		_rev_left = 0.0
-		_shot_in = -1.0
 	shown = model_name
 	for each in MODELS: model(each).visible = each == model_name
-## The unit shows off: the Deforester alternates revving its chainsaw and firing its pistol; the Marine fires a shot.
+## The unit shows off: the Deforester alternates revving its chainsaw and firing its pistol; the Marine looks his carbine over and
+## holds it at rest again (the clip ends on his rest pose).
 func flourish() -> void:
 	_next_flourish = flourish_every
 	if cycling() or still or not is_inside_tree(): return
 	var animator := model()
 	if animator == null: return
 	_flourishes += 1
-	if shown == "Deforester" and _flourishes % 2 == 1:
-		_rev_left = 2.0
+	if shown == "Marine":
+		animator.play_action(INSPECT)
+		return
+	if _flourishes % 2 == 1:
+		_rev_left = 2.4
 		return
 	animator.play_action(&"shoot")
-	if shown == "Marine": _shot_in = animator.shot_lead()
 func _process(delta: float) -> void:
 	if not is_visible_in_tree() or still: return
 	_time += delta
@@ -97,22 +98,8 @@ func _process(delta: float) -> void:
 	if _next_flourish <= 0.0: flourish()
 	if _rev_left > 0.0:
 		_rev_left -= delta
-		model().set_motion(&"rev")
-	if _shot_in >= 0.0:
-		_shot_in -= delta
-		if _shot_in < 0.0: _muzzle_flash()
-## The Marine's muzzle flash, at the muzzle socket along the barrel, as round_table_marine.gd shows it in a match.
-func _muzzle_flash() -> void:
-	var marine := model("Marine")
-	var socket := marine.get_node_or_null(MARINE_SOCKET) as BoneAttachment3D
-	if socket == null: return
-	var skeleton := socket.get_parent() as Skeleton3D
-	socket.transform = skeleton.get_bone_global_pose(socket.get_bone_idx())
-	var flash: Node3D = MuzzleFlash.instantiate()
-	socket.add_child(flash)
-	var forward: Vector3 = marine.gun_direction()
-	if forward.length_squared() > 0.000001:
-		flash.look_at(flash.global_position+forward,Vector3.RIGHT if absf(forward.y) > 0.99 else Vector3.UP)
+		# The work clip at its usual pace: two swings of the saw in 2.5 s, its teeth running.
+		model().set_motion(&"work",2.5)
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		_dragging = event.pressed

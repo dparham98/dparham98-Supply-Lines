@@ -5,8 +5,9 @@ extends SceneTree
 # first. The sandbox clears the East start and switches its AI off. Spectating switches on the West AI, lifts the
 # fog for the view and leaves the HUD only inspecting. The pause menu's Main menu goes back to the menu. Choosing the
 # Knights puts a Keep and two Forester Maidens at the West start in place of the Cyborg start.
+# The menu's background is a looping clip (a placeholder over Two Lakes), never the first map's picture.
 # The menu opens on its front screen, whose tiles (and their keys) open VS AI, the ladder, custom games and the options;
-# Esc goes back. Your side's card shows the Deforester for the Cyborgs and the Round Table Marine for the Knights. The
+# Esc goes back. Your side's card shows the Deforester for the Cyborgs (revving its chainsaw, then firing its pistol) and the Round Table Marine for the Knights (inspecting his carbine). The
 # ladder searches without finding anyone, its faction locked while it does, and Practice vs AI plays the queued faction.
 # Custom games list no lobbies; a hosted lobby waits on an open slot and starts with the computer or a closed slot, and
 # the menu opens on the screen a match was started from.
@@ -52,6 +53,18 @@ func menu_opened() -> Control:
 func select(option: OptionButton, index: int) -> void:
 	option.select(index)
 	option.item_selected.emit(index)
+## The background: a muted clip that loops over its poster, covering the screen, and not the first map's picture
+## anywhere in the menu (docs/MAIN_MENU.md, The background).
+func check_background(menu: Control) -> bool:
+	var background: Control = menu.get_node("%Background")
+	var video: VideoStreamPlayer = background.get_node("%Video")
+	if not check(video.stream is VideoStreamTheora and video.loop and video.volume_db <= -60.0,"The menu's background loops a muted clip"): return false
+	if not check(background.playing(),"The clip plays behind the front screen"): return false
+	if not check(background.get_node("%Poster").texture != null,"A poster shows under the clip"): return false
+	if not check(video.size.x >= background.size.x-1 and video.size.y >= background.size.y-1 and is_equal_approx(video.size.x/video.size.y,background.video_aspect),"The clip covers the screen in its own shape: %s on %s" % [video.size,background.size]): return false
+	for node in menu.find_children("*","TextureRect",true,false):
+		if not check(node.texture == null or node.texture.resource_path != "res://assets/maps/source_map.png","No part of the menu shows the first map: %s" % node.get_path()): return false
+	return true
 ## The front screen and the screens its tiles open, each one's card, the ladder's search and the lobbies.
 func check_screens(menu: Control) -> bool:
 	if not check(menu.screen == "Front" and menu.get_node("%Front").visible and not menu.get_node("%Skirmish").visible,"The menu opens on its front screen"): return false
@@ -73,17 +86,31 @@ func check_screens(menu: Control) -> bool:
 	var card: Control = menu.get_node("%SkirmishCard")
 	var preview: Control = card.preview()
 	if not check(preview.shown == "Deforester" and preview.model("Deforester").is_visible_in_tree() and not preview.model("Marine").visible,"The Cyborgs' card shows the Deforester"): return false
+	# The card names the faction only, not its unit.
+	if not check(card.get_node("%FactionName").text == "CYBORGS" and not card.get_node("%Detail").visible,"The card should name only the faction: '%s'" % card.get_node("%Detail").text): return false
 	select(menu.get_node("%PlayerFaction"),1)
-	if not check(preview.shown == "Marine" and preview.model("Marine").is_visible_in_tree() and not preview.model("Deforester").visible and card.get_node("%Frame/Knights").visible,"The Knights' card shows the Round Table Marine, in the Knights' frame"): return false
-	# Its flourish: the Marine fires a shot, with its muzzle flash.
+	if not check(preview.shown == "Marine" and preview.model("Marine").is_visible_in_tree() and not preview.model("Deforester").visible and card.get_node("%Frame").shown() == card.get_node("%Frame").knights_frame,"The Knights' card shows the Round Table Marine, in the Knights' frame"): return false
+	# Its flourish: the Marine looks his carbine over, and the clip ends on his rest pose, where he holds.
 	preview.flourish()
-	if not check(preview.model().acting(),"The Marine should fire a shot"): return false
-	preview._process(0.3)
-	if not check(preview.model().get_node(preview.MARINE_SOCKET).get_child_count() == 1,"The Marine's shot should show its muzzle flash"): return false
+	var marine: Node3D = preview.model()
+	if not check(marine.acting() and marine.current_clip() == preview.INSPECT,"The Marine should inspect his carbine: %s" % marine.current_clip()): return false
+	var inspect: Animation = marine.player.get_animation(preview.INSPECT)
+	if not check(inspect.length > 2.0 and not marine.player.has_animation(&"Rest"),"The Inspect clip should be a few seconds long, back to the rest pose"): return false
+	var skeleton: Skeleton3D = marine.skeleton
+	var hand := skeleton.find_bone("hand.R")
+	marine.player.seek(inspect.length,true)
+	var ends_at: Transform3D = skeleton.get_bone_global_pose(hand)
+	var rest: Transform3D = skeleton.get_bone_global_rest(hand)
+	if not check(ends_at.origin.distance_to(rest.origin) < 0.001 and ends_at.basis.get_rotation_quaternion().angle_to(rest.basis.get_rotation_quaternion()) < 0.01,"The Inspect clip should end on the rest pose"): return false
+	marine.player.seek(1.0,true)
+	if not check(skeleton.get_bone_global_pose(hand).origin.y > rest.origin.y+0.03,"Midway the carbine should be raised"): return false
 	select(menu.get_node("%PlayerFaction"),0)
-	if not check(preview.shown == "Deforester" and card.get_node("%Frame/Cyborgs").visible,"Back to the Cyborgs, the Deforester"): return false
+	if not check(preview.shown == "Deforester" and card.get_node("%Frame").shown() == card.get_node("%Frame").cyborgs_frame,"Back to the Cyborgs, the Deforester"): return false
+	# Chosen, the Deforester revs its chainsaw, then fires its pistol.
 	preview._process(0.1)
-	if not check(preview.model().motion() == &"rev","Chosen, the Deforester revs its chainsaw"): return false
+	if not check(preview.model().motion() == &"work","Chosen, the Deforester revs its chainsaw"): return false
+	preview.flourish()
+	if not check(preview.model().acting(),"Next, the Deforester fires its pistol"): return false
 	menu.get_node("%ModeSpectate").button_pressed = true
 	if not check(card.side == "WEST AI","Spectating, the card is the West AI's"): return false
 	menu.get_node("%ModeAI").button_pressed = true
@@ -93,6 +120,7 @@ func check_screens(menu: Control) -> bool:
 	var you: Control = menu.get_node("%LadderYou")
 	var them: Control = menu.get_node("%LadderOpponent")
 	if not check(you.preview().shown == "Deforester" and you.preview().model("Deforester").is_visible_in_tree() and them.preview().cycling() and them.get_node("%Unknown").visible,"Queuing as the Cyborgs shows the Deforester against an unknown opponent"): return false
+	if not check(not you.get_node("%Detail").visible and them.get_node("%Detail").visible and them.get_node("%Detail").text == "Not searching","Your card names only your faction; the opponent's says it isn't being searched for"): return false
 	menu.get_node("%LadderKnights").button_pressed = true
 	if not check(menu.ladder_faction == &"arthurian_knights" and you.preview().shown == "Marine" and you.preview().model("Marine").is_visible_in_tree(),"Queuing as the Knights shows the Round Table Marine"): return false
 	menu.get_node("%LadderRandom").button_pressed = true
@@ -154,6 +182,7 @@ func run() -> void:
 	var menu := await open_menu()
 	if not check(menu != null and menu.name == "MainMenu","The menu should open"): return
 	if not check(menu.mode == "ai" and menu.get_node("%ModeAI").button_pressed,"The menu starts on one AI opponent"): return
+	if not check_background(menu): return
 	if not await check_screens(menu): return
 	# The factions: Cyborgs first, chosen; the Knights open on both rows, since the Knights AI plays them.
 	for name in ["PlayerFaction","EnemyFaction"]:

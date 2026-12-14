@@ -4,7 +4,7 @@ The owner's note from 2026-11-29: add a loading screen, even if the start takes 
 
 ## What it does
 
-**Start match** on the menu, and **Restart** in the pause menu or the HUD, now show a loading screen. It has the menu's look: the title, the match ("Two Lakes · You (Cyborgs) vs 1 AI (Cyborgs)"), a bar and a line saying what it's doing. The match begins only once the slow first-time work is done behind it:
+**Start match** on the menu, and **Restart** in the pause menu or the HUD, now show a loading screen. It has the menu's look, over the menu background's poster (the clip is off, docs/MAIN_MENU.md): the title, the match ("Two Lakes · You (Cyborgs) vs 1 AI (Cyborgs)"), a bar and a line saying what it's doing. The match begins only once the slow first-time work is done behind it:
 
 1. **Loading the map:** the map's files load on a worker thread, so the screen keeps drawing. Before, the menu froze for the whole load. On a Restart, the old match is paused behind the screen meanwhile.
 2. **Building the map:** the map is built. This is one long frame, behind the screen.

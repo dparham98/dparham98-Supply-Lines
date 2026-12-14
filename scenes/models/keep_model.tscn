@@ -7,7 +7,7 @@
 [node name="KeepModel" type="Node3D"]
 script = ExtResource("rig_script")
 print_clip = &"Train"
-print_spawn_seconds = 1.67
+print_spawn_seconds = 2.2
 death_fx_scene = ExtResource("death_fx")
 
 [node name="Rig" parent="." instance=ExtResource("rig")]
