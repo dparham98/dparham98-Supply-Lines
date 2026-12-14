@@ -1,5 +1,5 @@
-"""Export RoundTableMarine.blend -> assets/models/units/round_table_marine.glb
-and render a matching 860x1000 transparent studio bust portrait -> assets/ui/portraits/round_table_marine.png.
+"""Export RoundTableMarine.blend -> assets/models/units/round_table_marine.glb.
+The animated portrait and matching still are built separately by build/pack.py.
 
 Run headlessly from the repo root:
   blender --background Blender/Characters/RoundTableMarine/RoundTableMarine.blend --python Blender/Characters/RoundTableMarine/export_round_table_marine.py
@@ -226,7 +226,9 @@ def main():
         rig = bpy.data.objects["Marine_Rig"]
     print_muzzle_diagnostics(rig)
     export_glb(rig)
-    render_portrait(rig)
+    # Preserve the matching lakeside still when exporting the updated rig.
+    if "Portrait_Inspect" not in bpy.data.actions:
+        render_portrait(rig)
 
 
 if __name__ == "__main__":

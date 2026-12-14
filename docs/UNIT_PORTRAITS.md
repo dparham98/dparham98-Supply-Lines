@@ -20,10 +20,9 @@ The Grail Sentinel uses an 860 × 1000 transparent bust. The HUD fits the entire
 blender -b Blender/Characters/GrailSentinel/GrailSentinel.blend -P Blender/Characters/GrailSentinel/render_sentinel.py -- portrait assets/ui/portraits/grail_sentinel.png
 ```
 
-The Round Table Marine and Questing Marine also use 860 × 1000 transparent Blender studio busts (`assets/ui/portraits/round_table_marine.png` and `assets/ui/portraits/questing_marine.png`), exported alongside their GLBs:
+The Questing Marine uses an 860 × 1000 transparent Blender studio bust exported alongside its GLB. The Round Table Marine's still comes from its animated portrait scene below.
 
 ```text
-blender -b Blender/Characters/RoundTableMarine/RoundTableMarine.blend -P Blender/Characters/RoundTableMarine/export_round_table_marine.py
 blender -b Blender/Characters/QuestingMarine/QuestingMarine.blend -P Blender/Characters/QuestingMarine/export_questing_marine.py
 ```
 
@@ -41,12 +40,13 @@ Asked for on 2026-12-01: the Deforester's portrait cycles through three clips, s
 
 ## The Round Table Marine's animated portrait
 
-- **Clips:** `idle`, `talking`, and `rifle` (hefting and checking the rifle), each 30 frames at 10 fps (3 s) on a `9:16` Two Lakes & Keep backdrop (`assets/ui/portraits/source/clips/round_table_marine/anchor.png`), generated with identical first and last frames so loops and transitions match seamlessly (`blend_seconds = 0.1`).
+- The [Blender portrait rig](../Blender/Characters/RoundTableMarine/README.md) supplies `idle`, `talking` and `rifle` from Rest, Portrait_Command and Portrait_Inspect. All three return to the same pose at frame 72. The 720 × 854 masters use frames 0–71 at 24 fps. The HUD samples 30 frames at 10 fps with a 0.1 s transition.
+- The scene uses a packed lakeshore backdrop rendered with the game's Keep. The 1080 × 1281 still at `assets/ui/portraits/round_table_marine.png` matches `source/clips/round_table_marine/anchor.png` and shows Rest at frame 0.
 - **Resource:** `assets/ui/portraits/round_table_marine_clips.tres` references `round_table_marine_idle.webp`, `round_table_marine_talking.webp`, and `round_table_marine_rifle.webp` in `assets/ui/portraits/clips` (2160 × 2135 VRAM-compressed sheets of 360 × 427 frames).
 - **Pack new unit clips** from MP4/GIF loops with `scripts/tools/pack_portrait_clips.py`:
 
 ```text
-python scripts/tools/pack_portrait_clips.py --id round_table_marine --idle assets/ui/portraits/source/clips/round_table_marine/round_table_marine_idle.mp4 --special talking=assets/ui/portraits/source/clips/round_table_marine/round_table_marine_talking.mp4 --special rifle=assets/ui/portraits/source/clips/round_table_marine/round_table_marine_rifle.mp4 --crop-y-frac 0.16 --blend 0.1
+python scripts/tools/pack_portrait_clips.py --id round_table_marine --idle assets/ui/portraits/source/clips/round_table_marine/round_table_marine_idle.mp4 --special talking=assets/ui/portraits/source/clips/round_table_marine/round_table_marine_talking.mp4 --special rifle=assets/ui/portraits/source/clips/round_table_marine/round_table_marine_rifle.mp4 --crop-y-frac 0 --blend 0.1
 ```
 
 ## The Azure Dragon's animated portrait
