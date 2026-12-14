@@ -174,7 +174,7 @@ func run() -> void:
 		for key in range(12):
 			var move_xf: Transform3D = router._moves[key].transform
 			move_xf.origin += router.world(point)
-			var cells: Array[Vector2i] = rails.cells_for(router.MOVES[key%3].kind,move_xf)
+			var cells: Array[Vector2i] = rails.cells_for(router._kind_of[key],move_xf)
 			var expected: bool = rails.ground_clear(cells) and not cells.any(func(c): return shut.has(c))
 			var low := Vector2i(1000000,1000000)
 			var high := -low

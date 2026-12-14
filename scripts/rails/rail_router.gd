@@ -7,6 +7,21 @@ extends RefCounted
 const DIRECTIONS := [Vector3(1,0,0),Vector3(0,0,1),Vector3(-1,0,0),Vector3(0,0,-1)]
 ## The moves from a state: the piece, which of its ends joins, and the end it leaves by.
 const MOVES := [{kind = "straight", join = 0, leave = 1},{kind = "curve", join = 0, leave = 1},{kind = "curve", join = 1, leave = 0}]
+## The eight-heading router (docs/RAIL_GRID.md, Curves), when the network's `eight_headings` is on: headings every 45
+## degrees. An axis heading moves by a straight or a turn45 (left or right); a diagonal heading by a diagonal straight
+## or a turn45 run from its far end (the piece from a diagonal back to an axis heading). 90-degree curves are left
+## out unless `eight_curves` is set (they buy no iron: the study found two 45-degree pieces turn 90 degrees as well).
+const DIRECTIONS8 := [Vector3(1,0,0),Vector3(0.70710678,0,0.70710678),Vector3(0,0,1),Vector3(-0.70710678,0,0.70710678),Vector3(-1,0,0),Vector3(-0.70710678,0,-0.70710678),Vector3(0,0,-1),Vector3(0.70710678,0,-0.70710678)]
+var eight := false
+var eight_curves := false
+## Headings, and move slots a heading, for the mode; a move's key is heading*_m+slot, and `_valid` marks the slots a
+## heading uses. `_kind_of` is each key's piece kind.
+var _h := 4
+var _m := 3
+var _key_count := 12
+var _directions: Array = DIRECTIONS
+var _kind_of: Array[String] = []
+var _valid := PackedByteArray()
 ## Upper bound on states expanded before the search gives up.
 var max_expansions := 60000
 ## The bound for a search through a cursor point, which runs again as the cursor moves: on Two Lakes no open path
@@ -52,26 +67,51 @@ func _init(rail_network) -> void:
 	for p in range(1,51):
 		var span: float = p*step/ground.tile_size
 		if absf(span-roundf(span)) < 0.001: period = p; break
-	for heading in range(4):
-		for m in range(MOVES.size()):
-			var move: Dictionary = MOVES[m]
-			var xf: Transform3D = network.transform_for(move.kind,Vector3.ZERO,DIRECTIONS[heading],move.join)
+	eight = bool(network.get("eight_headings"))
+	eight_curves = bool(network.get("eight_curves"))
+	_h = 8 if eight else 4
+	_m = 5 if eight else 3
+	_key_count = _h*_m
+	_directions = DIRECTIONS8 if eight else DIRECTIONS
+	_kind_of.resize(_key_count)
+	_valid.resize(_key_count)
+	_valid.fill(0)
+	for heading in range(_h):
+		var slots := _slot_defs(heading)
+		for m in range(_m):
+			if slots[m] == null: continue
+			var move: Dictionary = slots[m]
+			_valid[heading*_m+m] = 1
+			_kind_of[heading*_m+m] = move.kind
+			var xf: Transform3D = network.transform_for(move.kind,Vector3.ZERO,_directions[heading],move.join)
 			var out: Dictionary = network._world_end(move.kind,xf,move.leave)
 			var piece: Node3D = network.probe(move.kind)
 			var samples: Array[Vector3] = []
 			var length: float = piece.length()
 			for i in range(17): samples.append(xf*piece.local_point(length*i/16.0))
-			_moves[heading*3+m] = {delta = Vector2i(roundi(out.position.x/step),roundi(out.position.z/step)), heading = _heading_of(out.out), length = length, samples = samples, transform = xf, extent = _extent(samples)}
-			_max_extent = maxf(_max_extent,_moves[heading*3+m].extent)
+			var delta := Vector2i(roundi(out.position.x/step),roundi(out.position.z/step))
+			if (Vector2(delta)*step-Vector2(out.position.x,out.position.z)).length() > 0.05: push_error("Move %s from heading %d does not land on the lattice: %s" % [move.kind,heading,out.position])
+			_moves[heading*_m+m] = {delta = delta, heading = _heading_of(out.out), length = length, samples = samples, transform = xf, extent = _extent(samples)}
+			_max_extent = maxf(_max_extent,_moves[heading*_m+m].extent)
+## The move slots of a heading: {kind, join, leave} or null for a slot it does not use (see `_m`).
+func _slot_defs(heading: int) -> Array:
+	if not eight: return [MOVES[0],MOVES[1],MOVES[2]]
+	var axis := heading%2 == 0
+	return [
+		{kind = "straight" if axis else "diagonal", join = 0, leave = 1},
+		MOVES[1] if axis and eight_curves else null,
+		MOVES[2] if axis and eight_curves else null,
+		{kind = "turn45_left", join = 0 if axis else 1, leave = 1 if axis else 0},
+		{kind = "turn45_right", join = 0 if axis else 1, leave = 1 if axis else 0}]
 ## How far a move's centre line reaches from its start, across the ground.
 static func _extent(samples: Array[Vector3]) -> float:
 	var far := 0.0
 	for sample in samples: far = maxf(far,Vector2(sample.x,sample.z).length())
 	return far
-static func _heading_of(direction: Vector3) -> int:
+func _heading_of(direction: Vector3) -> int:
 	var best := 0
-	for i in range(4):
-		if (DIRECTIONS[i] as Vector3).dot(direction) > (DIRECTIONS[best] as Vector3).dot(direction): best = i
+	for i in range(_h):
+		if (_directions[i] as Vector3).dot(direction) > (_directions[best] as Vector3).dot(direction): best = i
 	return best
 ## World position of a lattice point.
 func world(point: Vector2i) -> Vector3:
@@ -82,7 +122,7 @@ func _cell(position: Vector3) -> Vector2i:
 ## The cells a move from `point` covers, as offsets from the start cell, worked out once per lattice phase.
 func _move_cells(point: Vector2i, key: int) -> Array:
 	var phase := Vector2i(posmod(point.x,period),posmod(point.y,period))
-	var id := (phase.x*period+phase.y)*12+key
+	var id := (phase.x*period+phase.y)*_key_count+key
 	if not _cells.has(id):
 		_move_offsets(phase,key,id)
 	return _cells[id]
@@ -91,7 +131,7 @@ func _move_cells(point: Vector2i, key: int) -> Array:
 func _move_offsets(phase: Vector2i, key: int, id: int) -> void:
 	var origin := world(phase)
 	var move: Dictionary = _moves[key]
-	var kind: String = MOVES[key%3].kind
+	var kind: String = _kind_of[key]
 	var xf: Transform3D = move.transform
 	xf.origin += origin
 	var base := _cell(origin)
@@ -119,7 +159,7 @@ var blocked := {}
 func _move_clear(point: Vector2i, key: int) -> bool:
 	if not forbidden.is_empty() and forbidden.has(Vector3i(point.x,point.y,key)): return false
 	var phase := Vector2i(posmod(point.x,period),posmod(point.y,period))
-	var id := (phase.x*period+phase.y)*12+key
+	var id := (phase.x*period+phase.y)*_key_count+key
 	if not _indices.has(id): _move_offsets(phase,key,id)
 	var entry: Array = _indices[id]
 	var base := _cell(world(point))
@@ -196,13 +236,13 @@ func _hopeless(starts: Array, goal: Dictionary, via) -> bool:
 	var grid = network.grid
 	if grid != null and grid.regions_ready():
 		var reach_cells: Array = _disc(goal.centre,goal.reach+1.5) if goal.get("states",{}).is_empty() else []
-		for key in goal.get("states",{}): reach_cells.append(_cell(world(Vector2i((key/4)/4000-1000,(key/4)%4000-1000))))
+		for key in goal.get("states",{}): reach_cells.append(_cell(world(Vector2i((key/_h)/4000-1000,(key/_h)%4000-1000))))
 		if not grid.cells_can_join(start_cells,reach_cells): return true
 	var goal_cells: Array = []
 	var states: Dictionary = goal.get("states",{})
 	if states.is_empty(): goal_cells = _disc(goal.centre,goal.reach)
 	for key in states:
-		var packed: int = key/4
+		var packed: int = key/_h
 		goal_cells.append(_cell(world(Vector2i(packed/4000-1000,packed%4000-1000))))
 	var start_key = "s%s:%d" % [starts[0][0],starts.size()] if not starts.is_empty() else null
 	var goal_key := "g%s:%.2f:%d" % [goal.centre,goal.reach,states.size()]
@@ -275,7 +315,9 @@ func _touches(point: Vector2i, key: int, centre: Vector3, reach: float) -> bool:
 ## planner lays can then be joined.
 const CLASS := 0
 const OFF_CLASS_COST := 12.0
-static func class_of(point: Vector2i, heading: int) -> int:
+func class_of(point: Vector2i, heading: int) -> int:
+	# Eight headings mix the classes: a diagonal moves one step each way, flipping both, so no line is stuck in one.
+	if eight: return CLASS
 	var flip := 1 if heading%2 == 0 else 0
 	return posmod(point.x+flip,2)*2+posmod(point.y+flip,2)
 ## Every lattice state inside a ring: [point, heading, null, cost] for each heading. `cost` is what starting there
@@ -290,7 +332,7 @@ func ring_starts(centre: Vector3, reach: float, prefer_class := false) -> Array:
 			var point := centre_point+Vector2i(dx,dz)
 			var at := world(point)
 			if Vector2(at.x-centre.x,at.z-centre.z).length() > reach: continue
-			for heading in range(4): starts.append([point,heading,null,OFF_CLASS_COST if prefer_class and class_of(point,heading) != CLASS else 0.0])
+			for heading in range(_h): starts.append([point,heading,null,OFF_CLASS_COST if prefer_class and class_of(point,heading) != CLASS else 0.0])
 	return starts
 ## The lattice point at `position`, or null when it is not on the lattice (track laid off it cannot be joined).
 func lattice_point(position: Vector3):
@@ -375,19 +417,21 @@ func _search(job: Dictionary, until: int) -> Dictionary:
 		expanded += 1
 		last_expanded = expanded
 		var passed := (key&1) == 1
-		var heading := (key>>1)&3
-		var cell := key>>3
+		var rest := key>>1
+		var heading := rest%_h
+		var cell := rest/_h
 		var point := Vector2i(cell/_dim-_origin,cell%_dim-_origin)
 		var g := _g[key]
 		# Worked out once for the state's three moves: where it starts, the tile it starts in, its lattice phase, and
 		# whether the goal ring or the cursor point is near enough for any move to touch it.
 		var origin := world(point)
 		var base := _cell(origin)
-		var phase_base := (posmod(point.x,period)*period+posmod(point.y,period))*12
+		var phase_base := (posmod(point.x,period)*period+posmod(point.y,period))*_key_count
 		var near_goal := states.is_empty() and Vector2(origin.x-goal.x,origin.z-goal.z).length() <= reach+_max_extent
 		var near_via := via != null and not passed and Vector2(origin.x-via.x,origin.z-via.z).length() <= step+_max_extent
-		for m in range(3):
-			var move_key := heading*3+m
+		for m in range(_m):
+			var move_key := heading*_m+m
+			if _valid[move_key] == 0: continue
 			if not _move_clear_at(point,move_key,base,phase_base): continue
 			var move: Dictionary = _moves[move_key]
 			var next: Vector2i = point+move.delta
@@ -418,7 +462,7 @@ func _estimate_via(at: Vector3, goal: Vector3, reach: float, via, passed: bool) 
 	var to_via: float = maxf(0.0,Vector2(at.x-via.x,at.z-via.z).length()-step)
 	return to_via+_estimate(via,goal,reach)
 func _state_key(point: Vector2i, heading: int) -> int:
-	return ((point.x+1000)*4000+(point.y+1000))*4+heading
+	return ((point.x+1000)*4000+(point.y+1000))*_h+heading
 func _estimate(at: Vector3, goal: Vector3, reach: float) -> float:
 	return maxf(0.0,Vector2(at.x-goal.x,at.z-goal.z).length()-reach)
 func _path(last: int) -> Array[Dictionary]:
@@ -426,7 +470,7 @@ func _path(last: int) -> Array[Dictionary]:
 	var key := last
 	while _came[key] >= 0:
 		var from := _came[key]
-		var cell := from>>3
+		var cell := (from>>1)/_h
 		var point := Vector2i(cell/_dim-_origin,cell%_dim-_origin)
 		var move_key: int = _came_move[key]
 		var xf: Transform3D = _moves[move_key].transform
@@ -435,7 +479,7 @@ func _path(last: int) -> Array[Dictionary]:
 		var base := _cell(world(point))
 		var cells: Array[Vector2i] = []
 		for offset in _move_cells(point,move_key): cells.append(base+offset)
-		reversed.append({kind = MOVES[move_key%3].kind, transform = xf, cells = cells, move = Vector3i(point.x,point.y,move_key)})
+		reversed.append({kind = _kind_of[move_key], transform = xf, cells = cells, move = Vector3i(point.x,point.y,move_key)})
 		key = from
 	reversed.reverse()
 	return reversed
@@ -460,7 +504,7 @@ func _prepare_states() -> void:
 	if origin != _origin or _stamp.is_empty():
 		_origin = origin
 		_dim = origin*2+1
-		var count := _dim*_dim*8
+		var count := _dim*_dim*_h*2
 		_stamp.resize(count); _stamp.fill(0)
 		_g.resize(count); _came.resize(count); _came_move.resize(count); _closed.resize(count)
 		_epoch = 0
@@ -472,7 +516,7 @@ func _flat(point: Vector2i, heading: int, passed: bool) -> int:
 	var x := point.x+_origin
 	var y := point.y+_origin
 	if x < 0 or y < 0 or x >= _dim or y >= _dim: return -1
-	return ((x*_dim+y)<<3)|(heading<<1)|int(passed)
+	return ((x*_dim+y)*_h+heading)*2+int(passed)
 func _heap_push(f: float, key: int) -> void:
 	_heap_f.append(f)
 	_heap_k.append(key)

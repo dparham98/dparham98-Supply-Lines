@@ -107,3 +107,23 @@ What it shows:
 5. **Turn choice for the player**: today's only turn is 90 degrees. The 45 sets give 45, 90 (two pieces, 22 m across for the big set) and 135-degree bends, and runs along either diagonal, which also suits following the cursor.
 
 Limits: one map and 32 pairs; the study counts a bed on a tile edge as 4 tiles wide (the game now uses 3), the same for every set, so it ranks sets but is slightly pessimistic on narrow gaps; no forks, no joining to laid track, and path length is the only cost. Adopting 45-degree pieces is not a small change: new track art (a turn piece, a diagonal straight), forks that fit the new headings, the router's four headings, `class_of` (lines in step), `heading_of` and `ring_starts`, joining on a diagonal, and train and car placement on the new pieces.
+
+## 8-heading router prototype (behind a switch)
+
+`RailNetwork.eight_headings` (default `false`) makes the router search over 8 headings instead of 4. With it off the
+router is unchanged (identical pieces and state counts, same speed). Set it in code (`rails.eight_headings = true`);
+there is no UI yet. `rails.eight_curves` additionally keeps the 90° curves on axis headings.
+
+New pieces (`track_piece.gd`): `diagonal` (half a straight times √2, 3.39 m), `turn45_left` / `turn45_right`
+(`turn45_a` = 2, `turn45_b` = 4: an arc R 11.59 m plus a 1.99 m run, 11.09 m long, moving 4 by 2 half-straights so it
+lands on the lattice). Their scenes (`scenes/gameplay/track_diagonal.tscn`, `track_turn45_*.tscn`) are placeholders
+built from the straight model's chords; the transforms were checked (chord directions follow the tangent, ends match).
+
+Measured by `tests/rail_eight_heading_test.gd` (Two Lakes, Depot to each mine, laid and joined head-on):
+- the same 16 of 20 mines are reached; the other 4 are still turned down by the regions check;
+- iron for those routes falls 10.8% (10090 → 8996), matching the curve study (about 11%);
+- every plan is layable, joins head-on and is laid by `commit_plan`; switching back gives the four-heading plans.
+
+Limits: no art or wreck model for the new kinds (wrecks fall back to the straight model); forks stay on axis
+straights; `class_of` returns one class in this mode (no lattice-class filtering); enemy and knights' rail use the
+router generically but are only tested with the switch off. Search cost is higher (the curve study measured +27%).

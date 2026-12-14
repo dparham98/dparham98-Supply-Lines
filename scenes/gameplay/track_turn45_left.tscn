@@ -1,0 +1,28 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://scripts/rails/track_piece.gd" id="piece"]
+[ext_resource type="PackedScene" path="res://assets/models/rails/maglev_track_straight.glb" id="model"]
+[sub_resource type="StandardMaterial3D" id="owner_mat"]
+albedo_color = Color(0.3,0.9,1,1)
+emission_enabled = true
+emission = Color(0.3,0.9,1,1)
+emission_energy_multiplier = 1.2
+[sub_resource type="BoxMesh" id="owner_mesh"]
+size = Vector3(0.249,0.024,0.568)
+material = SubResource("owner_mat")
+[node name="TrackTurn45Left" type="Node3D"]
+script = ExtResource("piece")
+kind = "turn45_left"
+[node name="Visuals" type="Node3D" parent="."]
+[node name="Model0" parent="Visuals" instance=ExtResource("model")]
+transform = Transform3D(0.597111, 0, 0.046388, 0, 0.6, 0, -0.05881, 0, 0.47099, 0, 0, 0)
+[node name="Model1" parent="Visuals" instance=ExtResource("model")]
+transform = Transform3D(0.574164, 0, 0.137383, 0, 0.6, 0, -0.174171, 0, 0.45289, 0.222664, 0, 2.260751)
+[node name="Model2" parent="Visuals" instance=ExtResource("model")]
+transform = Transform3D(0.529153, 0, 0.223097, 0, 0.6, 0, -0.282838, 0, 0.417386, 0.882101, 0, 4.434622)
+[node name="Model3" parent="Visuals" instance=ExtResource("model")]
+transform = Transform3D(0.463806, 0, 0.300238, 0, 0.6, 0, -0.380636, 0, 0.365842, 1.952968, 0, 6.438073)
+[node name="Model4" parent="Visuals" instance=ExtResource("model")]
+transform = Transform3D(0.424264, 0, 0.292893, 0, 0.6, 0, -0.424264, 0, 0.292893, 3.394113, 0, 8.194113)
+[node name="Owner" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0.301436,0.332,5.335628)
+mesh = SubResource("owner_mesh")

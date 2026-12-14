@@ -4,7 +4,7 @@ extends Node3D
 ## the same piece in the same place; any track laid over it clears it too.
 const MODELS := {"straight": "Straight", "curve": "Curve", "fork_left": "ForkLeft", "fork_right": "ForkRight"}
 ## The piece that was here.
-@export_enum("straight","curve","fork_left","fork_right") var kind := "straight"
+@export_enum("straight","curve","fork_left","fork_right","diagonal","turn45_left","turn45_right") var kind := "straight"
 ## The side whose line it was, the side that can rebuild it.
 var team := ""
 ## The Depot that paid for the piece, the first choice to pay for it again.
@@ -14,7 +14,9 @@ var cells: Array[Vector2i] = []
 @onready var network = get_tree().get_first_node_in_group("rail_network")
 func _ready() -> void:
 	add_to_group("rail_wrecks")
-	for each in MODELS: get_node("Visuals/"+MODELS[each]).visible = each == kind
+	# The 45-degree pieces have no wreck model of their own yet: the straight's stands in.
+	var shown: String = kind if MODELS.has(kind) else "straight"
+	for each in MODELS: get_node("Visuals/"+MODELS[each]).visible = each == shown
 	cells = network.cells_for(kind,global_transform)
 	# The spike that broke it stands in the middle of the piece.
 	var probe: Node3D = network.probe(kind)

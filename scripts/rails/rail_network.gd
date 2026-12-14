@@ -10,7 +10,23 @@ signal changed
 @export var curve_scene: PackedScene
 @export var fork_left_scene: PackedScene
 @export var fork_right_scene: PackedScene
+## The 45-degree pieces of the eight-heading router (docs/RAIL_GRID.md, Curves). Placeholder scenes for now, built from
+## the straight model, until the short-module art exists.
+@export var diagonal_scene: PackedScene = preload("res://scenes/gameplay/track_diagonal.tscn")
+@export var turn45_left_scene: PackedScene = preload("res://scenes/gameplay/track_turn45_left.tscn")
+@export var turn45_right_scene: PackedScene = preload("res://scenes/gameplay/track_turn45_right.tscn")
 @export var train_scene: PackedScene
+## Switch for the eight-heading router: track runs on the diagonals too, in 45-degree turn pieces and diagonal
+## straights, and the planner and the enemy player use them. Off by default, which keeps today's four headings and
+## 90-degree curves exactly. Changing it drops the routers, which are built for one mode.
+var eight_headings := false: set = _set_eight_headings
+## With eight headings, also offer the 90-degree curve (no iron saved, more search).
+var eight_curves := false
+func _set_eight_headings(value: bool) -> void:
+	if value == eight_headings: return
+	eight_headings = value
+	_router = null
+	_side_routers.clear()
 ## The ring drawn round each rail target while track is planned: amber, green once the plan touches it.
 @export var target_ring_scene: PackedScene = preload("res://scenes/ui/rail_target_ring.tscn")
 ## Broken track a Derailer leaves (docs/DERAILER.md).
@@ -74,7 +90,7 @@ func probe(kind: String) -> Node3D:
 	if not _probes.has(kind): _probes[kind] = scene_for(kind).instantiate()
 	return _probes[kind]
 func scene_for(kind: String) -> PackedScene:
-	return {"straight":straight_scene,"curve":curve_scene,"fork_left":fork_left_scene,"fork_right":fork_right_scene}[kind]
+	return {"straight":straight_scene,"curve":curve_scene,"fork_left":fork_left_scene,"fork_right":fork_right_scene,"diagonal":diagonal_scene,"turn45_left":turn45_left_scene,"turn45_right":turn45_right_scene}[kind]
 ## Total track in a piece: a fork counts both its lanes.
 func piece_length(kind: String) -> float: return probe(kind).total_length()
 func cost(kind: String) -> int: return ceili(piece_length(kind)*rules.rail_iron_cost)
