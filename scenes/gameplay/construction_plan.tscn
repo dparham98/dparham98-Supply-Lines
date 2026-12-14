@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/models/construction_site_6x6.tscn" id="site_6"]
 [ext_resource type="PackedScene" path="res://scenes/models/construction_site_8x8.tscn" id="site_8"]
 [ext_resource type="PackedScene" path="res://scenes/models/construction_site_10x10.tscn" id="site_10"]
+[ext_resource type="PackedScene" path="res://scenes/models/sky_pavilion_site_model.tscn" id="set_down"]
 [sub_resource type="ShaderMaterial" id="grid_material"]
 shader = ExtResource("shader")
 [sub_resource type="BoxMesh" id="grid_mesh"]
@@ -13,6 +14,7 @@ size = Vector3(1,0.05,1)
 material = SubResource("grid_material")
 [node name="ConstructionPlan" type="Node3D"]
 script = ExtResource("plan")
+set_down_scene = ExtResource("set_down")
 site_scenes = Dictionary[int, PackedScene]({
 2: ExtResource("site_2"),
 3: ExtResource("site_3"),

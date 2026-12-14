@@ -608,17 +608,19 @@ func keep_site_refusal(point: Vector3, team: String) -> String:
 	return ""
 ## Sets down a Sky-Pavilion's Keep site for `team` at `point` (docs/ROUND3_SKY_PAVILION.md), or returns null when the
 ## site is no good: a Keep plan with `built` of its Wood and Iron already built in and the rest lying on the site as
-## piles, so a Forester Maiden only has to finish it. It gives no unit.
-func found_keep_site(point: Vector3, team: String, built: float) -> Node3D:
+## piles, so a Forester Maiden only has to finish it. It gives no unit. `placed` is where the pavilion's model stood
+## when it lowered its cargo: the founding frame stands there and the piles lie where they rode in front of it.
+func found_keep_site(point: Vector3, team: String, built: float, placed := Transform3D(Basis.IDENTITY,point)) -> Node3D:
 	if not keep_site_refusal(point,team).is_empty(): return null
 	var plan := queue_plan(point,&"keep",null,false,false,team)
 	if plan == null: return null
+	var frame: Node3D = plan.stand_set_down(built,placed)
 	for material in plan.materials():
 		var whole: int = plan.materials()[material]
 		var done := clampi(roundi(whole*built),0,whole)
 		plan.added[material] = done
-		if whole > done: plan.pile_up(material,whole-done)
-	plan.set_down = true
+		var marker: Node3D = frame.get_node_or_null("%sPile" % str(material).capitalize()) if frame != null else null
+		if whole > done: plan.pile_up(material,whole-done,marker)
 	plan.refresh_state()
 	return plan
 ## Stands an empty Keep of `team` at `point` at once, or returns null when the site is no good. Tests use it.

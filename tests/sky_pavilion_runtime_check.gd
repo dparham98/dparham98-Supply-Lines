@@ -1,7 +1,7 @@
 extends SceneTree
 ## Rendered (docs/SKY_PAVILION_MODEL.md): the Sky-Pavilion lifting off the Keep's dock, in flight with its pylons
-## folded and its card, swinging its pylons down over the site, the part-built Keep site it sets down with the empty
-## wyvern climbing away, and the site once it has gone.
+## folded and its card, swinging its pylons down over the site, lowering the Keep's frame on its cables, letting go,
+## flying off, the site it leaves (the frame and the Wood and Iron piles) and the Keep going up round the frame.
 const TestOutput = preload("res://tests/test_output.gd")
 var game: Node3D
 var hud: CanvasLayer
@@ -49,28 +49,54 @@ func run() -> void:
 	for u in get_nodes_in_group("units"): u.set_selected(u == pavilion)
 	look(pavilion.global_position,24.0)
 	await shot("sky_pavilion_flight")
-	# 3. Over the site, the pylons swinging down one after another.
+	# 3. Over the site: the fans up, the pylons swinging down and their legs running out.
 	var waited := 0
 	while is_instance_valid(pavilion) and not pavilion.unfolding and waited < 60*90: await process_frame; waited += 1
 	var began := Time.get_ticks_msec()
-	while is_instance_valid(pavilion) and Time.get_ticks_msec()-began < 1400: await process_frame
+	while is_instance_valid(pavilion) and Time.get_ticks_msec()-began < 1500: await process_frame
 	if is_instance_valid(pavilion):
 		look(pavilion.global_position,22.0)
 		await shot("sky_pavilion_landing")
-	# 4. Set down: the part-built Keep site, the empty wyvern climbing away.
+	# 4. Standing on its legs, the frame half way down on its cables.
+	waited = 0
+	while is_instance_valid(pavilion) and not pavilion.delivering and waited < 60*20: await process_frame; waited += 1
+	began = Time.get_ticks_msec()
+	while is_instance_valid(pavilion) and Time.get_ticks_msec()-began < 1900: await process_frame
+	if not is_instance_valid(pavilion): push_error("The Sky-Pavilion should still be lowering its cargo"); quit(1); return
+	if not get_nodes_in_group("construction_plans").filter(func(p): return p.kind == &"keep" and p.set_down).is_empty(): push_error("The site should not be down before the cargo is"); quit(1); return
+	look(pavilion.global_position,22.0)
+	await shot("sky_pavilion_lowering")
+	# 5. Set down: the frame and the two piles where it left them, the craft winding in its hooks.
 	waited = 0
 	while is_instance_valid(pavilion) and waited < 60*20: await process_frame; waited += 1
-	if is_instance_valid(pavilion): push_error("The Sky-Pavilion should have landed"); quit(1); return
+	if is_instance_valid(pavilion): push_error("The Sky-Pavilion should have set its cargo down"); quit(1); return
 	var plans := get_nodes_in_group("construction_plans").filter(func(p): return p.kind == &"keep" and p.set_down)
 	if plans.size() != 1 or plans[0].progress_percent() != 50: push_error("It should set down a half-built Keep site"); quit(1); return
+	var plan: Node3D = plans[0]
+	if plan.get_node_or_null("Visuals/SetDown") == null: push_error("The site should show the frame it was given"); quit(1); return
+	if plan.get_node_or_null("Visuals/Site") != null: push_error("A site that came by air has no fence"); quit(1); return
+	if plan.shown_fraction() > 0.001: push_error("The Keep's own model should not have started"); quit(1); return
+	var piles := get_nodes_in_group("material_piles").filter(func(p): return p.global_position.distance_to(plan.get_node("Visuals/SetDown").global_position) < 3.5)
+	if piles.size() != 2: push_error("The Wood and the Iron should lie in front of the frame: %d piles" % piles.size()); quit(1); return
 	began = Time.get_ticks_msec()
-	while Time.get_ticks_msec()-began < 1300: await process_frame
+	while Time.get_ticks_msec()-began < 900: await process_frame
+	look(site,22.0)
+	await shot("sky_pavilion_released")
+	# 6. Lifting off, pylons folding.
+	began = Time.get_ticks_msec()
+	while Time.get_ticks_msec()-began < 2300: await process_frame
 	look(site,34.0)
 	await shot("sky_pavilion_departing")
-	# 5. The site alone, selected.
-	for i in range(150): await process_frame
-	game.selected_building = plans[0]
-	look(site,30.0)
+	# 7. The site alone, selected.
+	for i in range(420): await process_frame
+	game.selected_building = plan
+	look(site,26.0)
 	await shot("sky_pavilion_site")
+	# 8. A Maiden's work: the Keep goes up round the frame.
+	for step in [[15,"sky_pavilion_site_65"],[20,"sky_pavilion_site_85"]]:
+		plan.work(null,step[0])
+		for i in range(20): await process_frame
+		look(site,30.0)
+		await shot(step[1])
 	print("SKY_PAVILION_RUNTIME_CHECK_PASSED")
 	quit(TestOutput.exit_code())

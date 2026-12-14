@@ -8,7 +8,7 @@
 
 [sub_resource type="PlaneMesh" id="team_marker_mesh"]
 material = ExtResource("team_marker")
-size = Vector2(5, 5)
+size = Vector2(8.4, 8.4)
 
 [node name="SkyPavilion" type="Node3D"]
 script = ExtResource("agent")
@@ -31,7 +31,7 @@ position = Vector3(0, -0.15, 0)
 visible = false
 cast_shadow = 0
 mesh = SubResource("team_marker_mesh")
-instance_shader_parameters/half_size = Vector2(2.5, 2.5)
+instance_shader_parameters/half_size = Vector2(4.2, 4.2)
 metadata/not_selectable = true
 
 [node name="Status" type="Label3D" parent="."]

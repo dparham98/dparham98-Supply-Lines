@@ -313,6 +313,18 @@ func pavilion() -> bool:
 	if not check(set_down != null and set_down.set_down,"It sets down a Keep site"): return false
 	if not check(set_down.added.get(&"wood",0) == 25 and set_down.added.get(&"iron",0) == 25 and set_down.progress_percent() == 50,"The site is half built: %s" % set_down.added): return false
 	if not check(set_down.on_site(&"wood") == 25 and set_down.on_site(&"iron") == 25 and set_down.materials_covered(),"The rest of its Wood and Iron lies on the site"): return false
+	# What it leaves is what it carried: the founding frame, no fence, and the two piles in front of the frame. The Keep's
+	# own model has not started, and goes up over the rest of the work.
+	var frame := set_down.get_node_or_null("Visuals/SetDown") as Node3D
+	if not check(frame != null and set_down.get_node_or_null("Visuals/Site") == null,"The site shows the frame it was given, and no fence"): return false
+	if not check(flat(frame.global_position,site) < 1.6,"The frame stands where the pavilion came down"): return false
+	if not check(is_zero_approx(set_down.shown_fraction()),"The Keep's own model hasn't started: %s" % set_down.shown_fraction()): return false
+	var lying := 0
+	for pile in get_nodes_in_group("material_piles"):
+		if flat(pile.global_position,frame.global_position) < 2.6 and flat(pile.global_position,frame.global_position) > 1.8: lying += 1
+	if not check(lying == 2,"The Wood and the Iron lie on the frame's apron: %d" % lying): return false
+	set_down.work(null,5)
+	if not check(is_equal_approx(set_down.shown_fraction(),0.1),"A tenth of the remaining work shows a tenth of the Keep: %s" % set_down.shown_fraction()): return false
 	if not check(maidens("player").size() == before,"It brings no Forester Maiden"): return false
 	if not check(KnightHousing.used(self,"player") == housed,"Its housing is freed"): return false
 	# A worker finishes it into an empty Keep, and no Maiden comes with it.
