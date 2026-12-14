@@ -22,6 +22,17 @@ signal changed
 var eight_headings := false: set = _set_eight_headings
 ## With eight headings, also offer the 90-degree curve (no iron saved, more search).
 var eight_curves := false
+## Prototype (docs/RAIL_GRID.md): the 6 m straight, 15 m curve, 2.4 m wide track shape, which halves the router's states.
+## Placeholder art; planned-track ghosts and wrecks still use the standard models. Set before laying any track.
+var compact_shape := false: set = _set_compact_shape
+func _set_compact_shape(value: bool) -> void:
+	if value == compact_shape: return
+	compact_shape = value
+	for p in _probes.values(): p.free()
+	_probes.clear()
+	_footprints.clear()
+	_router = null
+	_side_routers.clear()
 func _set_eight_headings(value: bool) -> void:
 	if value == eight_headings: return
 	eight_headings = value
@@ -90,6 +101,7 @@ func probe(kind: String) -> Node3D:
 	if not _probes.has(kind): _probes[kind] = scene_for(kind).instantiate()
 	return _probes[kind]
 func scene_for(kind: String) -> PackedScene:
+	if compact_shape: return load("res://scenes/gameplay/track_compact_%s.tscn" % kind)
 	return {"straight":straight_scene,"curve":curve_scene,"fork_left":fork_left_scene,"fork_right":fork_right_scene,"diagonal":diagonal_scene,"turn45_left":turn45_left_scene,"turn45_right":turn45_right_scene}[kind]
 ## Total track in a piece: a fork counts both its lanes.
 func piece_length(kind: String) -> float: return probe(kind).total_length()
