@@ -17,7 +17,7 @@ one_shot = true
 
 [node name="Model" parent="." instance=ExtResource("model")]
 
-[node name="Flash_Spire" parent="Model" index="22"]
+[node name="Flash_Spire" parent="Model" index="0"]
 material_override = SubResource("flash_hot")
 
 [node name="Light" type="OmniLight3D" parent="."]
