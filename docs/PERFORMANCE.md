@@ -117,6 +117,9 @@ Added 2026-11-22, starting with the Tank.
 - **Flattened models,** which the game's unit scenes now use: the Tank (also folded; 20 pieces, 26 surfaces), the Scout (25 pieces, 102 → 48 surfaces), the Round Table Marine (51 → 10), the Forester Maiden (109 → 52) and the Warhound (60 → 29).
   - Rendered from three sides in the same pose, each matches its original within 0.02 mean colour difference (edges and distance shading); side by side they look the same.
   - The original model scenes stay, and the source of each merge. The faction preview still shows the original Round Table Marine; run the tool again after any change to a model.
+- **Kept up to date** (added 2026-12-13). `tests/merged_models_fresh_test.gd` rebuilds every merged model in memory, writing nothing, and compares it with the saved scene: pieces, surfaces, materials, vertices, skeleton poses and clips. A re-exported GLB or a changed model scene fails it with the model's name and what differs, until the tool is run again for that model.
+  - It caught the Round Table Marine's copy from before PR #283, which lacked the Inspect clip, and a recoloured Scout piece.
+  - Re-running the tool on an up-to-date model changes only Godot's random node ids in the scene; there is no need to commit that.
 
 ## Model budgets
 

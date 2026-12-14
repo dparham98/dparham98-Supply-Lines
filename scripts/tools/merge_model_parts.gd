@@ -43,6 +43,10 @@ const FLAT_SHADERS := {
 ## The settings a flattened material may differ in from a new StandardMaterial3D.
 const FLAT_FREE := ["albedo_color","roughness","metallic","vertex_color_use_as_albedo","vertex_color_is_srgb","cull_mode",
 	"resource_name","resource_path","resource_local_to_scene","script"]
+## False builds the merged model without writing anything and leaves it in `built` for the caller to free:
+## tests/merged_models_fresh_test.gd compares that with the saved scene.
+var writing := true
+var built: Node3D
 var _flat_materials := {}
 var _plain_signature := {}
 const MESH_DIR := "res://assets/models/units/merged/"
@@ -106,10 +110,11 @@ func merge(id: String, entry: Dictionary) -> Error:
 			tool.set_material(material)
 			tool.commit(mesh)
 		mesh = _with_lods(mesh)
-		var path := MESH_DIR+"%s_%s.res" % [id,String(target.name).to_lower()]
-		var err := ResourceSaver.save(mesh,path)
-		if err != OK: return err
-		mesh.take_over_path(path)
+		if writing:
+			var path := MESH_DIR+"%s_%s.res" % [id,String(target.name).to_lower()]
+			var err := ResourceSaver.save(mesh,path)
+			if err != OK: return err
+			mesh.take_over_path(path)
 		(target as MeshInstance3D).mesh = mesh
 		(target as MeshInstance3D).material_override = null
 		for part in parts:
@@ -123,7 +128,7 @@ func merge(id: String, entry: Dictionary) -> Error:
 			if _in_effect(model,node): continue
 			flattened += flatten(node as MeshInstance3D)
 	# Pieces kept as they were keep their meshes in files too, so the scene stays small text.
-	for node in model.find_children("*","MeshInstance3D",true,false):
+	for node in (model.find_children("*","MeshInstance3D",true,false) if writing else []):
 		if _in_effect(model,node) or node.mesh == null: continue
 		var own: String = node.mesh.resource_path
 		if not own.is_empty() and not own.contains("::"): continue
@@ -145,6 +150,10 @@ func merge(id: String, entry: Dictionary) -> Error:
 		if _in_effect(model,node) and not (not node.scene_file_path.is_empty() and not node.scene_file_path.ends_with(".glb")): continue
 		node.owner = model
 		if node.scene_file_path.ends_with(".glb"): node.scene_file_path = ""
+	if not writing:
+		model.get_parent().remove_child(model)
+		built = model
+		return OK
 	var packed := PackedScene.new()
 	var err := packed.pack(model)
 	if err != OK: return err
