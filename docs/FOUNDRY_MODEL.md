@@ -4,9 +4,11 @@ Refurbished on branch `art/cyborg-ring-crucible-foundry` as **The Ring-Crucible 
 
 ## The model
 
+Since 2026-12-13 the model is Gemini's photoreal rebuild (`Blender/Buildings/Foundry/build/photorealistic/`), with the same parts, names, footprint and clip timings: about 43,000 triangles in `Foundry.blend`, thinned at export to about 15,000.
+
 - **Size.** True scale in metres. The chamfered concrete-and-steel plinth fills `5.90 × 5.90 m` of the `6 × 6` footprint. The twin rear exhaust stacks reach `4.86 m`.
 - **Facing.** The front hazard-striped armor-slab roller conveyor faces `-Y` in Blender (`+Z` in Godot, toward the default RTS camera).
-- **Budget.** About 14,300 triangles, baked at export via `painterly_bake.py` (`cyborg` faction profile) into `foundry_painted_pbr` (albedo, ORM, normal) while preserving `team_color`, the embossed black-and-crimson Cyborg Wolf-Fang emblem (`hall_fang`), emissive molten/arc/optic slots, and `fdy_smoke`.
+- **Budget.** About 15,000 triangles after `export_foundry.py`'s `reduce_for_game` (flat faces merged, then each architectural part collapsed to 30%; the molten metal, arcs and smoke keep all of theirs), baked at export via `painterly_bake.py` (`cyborg` faction profile) into `foundry_painted_pbr` (albedo, ORM, normal) while preserving `team_color`, the embossed black-and-crimson Cyborg Wolf-Fang emblem (`hall_fang`), emissive molten/arc/optic slots, and `fdy_smoke`.
 
 The parts (object names in `foundry.glb`):
 
@@ -16,7 +18,7 @@ The parts (object names in `foundry.glb`):
 - `conveyor_chute`, `slab_1`, and `slab_2`: front hazard-striped discharge hood and 7-roller steel conveyor ejecting freshly cast glowing armor slabs.
 - `blockhouse`, `hall_fang`, `stack_1`, and `stack_2`: rear-left weathered olive-charcoal armored exhaust bunker with glowing orange heat louvers, copper conduits, a canted `team_color` roof shield bearing the embossed black Cyborg Wolf-Fang emblem (`Drone.blend` `faction_fang` with `sensor_red` eye), and two detachable finned exhaust stacks venting `smoke_1`..`smoke_9` (`metadata/not_selectable = true` in `foundry_model.tscn`).
 
-`foundry_death_fx.glb` holds `Flash_Foundry`, `fx_geyser` (molten cauldron volcanic eruption column), `fx_spill` (expanding glowing molten slag flood), `fx_fire_1..8`, `fx_smoke_1..10`, and `fx_plate_1..12` (thrown armor plates and wreckage).
+`foundry_death_fx.glb` follows the Depot's pattern since Gemini's update: `Flash_Foundry` (a 14-point blast star at the cauldron), flying sparks, thrown plates and rubble, with no mesh fire or smoke. The fire, smoke, embers and scorch come from the game's volumetric shaders (`scripts/components/depot_destruction_vfx.gd`, preset `foundry`, on `foundry_death_fx.tscn`).
 
 ## Clips (24 fps)
 
@@ -39,10 +41,9 @@ The parts (object names in `foundry.glb`):
 ## Rebuilding
 
 ```
-blender --background --python Blender/Buildings/Foundry/build/build_foundry.py
-blender Blender/Buildings/Foundry/Foundry.blend --background --python Blender/Buildings/Foundry/build/animate_foundry.py
+blender --background --python Blender/Buildings/Foundry/build/photorealistic/build_photorealistic_foundry.py
 blender Blender/Buildings/Foundry/Foundry.blend --background --python Blender/Buildings/Foundry/build/export_foundry.py
 Godot --path . --script res://scripts/tools/render_hud_images.gd -- foundry
 ```
 
-`building_kit.py`, in the same folder, holds the mesh and baking helpers. `build_foundry.py` reads the faction fang from `Blender/Vehicles/Drone/Drone.blend`; set `SL_DRONE_BLEND` to use another copy.
+Gemini's `build_photorealistic_foundry.py` builds and animates the model with the other scripts in `photorealistic/`; the saved `Foundry.blend` is the working copy. `building_kit.py` stays in `build/` for the Forge, which shares it.

@@ -1,6 +1,6 @@
 extends Node3D
 ## Timeline-driven volumetric destruction VFX for the Depot and Depot Truck (docs/DEPOT_MODEL.md), and for the
-## Academy and Temple of Science, whose Blender deaths hold only the flash, sparks and debris (burst_effect.gd drives it).
+## Academy, Temple of Science and Foundry, whose Blender deaths hold only the flash, sparks and debris (burst_effect.gd drives it).
 ## Driven deterministically by `update_time(t)` from driven_death.gd so both live playback and paused
 ## inspection frames render layered FBM billboard smoke columns, rolling blackbody fireballs,
 ## flickering vertical flame tongues, drifting embers, and feathered ground scorch/oil marks.
@@ -9,7 +9,7 @@ const SMOKE_SHADER := preload("res://assets/shaders/volumetric_smoke.gdshader")
 const FIRE_SHADER := preload("res://assets/shaders/volumetric_fire.gdshader")
 const SCORCH_SHADER := preload("res://assets/shaders/soft_scorch.gdshader")
 
-@export_enum("depot", "truck", "academy", "temple") var preset := "depot"
+@export_enum("depot", "truck", "academy", "temple", "foundry") var preset := "depot"
 
 var _smoke_mm: MultiMesh
 var _fire_mm: MultiMesh
@@ -56,6 +56,13 @@ func _ready() -> void:
 		_sink_t = 4.0
 		_sink_depth = 4.0
 		_build_building_specs(6.64, 5.15, 20261214)
+	elif preset == "foundry":
+		# Gemini's Foundry death: the cauldron blast 0.08-0.5 s at 1.4 m, the wreck sinks from 1.85 s, the clip ends at 2.67 s.
+		_duration = 2.67
+		_blast_t = 0.08
+		_sink_t = 1.85
+		_sink_depth = 4.0
+		_build_building_specs(4.91, 1.4, 20261215)
 	else:
 		_duration = 6.0
 		_blast_t = 0.35
