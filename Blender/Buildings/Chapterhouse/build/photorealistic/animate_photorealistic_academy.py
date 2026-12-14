@@ -777,21 +777,53 @@ def animate_all(mats: dict[str, bpy.types.Material] | None = None) -> dict:
     _bake(OB["Rear_learning_gallery"], "Die", DIE_FRAMES, topple_fall("Rear_learning_gallery", 0.30, 0.82, V((0.08, 0.22, -1.05)), Rx(radians(14.0)) @ Ry(radians(-6.0))))
 
     # ------------------------------------------------------------------
-    # 5. ZERO-ICOSPHERE DEATH FX (`chapterhouse_death_fx`, track `"Death"`, 0..64 frames!)
+    # 5. DEPOT-STANDARD PHYSICAL DEATH FX (`chapterhouse_death_fx`, track `"Death"`, 0..64 frames!)
+    #    NO mesh smoke billows, NO mesh dust clouds, NO solid fire blobs, NO icospheres!
+    #    Volumetric fire/smoke/scorch belong to Godot's soft-particle VolumetricVfx shaders.
+    #    Keep ONLY sharp radial `Flash_Spire` core, ballistic flying sparks & solid architectural debris!
     # ------------------------------------------------------------------
     rng = random.Random(31)
     fmats = _build_fx_materials()
 
-    me_smoke = [_make_cumulus_mesh(f"chfx_smoke_{i}", 120 + i * 7, fmats["smoke"], n_lobes=8) for i in range(4)]
-    me_dust = [_make_cumulus_mesh(f"chfx_dust_{i}", 220 + i * 11, fmats["dust"], n_lobes=7) for i in range(3)]
-    me_fire = [_make_flame_tongue_mesh(f"chfx_fire_{i}", 320 + i * 13, fmats["fire"]) for i in range(3)]
+    def _make_blast_star_mesh(name: str, mat: bpy.types.Material, radius: float = 0.52) -> bpy.types.Mesh:
+        bm = bmesh.new()
+        dirs = [
+            V((1, 0, 0)), V((-1, 0, 0)), V((0, 1, 0)), V((0, -1, 0)), V((0, 0, 1)), V((0, 0, -1)),
+            V((1, 1, 1)).normalized(), V((-1, 1, 1)).normalized(), V((1, -1, 1)).normalized(), V((-1, -1, 1)).normalized(),
+            V((1, 1, -1)).normalized(), V((-1, 1, -1)).normalized(), V((1, -1, -1)).normalized(), V((-1, -1, -1)).normalized(),
+        ]
+        for d in dirs:
+            q = V((0, 0, 1)).rotation_difference(d)
+            xf = q.to_matrix().to_4x4() @ Matrix.Translation((0, 0, radius * 0.52))
+            bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=4, radius1=radius * 0.14, radius2=0.004, depth=radius * 1.05, matrix=xf)
+        me = bpy.data.meshes.new(name)
+        bm.to_mesh(me)
+        bm.free()
+        me.materials.append(mat)
+        return me
+
+    def _make_spark_shard_mesh(name: str, mat: bpy.types.Material) -> bpy.types.Mesh:
+        bm = bmesh.new()
+        a, b_v = bm.verts.new((0, -0.32, 0)), bm.verts.new((0, 0.32, 0))
+        ring = [bm.verts.new((0.048 * cos(k * pi / 2), -0.08, 0.048 * sin(k * pi / 2))) for k in range(4)]
+        for k in range(4):
+            kn = (k + 1) % 4
+            bm.faces.new((a, ring[kn], ring[k]))
+            bm.faces.new((b_v, ring[k], ring[kn]))
+        me = bpy.data.meshes.new(name)
+        bm.to_mesh(me)
+        bm.free()
+        me.materials.append(mat)
+        return me
+
+    me_flash = _make_blast_star_mesh("chfx_flash_core", fmats["ember"], radius=0.50)
+    me_spark = _make_spark_shard_mesh("chfx_blast_spark", fmats["ember"])
     me_stones = [_make_fractured_stone_mesh(f"chfx_stone_{i}", 520 + i * 17, mats["Weathered_Travertine"]) for i in range(5)]
     me_roof = _make_roof_plate_shard_mesh("chfx_roof_shard", mats)
     me_girder = _make_girder_mesh("chfx_girder", mats)
     me_glass = [_make_glass_shard_mesh(f"chfx_glass_{i}", 620 + i * 19, mats["Gallery_Tinted_Glass"]) for i in range(3)]
     me_mounds = [_make_rubble_mound_mesh(f"chfx_mound_{i}", 720 + i * 23, mats["Travertine_Plinth"]) for i in range(3)]
     me_ember = _make_ember_mesh("chfx_ember", fmats["ember"])
-    me_scorch = _make_scorch_plane_mesh("chfx_scorch", fmats["scorch"])
 
     fx_col = bpy.data.collections.new(FX_COLL)
     scene.collection.children.link(fx_col)
@@ -822,44 +854,20 @@ def animate_all(mats: dict[str, bpy.types.Material] | None = None) -> dict:
     def fx_fade(t: float) -> float:
         return 1.0 - smoother(lin(t, 1.85, 2.60))
 
-    # A. Primary Roof Detonation (`Flash_Spire` — exact contract name!) & Entry Breach Flash
+    # A. Sharp Radial `Flash_Spire` Core (exact contract name for flash_path light driver; zero smoke blobs!)
     spawn_fx(
         "Flash_Spire",
-        me_fire[0],
+        me_flash,
         lambda t: None
-        if t < 0.02 or t > 0.50
+        if t < 0.02 or t > 0.38
         else (
-            V((0.0, 0.85, 2.55)),
-            Quaternion(Z, t * 6.0),
-            V((2.4, 2.2, 1.85)) * sin(pi * (t - 0.02) / 0.48),
-        ),
-    )
-    spawn_fx(
-        "Flash_Entry",
-        me_fire[1],
-        lambda t: None
-        if t < 0.10 or t > 0.56
-        else (
-            V((0.0, -0.05, 0.85)),
-            Quaternion(X, radians(-78.0)) @ Quaternion(Z, t * 4.5),
-            V((1.6, 1.4, 1.4)) * sin(pi * (t - 0.10) / 0.46),
+            V((0.0, 0.85, 2.65)),
+            Quaternion(Z, t * 7.0),
+            1.85 * sin(pi * (t - 0.02) / 0.36),
         ),
     )
 
-    # B. Noise-Feathered Courtyard Scorch Decal (clears cleanly underground without shrinking to a dot!)
-    spawn_fx(
-        "Scorch_Blast_Decal",
-        me_scorch,
-        lambda t: None
-        if t < 0.08 or t > 2.48
-        else (
-            V((0.0, 0.35, 0.018 - 0.20 * ramp(t, 2.05, 2.48))),
-            Quaternion(Z, 0.2),
-            V((5.8 * ramp(t, 0.08, 0.85), 5.8 * ramp(t, 0.08, 0.85), 1.0)),
-        ),
-    )
-
-    # C. 4 Craggy Travertine Rubble Mounds emerging cleanly at collapsing walls
+    # B. 4 Craggy Travertine Rubble Mounds emerging cleanly at collapsing walls
     mound_locs = [V((0.0, 0.05, 0.0)), V((-2.2, -1.0, 0.0)), V((2.2, -1.0, 0.0)), V((0.0, 2.4, 0.0))]
     for idx, mp in enumerate(mound_locs):
         yw, sc_m, te = rng.uniform(0, 2 * pi), rng.uniform(0.95, 1.3), 0.14 + 0.06 * idx
@@ -868,29 +876,29 @@ def animate_all(mats: dict[str, bpy.types.Material] | None = None) -> dict:
             lambda t, p=mp, y=yw, s=sc_m, t0=te: None if t < t0 else (p + Z * sink_dz(t), Quaternion(Z, y), V((s * ramp(t, t0, t0 + 0.45),) * 2 + (s * 0.8 * ramp(t, t0, t0 + 0.45),))),
         )
 
-    # D. 12 Rolling Limestone Dust Shockwave Billows
-    for i in range(12):
-        ang = (2.0 * pi * i) / 12.0 + rng.uniform(-0.14, 0.14)
-        dv = V((cos(ang), sin(ang), 0.0))
-        sz = rng.uniform(1.05, 1.65)
-        ts = rng.uniform(0.14, 0.32)
-        du = rng.uniform(1.4, 1.95)
-        sp = rng.uniform(-1.2, 1.2)
+    # C. 22 Sharp Ballistic Blast Sparks streaking outward along true velocity vectors (Depot pattern!)
+    for i in range(22):
+        ang = rng.uniform(0.0, 2.0 * pi)
+        spd = rng.uniform(2.8, 6.8)
+        vel = V((cos(ang) * spd, sin(ang) * spd, rng.uniform(2.2, 6.8)))
+        p0 = V((cos(ang) * 0.9, sin(ang) * 0.6 + 0.6, rng.uniform(1.8, 3.2)))
+        te = 0.03 + rng.uniform(0.0, 0.12)
+        life = rng.uniform(0.32, 0.60)
+        sz = rng.uniform(0.50, 0.95)
 
-        def dust_fn(t: float, d=dv, s=sz, t0=ts, dur=du, spr=sp):
-            if t < t0 or t > t0 + dur or t > 2.42:
+        def spark_fn(t: float, s0=p0, v=vel, t0=te, lf=life, s=sz):
+            if t < t0 or t > t0 + lf:
                 return None
-            k = (t - t0) / dur
-            r_cur = 2.1 + 3.2 * (1.0 - (1.0 - k) ** 2.2)
-            z_cur = 0.34 + 1.05 * (k ** 0.85)
-            sc = s * (0.35 + 1.05 * sm(k * 2.2)) * (1.0 - smoother(lin(k, 0.56, 1.0))) * (1.0 - smoother(lin(t, 1.90, 2.40)))
-            if sc < 0.14:
+            dt = t - t0
+            pos = s0 + v * dt + Z * (-0.5 * 9.81 * dt * dt)
+            if pos.z < 0.04:
                 return None
-            return V((d.x * r_cur, d.y * r_cur + 0.25, z_cur)), Quaternion(Z, spr * k + ang), V((sc * 1.2, sc * 1.2, sc * 0.78))
+            vel_cur = v + Z * (-9.81 * dt)
+            return pos, vel_cur.to_track_quat("Y", "Z"), s * (1.0 - dt / lf)
 
-        spawn_fx(f"Dust_Wave_{i + 1:02d}", me_dust[i % len(me_dust)], dust_fn)
+        spawn_fx(f"Blast_Spark_{i + 1:02d}", me_spark, spark_fn)
 
-    # E. Real Ballistic Fractured Architectural Debris (34 pieces with gravity + bounce!)
+    # D. Real Ballistic Fractured Architectural Debris (34 solid pieces with gravity + bounce!)
     def make_debris_fn(p0: V, ang: float, spd: float, vz: float, t0: float, sc_v: V, ax: V, sp_s: float, gz: float):
         g = 9.81
         disc = vz * vz + 2.0 * g * max(0.05, p0.z - gz)
@@ -946,55 +954,7 @@ def animate_all(mats: dict[str, bpy.types.Material] | None = None) -> dict:
                            V((1.1, 1.1, 1.0)), V((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))).normalized(), rng.uniform(9, 15), 0.04),
         )
 
-    # F. 8 Sculpted Roaring Fire Plumes inside breached command gallery & entry!
-    fire_sites = [
-        (V((0.0, 0.85, 1.95)), 1.05, 1.65, 0.08),
-        (V((-0.95, 0.65, 1.85)), 0.85, 1.45, 0.12),
-        (V((0.95, 0.65, 1.85)), 0.85, 1.45, 0.14),
-        (V((0.0, 0.10, 0.55)), 0.90, 1.45, 0.14),
-        (V((-1.75, -0.65, 0.55)), 0.65, 1.15, 0.22),
-        (V((1.75, -0.65, 0.55)), 0.65, 1.15, 0.24),
-        (V((-0.55, 1.65, 2.05)), 0.82, 1.40, 0.16),
-        (V((0.55, 1.65, 2.05)), 0.82, 1.40, 0.18),
-    ]
-    for idx, (fp, fw, fh, ts) in enumerate(fire_sites):
-        fr, ph = rng.uniform(10.0, 16.0), rng.uniform(0.0, 6.28)
-
-        def fi_fn(t: float, p=fp, w=fw, h=fh, t0=ts, f_=fr, phase=ph):
-            if t < t0 or t > 2.35:
-                return None
-            b = ramp(t, t0, t0 + 0.25) * (1.0 - smoother(lin(t, 1.70, 2.32)))
-            if b <= 0.01:
-                return None
-            lick = 0.78 + 0.26 * sin(t * f_ + phase)
-            return p + Z * sink_dz(t), Quaternion(Z, t * 1.8 + phase), V((w * b, w * b, h * b * lick))
-
-        spawn_fx(f"Fire_Plume_{idx + 1:02d}", me_fire[idx % len(me_fire)], fi_fn)
-
-    # G. 16 Towering Soft Volumetric-Look Smoke Billows clearing cleanly before frame 60!
-    for i in range(16):
-        t_emit = 0.10 + 0.08 * i
-        life = rng.uniform(1.25, 1.65)
-        src = V((rng.uniform(-1.5, 1.5), rng.uniform(-0.4, 1.8), rng.uniform(1.6, 3.1)))
-        drift = V((rng.uniform(0.4, 1.4), rng.uniform(0.2, 1.0), rng.uniform(3.2, 5.2)))
-        sz = rng.uniform(1.15, 1.85)
-        sp = rng.uniform(-1.2, 1.2)
-
-        def sm_fn(t: float, te=t_emit, lf=life, s0=src, dr=drift, s=sz, spr=sp):
-            if t < te or t > te + lf or t > 2.42:
-                return None
-            k = (t - te) / lf
-            grow = 0.35 + 1.15 * sm(k * 1.6)
-            dissolve = 1.0 - smoother(lin(k, 0.68, 1.0))
-            end_clear = 1.0 - smoother(lin(t, 1.88, 2.40))
-            sc = s * grow * dissolve * end_clear
-            if sc < 0.15:
-                return None
-            return s0 + dr * (k ** 0.90) + Z * sink_dz(t) * 0.15, Quaternion(Z, spr * k + te), V((sc * 1.12, sc * 1.12, sc * 0.96))
-
-        spawn_fx(f"Smoke_Billow_{i + 1:02d}", me_smoke[i % len(me_smoke)], sm_fn)
-
-    # H. 20 Swirling Incandescent Embers
+    # E. 20 Swirling Incandescent Embers
     for i in range(20):
         t_em = 0.06 + rng.uniform(0.0, 1.0)
         life = rng.uniform(0.9, 1.4)
