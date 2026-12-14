@@ -1174,24 +1174,54 @@ def animate_all(mats: dict[str, bpy.types.Material] | None = None) -> dict:
     )
 
     # ------------------------------------------------------------------
-    # 6. ZERO-ICOSPHERE CINEMA-GRADE DEATH FX (`keep_death_fx`, track `"Death"`)
+    # 6. DEPOT-STANDARD PHYSICAL DEATH FX (`keep_death_fx`, track `"Death"`)
+    #    NO mesh smoke billows, NO mesh dust clouds, NO solid fire blobs, NO icospheres!
+    #    Volumetric fire/smoke/scorch belong to Godot's soft-particle VolumetricVfx shaders
+    #    (scripts/components/depot_destruction_vfx.gd). Keep ONLY sharp radial blast flash,
+    #    ballistic flying sparks, solid fractured masonry/metal/roof/glass debris & rubble.
     # ------------------------------------------------------------------
     rng = random.Random(42)
     fmats = _build_fx_materials()
 
-    # Build reusable high-craft sculpted meshes (ZERO icospheres, ZERO primitive cones/cubes!)
-    me_smoke = [_make_cumulus_cluster_mesh(f"fx_smoke_cluster_{i}", 100 + i * 7, fmats["smoke"], n_lobes=8) for i in range(4)]
-    me_dust = [_make_cumulus_cluster_mesh(f"fx_dust_cluster_{i}", 200 + i * 11, fmats["dust"], n_lobes=7) for i in range(3)]
-    me_flame = [_make_flame_plume_mesh(f"fx_flame_plume_{i}", 300 + i * 13, fmats["fire"]) for i in range(3)]
-    # Use sculpted jagged multi-tongue flame plume for breach flash (NEVER a round white ball!)
-    me_flash = _make_flame_plume_mesh("fx_flash_core", 404, fmats["flash"])
+    def _make_blast_star_mesh(name: str, mat: bpy.types.Material, radius: float = 0.55) -> bpy.types.Mesh:
+        bm = bmesh.new()
+        dirs = [
+            V((1, 0, 0)), V((-1, 0, 0)), V((0, 1, 0)), V((0, -1, 0)), V((0, 0, 1)), V((0, 0, -1)),
+            V((1, 1, 1)).normalized(), V((-1, 1, 1)).normalized(), V((1, -1, 1)).normalized(), V((-1, -1, 1)).normalized(),
+            V((1, 1, -1)).normalized(), V((-1, 1, -1)).normalized(), V((1, -1, -1)).normalized(), V((-1, -1, -1)).normalized(),
+        ]
+        for d in dirs:
+            q = V((0, 0, 1)).rotation_difference(d)
+            xf = q.to_matrix().to_4x4() @ Matrix.Translation((0, 0, radius * 0.52))
+            bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=4, radius1=radius * 0.14, radius2=0.004, depth=radius * 1.05, matrix=xf)
+        me = bpy.data.meshes.new(name)
+        bm.to_mesh(me)
+        bm.free()
+        me.materials.append(mat)
+        return me
+
+    def _make_spark_shard_mesh(name: str, mat: bpy.types.Material) -> bpy.types.Mesh:
+        bm = bmesh.new()
+        a, b_v = bm.verts.new((0, -0.35, 0)), bm.verts.new((0, 0.35, 0))
+        ring = [bm.verts.new((0.055 * cos(k * pi / 2), -0.08, 0.055 * sin(k * pi / 2))) for k in range(4)]
+        for k in range(4):
+            kn = (k + 1) % 4
+            bm.faces.new((a, ring[kn], ring[k]))
+            bm.faces.new((b_v, ring[k], ring[kn]))
+        me = bpy.data.meshes.new(name)
+        bm.to_mesh(me)
+        bm.free()
+        me.materials.append(mat)
+        return me
+
+    me_flash = _make_blast_star_mesh("fx_flash_core", fmats["ember"], radius=0.58)
+    me_spark = _make_spark_shard_mesh("fx_blast_spark", fmats["ember"])
     me_stones = [_make_fractured_stone_mesh(f"fx_stone_chunk_{i}", 500 + i * 17, mats["Weathered_Travertine"]) for i in range(5)]
     me_girder = _make_twisted_girder_mesh("fx_twisted_girder", mats)
     me_roof_sh = _make_roof_plate_shard_mesh("fx_roof_shard", mats)
     me_glass = [_make_glass_shard_mesh(f"fx_glass_shard_{i}", 600 + i * 19, mats["Cupola_Tinted_Glass"]) for i in range(3)]
     me_mounds = [_make_rubble_mound_mesh(f"fx_rubble_mound_{i}", 700 + i * 23, mats) for i in range(3)]
     me_ember = _make_ember_mesh("fx_ember_fleck", fmats["ember"])
-    me_scorch = _make_scorch_plane_mesh("fx_scorch_decal", fmats["scorch"])
 
     fx_col = bpy.data.collections.new(FX_COLL)
     scene.collection.children.link(fx_col)
@@ -1222,44 +1252,20 @@ def animate_all(mats: dict[str, bpy.types.Material] | None = None) -> dict:
     def fx_fade(t: float) -> float:
         return 1.0 - smoother(lin(t, 4.05, 5.38))
 
-    # A. Primary Cupola Detonation Burst & Secondary Sally-Port Jetting Flame Flash!
+    # A. Sharp Radial Blast Star Core (drives Godot blast OmniLight3D via flash_path; zero puffy clouds!)
     spawn_fx(
         "Flash_Cupola",
         me_flash,
         lambda t: None
-        if t < 0.02 or t > 0.56
+        if t < 0.02 or t > 0.42
         else (
-            V((0.0, 0.0, 5.25)),
-            Quaternion(Z, t * 5.0),
-            V((3.2, 3.2, 2.2)) * sin(pi * (t - 0.02) / 0.54),
-        ),
-    )
-    spawn_fx(
-        "Flash_Gatehouse",
-        me_flash,
-        lambda t: None
-        if t < 0.12 or t > 0.62
-        else (
-            V((0.0, -3.55, 1.15)),
-            Quaternion(X, radians(-78.0)) @ Quaternion(Z, t * 4.0),
-            V((2.1, 1.9, 1.65)) * sin(pi * (t - 0.12) / 0.50),
+            V((0.0, 0.0, 5.15)),
+            Quaternion(Z, t * 6.0),
+            2.2 * sin(pi * (t - 0.02) / 0.40),
         ),
     )
 
-    # B. Irregular Noise-Feathered Courtyard Blast Scorch Decal (clears cleanly underground without shrinking to a dot!)
-    spawn_fx(
-        "Scorch_Blast_Decal",
-        me_scorch,
-        lambda t: None
-        if t < 0.10 or t > 4.85
-        else (
-            V((0.0, 0.0, 0.018 - 0.25 * ramp(t, 4.35, 4.85))),
-            Quaternion(Z, 0.3),
-            V((7.8 * ramp(t, 0.10, 1.35), 7.8 * ramp(t, 0.10, 1.35), 1.0)),
-        ),
-    )
-
-    # C. Sculpted Craggy Collapsed Masonry Rubble Mounds emerging at collapsing wall bases
+    # B. Sculpted Craggy Collapsed Masonry Rubble Mounds emerging at collapsing wall bases
     mound_locs = [
         V((0.0, -4.45, 0.0)),
         V((3.85, -3.85, 0.0)),
@@ -1281,27 +1287,29 @@ def animate_all(mats: dict[str, bpy.types.Material] | None = None) -> dict:
 
         spawn_fx(f"Rubble_Mound_{idx + 1:02d}", me_mounds[idx % len(me_mounds)], mound_fn)
 
-    # D. 14 Rolling Ground Shockwave Dust Billows racing outward across courtyard tiles!
-    for i in range(14):
-        ang = (2.0 * pi * i) / 14.0 + rng.uniform(-0.14, 0.14)
-        dv = V((cos(ang), sin(ang), 0.0))
-        sz = rng.uniform(1.35, 2.10)
-        t_st = rng.uniform(0.28, 0.56)
-        dur = rng.uniform(2.3, 3.1)
-        spin_s = rng.uniform(-1.2, 1.2)
+    # C. 24 Sharp Ballistic Blast Sparks streaking outward along true velocity vectors (Depot pattern!)
+    for i in range(24):
+        ang = rng.uniform(0.0, 2.0 * pi)
+        spd = rng.uniform(3.2, 7.5)
+        vel = V((cos(ang) * spd, sin(ang) * spd, rng.uniform(2.5, 7.8)))
+        p0 = V((cos(ang) * 1.1, sin(ang) * 1.1, rng.uniform(3.2, 5.4)))
+        te = 0.03 + rng.uniform(0.0, 0.14)
+        life = rng.uniform(0.38, 0.72)
+        sz = rng.uniform(0.55, 1.05)
 
-        def dust_wave_fn(t: float, d=dv, s=sz, ts=t_st, du=dur, sp=spin_s):
-            if t < ts or t > ts + du or t > 5.38:
+        def spark_fn(t: float, s0=p0, v=vel, t0=te, lf=life, s=sz):
+            if t < t0 or t > t0 + lf:
                 return None
-            k = (t - ts) / du
-            r_cur = 3.8 + 4.4 * (1.0 - (1.0 - k) ** 2.2)
-            z_cur = 0.45 + 1.45 * (k ** 0.85)
-            sc = s * (0.35 + 1.15 * sm(k * 2.2)) * (1.0 - ramp(k, 0.52, 1.0)) * fx_fade(t)
-            return V((d.x * r_cur, d.y * r_cur, z_cur)), Quaternion(Z, sp * k + ang), V((sc * 1.25, sc * 1.25, sc * 0.78))
+            dt = t - t0
+            pos = s0 + v * dt + Z * (-0.5 * 9.81 * dt * dt)
+            if pos.z < 0.04:
+                return None
+            vel_cur = v + Z * (-9.81 * dt)
+            return pos, vel_cur.to_track_quat("Y", "Z"), s * (1.0 - dt / lf)
 
-        spawn_fx(f"Dust_Wave_{i + 1:02d}", me_dust[i % len(me_dust)], dust_wave_fn)
+        spawn_fx(f"Blast_Spark_{i + 1:02d}", me_spark, spark_fn)
 
-    # E. Real Ballistic Fractured Debris (16 Stone Slabs, 8 Twisted Girders, 8 Blue Roof Shards, 10 Glass Shards!)
+    # D. Real Ballistic Fractured Debris (16 Stone Slabs, 8 Twisted Girders, 8 Blue Roof Shards, 10 Glass Shards!)
     def make_ballistic_debris_fn(p0: V, ang: float, spd: float, vz: float, t0: float, scale_v: V, spin_ax: V, spin_spd: float, ground_z: float):
         g = 9.81
         disc = vz * vz + 2.0 * g * max(0.05, p0.z - ground_z)
@@ -1329,112 +1337,44 @@ def animate_all(mats: dict[str, bpy.types.Material] | None = None) -> dict:
 
         return fn
 
-    # 16 Fractured Limestone Ashlar Chunks
     for i in range(16):
         ang = (2.0 * pi * i) / 16.0 + rng.uniform(-0.22, 0.22)
         p0 = V((cos(ang) * rng.uniform(1.4, 3.6), sin(ang) * rng.uniform(1.4, 3.6), rng.uniform(2.8, 6.2)))
-        sc = V((rng.uniform(0.65, 1.35), rng.uniform(0.65, 1.35), rng.uniform(0.65, 1.35)))
-        fn = make_ballistic_debris_fn(
-            p0, ang, rng.uniform(2.2, 5.2), rng.uniform(3.2, 7.6),
-            rng.uniform(0.08, 0.42), sc,
-            V((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))).normalized(),
-            rng.uniform(4.0, 9.0), 0.16,
+        sc = V((rng.uniform(0.65, 1.35),) * 3)
+        spawn_fx(
+            f"Rubble_Stone_{i + 1:02d}", me_stones[i % len(me_stones)],
+            make_ballistic_debris_fn(p0, ang, rng.uniform(2.2, 5.2), rng.uniform(3.2, 7.6), rng.uniform(0.08, 0.42), sc,
+                                     V((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))).normalized(), rng.uniform(4.0, 9.0), 0.16),
         )
-        spawn_fx(f"Rubble_Stone_{i + 1:02d}", me_stones[i % len(me_stones)], fn)
-
-    # 8 Twisted Steel & Gold Structural Girders
     for i in range(8):
         ang = (2.0 * pi * i) / 8.0 + rng.uniform(-0.28, 0.28)
         p0 = V((cos(ang) * rng.uniform(1.0, 2.8), sin(ang) * rng.uniform(1.0, 2.8), rng.uniform(4.2, 6.6)))
         sc = V((rng.uniform(0.9, 1.45), rng.uniform(0.85, 1.2), rng.uniform(0.85, 1.2)))
-        fn = make_ballistic_debris_fn(
-            p0, ang, rng.uniform(2.4, 4.8), rng.uniform(4.2, 7.2),
-            rng.uniform(0.06, 0.30), sc,
-            V((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))).normalized(),
-            rng.uniform(3.5, 7.5), 0.14,
+        spawn_fx(
+            f"Debris_Girder_{i + 1:02d}", me_girder,
+            make_ballistic_debris_fn(p0, ang, rng.uniform(2.4, 4.8), rng.uniform(4.2, 7.2), rng.uniform(0.06, 0.30), sc,
+                                     V((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))).normalized(), rng.uniform(3.5, 7.5), 0.14),
         )
-        spawn_fx(f"Debris_Girder_{i + 1:02d}", me_girder, fn)
-
-    # 8 Torn Royal-Blue Roof Armor Plates
     for i in range(8):
         ang = (2.0 * pi * i) / 8.0 + 0.35 + rng.uniform(-0.2, 0.2)
         p0 = V((cos(ang) * rng.uniform(1.8, 3.4), sin(ang) * rng.uniform(1.8, 3.4), rng.uniform(4.4, 5.6)))
         sc = V((rng.uniform(0.9, 1.35), rng.uniform(0.9, 1.35), 1.0))
-        fn = make_ballistic_debris_fn(
-            p0, ang, rng.uniform(2.6, 5.4), rng.uniform(4.6, 8.2),
-            rng.uniform(0.10, 0.34), sc,
-            V((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))).normalized(),
-            rng.uniform(5.0, 10.5), 0.08,
+        spawn_fx(
+            f"Debris_RoofPlate_{i + 1:02d}", me_roof_sh,
+            make_ballistic_debris_fn(p0, ang, rng.uniform(2.6, 5.4), rng.uniform(4.6, 8.2), rng.uniform(0.10, 0.34), sc,
+                                     V((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))).normalized(), rng.uniform(5.0, 10.5), 0.08),
         )
-        spawn_fx(f"Debris_RoofPlate_{i + 1:02d}", me_roof_sh, fn)
-
-    # 10 Shattered Cupola Glass Shards exploding radially out of the window drum!
     for i in range(10):
         ang = (2.0 * pi * i) / 10.0 + rng.uniform(-0.15, 0.15)
         p0 = V((cos(ang) * 2.75, sin(ang) * 2.75, rng.uniform(5.6, 6.25)))
         sc = V((rng.uniform(0.95, 1.6), rng.uniform(0.95, 1.6), 1.0))
-        fn = make_ballistic_debris_fn(
-            p0, ang, rng.uniform(3.8, 6.8), rng.uniform(2.2, 5.4),
-            rng.uniform(0.03, 0.16), sc,
-            V((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))).normalized(),
-            rng.uniform(8.0, 15.0), 0.04,
+        spawn_fx(
+            f"Debris_Glass_{i + 1:02d}", me_glass[i % len(me_glass)],
+            make_ballistic_debris_fn(p0, ang, rng.uniform(3.8, 6.8), rng.uniform(2.2, 5.4), rng.uniform(0.03, 0.16), sc,
+                                     V((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))).normalized(), rng.uniform(8.0, 15.0), 0.04),
         )
-        spawn_fx(f"Debris_Glass_{i + 1:02d}", me_glass[i % len(me_glass)], fn)
 
-    # F. 10 Sculpted Multi-Tongue Roaring Fire Plumes inside breached cupola & shattered gate!
-    fire_sites = [
-        (V((0.0, 0.0, 3.85)), 1.45, 2.25, 0.06),
-        (V((-0.95, -0.55, 3.65)), 1.15, 1.85, 0.12),
-        (V((0.95, 0.50, 3.65)), 1.15, 1.85, 0.15),
-        (V((0.40, -1.15, 3.55)), 1.05, 1.75, 0.18),
-        (V((-0.55, 1.05, 3.55)), 1.05, 1.65, 0.22),
-        (V((0.0, -3.55, 0.65)), 1.15, 1.85, 0.18),
-        (V((-0.75, -3.25, 0.55)), 0.85, 1.45, 0.25),
-        (V((0.75, -3.25, 0.55)), 0.85, 1.45, 0.28),
-        (V((3.55, 0.10, 0.65)), 0.90, 1.45, 0.32),
-        (V((-3.55, -0.20, 0.65)), 0.90, 1.45, 0.35),
-    ]
-    for idx, (fpos, fw, fh, fstart) in enumerate(fire_sites):
-        freq = rng.uniform(9.0, 15.0)
-        ph = rng.uniform(0.0, 6.28)
-
-        def flame_fn(t: float, p=fpos, w=fw, h=fh, ts=fstart, fr=freq, phase=ph):
-            if t < ts:
-                return None
-            b = ramp(t, ts, ts + 0.42) * fx_fade(t)
-            if b <= 0.01:
-                return None
-            lick = 0.78 + 0.28 * sin(t * fr + phase)
-            sway = 0.14 * sin(t * fr * 0.45 + phase)
-            return p + Z * sink_dz(t), Quaternion(Z, t * 1.4 + phase) @ Quaternion(Y, sway), V((w * b, w * b, h * b * lick))
-
-        spawn_fx(f"Fire_Plume_{idx + 1:02d}", me_flame[idx % len(me_flame)], flame_fn)
-
-    # G. 20 Towering Multi-Lobe Volumetric-Look Turbulent Smoke Billows rising & dissipating cleanly!
-    # Timed so clouds expand naturally and clear smoothly before final subsidence (no shrinking tiny black dots!)
-    for i in range(20):
-        t_emit = 0.14 + 0.13 * i
-        life = rng.uniform(2.1, 2.75)
-        src = V((rng.uniform(-2.1, 2.1), rng.uniform(-2.4, 1.8), rng.uniform(2.6, 4.9)))
-        drift = V((rng.uniform(0.6, 2.2), rng.uniform(0.3, 1.5), rng.uniform(5.2, 7.8)))
-        sz = rng.uniform(1.55, 2.55)
-        spin_r = rng.uniform(-1.1, 1.1)
-
-        def smoke_billow_fn(t: float, te=t_emit, lf=life, s0=src, dr=drift, s=sz, sp=spin_r):
-            if t < te or t > te + lf or t > 4.82:
-                return None
-            k = (t - te) / lf
-            grow = 0.35 + 1.15 * sm(k * 1.55)
-            dissolve = 1.0 - smoother(lin(k, 0.72, 1.0))
-            end_clear = 1.0 - smoother(lin(t, 4.15, 4.80))
-            sc = s * grow * dissolve * end_clear
-            if sc < 0.18:
-                return None
-            return s0 + dr * (k ** 0.90) + Z * sink_dz(t) * 0.15, Quaternion(Z, sp * k + te), V((sc * 1.15, sc * 1.15, sc * 0.96))
-
-        spawn_fx(f"Smoke_Billow_{i + 1:02d}", me_smoke[i % len(me_smoke)], smoke_billow_fn)
-
-    # H. 24 Swirling Incandescent Ember Sparks rising in helical thermal updrafts!
+    # E. 24 Swirling Incandescent Ember Flecks
     for i in range(24):
         t_em = 0.08 + rng.uniform(0.0, 2.2)
         life = rng.uniform(1.4, 2.4)
