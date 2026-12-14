@@ -10,13 +10,13 @@ The gatehouse faces Blender −Y and Godot +Z. It serves the Forester Maidens an
 | Build | The structure assembles from the plinth up, with scaffolds around it. |
 | Train | The gate lifts for the departing unit and closes behind it. |
 | LaunchBalloon | The clamps release and reset around the rooftop dock. |
-| Die | The structure collapses with a separate, synchronized Death effect (`keep_death_fx`). |
+| Die | The structure collapses with a separate, synchronized Death effect (`keep_death_fx`). Since Gemini's update of 2026-12-13 that effect follows the Depot's pattern: a blast star (`Flash_Cupola`), flying sparks, masonry, girders, roof and glass shards and rubble, with no mesh fire or smoke. The fire, smoke, embers and scorch come from the game's volumetric shaders (`scripts/components/depot_destruction_vfx.gd`, preset `keep`): the fireball bursts from the cupola top and the flames burn on the roof of the wreck, since the walls stand until it sinks. |
 
 ### Source and export
 
-The model is built by `build/photorealistic/build_photorealistic_keep.py`. Run its `build_all()` inside Blender 4.5, then save Keep.blend. It builds the `keep` and `keep_death_fx` collections and all five clips.
+The model is built by `build/photorealistic/build_photorealistic_keep.py`. Run its `build_all()` inside Blender 4.5, then save Keep.blend (compressed). Gemini's update of 2026-12-13 was rebuilt this way after restoring two fixes its copy of `animate_photorealistic_keep.py` had lost: the scaffolds wait at ground level outside Build, and the gate lifts 1.85 m so a Forester clears it. It builds the `keep` and `keep_death_fx` collections and all five clips.
 
-Run these commands from this folder. The first writes the game exports into the project's asset folders. The export thins the model for the game camera, from about 205,000 triangles to about 37,000 (its death effect goes from 82,000 to 32,000). It exports the light flutes' material (`Amber_Light_Flute` in the .blend) as `team_color_glow` and bakes the painterly textures. Pass `--full-detail` to skip the thinning.
+Run these commands from this folder. The first writes the game exports into the project's asset folders. The export thins the model for the game camera, from about 205,000 triangles to about 37,000 (its death effect goes from 10,800 to 7,500). It exports the light flutes' material (`Amber_Light_Flute` in the .blend) as `team_color_glow` and bakes the painterly textures. Pass `--full-detail` to skip the thinning.
 
 ```text
 blender -b Keep.blend --python-exit-code 1 -P build/export_keep.py -- --to-assets

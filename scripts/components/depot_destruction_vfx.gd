@@ -1,6 +1,6 @@
 extends Node3D
 ## Timeline-driven volumetric destruction VFX for the Depot and Depot Truck (docs/DEPOT_MODEL.md), and for the
-## Academy, Temple of Science and Foundry, whose Blender deaths hold only the flash, sparks and debris (burst_effect.gd drives it).
+## Academy, Temple of Science, Foundry and Keep, whose Blender deaths hold only the flash, sparks and debris (burst_effect.gd drives it).
 ## Driven deterministically by `update_time(t)` from driven_death.gd so both live playback and paused
 ## inspection frames render layered FBM billboard smoke columns, rolling blackbody fireballs,
 ## flickering vertical flame tongues, drifting embers, and feathered ground scorch/oil marks.
@@ -9,7 +9,7 @@ const SMOKE_SHADER := preload("res://assets/shaders/volumetric_smoke.gdshader")
 const FIRE_SHADER := preload("res://assets/shaders/volumetric_fire.gdshader")
 const SCORCH_SHADER := preload("res://assets/shaders/soft_scorch.gdshader")
 
-@export_enum("depot", "truck", "academy", "temple", "foundry") var preset := "depot"
+@export_enum("depot", "truck", "academy", "temple", "foundry", "keep") var preset := "depot"
 
 var _smoke_mm: MultiMesh
 var _fire_mm: MultiMesh
@@ -27,6 +27,10 @@ var _sink_t := 4.3
 var _sink_depth := 5.7
 var _trailer_drive: Node3D
 var _model_root: Node3D
+## How much wider than 5.7 m the building is (the Keep is 1.6).
+var _spread := 1.0
+## Height the flames burn at: the Keep's walls stand until it sinks, so its fire burns on the roof.
+var _flame_y := 0.0
 
 
 func _ready() -> void:
@@ -63,6 +67,17 @@ func _ready() -> void:
 		_sink_t = 1.85
 		_sink_depth = 4.0
 		_build_building_specs(4.91, 1.4, 20261215)
+	elif preset == "keep":
+		# Gemini's Keep death: the cupola blast 0.02-0.42 s at 5.15 m, the wreck sinks from 4.0 s, the clip ends at 5.5 s.
+		# The walls hide the blast and anything at ground level, so the fireball bursts from the cupola top and the
+		# flames burn on the 6.75 m roof of the wreck, which drops about 9 m from 4.0 s.
+		_duration = 5.5
+		_blast_t = 0.05
+		_sink_t = 4.0
+		_sink_depth = 9.0
+		_spread = 1.6
+		_flame_y = 6.0
+		_build_building_specs(7.6, 7.2, 20261216)
 	else:
 		_duration = 6.0
 		_blast_t = 0.35
@@ -295,16 +310,18 @@ func _build_truck_specs() -> void:
 		})
 
 
-## The Depot's layers fitted to a building about 5.7 m square: `roof` is its height, `blast_y` the height of its blast.
+## The Depot's layers fitted to a building about 5.7 m square (times `_spread`): `roof` is its height, `blast_y` the height of its blast.
 func _build_building_specs(roof: float, blast_y: float, seed_value: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var burn := _sink_t - _blast_t
+	var w := _spread
+	var grow := sqrt(_spread)
 
 	# 1. Fireball bursting from the blast point.
 	for i in range(16):
 		var ang := rng.randf_range(0.0, TAU)
-		var rad := rng.randf_range(0.2, 1.6)
+		var rad := rng.randf_range(0.2, 1.6) * w
 		var dir := Vector3(cos(ang) * rng.randf_range(0.35, 0.95), rng.randf_range(0.85, 1.45), sin(ang) * rng.randf_range(0.35, 0.95)).normalized()
 		_fire_specs.append({
 			"kind": "ball",
@@ -313,21 +330,21 @@ func _build_building_specs(roof: float, blast_y: float, seed_value: int) -> void
 			"rise": rng.randf_range(1.8, 3.6),
 			"start": _blast_t + rng.randf_range(0.0, 0.12),
 			"life": rng.randf_range(0.7, 1.1),
-			"size": rng.randf_range(2.2, 3.6),
+			"size": rng.randf_range(2.2, 3.6) * grow,
 			"seed": rng.randf_range(0.05, 0.99),
 		})
 
 	# 2. Flames across the wreck.
 	var fire_anchors: Array[Vector3] = []
-	for i in range(14):
-		var pos := Vector3(rng.randf_range(-2.2, 2.2), rng.randf_range(0.5, 0.9), rng.randf_range(-2.2, 2.2))
+	for i in range(int(14 * w)):
+		var pos := Vector3(rng.randf_range(-2.2, 2.2) * w, _flame_y + rng.randf_range(0.5, 0.9), rng.randf_range(-2.2, 2.2) * w)
 		fire_anchors.append(pos)
 		_fire_specs.append({
 			"kind": "flame",
 			"src": pos,
 			"start": _blast_t + 0.2 + rng.randf_range(0.0, minf(0.5, burn * 0.3)),
-			"width": rng.randf_range(1.0, 1.8),
-			"height": rng.randf_range(1.3, 2.5),
+			"width": rng.randf_range(1.0, 1.8) * grow,
+			"height": rng.randf_range(1.3, 2.5) * grow,
 			"seed": rng.randf_range(0.05, 0.99),
 			"phase": rng.randf_range(0.0, 12.0),
 		})
@@ -337,12 +354,12 @@ func _build_building_specs(roof: float, blast_y: float, seed_value: int) -> void
 		var ang := TAU * float(i) / 14.0 + rng.randf_range(-0.12, 0.12)
 		var out := Vector3(cos(ang), 0.0, sin(ang))
 		_smoke_specs.append({
-			"src": out * rng.randf_range(1.8, 3.0) + Vector3(0.0, rng.randf_range(0.4, 1.0), 0.0),
-			"drift": out * rng.randf_range(1.8, 3.2) + Vector3(0.0, rng.randf_range(1.2, 2.4), 0.0),
+			"src": out * rng.randf_range(1.8, 3.0) * w + Vector3(0.0, rng.randf_range(0.4, 1.0), 0.0),
+			"drift": out * rng.randf_range(1.8, 3.2) * w + Vector3(0.0, rng.randf_range(1.2, 2.4), 0.0),
 			"start": _blast_t + rng.randf_range(0.05, 0.18),
 			"life": rng.randf_range(1.2, 1.8),
-			"size0": rng.randf_range(1.6, 2.3),
-			"size1": rng.randf_range(3.4, 4.8),
+			"size0": rng.randf_range(1.6, 2.3) * grow,
+			"size1": rng.randf_range(3.4, 4.8) * grow,
 			"heat": 0.25,
 			"opacity": rng.randf_range(0.55, 0.72),
 			"seed": rng.randf_range(0.05, 0.99),
@@ -350,14 +367,14 @@ func _build_building_specs(roof: float, blast_y: float, seed_value: int) -> void
 		})
 	for i in range(10):
 		var ang := rng.randf_range(0.0, TAU)
-		var rad := rng.randf_range(0.3, 1.8)
+		var rad := rng.randf_range(0.3, 1.8) * w
 		_smoke_specs.append({
 			"src": Vector3(cos(ang) * rad, roof + rng.randf_range(-0.3, 0.6), sin(ang) * rad),
 			"drift": Vector3(cos(ang) * 1.6 + 0.9, rng.randf_range(3.2, 5.2), sin(ang) * 1.6 - 0.4),
 			"start": _blast_t + rng.randf_range(0.10, 0.24),
 			"life": rng.randf_range(1.5, 2.2),
-			"size0": rng.randf_range(1.9, 2.8),
-			"size1": rng.randf_range(4.2, 5.8),
+			"size0": rng.randf_range(1.9, 2.8) * grow,
+			"size1": rng.randf_range(4.2, 5.8) * grow,
 			"heat": 0.45,
 			"opacity": rng.randf_range(0.65, 0.84),
 			"seed": rng.randf_range(0.05, 0.99),
@@ -367,14 +384,15 @@ func _build_building_specs(roof: float, blast_y: float, seed_value: int) -> void
 	# 4. Smoke column rising from the flames for as long as the clip runs.
 	var span := maxf(_duration - _blast_t - 0.6, 0.8)
 	for i in range(48):
-		var anchor: Vector3 = fire_anchors[i % fire_anchors.size()] * 0.72
+		var flame: Vector3 = fire_anchors[i % fire_anchors.size()]
+		var anchor := Vector3(flame.x * 0.72, flame.y, flame.z * 0.72)
 		_smoke_specs.append({
 			"src": anchor + Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(0.8, 1.6), rng.randf_range(-0.5, 0.5)),
 			"drift": Vector3(rng.randf_range(1.0, 2.2), rng.randf_range(4.4, 7.6), rng.randf_range(-1.4, 0.3)),
 			"start": _blast_t + 0.15 + float(i) * (span / 48.0) + rng.randf_range(-0.06, 0.06),
 			"life": rng.randf_range(1.6, 2.4),
-			"size0": rng.randf_range(1.7, 2.5),
-			"size1": rng.randf_range(3.8, 5.6),
+			"size0": rng.randf_range(1.7, 2.5) * grow,
+			"size1": rng.randf_range(3.8, 5.6) * grow,
 			"heat": rng.randf_range(0.35, 0.65),
 			"opacity": rng.randf_range(0.62, 0.80),
 			"seed": rng.randf_range(0.05, 0.99),
@@ -398,7 +416,7 @@ func _create_layers() -> void:
 	# Feathered ground scorch / oil spill quad.
 	var scorch_quad := QuadMesh.new()
 	scorch_quad.orientation = PlaneMesh.FACE_Y
-	scorch_quad.size = {"depot": Vector2(14.5, 13.5), "truck": Vector2(7.6, 6.4)}.get(preset, Vector2(9.0, 9.0))
+	scorch_quad.size = {"depot": Vector2(14.5, 13.5), "truck": Vector2(7.6, 6.4)}.get(preset, Vector2(9.0, 9.0) * _spread)
 	_scorch_mat = ShaderMaterial.new()
 	_scorch_mat.shader = SCORCH_SHADER
 	_scorch_mat.set_shader_parameter("oil_sheen", 1.0 if preset == "truck" else 0.0)
