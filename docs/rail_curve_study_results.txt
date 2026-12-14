@@ -1,0 +1,9 @@
+17 reachable targets, 32 pairs
+32 pairs found by every shape
+curve set                      headings   found   iron/route   vs today  ms/route
+today: 90deg R12.0             4 headings  100%          434      +0.0%      51.4
+90deg R7.2                     4 headings  100%          424      -2.3%      65.4
+45deg tight R5.8 (a1 b2)       8 headings  100%          380     -12.4%      84.6
+45deg big R11.6 (a2 b4)        8 headings  100%          385     -11.3%      65.1
+45deg big + 90deg R12.0        8 headings  100%          385     -11.4%      90.3
+45deg tight + 90deg R12.0      8 headings  100%          380     -12.6%     113.6

@@ -82,3 +82,28 @@ The mine count is the ceiling (the four unreachable mines); the iron a route cos
 2. ~~**Bit-packed tile rows for the footprint check.**~~ Tried 2026-12-14 and **reverted**: the paths and state counts were identical and the router passed every rail suite, but the search was slower, not faster (all 20 mines 3.97 s to 4.89 s; the farthest mine 480 ms to 796 ms; today's shape 186 to 288 ms a mine in the shape bench). GDScript pays for each operation, and a curve's footprint is about 12 rows of masked word reads and compares, which costs more than the 30 to 70 plain tile reads it replaced. The loop is at its floor in GDScript; `tests/rail_grid_test.gd` keeps a check of the router's footprint test against the plain tile rule (18000 moves, clear and blocked) for whatever replaces it.
 3. **A persistent open mask kept up to date by tile changes**, with the search run on a worker thread against a copy. This is what would take the search off the main thread, but it needs every writer of a tile's occupied, buildable, field or rail state to report it (`terrain_grid.gd`, the build code, `RailNetwork.register`), so it is a decision for you, not a quiet change. Laying already re-checks the real ground, so a stale mask could only waste a plan, not lay bad track.
 4. **C++ for the footprint loop.** With the bit rows ruled out, this is the one part left that GDScript can't speed up: half of each state's 35 us. It is a small isolated function (a footprint's tile offsets and the open-tile array in, a yes or no out), which keeps the build cost of a GDExtension small, but it still adds a godot-cpp build for Windows, Linux and CI. Worth deciding after the shape and the persistent mask, since a 6 m piece halves the states and the mask enables a worker thread.
+
+## Curves (`tests/rail_curve_study.gd`, 2026-12-14)
+
+Asked: are there curve sets that cost less iron, or give the player more turns than today's single 90-degree curve (radius 12 m, 18.85 m long)? Trains have no cornering speed limit (`train.gd`), so a tight curve costs only the room it needs.
+
+The study uses the same open-tile mask, 2.4 m half-step lattice, and the 32 pairs of reachable targets as the shape study, searching over 4 headings or 8. A 45-degree turn piece is an arc followed by a short straight so that its end lands on the lattice: with a lateral gain of `a` half-steps the radius is `a * 2.4 / (sqrt 2 - 1)`, and the piece moves `(b, b - a)` half-steps. The piece from a diagonal heading back to an axis heading is the same piece run backwards, so every end lands on the lattice. A diagonal straight moves one half-step each way (3.39 m).
+
+| Curve set | pieces and headings | iron a route | against today | search ms a route |
+| --- | --- | --- | --- | --- |
+| today: 90 degrees, R 12.0 | 4 headings | 434 | | 51 |
+| 90 degrees, R 7.2 | 4 headings | 424 | -2.3 % | 65 |
+| 45 degrees, "big" R 11.6 (a 2, b 4; 11.1 m a piece) | 8 headings | 385 | **-11.3 %** | 65 |
+| 45 degrees, "tight" R 5.8 (a 1, b 2; 5.6 m a piece) | 8 headings | 380 | -12.4 % | 85 |
+| big 45 + 90 degrees R 12.0 | 8 headings | 385 | -11.4 % | 90 |
+| tight 45 + 90 degrees R 12.0 | 8 headings | 380 | -12.6 % | 114 |
+
+What it shows:
+
+1. **A tighter 90-degree curve is not worth it**: 2 % less iron, and it loses two mines in the real router (shape bench, R 7.2).
+2. **The saving is in the diagonals, not the radius.** Letting a line run at 45 degrees takes about 11 to 12 % off the iron of these routes, because a lattice of 90-degree turns has to stair-step across a diagonal.
+3. **The big 45 set keeps today's feel** (radius about 12 m) for about 27 % more search time. The tight set saves one more point of iron for about 65 % more search time and a 5.8 m radius that a 10 m car on two sleds may not suit.
+4. **Adding 90-degree curves to the 45 set buys nothing in iron** (380 against 380) and costs another 40 % of search time; two 45 pieces already turn 90 degrees.
+5. **Turn choice for the player**: today's only turn is 90 degrees. The 45 sets give 45, 90 (two pieces, 22 m across for the big set) and 135-degree bends, and runs along either diagonal, which also suits following the cursor.
+
+Limits: one map and 32 pairs; the study counts a bed on a tile edge as 4 tiles wide (the game now uses 3), the same for every set, so it ranks sets but is slightly pessimistic on narrow gaps; no forks, no joining to laid track, and path length is the only cost. Adopting 45-degree pieces is not a small change: new track art (a turn piece, a diagonal straight), forks that fit the new headings, the router's four headings, `class_of` (lines in step), `heading_of` and `ring_starts`, joining on a diagonal, and train and car placement on the new pieces.
