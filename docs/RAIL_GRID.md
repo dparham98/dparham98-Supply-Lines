@@ -127,3 +127,14 @@ Measured by `tests/rail_eight_heading_test.gd` (Two Lakes, Depot to each mine, l
 Limits: no art or wreck model for the new kinds (wrecks fall back to the straight model); forks stay on axis
 straights; `class_of` returns one class in this mode (no lattice-class filtering); enemy and knights' rail use the
 router generically but are only tested with the switch off. Search cost is higher (the curve study measured +27%).
+
+### Timing, 4 vs 8 headings (`tests/rail_eight_heading_bench.gd`, Depot to the 16 reachable mines, best of 3)
+
+| Mode | Pieces | Iron | States | Time |
+| --- | --- | --- | --- | --- |
+| 4 headings (today) | 603 | 10090 | 93,697 | 3.52 s |
+| 8 headings | 728 | 8996 (-10.8%) | 124,445 (+33%) | 3.93 s (+12%) |
+| 8 headings + 90° curves | 724 | 9021 | 132,577 (+41%) | 4.69 s (+33%) |
+
+Per state the 8-heading search is cheaper (about 31.5 µs against 37.6 µs), so +33% states costs only +12% time. The 90° curves add
+nothing in 8-heading mode, so leave `eight_curves` off.
