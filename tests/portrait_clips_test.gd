@@ -1,8 +1,8 @@
 extends SceneTree
 # Headless: the animated portraits (docs/UNIT_PORTRAITS.md). Selected, the Deforester's clips play over the still
 # portrait, covering the frame; over ten minutes the idle clip takes most of the time, both other clips play, never
-# the same one twice running, each switch fades, and an idle clip always comes between them. The Round Table Marine
-# and the Azure Dragon play theirs too. A Derailer or a Depot shows no clip.
+# the same one twice running, each switch fades, and an idle clip always comes between them. The Round Table Marine,
+# Azure Dragon and Ubermech play theirs too. A Derailer or a Depot shows no clip.
 func _initialize() -> void: call_deferred("run")
 func check(value: bool, message: String) -> bool:
 	if value: return true
@@ -85,6 +85,20 @@ func run() -> void:
 		if not check(sheet.get_size() == dragon_clips.idle.get_size(),"Every Dragon sheet the same size"): return
 	dragon.set_selected(false)
 	dragon.queue_free()
+	var mech: Node3D = load("res://scenes/gameplay/ubermech.tscn").instantiate()
+	mech.position = game.depot.global_position + Vector3(10,0,12)
+	mech.team = "player"
+	game.get_node("Entities/Units").add_child(mech)
+	mech.set_process(false)
+	mech.set_selected(true)
+	for frame in range(3): await process_frame
+	var mech_clips: PortraitClips = player.clips
+	if not check(player.is_visible_in_tree() and mech_clips != null and mech_clips.resource_path == "res://assets/ui/portraits/ubermech_clips.tres","Selecting an Ubermech should play its own clips"): return
+	if not check(mech_clips.specials.size() == 2 and mech_clips.frames == 30 and mech_clips.fps == 10.0,"Ubermech idle, scan and talking each last three seconds"): return
+	for sheet in [mech_clips.idle] + mech_clips.specials:
+		if not check(sheet != null and mech_clips.frame_size(sheet) == Vector2(360,427),"Every Ubermech frame fits the portrait"): return
+	mech.set_selected(false)
+	mech.queue_free()
 	# Others show no clip.
 	var derailer: Node3D = load("res://scenes/gameplay/motorcycle.tscn").instantiate()
 	derailer.position = game.depot.global_position + Vector3(10,0,12)

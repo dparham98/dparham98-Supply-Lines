@@ -1,6 +1,6 @@
 # Unit portraits
 
-Asked for on 2026-11-18, starting with the Infantry.
+The [Ubermech portrait](../Blender/Characters/Ubermech/README.md#hud-performance) uses three matched loops for idle, talking and scanning. The Blender renderer shares the armored face with the game model.
 
 - **Where:** the selected unit's or building's portrait fills the framed panel left of the command card (`Ornament`). With several units selected, it shows the unit whose card and stats are shown. Anything with no portrait keeps the emblem.
 - **Files:** a portrait is `assets/ui/portraits/<id>.png`; `update_portrait` in `skirmish_hud.gd` finds it by the id from `icon_name`.

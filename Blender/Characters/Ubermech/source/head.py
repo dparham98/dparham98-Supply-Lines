@@ -105,11 +105,26 @@ def fitted(name,outline,mat,offset,bevel=1.6):
             p=a.lerp(b,i/steps);q=a.lerp(b,(i+1)/steps)
             faces.append((vertex(p.x,p.y,offset),vertex(q.x,q.y,offset),
                           vertex(q.x,q.y,offset-5),vertex(p.x,p.y,offset-5)))
-    obj=solid(name,verts,faces,mat)
+    obj=solid(name,verts,faces,mat,bevel*.68)
+    obj.modifiers[0].angle_limit=radians(44)
     for poly in obj.data.polygons:
         if len(poly.vertices)==3:
             poly.use_smooth=True
     return obj
+
+
+def arch(name, sections, mat, bevel):
+    """Sweep a closed section along the bite. Each point is (x,z,projection)."""
+    count=len(sections[0])
+    verts=[(x,skin(x,z,d),z) for row in sections for x,z,d in row]
+    faces=[tuple(reversed(range(count)))]
+    for j in range(len(sections)-1):
+        for i in range(count):
+            a=j*count+i
+            b=j*count+(i+1)%count
+            faces.append((a,b,b+count,a+count))
+    faces.append(tuple(range(len(verts)-count,len(verts))))
+    return solid(name,verts,faces,mat,bevel)
 
 
 def cast_face():
@@ -136,17 +151,28 @@ def cast_face():
         levels.append((BASE_Z+z*.001,[(x*.001,y*.001) for x,y in ring]))
     mech.shell("Face | cranium and jaw chassis",levels,"joint",GROUP,.002)
 
-    # Origami-like forged bridge. Two inclined sides, two little flared alae
-    # and a shaded underside produce a nose which also reads in silhouette.
-    verts=[(-36,-361,475),(0,-401,485),(35,-360,474),(-35,-401,364),
-           (0,-450,358),(34,-402,363),(-51,-396,302),(-26,-445,299),
-           (0,-469,313),(25,-447,297),(49,-394,304),(0,-410,283)]
-    solid("Face | forged bridge",verts,[(0,3,4,1),(1,4,5,2),(3,6,7,8,4),(4,8,9,10,5)],
-          "ivory",1.5)
-    solid("Face | nose undersides",verts,[(6,11,8,7),(8,11,10,9)],"bone_shadow",1)
+    # Stamped ridge above two recessed ports. The centre line is rolled,
+    # with a broader nose at the base and a dark return along each side.
+    rows=[(483,29,-393,-365),(447,30,-413,-358),(380,29,-442,-381),
+          (342,34,-459,-398),(308,49,-473,-392),(297,45,-462,-389)]
+    verts=[]
+    for z,w,front,back in rows:
+        for u in (-1,-.83,-.38,-.22,.22,.38,.83,1):
+            verts.append((u*w,front+(back-front)*abs(u)**2.55,z+abs(u)*2))
+    faces=[(i,i+1,i+9,i+8) for i in range(len(verts)-8) if i%8!=7]
+    bridge=solid("Face | forged bridge",verts,faces,"ivory",1.4)
+    for f in bridge.data.polygons:
+        f.use_smooth=True
+    applique("Face | nose undersides",[(-48,-414,311),(0,-458,307),(48,-414,311),
+             (36,-407,288),(0,-416,279),(-36,-407,288)],"joint",18,2)
     for s in (-1,1):
-        applique("Face | nostril recess",[(s*19,-438,300),(s*38,-416,307),
-                (s*35,-411,299),(s*22,-430,294)],"joint",3,.6)
+        applique("Face | nostril recess",[(s*18,-439,299),(s*37,-418,306),
+                (s*34,-413,292),(s*20,-433,289)],"black",3,.6)
+        for z,y in [(336,-449),(363,-440)]:
+            a=Vector((s*.83,-.55,0))
+            p=Vector((s*17,y,z))
+            bar("Face | bridge lock",p-a*5,p+a*2,4.1,"edge",12,.6)
+            bar("Face | pin head",p+a*2,p+a*3,2.3,"joint",6,.3)
         outline=[(s*x,z) for x,z in [(64,336),(107,375),(176,397),(216,368),
                                       (175,317),(115,274),(91,246),(111,303)]]
         fitted("Face | faceted cheek shield",outline,"ivory",5)
@@ -164,41 +190,127 @@ def cast_face():
             axis=Vector((s*.66,-.75,0))
             bar("Face | jaw fastener",c,c+axis*3.5,4.5,"edge",8,.45)
 
-    # The mouth line turns slightly down at the corners. The darker return and
-    # lower lip break the face into a compressed, stern expression.
-    lip=[(-106,180),(-81,198),(-34,211),(0,208),(33,211),(80,199),(106,180),
-         (80,187),(32,197),(0,196),(-32,197),(-79,188)]
-    fitted("Face | recessed mouth",lip,"black",10,1.2)
-    fitted("Face | cast lower lip",[(-74,178),(-28,189),(26,189),(73,178),
-           (48,169),(0,163),(-45,169)],"ivory",9,.9)
-    fitted("Face | metal chin socket",[(-122,104),(-83,141),(78,141),(120,105),
-           (108,49),(69,15),(0,6),(-72,15),(-108,44)],"graphite",10)
-    for x in (-62,-21,21,62):
-        fitted("Face | vented chin bar",[(x-13,108),(x-9,123),(x+9,123),
-               (x+13,110),(x+12,43),(x+7,30),(x-10,39)],"edge",19,2)
-    fitted("Face | chin lip",[(-112,100),(-79,142),(75,142),(112,104),
-           (94,101),(66,127),(-67,127),(-92,100)],"edge",19)
+    # A dark throat behind two interlocking banks of ceramic voice vanes.
+    # The lower assembly pivots as a unit around the cheek bearings.
+    fitted("Vocoder | baffle",[(-144,219),(-81,255),(0,251),(81,255),(144,219),
+           (136,104),(94,45),(0,33),(-94,45),(-136,104)],"black",14)
+    for i in range(-5,6):
+        x=i*19
+        z=216-abs(i)**2*.81
+        for upper in (True,False):
+            high,low=(z+16,z-10) if upper else (z-15,z-40)
+            sections=[]
+            for dx in [-8,-5,5,8]:
+                inset=1.6 if abs(dx)>5 else 0
+                sections.append([(x+dx,high,15),(x+dx,high,22-inset),
+                                 (x+dx,low+1,22-inset),(x+dx,low,15)])
+            arch("Vocoder | key" if upper else "Mandible | key",sections,
+                 "edge" if upper else "bone_shadow",1.1)
+        fitted("Vocoder | reed",[(x-1.8,183),(x+1.8,183),(x+1.8,133),(x-1.8,133)],"enamel",18)
+    upper=[]
+    lower=[]
+    for x in range(-120,121,10):
+        t=(x/120)**2
+        top=238-32*t
+        jaw=192-27*t
+        upper.append([(x,top+24,12),(x,top+29,25),(x,top+13,35),
+                      (x,top+4,36),(x,top,31),(x,top-2,12)])
+        lower.append([(x,jaw,14),(x,jaw,35),(x,jaw-7,44),
+                      (x,jaw-23,43),(x,jaw-34,36),(x,jaw-31,14)])
+    arch("Vocoder | maxilla",upper,"ivory",2.3)
+    arch("Mandible | sill",lower,"ivory",2.3)
+    for s in (-1,1):
+        def plate(name,outline,mat,d):
+            fitted(name,[(x*s,z) for x,z in outline],mat,d)
+        for x in (71,88,105):
+            z=254-32*(x/120)**2
+            p=Vector((s*x,skin(s*x,z,35),z))
+            axis=Vector((s*.4,-.89,.21))
+            bar("Vocoder | vent surround",p-3*axis,p+axis*2,4.8,"bone_shadow",12,.5)
+            bar("Vocoder | bleed hole",p+axis*2,p+axis*2.5,3.9,"black",12,.1)
+        plate("Face | cheek reveal",[(64,351),(104,368),(198,384),(174,323),
+              (129,266),(120,236),(88,267),(111,307)],"joint",15)
+        plate("Face | ceramic zygoma",[(66,354),(107,364),(199,390),(178,337),
+              (130,278),(108,276),(124,316)],"ivory",25)
+        plate("Face | chamfer",[(66,354),(124,316),(108,276),(91,277),(103,310)],"bone_shadow",24)
+        plate("Face | lower seam",[(62,321),(86,287),(86,276),(50,313)],"joint",13)
+        plate("Mandible | cheek link",[(146,205),(187,237),(164,121),(112,57),
+              (100,106),(131,147)],"plate",27)
+        plate("Mandible | porcelain saddle",[(132,187),(160,211),(143,127),
+              (100,83),(105,140)],"ivory",37)
+        # Articulated links run down the cheek into the lower casting.
+        a=Vector((s*208,skin(s*208,266,13),266))
+        b=Vector((s*160,skin(s*160,131,17),131))
+        bar("Face | piston jacket",a,a.lerp(b,.53),10,"joint",14,.85)
+        bar("Face | polished slide",a.lerp(b,.49),b,6,"steel",14,.5)
+        for t in (.13,.43,.50,.86):
+            bar("Face | gland",a.lerp(b,t),a.lerp(b,t+.033),11.5,"edge",16,.55)
+        for x,z in [(151,349),(130,149)]:
+            c=Vector((s*x,skin(s*x,z,26 if z>200 else 38),z))
+            a=Vector((s*.36,-.93,0))
+            prefix="Mandible" if z<200 else "Face"
+            bar(prefix+" | collar",c-a*10,c+a*3,10,"steel",16,1)
+            bar(prefix+" | socket",c+a*3,c+a*4,6,"joint",6,.4)
+    fitted("Mandible | jaw",[(-131,171),(-94,181),(0,195),(94,181),(131,171),
+           (120,79),(77,17),(0,4),(-77,17),(-120,79)],"graphite",33)
+    fitted("Mandible | grille",[(-93,123),(0,140),(93,123),(68,45),(0,25),(-68,45)],"joint",41)
+    for x in range(-66,67,22):
+        h=130-abs(x)*.17
+        fitted("Mandible | heat sink",[(x-6,h),(x+6,h),(x*.79+5,42+abs(x)*.24),
+                (x*.79-5,42+abs(x)*.24)],"edge",49)
+
+
+def turned(name, center, axis, profile, mat, sides=48):
+    """Turn a radial section about the lens axis. All positions are in mm."""
+    u=Vector((1,0,0))
+    u=(u-axis*u.dot(axis)).normalized()
+    v=axis.cross(u)
+    verts=[]; faces=[]
+    for r,d in profile:
+        for i in range(sides):
+            a=i*2*pi/sides
+            verts.append(center+axis*d+(u*cos(a)+v*sin(a))*r)
+    for j in range(len(profile)-1):
+        for i in range(sides):
+            a=j*sides+i
+            b=j*sides+(i+1)%sides
+            faces.append((a,b,b+sides,a+sides))
+    ob=solid(name,verts,faces,mat)
+    for f in ob.data.polygons:
+        f.use_smooth=True
+    return ob
 
 
 def eye_and_optic():
-    # The natural eye is a recessed almond with a separate brow, lower lid,
-    # iris and catchlight. Their depths follow the curved face rather than a decal.
-    fitted("Eye | socket",[(43,442),(60,470),(182,493),(206,469),(180,425),
-           (134,413),(76,421)],"black",11)
-    fitted("Eye | sclera",[(60,447),(111,455),(177,467),(166,445),(137,430),
-           (107,426),(81,433)],"white",17,.7)
-    c=Vector((120,skin(120,446,18),446))
-    normal=Vector((.25,-.969,.012))
-    for name,rd,depth,mat in [("iris",13,4,"bone_shadow"),("pupil",9,6,"black")]:
-        bar("Eye | "+name,c+normal*(depth-3),c+normal*depth,rd,mat,18,.4)
-    glint=c+normal*7.5+Vector((-3.7,0,4.3))
-    bar("Eye | catchlight",glint,glint+normal,1.8,"white",10,.15)
-    fitted("Eye | upper brow return",[(35,441),(46,488),(178,512),(205,491),
-           (174,471),(75,449)],"graphite",24,2)
-    fitted("Eye | armoured brow",[(39,456),(47,495),(173,519),(199,495),
-           (171,481),(84,462)],"ivory",27,2.5)
-    fitted("Eye | lower orbital lip",[(70,423),(91,428),(126,425),(174,440),
-           (156,420),(108,411)],"ivory",16)
+    fitted("Eye | socket",[(36,445),(58,487),(182,503),(208,471),(179,420),
+           (126,400),(71,415)],"joint",21)
+    fitted("Eye | vitreous",[(55,450),(112,463),(182,475),(162,437),(134,427),
+           (107,422),(75,432)],"steel",25)
+    c=Vector((115,skin(115,445,28),445))
+    normal=Vector((.22,-.975,.012)).normalized()
+    bar("Gaze | rim",c-normal*3,c+normal*4,22,"black",32,.7)
+    turned("Gaze | retainer",c,normal,[(22,2),(22,5),(21,7),(18,7),(17,5)],"edge")
+    bar("Gaze | iris",c+normal*3,c+normal*5,17.5,"warning",36,.6)
+    tangent=Vector((.975,.22,0))
+    for i in range(27):
+        a=2*pi*i/27
+        radial=tangent*cos(a)+normal.cross(tangent)*sin(a)
+        r=c+normal*5
+        bar("Gaze | radial fibre",r+radial*(10+i%3),r+radial*16,.48,
+            "bone_shadow" if i%3 else "steel",5,0)
+    bar("Gaze | pupil",c+normal*5,c+normal*6,10.8,"black",32,.2)
+    glint=c+normal*7+Vector((-5,0,6))
+    bar("Gaze | catchlight",glint,glint+normal,2.75,"steel",12,.25)
+    fitted("Shutter | seal",[(38,443),(43,496),(180,523),(203,496),
+           (176,471),(108,455),(71,446)],"graphite",47)
+    fitted("Shutter | brow",[(35,451),(46,501),(169,528),(205,496),
+           (176,481),(94,466)],"ivory",52)
+    fitted("Eye | orbital lip",[(60,424),(81,430),(119,419),(166,437),
+           (184,452),(167,416),(124,398),(82,408)],"bone_shadow",39)
+    for x,z in [(63,477),(169,496)]:
+        p=Vector((x,skin(x,z,53),z))
+        bar("Shutter | stud",p-normal*4,p+normal*3,5,"steel",16,.8)
+        bar("Shutter | drive",p+normal*3,p+normal*3.4,2.7,"joint",6,.1)
 
     c=Vector((-129,-325,451))
     axis=Vector((-.245,-.966,.047)).normalized()
@@ -208,14 +320,35 @@ def eye_and_optic():
            (-213,495),(-225,436),(-183,375),(-99,358),(-62,382)],"graphite",21,3)
     for label,lo,hi,radius,mat,sides in [
         ("rear socket",0,43,101,"black",12),("flanged housing",30,66,96,"steel",16),
-        ("guard collar",58,81,88,"graphite",16),("insulator",76,86,74,"black",32),
-        ("red annulus",84,89,68,"glow_red",32),("floating lens mount",88,94,59,"enamel",32),
-        ("dark iris",92,96,52,"black",32),("ruby glass",95,98,45,"glow_red",32),
-        ("hot center",97,100,29,"glow_core",32)]:
+        ("guard collar",58,81,89,"graphite",16),("insulator",76,85,76,"black",40),
+        ("ruby backing",81,86,55,"enamel",40),("iris",86,88,36,"glow_red",40),
+        ("hot center",88,90,10,"glow_core",32)]:
         bar("Optic | "+label,c+axis*lo,c+axis*hi,radius,mat,sides,1.1)
+    for label,mat,section in [
+        ("housing","joint",[(74,78),(74,94),(72,97),(63,97),(62,86)]),
+        ("gasket","black",[(66,86),(65,101),(63,103),(58,103),(58,85)]),
+        ("bezel","steel",[(63,97),(63,104),(61,107),(58,107),(56,104),(56,97)]),
+        ("seal","joint",[(58,98),(58,105),(53,105),(51,102),(51,86)]),
+        ("red return","enamel",[(52,90),(52,99),(49,96),(46,88)]),
+        ("collector","glow_red",[(46,86),(45,90),(42,90),(41,86)]),
+        ("cup","enamel",[(39,87),(38,91),(35,89),(34,87)])]:
+        turned("Optic | "+label,c,axis,section,mat)
+    for i in range(32):
+        a=i*pi/16
+        radial=u*cos(a)+v*sin(a)
+        p=c+axis*97+radial*67
+        bar("Optic | scale",p,p+radial*(5 if i%4==0 else 2.5),1.2,"steel",6,0)
+    for i in range(12):
+        a=i*2*pi/12
+        def blade(r,theta,z):
+            return c+axis*z+(u*cos(theta+a)+v*sin(theta+a))*r
+        solid("Optic | iris leaf",[blade(41,0,91),blade(42,.54,91),
+              blade(26,.25,91.3),blade(23,-.14,91.5),blade(29,-.26,91.4)],
+              [(0,1,2,3,4)],"edge" if i%2 else "joint")
     for a in (18,78,138,198,258,318):
-        p=c+axis*78+(u*cos(radians(a))+v*sin(radians(a)))*82
-        bar("Optic | keeper bolt",p,p+axis*4,5,"edge",6,.8)
+        p=c+axis*79+(u*cos(radians(a))+v*sin(radians(a)))*81
+        bar("Optic | keeper bolt",p,p+axis*6,5.5,"steel",16,1)
+        bar("Optic | socket",p+axis*6,p+axis*7,3.2,"black",6,.2)
     for a,b in [((-180,-289,375),(-220,-202,330)),
                 ((-220,-202,330),(-242,-102,351))]:
         bar("Optic | return conduit",a,b,12,"black",12,1)
@@ -231,7 +364,7 @@ def helm_pt(z,rx,ry,a,offset=0):
 
 
 def dome():
-    n=32
+    n=80
     levels=[(BASE_Z+z*.001,[(x*.001,y*.001) for x,y,_ in
              (helm_pt(z,rx,ry,i*360/n) for i in range(n))]) for z,rx,ry in HELMET]
     base=mech.shell("Helmet | pressed graphite crown",levels,"graphite",GROUP,.002)
@@ -269,7 +402,14 @@ def dome():
         a=side*47
         p=Vector(helm_pt(614,335,301,a,3))
         norm=Vector((sin(radians(a)),-cos(radians(a)),.12)).normalized()
-        bar("Helmet | crown rivet",p,p+norm*3.7,8,"edge",10,.7)
+        bar("Helmet | retaining ring",p-norm*4,p+norm*3.1,13,"joint",22,1)
+        bar("Helmet | crown rivet",p,p+norm*5.7,9,"steel",18,1.2)
+        bar("Helmet | socket",p+norm*5,p+norm*6,5,"joint",6,.5)
+        for j in (20,67):
+            a=radians(side*j)
+            norm=Vector((sin(a),-cos(a),.08))
+            p=Vector((405*sin(a),-45-408*cos(a),552-44*(1-cos(a))-15*sin(a)**2))
+            bar("Helmet | brim stud",p-3*norm,p+norm*2,4,"steel",10,.5)
 
 
 def rear_and_hinges():
@@ -298,6 +438,20 @@ def rear_and_hinges():
             path=[(s*256,y,341),(s*233,y+15,244),(s*182,y+51,157),(s*135,y+60,85)]
             for a,b in zip(path,path[1:]):
                 bar("Nape | flexible loom",a,b,13,"black",12,1.3)
+        # Flexible sheaths return behind the mandible. Corrugations and
+        # swaged ferrules break up the silhouette between the jaw and collar.
+        for j in (0,1):
+            a=Vector((s*(235+17*j),-155+35*j,315))
+            b=Vector((s*(292+27*j),-55,114))
+            end=Vector((s*(170+23*j),-96,8))
+            path=[(1-t)**2*a+2*t*(1-t)*b+t*t*end for t in (k/8 for k in range(9))]
+            for k,(p,q) in enumerate(zip(path,path[1:])):
+                bar("Jaw | cable",p,q+(q-p)*.12,13-j*3,"black",10,.5)
+                for t in (.1,.56):
+                    bar("Jaw | sleeve ring",p.lerp(q,t),p.lerp(q,t+.105),14.7-j*3,
+                        "edge" if j==0 else "joint",10,0)
+            bar("Jaw | upper ferrule",a,path[1],17-j*2,"steel",12,1)
+            bar("Jaw | lower ferrule",path[-2],end,17-j*2,"edge",12,1)
     for idx,(z,w) in enumerate([(187,97),(223,124),(259,141),(295,156),(331,159),(367,165),(403,170)]):
         mech.box("Nape | lapped vertebra",point(0,170+idx*1.5,z),(w*.002,.058,.039),
                  "plate" if idx%2 else "graphite",GROUP,.009)
