@@ -1,7 +1,12 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://assets/models/buildings/temple_of_science.glb" id="model"]
-[ext_resource type="Script" path="res://scripts/components/temple_model.gd" id="model_script"]
+[ext_resource type="Script" path="res://scripts/components/research_rig.gd" id="rig_script"]
+[ext_resource type="PackedScene" path="res://assets/models/buildings/temple_of_science.glb" id="rig"]
+[ext_resource type="PackedScene" path="res://scenes/models/temple_of_science_death_fx.tscn" id="death_fx"]
 
-[node name="TempleOfScienceModel" instance=ExtResource("model")]
-script = ExtResource("model_script")
+[node name="TempleOfScienceModel" type="Node3D"]
+script = ExtResource("rig_script")
+print_clip = &"Research"
+death_fx_scene = ExtResource("death_fx")
+
+[node name="Rig" parent="." instance=ExtResource("rig")]
