@@ -2,6 +2,15 @@
 
 The Depot uses the authored tarp warehouse with its tractor unit. The working file is `Blender/Buildings/Depot/Depot.blend`, and only its `depot_warehouse` collection is exported. `assets/models/buildings/depot.glb` rests on the finished warehouse (frame 240) and carries the fold-out as `deploy` and the tractor pull-out as `tractor_exit`, from `Depot_tractor_exit.blend`.
 
+Since 2026-12-13 the parts are Gemini's photoreal Depot (`Blender/Buildings/Depot/build/photorealistic/`): the same 64 parts with the same names and resting places, new meshes and finishes, and a re-timed fold-out. Gemini put the new meshes into all three working files. The game files are made by `Blender/Buildings/Depot/build/export_depot.py`, which keeps the assembled files' node transforms and the clips it does not remake (`tractor_exit`, `assemble`) value for value, and takes the meshes from `Depot.blend`, thinned for the game camera (about 228,000 triangles to 29,800 for the Depot and 23,200 for the truck) and painted with the painterly bake. The Depot's `deploy` is taken from `Depot.blend` (frames 1-240), where Gemini re-timed it. Run from the repo root with Blender 4.5:
+
+```text
+blender Blender/Buildings/Depot/Depot.blend --background --python-exit-code 1 --python Blender/Buildings/Depot/build/export_depot.py -- depot --to-assets
+blender Blender/Buildings/Depot/Depot.blend --background --python-exit-code 1 --python Blender/Buildings/Depot/build/export_depot.py -- depot_truck --to-assets
+```
+
+Each run reads the game file it replaces, so it can be re-run on its own output. Then refresh the HUD images with `scripts/tools/render_hud_images.gd -- depot truck depot_storage` and `scripts/tools/make_knights_command_cards.gd`.
+
 - `scenes/models/depot_model.tscn` places the model at world scale 0.6, the same as the vehicles. It turns the model with the tractor facing east, and centres the tent on the Depot.
 - At that scale the tent is about 10 m by 9.3 m and 6.3 m tall, so the Depot footprint is 10 by 10 tiles (`footprint` in `scripts/gameplay/depot.gd`). Depot Trucks need that much empty buildable land to deploy. The tractor and ramp stand outside the footprint, so units can cross them and they do not block building.
 - The tractor and ramp carry the `not_selectable` metadata, so selection outlines and clicks use the tent only.
@@ -60,14 +69,14 @@ A destroyed Depot or Depot Truck is gone at once, so it cannot be selected or ta
   - The trailer jackknifes, then rolls over onto its side. Panels are thrown off the tractor.
   - The tractor and then the trailer's load burn, with smoke and an oil pool. The wreck sinks out of sight from 3.6 s.
 - **How it is made:**
-  - `depot.glb` and `depot_truck.glb` hold clips assembled from three working files, so they are not re-exported to add a death. Instead, as with the Tank's deaths, each death is an effect file holding stand-ins named `Drive_<part>`, nested as the parts are.
+  - `depot.glb` and `depot_truck.glb` hold clips assembled from three working files (`export_depot.py` keeps them), so a death is not added to them. Instead, as with the Tank's deaths, each death is an effect file holding stand-ins named `Drive_<part>`, nested as the parts are.
   - Their rest pose is the part's own: the finished warehouse (frame 240) for the Depot, the closed truck (frame 1) for the truck. `scripts/components/driven_death.gd` copies their keyed transforms onto the real parts each frame, so a death starts exactly where the model stands.
   - `Drive_Scorch`'s scale is how burnt the model looks, through `assets/materials/tank_scorch.tres` over every mesh.
   - Sharp flying sparks, tarp shreds, and thrown panels come from the death GLBs (`depot_death_fx.glb`, `depot_truck_death_fx.glb`), while fireballs, flickering flame tongues, billowing smoke columns, rising embers, and feathered ground scorch/oil marks are rendered by `scripts/components/depot_destruction_vfx.gd` (`VolumetricVfx`, driven deterministically from `driven_death.gd`'s animation clock using `assets/shaders/volumetric_smoke.gdshader`, `volumetric_fire.gdshader`, and `soft_scorch.gdshader`).
 - **Files:**
   - Effect scenes: `assets/models/effects/depot_death_fx.glb` and `depot_truck_death_fx.glb`, wrapped by `scenes/models/depot_death_fx.tscn` and `depot_truck_death_fx.tscn`.
   - Hooks: `death_scene` on `depot_rig.gd` and `vehicle_rig.gd`. The cargo truck has none, so it is unchanged.
-  - Working files: `Blender/Buildings/Depot/DepotDeath.blend` and `DepotTruckDeath.blend`, built by `Blender/Buildings/Depot/build/build_depot_death.py` from `Depot.blend`, which it only reads. Each death has its own file because both sets of stand-ins are named after the same parts.
+  - Working files: `Blender/Buildings/Depot/DepotDeath.blend` and `DepotTruckDeath.blend`, built by `Blender/Buildings/Depot/build/build_depot_death.py` from `Depot.blend`, which it only reads. Gemini rebuilt both with its parts on 2026-12-13, with a star-shaped blast core in place of the round one. Each death has its own file because both sets of stand-ins are named after the same parts.
 - **What stops when the Depot dies:**
   - The fold-out, the tractor pulling out and the truck being built all stop where they are, and a truck half built disappears.
   - The tractor is not moved by the death (`held_parts`), since it may be away building a truck; it goes down with the wreck where it stands.

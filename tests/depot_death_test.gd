@@ -53,7 +53,8 @@ func run() -> void:
 	if not check(effect.driven_parts().size() >= 15,"The truck's death drives too few parts: %d" % effect.driven_parts().size()): return
 	for pair in effect.driven_parts():
 		var part: Node3D = pair[1]
-		if not check(part.transform.is_equal_approx(rest[part]) or (part.transform.origin.distance_to(rest[part].origin) < 0.01 and part.transform.basis.is_equal_approx(rest[part].basis)),"%s should start on its own pose (%s against %s)" % [part.name,part.transform,rest[part]]): return
+		# The stand-ins are snapshots of Depot.blend, the rest the assembled depot_truck.glb: within 1 cm and 0.001 rad.
+		if not check(part.transform.is_equal_approx(rest[part]) or (part.transform.origin.distance_to(rest[part].origin) < 0.01 and part.transform.basis.get_rotation_quaternion().angle_to(rest[part].basis.get_rotation_quaternion()) < 0.001),"%s should start on its own pose (%s against %s)" % [part.name,part.transform,rest[part]]): return
 	var wheel_start := wheel.global_position
 	run_to(effect,2.2)
 	if not check(rad_to_deg(deck.global_basis.y.normalized().angle_to(deck_up)) > 40.0,"The trailer should have rolled over"): return

@@ -179,6 +179,8 @@ the committed file unbaked.
 | Maglev train | `Astra_Streamliner/source/export_streamliner.py`, which now bakes and writes UVs when run as a script (`-- --no-bake` for the flat file, `-- --to-assets` to copy it into the game) | byte-identical |
 | Depot, Depot truck | new `Blender/lib/rebake_glb.py`, run on the flat `.glb` from `main` | node transforms and clips identical |
 
+Since 2026-12-13 Gemini's Depot is baked by `Blender/Buildings/Depot/build/export_depot.py` instead (docs/DEPOT_MODEL.md), which uses `rebake_glb.py`'s functions with the meshes of `Depot.blend` and no `albedo_gain`. The commands below made the earlier files.
+
 The Depot's two files hold clips assembled from three working files, so there is nothing to export them from.
 `rebake_glb.py` reads the `.glb`, bakes it in Blender and writes it back, taking **only the meshes and materials**
 from Blender. Every node's resting transform and every clip is copied from the file that was read, value for
