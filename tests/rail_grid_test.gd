@@ -152,5 +152,39 @@ func run() -> void:
 		rails._set_plan([])
 	print("%d of %d mines turned down without a search" % [walled,mines.size()])
 	if not check(walled == 4,"Expected 4 unreachable mines, got %d" % walled): return
+	# 7. The router's bit-row footprint check answers as the plain tile rule does, for every move, with tiles it keeps
+	# clear (blocked) and with forest planted where the lattice runs.
+	var router = preload("res://scripts/rails/rail_router.gd").new(rails)
+	var forest_cell := Vector2i(250,250)
+	for dx in range(-3,4):
+		for dz in range(-3,4):
+			var tile: Dictionary = ground.tiles[(forest_cell.y+dz)*ground.grid_size.x+forest_cell.x+dx]
+			tile.terrain = 3; tile.terrain_buildable = false; tile.walkable = false; tile.buildable = false
+	var shut := {}
+	for i in range(300): shut[Vector2i(rng.randi_range(20,480),rng.randi_range(20,480))] = true
+	router.blocked = shut
+	router._read_clear()
+	var clear_count := 0
+	var checked := 0
+	for i in range(1500):
+		var point := Vector2i(rng.randi_range(-95,95),rng.randi_range(-95,95))
+		if i < 600:
+			var near: Vector3 = ground.to_local(ground.tile_to_world(forest_cell+Vector2i(rng.randi_range(-12,12),rng.randi_range(-12,12))))/router.step
+			point = Vector2i(roundi(near.x),roundi(near.z))
+		for key in range(12):
+			var move_xf: Transform3D = router._moves[key].transform
+			move_xf.origin += router.world(point)
+			var cells: Array[Vector2i] = rails.cells_for(router.MOVES[key%3].kind,move_xf)
+			var expected: bool = rails.ground_clear(cells) and not cells.any(func(c): return shut.has(c))
+			var low := Vector2i(1000000,1000000)
+			var high := -low
+			for c in cells: low = low.min(c); high = high.max(c)
+			if low.x < 0 or low.y < 0 or high.x >= ground.grid_size.x or high.y >= ground.grid_size.y: continue
+			checked += 1
+			var got: bool = router._move_clear(point,key)
+			if got: clear_count += 1
+			if not check(got == expected,"Move %d from %s: bit rows say %s, the tile rule says %s" % [key,point,got,expected]): return
+	print("%d moves checked against the tile rule, %d clear" % [checked,clear_count])
+	if not check(checked > 5000 and clear_count > 500 and clear_count < checked-500,"The bit-row check should be tried on both clear and blocked moves"): return
 	print("RAIL_GRID_TEST_PASSED")
 	quit(0)
