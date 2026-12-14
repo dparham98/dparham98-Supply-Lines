@@ -12,6 +12,8 @@ extends Node3D
 @onready var player: AnimationPlayer = get_node(player_path)
 @onready var flash: Node3D = get_node(flash_path)
 @onready var light: Light3D = get_node_or_null(light_path)
+## Optional fire and smoke (depot_destruction_vfx.gd) kept on the clip's clock.
+@onready var vfx: Node = get_node_or_null("VolumetricVfx")
 func _ready() -> void:
 	# Effects are not part of a unit's body: no shadows, no picking, no selection outline.
 	for node in find_children("*","MeshInstance3D",true,false):
@@ -30,6 +32,7 @@ func play() -> void:
 	player.play(clip)
 	player.seek(0.0,true)
 func _process(_delta: float) -> void:
+	if vfx != null and player.is_playing(): vfx.update_time(player.current_animation_position)
 	if light == null: return
 	var strength := flash.scale.x if flash.scale.x > 0.01 else 0.0
 	light.visible = strength > 0.0
