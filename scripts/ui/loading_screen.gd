@@ -44,6 +44,11 @@ var _fade := 0.0
 var _view := {}
 @onready var screen: Control = $Screen
 
+func _ready() -> void:
+	# In the player's menu colour (docs/MENU_LOOK.md); the scene is saved in teal.
+	var settings := get_node_or_null("/root/GameSettings")
+	if settings != null: MenuLook.recolour(screen,settings.menu_colour)
+
 ## Starts loading `path` under a screen that names the match.
 func begin(path: String, summary: String) -> void:
 	map_path = path

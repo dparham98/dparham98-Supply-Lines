@@ -1,0 +1,85 @@
+[gd_resource type="Resource" script_class="MenuLook" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/menu_look/gold/card_frame_cyborgs.png" id="1_iql0e"]
+[ext_resource type="Texture2D" path="res://assets/ui/menu_look/gold/card_frame_knights.png" id="2_eohvk"]
+[ext_resource type="Texture2D" path="res://assets/ui/menu_look/gold/card_frame_neutral.png" id="3_chaob"]
+[ext_resource type="FontVariation" path="res://assets/ui/menu_look/display_font.tres" id="4_f2sir"]
+[ext_resource type="Script" path="res://scripts/ui/menu_look.gd" id="5_56vfc"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/gold/styles/menu_panel.tres" id="6_ouxgk"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/gold/styles/panel.tres" id="7_8ur76"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/gold/styles/list_panel.tres" id="8_y733r"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/gold/styles/list_focus.tres" id="9_thg5c"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/gold/styles/list_selected.tres" id="10_dovoe"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/gold/styles/key_badge.tres" id="11_ksgsu"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/gold/styles/tile_backing.tres" id="12_mcjln"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/gold/styles/tile_focus.tres" id="13_sp076"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/gold/styles/card_backing.tres" id="14_hdgsh"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/gold/styles/bar_back.tres" id="15_nxnx1"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/gold/styles/bar_fill.tres" id="16_h5d1i"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/gold/styles/primary_normal.tres" id="17_j04a5"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/gold/styles/primary_hover.tres" id="18_8shsu"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/gold/styles/primary_pressed.tres" id="19_fhg02"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/gold/styles/primary_disabled.tres" id="20_iribl"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/gold/styles/hotkeys_panel.tres" id="21_sb12j"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/gold/styles/preferences_panel.tres" id="22_7hlfl"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/gold/styles/hotkeys_list.tres" id="23_bqxv5"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/gold/styles/hotkeys_list_selected.tres" id="24_q2y5f"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/gold/styles/hotkeys_card.tres" id="25_muc2c"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/gold/styles/hotkeys_title_button.tres" id="26_g2g3b"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/gold/styles/key_button.tres" id="27_pulwv"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/gold/styles/key_hover.tres" id="28_atjkk"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/gold/styles/key_listening.tres" id="29_ecbsm"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/gold/styles/key_chosen.tres" id="30_bcivf"]
+[ext_resource type="StyleBox" path="res://assets/ui/menu_look/gold/styles/key_corner_badge.tres" id="31_u5fl6"]
+[ext_resource type="Theme" path="res://assets/ui/menu_look/gold/theme.tres" id="32_ayu30"]
+[ext_resource type="Texture2D" path="res://assets/ui/menu_look/gold/tile_frame.png" id="33_id0q0"]
+[ext_resource type="FontVariation" path="res://assets/ui/menu_look/title_font.tres" id="34_ffl1k"]
+
+[resource]
+script = ExtResource("5_56vfc")
+id = "gold"
+title = "Gold"
+theme = ExtResource("32_ayu30")
+styles = Dictionary[StringName, StyleBox]({
+&"bar_back": ExtResource("15_nxnx1"),
+&"bar_fill": ExtResource("16_h5d1i"),
+&"card_backing": ExtResource("14_hdgsh"),
+&"hotkeys_card": ExtResource("25_muc2c"),
+&"hotkeys_list": ExtResource("23_bqxv5"),
+&"hotkeys_list_selected": ExtResource("24_q2y5f"),
+&"hotkeys_panel": ExtResource("21_sb12j"),
+&"hotkeys_title_button": ExtResource("26_g2g3b"),
+&"key_badge": ExtResource("11_ksgsu"),
+&"key_button": ExtResource("27_pulwv"),
+&"key_chosen": ExtResource("30_bcivf"),
+&"key_corner_badge": ExtResource("31_u5fl6"),
+&"key_hover": ExtResource("28_atjkk"),
+&"key_listening": ExtResource("29_ecbsm"),
+&"list_focus": ExtResource("9_thg5c"),
+&"list_panel": ExtResource("8_y733r"),
+&"list_selected": ExtResource("10_dovoe"),
+&"menu_panel": ExtResource("6_ouxgk"),
+&"panel": ExtResource("7_8ur76"),
+&"preferences_panel": ExtResource("22_7hlfl"),
+&"primary_disabled": ExtResource("20_iribl"),
+&"primary_hover": ExtResource("18_8shsu"),
+&"primary_normal": ExtResource("17_j04a5"),
+&"primary_pressed": ExtResource("19_fhg02"),
+&"tile_backing": ExtResource("12_mcjln"),
+&"tile_focus": ExtResource("13_sp076")
+})
+display_font = ExtResource("4_f2sir")
+title_font = ExtResource("34_ffl1k")
+accent = Color(0.95, 0.80275, 0.475, 1)
+accent_lit = Color(1, 0.94699, 0.829, 1)
+text = Color(0.98, 0.95644003, 0.904, 1)
+muted = Color(0.78, 0.72699, 0.609, 1)
+rule = Color(0.93, 0.75918996, 0.37899998, 0.5)
+glow = Color(1, 0.79385, 0.33500004, 0.35)
+primary_text = Color(0.1, 0.063200004, 0.020000005, 1)
+tile_frame = ExtResource("33_id0q0")
+card_frames = Dictionary[StringName, Texture2D]({
+&"arthurian_knights": ExtResource("2_eohvk"),
+&"cyborgs": ExtResource("1_iql0e"),
+&"neutral": ExtResource("3_chaob")
+})

@@ -2,9 +2,9 @@ extends SceneTree
 # Headless: the loading screen (docs/LOADING_SCREEN.md) and the shadow setting (docs/SETTINGS.md).
 # - The menu's Shadows choice is saved as soon as it's chosen, and read back on the next run. This test keeps its own
 #   settings file, so the player's is never touched.
-# - Start match shows the loading screen over everything. The map is built behind it and held paused while every
-#   building is read and the Build page is opened once. Keys stop at the screen. The match then starts unpaused and
-#   the screen fades and goes.
+# - Start match shows the loading screen over everything, on the menu background's poster. The map is built behind it
+#   and held paused while every building is read and the Build page is opened once. Keys stop at the screen. The match
+#   then starts unpaused and the screen fades and goes.
 # - The chosen shadow quality is set on the map's Sun: Medium two cascades, Off none, High as the map saved it.
 # - Restart, from the pause menu or the HUD, loads again behind the screen.
 # - A map run straight from the editor keeps its saved Sun whatever is chosen.
@@ -67,6 +67,9 @@ func run() -> void:
 	var screen: CanvasLayer = setup._screen
 	if not check(is_instance_valid(screen) and screen.get_parent() == root and screen.layer >= 100 and screen.stage in ["load","build"],"The loading screen should show over everything"): return
 	if not check(screen.get_node("%Match").text == setup.summary(),"The screen names the match: %s" % screen.get_node("%Match").text): return
+	# Behind it, the menu's background as a still: its poster, with the clip off (a load stalls; docs/MAIN_MENU.md).
+	var backdrop: Control = screen.get_node("%Background")
+	if not check(not backdrop.play_video and not backdrop.playing() and backdrop.get_node("%Poster").texture != null,"The loading screen shows the menu background's poster, not its clip"): return
 	# The map is built behind it and held paused while it warms up.
 	var held := false
 	for frame in range(1200):

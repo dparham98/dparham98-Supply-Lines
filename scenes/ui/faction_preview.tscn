@@ -51,7 +51,7 @@ outer_radius = 0.7
 rings = 48
 ring_segments = 6
 [node name="FactionPreview" type="SubViewportContainer"]
-editor_description = "A faction's unit on a pedestal (docs/MAIN_MENU.md): the Cyborgs' Deforester or the Knights' Round Table Marine, for the side being set up in the menu. Both models are saved here; faction_preview.gd only shows one, colours the ring and rim light, and plays a flourish now and then. Random and an unknown opponent cycle the two as dark silhouettes. Drag to turn."
+editor_description = "A faction's unit on a pedestal (docs/MAIN_MENU.md): the Cyborgs' Deforester or the Knights' Round Table Marine, for the side being set up in the menu. Both models are saved here; faction_preview.gd only shows one, colours the ring and rim light, and plays a flourish now and then: the Deforester revs its chainsaw or fires its pistol, the Marine inspects his carbine. Random and an unknown opponent cycle the two as dark silhouettes. Drag to turn."
 custom_minimum_size = Vector2(240,300)
 anchors_preset = 15
 anchor_right = 1.0
