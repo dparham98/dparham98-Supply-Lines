@@ -7,6 +7,7 @@ Run headlessly from the repo root:
 
 import json
 import struct
+import sys
 from pathlib import Path
 import bpy
 from mathutils import Quaternion, Vector
@@ -15,6 +16,64 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 BLEND_PATH = REPO_ROOT / "Blender" / "Characters" / "RoundTableMarine" / "RoundTableMarine.blend"
 GLB_OUT = REPO_ROOT / "assets" / "models" / "units" / "round_table_marine.glb"
 PORTRAIT_OUT = REPO_ROOT / "assets" / "ui" / "portraits" / "round_table_marine.png"
+# The game's clips: Run, Shoot and the menu's Inspect. Idle is the bind pose, which the Inspect clip ends on and the
+# animator measures the rifle's aim from, so the Rest take stays out (as in the earlier model). The Portrait_* takes
+# are for the HUD clips that build/pack.py renders.
+GAME_CLIPS = {"Run", "Shoot", "Inspect"}
+# The mouth's interior is never seen from the game camera.
+HIDDEN_PREFIXES = ("Dental arch", "Gums", "Palate", "Tongue")
+# Codex's sculpt is portrait weight (about 1.6 million triangles once the face's subdivision is applied). For the game
+# camera the export thins it to about GAME_TRIANGLES (the earlier game model had 88,000): subdivision off, the hair
+# (mostly under the sallet) to HAIR triangles a part, then every other part over SMALL triangles shares the rest by the
+# square root of its size, so the big sculpted parts (the shoulder dragons, the greaves) keep enough to hold their
+# shape. Parts with shape keys or a vertex-group mask keep theirs.
+GAME_TRIANGLES = 80000
+SMALL = 2000
+HAIR = {"Alden • swept crown": 4000, "Alden • sideburn.L": 600, "Alden • sideburn.R": 600}
+
+
+def mesh_triangles(ob):
+    graph = bpy.context.evaluated_depsgraph_get()
+    mesh = ob.evaluated_get(graph).to_mesh()
+    mesh.calc_loop_triangles()
+    count = len(mesh.loop_triangles)
+    ob.evaluated_get(graph).to_mesh_clear()
+    return count
+
+
+def reduce_for_game(objects):
+    for ob in objects:
+        for mod in ob.modifiers:
+            if mod.type == 'SUBSURF':
+                mod.show_viewport = mod.show_render = False
+    bpy.context.view_layer.update()
+    counts = {ob: mesh_triangles(ob) for ob in objects}
+    before = sum(counts.values())
+    fixed = [ob for ob in objects if counts[ob] <= SMALL or (ob.data.shape_keys is not None)
+             or any(m.type == 'MASK' for m in ob.modifiers)]
+    thin = [ob for ob in objects if ob not in fixed]
+    targets = {ob: HAIR[ob.name] for ob in thin if ob.name in HAIR}
+    rest = [ob for ob in thin if ob not in targets]
+    budget = GAME_TRIANGLES - sum(counts[ob] for ob in fixed) - sum(targets.values())
+    scale = budget / max(1.0, sum(counts[ob] ** 0.5 for ob in rest))
+    for ob in rest:
+        targets[ob] = scale * counts[ob] ** 0.5
+    share = min(targets[ob] / counts[ob] for ob in thin) if thin else 1.0
+    for ob in thin:
+        ratio = max(0.01, min(1.0, targets[ob] / counts[ob]))
+        if ratio >= 1.0:
+            continue
+        if ob.data.users > 1:
+            ob.data = ob.data.copy()
+        collapse = ob.modifiers.new("game_collapse", 'DECIMATE')
+        collapse.ratio = ratio
+        collapse.use_collapse_triangulate = True
+        # Collapse the rest mesh, before the armature, so the weights are carried onto the kept vertices.
+        with bpy.context.temp_override(object=ob, active_object=ob):
+            bpy.ops.object.modifier_move_to_index(modifier=collapse.name, index=0)
+            bpy.ops.object.modifier_apply(modifier=collapse.name)
+    bpy.context.view_layer.update()
+    print("REDUCED marine", before, "->", sum(mesh_triangles(ob) for ob in objects), "triangles; smallest share", round(share, 4))
 
 
 def reset_pose(rig):
@@ -59,9 +118,151 @@ def print_muzzle_diagnostics(rig):
         ad.action = prev_action
 
 
+# Codex's harness is 44 skinned parts; each would be its own node and draw calls in the game. The export joins them
+# into the earlier model's pieces: the face and hair as Head, the rifle and sword alone, everything else as Armor.
+HEAD_PREFIXES = ("Alden", "Brow", "Upper lashes", "Lower lashes", "Slate")
+ALONE = ("Rifle", "Sword")
+
+
+def join_for_game(objects):
+    for ob in objects:
+        for mod in [m for m in ob.modifiers if m.type != 'ARMATURE']:
+            if not mod.show_viewport:
+                ob.modifiers.remove(mod)
+                continue
+            with bpy.context.temp_override(object=ob, active_object=ob):
+                bpy.ops.object.modifier_apply(modifier=mod.name)
+    groups = {"Head": [], "Armor": []}
+    for ob in objects:
+        if ob.name in ALONE:
+            continue
+        groups["Head" if ob.name.startswith(HEAD_PREFIXES) else "Armor"].append(ob)
+    joined = [ob for ob in objects if ob.name in ALONE]
+    for name, members in groups.items():
+        if not members:
+            continue
+        target = next((ob for ob in members if ob.name == name), members[0])
+        if len(members) > 1:
+            with bpy.context.temp_override(active_object=target, object=target, selected_objects=members,
+                                           selected_editable_objects=members):
+                bpy.ops.object.join()
+        target.name = name
+        target.data.name = name
+        joined.append(target)
+    print("JOINED marine", len(objects), "parts ->", sorted(o.name for o in joined))
+    return joined
+
+
+# Codex's finishes run their colour, roughness and metal through node graphs (noise, mixes, ramps), which glTF exports
+# as plain white. The export resolves each to one flat value, the infantry's flat look: mixes by their blend mode and
+# factor, ramps read at their input, ranges by their middle, noise as 0.5. Finishes built on an image (the face, the eyes)
+# are left to the exporter, which follows the image.
+def _value(socket, depth=0):
+    if not socket.is_linked or depth > 12:
+        v = socket.default_value
+        return tuple(v) if hasattr(v, "__len__") else v
+    link = socket.links[0]
+    node, out = link.from_node, link.from_socket
+    def inp(*names):
+        for name in names:
+            for s in node.inputs:
+                if s.name == name and s.enabled:
+                    return _value(s, depth + 1)
+        return None
+    def blend(mode, a, b, t):
+        ca = a if isinstance(a, tuple) else (a, a, a, 1.0)
+        cb = b if isinstance(b, tuple) else (b, b, b, 1.0)
+        ops = {
+            'MULTIPLY': lambda x, y: x * y,
+            'ADD': lambda x, y: x + y,
+            'SUBTRACT': lambda x, y: x - y,
+            'SCREEN': lambda x, y: 1 - (1 - x) * (1 - y),
+            'DARKEN': min,
+            'LIGHTEN': max,
+        }
+        op = ops.get(mode)
+        mixed = tuple(op(x, y) for x, y in zip(ca, cb)) if op else cb
+        return tuple(x + (y - x) * t for x, y in zip(ca, mixed))
+    def lerp(a, b, t):
+        if isinstance(a, tuple) and isinstance(b, tuple):
+            return tuple(x + (y - x) * t for x, y in zip(a, b))
+        if isinstance(a, tuple):
+            a = a[0]
+        if isinstance(b, tuple):
+            b = b[0]
+        return a + (b - a) * t
+    t = node.type
+    if t in ('MIX_RGB', 'MIX'):
+        fac = inp("Fac", "Factor")
+        fac = fac[0] if isinstance(fac, tuple) else (fac if fac is not None else 0.5)
+        if t == 'MIX':
+            a = [s for s in node.inputs if s.name == "A" and s.enabled]
+            b = [s for s in node.inputs if s.name == "B" and s.enabled]
+            va, vb = _value(a[0], depth + 1), _value(b[0], depth + 1)
+            if node.data_type != 'RGBA':
+                return lerp(va, vb, fac)
+            return blend(node.blend_type, va, vb, fac)
+        return blend(node.blend_type, inp("Color1"), inp("Color2"), fac)
+    if t == 'VALTORGB':
+        at = inp("Fac")
+        at = at[0] if isinstance(at, tuple) else (at if at is not None else 0.5)
+        c = tuple(node.color_ramp.evaluate(at))
+        return c[3] if out.name == "Alpha" else c
+    if t == 'MAP_RANGE':
+        lo, hi = inp("To Min"), inp("To Max")
+        return lerp(lo, hi, 0.5) if lo is not None else 0.5
+    if t == 'RGB':
+        return tuple(out.default_value)
+    if t == 'VALUE':
+        return out.default_value
+    if t in ('BRIGHTCONTRAST', 'HUE_SAT', 'GAMMA', 'INVERT', 'CURVE_RGB'):
+        return inp("Color")
+    if t == 'MATH':
+        return inp("Value")
+    return 0.5 if out.type == 'VALUE' else (0.5, 0.5, 0.5, 1.0)
+
+
+def _uses_image(socket, depth=0):
+    if not socket.is_linked or depth > 12:
+        return False
+    node = socket.links[0].from_node
+    return node.type == 'TEX_IMAGE' or any(_uses_image(s, depth + 1) for s in node.inputs)
+
+
+def flatten_finishes(objects):
+    done = set()
+    for ob in objects:
+        for slot in ob.material_slots:
+            m = slot.material
+            if m is None or m in done or not m.use_nodes:
+                continue
+            done.add(m)
+            bsdf = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+            if bsdf is None:
+                continue
+            for name in ("Base Color", "Roughness", "Metallic"):
+                sock = bsdf.inputs[name]
+                if not sock.is_linked or _uses_image(sock):
+                    continue
+                v = _value(sock)
+                for link in list(sock.links):
+                    m.node_tree.links.remove(link)
+                if name == "Base Color":
+                    sock.default_value = v if isinstance(v, tuple) else (v, v, v, 1.0)
+                else:
+                    sock.default_value = max(0.0, min(1.0, v[0] if isinstance(v, tuple) else v))
+            normal = bsdf.inputs["Normal"]
+            if normal.is_linked and not _uses_image(normal):
+                for link in list(normal.links):
+                    m.node_tree.links.remove(link)
+    print("FLATTENED marine finishes", len(done))
+
+
 def export_glb(rig):
     ad = rig.animation_data
     prev_action, prev_nla = ad.action, ad.use_nla
+    # Kept by name: background runs remove the takes the game does not use, which may include this one.
+    prev_action = prev_action.name if prev_action else None
     prev_sel = [o for o in bpy.data.objects if o.select_get()]
     prev_act = bpy.context.view_layer.objects.active
     try:
@@ -72,7 +273,21 @@ def export_glb(rig):
         bpy.context.view_layer.update()
 
         bpy.ops.object.select_all(action='DESELECT')
-        export_objs = [rig] + [ch for ch in rig.children_recursive if ch.type == 'MESH']
+        export_objs = [rig] + [ch for ch in rig.children_recursive
+                               if ch.type == 'MESH' and not ch.name.startswith(HIDDEN_PREFIXES)]
+        # Only the game clips go into the GLB. In background runs (nothing is saved) the portrait takes are
+        # removed from memory first, since the exporter writes every action the rig can play.
+        if bpy.app.background:
+            for action in [a for a in bpy.data.actions if a.name not in GAME_CLIPS]:
+                bpy.data.actions.remove(action)
+            if "--full-detail" not in sys.argv:
+                reduce_for_game([o for o in export_objs if o.type == 'MESH'])
+            flatten_finishes([o for o in export_objs if o.type == 'MESH'])
+            meshes = join_for_game([o for o in export_objs if o.type == 'MESH'])
+            export_objs = [rig] + meshes
+            bpy.ops.object.select_all(action='DESELECT')
+            for o in export_objs:
+                o.select_set(True)
         for o in export_objs:
             o.select_set(True)
         bpy.context.view_layer.objects.active = rig
@@ -97,7 +312,7 @@ def export_glb(rig):
             )
     finally:
         ad.use_nla = prev_nla
-        ad.action = prev_action
+        ad.action = bpy.data.actions.get(prev_action) if prev_action else None
         bpy.ops.object.select_all(action='DESELECT')
         for o in prev_sel:
             if o.name in bpy.data.objects:
@@ -225,9 +440,11 @@ def main():
         bpy.ops.wm.open_mainfile(filepath=str(BLEND_PATH))
         rig = bpy.data.objects["Marine_Rig"]
     print_muzzle_diagnostics(rig)
+    # Checked before export_glb, which drops the portrait takes from memory in background runs.
+    has_portrait = "Portrait_Inspect" in bpy.data.actions
     export_glb(rig)
     # Preserve the matching lakeside still when exporting the updated rig.
-    if "Portrait_Inspect" not in bpy.data.actions:
+    if not has_portrait:
         render_portrait(rig)
 
 
