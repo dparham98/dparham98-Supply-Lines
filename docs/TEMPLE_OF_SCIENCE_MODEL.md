@@ -23,7 +23,7 @@ The parts:
 
 - `scenes/models/temple_of_science_model.tscn` puts the GLB under `Rig`, with `scripts/components/research_rig.gd` on its root, as for the Foundry and the Forge.
 - **Clips** (24 fps): `Idle` (4 s, looping: one armillary ring and the orb turn, and the telescope nods), `Research` (4 s, looping, while `temple_of_science.gd` reports research under way: both rings turn and the telescope tilts further out; the orb no longer brightens, as the old script made it), `Build` (10 s, scrubbed by construction progress: the scaffolds rise, then the Temple goes up inside them) and `Die` (5.5 s).
-- At death `scenes/models/temple_of_science_death_fx.tscn` plays the separate effect's `Death` clip: a plasma overload (`Flash_Plasma_Core`) with dome plates, glass, pipes, fire and smoke.
+- At death `scenes/models/temple_of_science_death_fx.tscn` plays the separate effect's `Death` clip: a plasma overload (`Flash_Plasma_Core`) with flying sparks, dome plates, glass, pipes and rubble. Since Gemini's update of 2026-12-13 the fire, smoke, embers and scorch come from the game's volumetric shaders (`scripts/components/depot_destruction_vfx.gd`, preset `temple`), as on the Depot.
 - Team paint (`scripts/components/team_paint.gd`) repaints every surface whose material is `team_color`.
 
 ## Rebuilding

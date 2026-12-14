@@ -928,16 +928,49 @@ def animate_all(mats: dict[str, bpy.types.Material] | None = None) -> dict:
     _bake(OB["columns"], "Die", DIE_FRAMES, topple_fall("columns", 0.42, 1.08, V((-0.10, 0.06, -1.32)), Rx(radians(6.0)) @ Ry(radians(8.0))))
 
     # ------------------------------------------------------------------
-    # 5. ZERO-ICOSPHERE PLASMA-OVERLOAD DEATH FX (`temple_death_fx`, track `"Death"`)
+    # 5. DEPOT-STANDARD PHYSICAL DEATH FX (`temple_death_fx`, track `"Death"`)
+    #    NO mesh smoke billows, NO mesh dust clouds, NO solid fire/plasma blobs, NO icospheres!
+    #    Volumetric fire/smoke/scorch belong to Godot's soft-particle VolumetricVfx shaders.
+    #    Keep ONLY sharp radial plasma blast star, electric arc discharge, ballistic sparks & solid debris!
     # ------------------------------------------------------------------
     rng = random.Random(91)
     fmats = _build_fx_materials()
 
-    me_smoke = [_make_cumulus_mesh(f"tfx_smoke_{i}", 110 + i * 7, fmats["smoke"], n_lobes=8) for i in range(4)]
-    me_dust = [_make_cumulus_mesh(f"tfx_dust_{i}", 210 + i * 11, fmats["dust"], n_lobes=7) for i in range(3)]
-    me_plasma = [_make_flame_tongue_mesh(f"tfx_plasma_{i}", 310 + i * 13, fmats["plasma_burst"]) for i in range(3)]
-    me_fire = [_make_flame_tongue_mesh(f"tfx_fire_{i}", 350 + i * 13, fmats["fire"]) for i in range(3)]
+    def _make_blast_star_mesh(name: str, mat: bpy.types.Material, radius: float = 0.55) -> bpy.types.Mesh:
+        bm = bmesh.new()
+        dirs = [
+            V((1, 0, 0)), V((-1, 0, 0)), V((0, 1, 0)), V((0, -1, 0)), V((0, 0, 1)), V((0, 0, -1)),
+            V((1, 1, 1)).normalized(), V((-1, 1, 1)).normalized(), V((1, -1, 1)).normalized(), V((-1, -1, 1)).normalized(),
+            V((1, 1, -1)).normalized(), V((-1, 1, -1)).normalized(), V((1, -1, -1)).normalized(), V((-1, -1, -1)).normalized(),
+        ]
+        for d in dirs:
+            q = V((0, 0, 1)).rotation_difference(d)
+            xf = q.to_matrix().to_4x4() @ Matrix.Translation((0, 0, radius * 0.52))
+            bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=4, radius1=radius * 0.14, radius2=0.004, depth=radius * 1.05, matrix=xf)
+        me = bpy.data.meshes.new(name)
+        bm.to_mesh(me)
+        bm.free()
+        me.materials.append(mat)
+        return me
+
+    def _make_spark_shard_mesh(name: str, mat: bpy.types.Material) -> bpy.types.Mesh:
+        bm = bmesh.new()
+        a, b_v = bm.verts.new((0, -0.34, 0)), bm.verts.new((0, 0.34, 0))
+        ring = [bm.verts.new((0.05 * cos(k * pi / 2), -0.08, 0.05 * sin(k * pi / 2))) for k in range(4)]
+        for k in range(4):
+            kn = (k + 1) % 4
+            bm.faces.new((a, ring[kn], ring[k]))
+            bm.faces.new((b_v, ring[k], ring[kn]))
+        me = bpy.data.meshes.new(name)
+        bm.to_mesh(me)
+        bm.free()
+        me.materials.append(mat)
+        return me
+
+    me_flash = _make_blast_star_mesh("tfx_flash_core", fmats["spark_cyan"], radius=0.55)
     me_arcs = _make_plasma_arc_burst_mesh("tfx_arc_burst", 412, fmats["spark_cyan"])
+    me_spark_streak_c = _make_spark_shard_mesh("tfx_streak_cyan", fmats["spark_cyan"])
+    me_spark_streak_o = _make_spark_shard_mesh("tfx_streak_orange", fmats["ember_orange"])
     me_stones = [_make_fractured_concrete_mesh(f"tfx_concrete_{i}", 510 + i * 17, mats["Weathered_Concrete"]) for i in range(5)]
     me_pipe = _make_pipe_elbow_debris_mesh("tfx_pipe_elbow", mats)
     me_dome_r = _make_dome_shard_mesh("tfx_dome_red", mats["team_color"])
@@ -946,7 +979,6 @@ def animate_all(mats: dict[str, bpy.types.Material] | None = None) -> dict:
     me_mounds = [_make_rubble_mound_mesh(f"tfx_mound_{i}", 710 + i * 23, mats["Weathered_Concrete"]) for i in range(3)]
     me_spark_c = _make_spark_fleck_mesh("tfx_spark_cyan", fmats["spark_cyan"])
     me_spark_o = _make_spark_fleck_mesh("tfx_spark_orange", fmats["ember_orange"])
-    me_scorch = _make_scorch_plane_mesh("tfx_scorch", fmats["scorch"])
 
     fx_col = bpy.data.collections.new(FX_COLL)
     scene.collection.children.link(fx_col)
@@ -977,16 +1009,16 @@ def animate_all(mats: dict[str, bpy.types.Material] | None = None) -> dict:
     def fx_fade(t: float) -> float:
         return 1.0 - smoother(lin(t, 4.00, 5.35))
 
-    # A. Supercritical Cyan Plasma Overload Flash + 3D Electric Arc Discharge!
+    # A. Sharp Radial Plasma Flash Star + 3D Electric Arc Discharge (ZERO puffy smoke/plasma clouds!)
     spawn_fx(
         "Flash_Plasma_Core",
-        me_plasma[0],
+        me_flash,
         lambda t: None
-        if t < 0.14 or t > 0.72
+        if t < 0.14 or t > 0.56
         else (
-            V((0.0, 0.0, 4.95)),
-            Quaternion(Z, t * 7.0),
-            V((2.6, 2.6, 2.2)) * sin(pi * (t - 0.14) / 0.58),
+            V((0.0, 0.0, 5.15)),
+            Quaternion(Z, t * 8.0),
+            2.1 * sin(pi * (t - 0.14) / 0.42),
         ),
     )
     spawn_fx(
@@ -1000,32 +1032,8 @@ def animate_all(mats: dict[str, bpy.types.Material] | None = None) -> dict:
             1.75 * sin(pi * (t - 0.12) / 0.54),
         ),
     )
-    spawn_fx(
-        "Flash_Bunker_Breach",
-        me_fire[0],
-        lambda t: None
-        if t < 0.22 or t > 0.74
-        else (
-            V((0.0, -2.15, 0.85)),
-            Quaternion(X, radians(-78.0)) @ Quaternion(Z, t * 5.0),
-            V((1.65, 1.50, 1.45)) * sin(pi * (t - 0.22) / 0.52),
-        ),
-    )
 
-    # B. Irregular Noise-Feathered Wet-Concrete Scorch Decal (clears cleanly underground at end!)
-    spawn_fx(
-        "Scorch_Blast_Decal",
-        me_scorch,
-        lambda t: None
-        if t < 0.18 or t > 4.82
-        else (
-            V((0.0, 0.0, 0.016 - 0.22 * ramp(t, 4.30, 4.82))),
-            Quaternion(Z, 0.4),
-            V((5.6 * ramp(t, 0.18, 1.25), 5.6 * ramp(t, 0.18, 1.25), 1.0)),
-        ),
-    )
-
-    # C. 5 Craggy Fractured Concrete Rubble Mounds around collapsing bunker base
+    # B. 5 Craggy Fractured Concrete Rubble Mounds around collapsing bunker base
     for idx in range(5):
         a = radians(-90.0 + idx * 72.0)
         mloc = V((cos(a) * 2.55, sin(a) * 2.55, 0.0))
@@ -1041,29 +1049,29 @@ def animate_all(mats: dict[str, bpy.types.Material] | None = None) -> dict:
 
         spawn_fx(f"Rubble_Mound_{idx + 1:02d}", me_mounds[idx % len(me_mounds)], mound_fn)
 
-    # D. 12 Rolling Concrete Dust Shockwave Billows
-    for i in range(12):
-        ang = (2.0 * pi * i) / 12.0 + rng.uniform(-0.15, 0.15)
-        dv = V((cos(ang), sin(ang), 0.0))
-        sz = rng.uniform(1.05, 1.65)
-        ts = rng.uniform(0.28, 0.54)
-        dur = rng.uniform(2.1, 2.8)
-        sp = rng.uniform(-1.2, 1.2)
+    # C. 24 Sharp Ballistic Blast Sparks (Cyan Plasma & Orange Transformer Sparks!)
+    for i in range(24):
+        ang = rng.uniform(0.0, 2.0 * pi)
+        spd = rng.uniform(3.0, 7.2)
+        vel = V((cos(ang) * spd, sin(ang) * spd, rng.uniform(2.4, 7.6)))
+        p0 = V((cos(ang) * 0.85, sin(ang) * 0.85, rng.uniform(3.2, 5.6)))
+        te = 0.14 + rng.uniform(0.0, 0.14)
+        life = rng.uniform(0.36, 0.68)
+        sz = rng.uniform(0.55, 1.05)
 
-        def dust_fn(t: float, d=dv, s=sz, t0=ts, du=dur, spr=sp):
-            if t < t0 or t > t0 + du or t > 4.85:
+        def spark_fn(t: float, s0=p0, v=vel, t0=te, lf=life, s=sz):
+            if t < t0 or t > t0 + lf:
                 return None
-            k = (t - t0) / du
-            r_cur = 2.4 + 3.4 * (1.0 - (1.0 - k) ** 2.2)
-            z_cur = 0.36 + 1.15 * (k ** 0.85)
-            sc = s * (0.35 + 1.10 * sm(k * 2.2)) * (1.0 - smoother(lin(k, 0.56, 1.0))) * (1.0 - smoother(lin(t, 4.10, 4.82)))
-            if sc < 0.14:
+            dt = t - t0
+            pos = s0 + v * dt + Z * (-0.5 * 9.81 * dt * dt)
+            if pos.z < 0.04:
                 return None
-            return V((d.x * r_cur, d.y * r_cur, z_cur)), Quaternion(Z, spr * k + ang), V((sc * 1.2, sc * 1.2, sc * 0.78))
+            vel_cur = v + Z * (-9.81 * dt)
+            return pos, vel_cur.to_track_quat("Y", "Z"), s * (1.0 - dt / lf)
 
-        spawn_fx(f"Dust_Wave_{i + 1:02d}", me_dust[i % len(me_dust)], dust_fn)
+        spawn_fx(f"Blast_Spark_{i + 1:02d}", me_spark_streak_c if i % 2 == 0 else me_spark_streak_o, spark_fn)
 
-    # E. Real Ballistic Fractured Architectural Debris (38 pieces with gravity + bounce!)
+    # D. Real Ballistic Fractured Architectural Debris (38 solid pieces with gravity + bounce!)
     def make_debris_fn(p0: V, ang: float, spd: float, vz: float, t0: float, sc_v: V, ax: V, sp_s: float, gz: float):
         g = 9.81
         disc = vz * vz + 2.0 * g * max(0.05, p0.z - gz)
@@ -1121,72 +1129,7 @@ def animate_all(mats: dict[str, bpy.types.Material] | None = None) -> dict:
                            V((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))).normalized(), rng.uniform(9.0, 15.0), 0.04),
         )
 
-    # F. Residual Electric-Cyan Plasma Tongues (inside shattered dome crater) + Secondary Orange Fires!
-    plasma_sites = [
-        (V((0.0, 0.0, 2.85)), 1.05, 1.75, 0.22),
-        (V((-0.65, -0.40, 2.65)), 0.78, 1.35, 0.28),
-        (V((0.65, 0.35, 2.65)), 0.78, 1.35, 0.32),
-        (V((0.0, -1.85, 0.55)), 0.68, 1.15, 0.30),
-    ]
-    for idx, (fp, fw, fh, ts) in enumerate(plasma_sites):
-        fr, ph = rng.uniform(11.0, 17.0), rng.uniform(0.0, 6.28)
-
-        def pl_fn(t: float, p=fp, w=fw, h=fh, t0=ts, f_=fr, phase=ph):
-            if t < t0 or t > 4.45:
-                return None
-            b = ramp(t, t0, t0 + 0.35) * (1.0 - smoother(lin(t, 3.25, 4.42)))
-            if b <= 0.01:
-                return None
-            lick = 0.76 + 0.30 * sin(t * f_ + phase)
-            return p + Z * sink_dz(t), Quaternion(Z, t * 2.2 + phase), V((w * b, w * b, h * b * lick))
-
-        spawn_fx(f"Plasma_Flame_{idx + 1:02d}", me_plasma[idx % len(me_plasma)], pl_fn)
-
-    fire_sites = [
-        (V((0.55, -0.65, 2.55)), 0.92, 1.55, 0.26),
-        (V((-0.75, 0.55, 2.55)), 0.88, 1.45, 0.30),
-        (V((0.0, -2.05, 0.45)), 0.92, 1.50, 0.26),
-        (V((1.95, -0.55, 0.50)), 0.72, 1.25, 0.36),
-        (V((-1.95, -0.55, 0.50)), 0.72, 1.25, 0.38),
-    ]
-    for idx, (fp, fw, fh, ts) in enumerate(fire_sites):
-        fr, ph = rng.uniform(9.0, 14.0), rng.uniform(0.0, 6.28)
-
-        def fi_fn(t: float, p=fp, w=fw, h=fh, t0=ts, f_=fr, phase=ph):
-            if t < t0 or t > 4.65:
-                return None
-            b = ramp(t, t0, t0 + 0.38) * (1.0 - smoother(lin(t, 3.65, 4.62)))
-            if b <= 0.01:
-                return None
-            lick = 0.78 + 0.26 * sin(t * f_ + phase)
-            return p + Z * sink_dz(t), Quaternion(Z, t * 1.4 + phase), V((w * b, w * b, h * b * lick))
-
-        spawn_fx(f"Fire_Plume_{idx + 1:02d}", me_fire[idx % len(me_fire)], fi_fn)
-
-    # G. 18 Towering Volumetric-Look Smoke Billows clearing cleanly before frame 118!
-    for i in range(18):
-        t_emit = 0.20 + 0.14 * i
-        life = rng.uniform(2.0, 2.65)
-        src = V((rng.uniform(-1.4, 1.4), rng.uniform(-1.5, 1.3), rng.uniform(2.2, 4.1)))
-        drift = V((rng.uniform(0.5, 1.8), rng.uniform(0.2, 1.2), rng.uniform(4.6, 6.8)))
-        sz = rng.uniform(1.25, 2.05)
-        sp = rng.uniform(-1.1, 1.1)
-
-        def sm_fn(t: float, te=t_emit, lf=life, s0=src, dr=drift, s=sz, spr=sp):
-            if t < te or t > te + lf or t > 4.78:
-                return None
-            k = (t - te) / lf
-            grow = 0.35 + 1.15 * sm(k * 1.55)
-            dissolve = 1.0 - smoother(lin(k, 0.70, 1.0))
-            end_clear = 1.0 - smoother(lin(t, 4.05, 4.76))
-            sc = s * grow * dissolve * end_clear
-            if sc < 0.16:
-                return None
-            return s0 + dr * (k ** 0.90) + Z * sink_dz(t) * 0.15, Quaternion(Z, spr * k + te), V((sc * 1.12, sc * 1.12, sc * 0.96))
-
-        spawn_fx(f"Smoke_Billow_{i + 1:02d}", me_smoke[i % len(me_smoke)], sm_fn)
-
-    # H. 24 Swirling Dual-Color Sparks (12 Electric Cyan Plasma Sparks + 12 Molten Orange Embers!)
+    # E. 24 Swirling Dual-Color Sparks (12 Electric Cyan Plasma Sparks + 12 Molten Orange Embers!)
     for i in range(24):
         is_cyan = (i % 2 == 0)
         t_em = 0.14 + rng.uniform(0.0, 2.1)

@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/components/burst_effect.gd" id="burst"]
+[ext_resource type="Script" path="res://scripts/components/depot_destruction_vfx.gd" id="vfx"]
 [ext_resource type="PackedScene" path="res://assets/models/effects/temple_of_science_death_fx.glb" id="model"]
 
 [sub_resource type="StandardMaterial3D" id="flash_hot"]
@@ -19,6 +20,10 @@ one_shot = true
 
 [node name="Flash_Plasma_Core" parent="Model" index="0"]
 material_override = SubResource("flash_hot")
+
+[node name="VolumetricVfx" type="Node3D" parent="."]
+script = ExtResource("vfx")
+preset = "temple"
 
 [node name="Light" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.5, 0)
