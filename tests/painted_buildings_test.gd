@@ -18,7 +18,8 @@ const MODELS := {
 	"air_balloon": {"clips": []},
 	"knights_train": {"clips": [], "material": "knights_train"},
 	# Batch 3. The Depot scene also holds its truck; the Drone's team colour is its "Oxide red" material.
-	"depot": {"team": true, "clips": ["deploy", "tractor_exit"]},
+	# Gemini's Depot (2026-12-13): the parts folded away at rest keep their own finishes, as before, but there are more of them.
+	"depot": {"team": true, "clips": ["deploy", "tractor_exit"], "flat": 32},
 	"depot_truck": {"team": true, "clips": ["assemble"]},
 	"cargo_truck": {"team": true, "clips": []},
 	"drone": {"team": true, "clips": ["Rest", "Run", "Die"]},

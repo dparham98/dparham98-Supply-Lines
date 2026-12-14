@@ -183,12 +183,19 @@ def mesh_from(bm, name, mats, smooth=False):
     return me
 
 
-def ico_mesh(name, mat, sub=1, jitter=0.0, smooth=False, radius=1.0):
+def blast_star_mesh(name, mat, radius=0.65):
+    """Sharp multi-pointed 3D radial flash star (zero icospheres!) for crisp blast cores."""
     bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=radius)
-    for v in bm.verts:
-        v.co *= 1 + random.uniform(-jitter, jitter)
-    return mesh_from(bm, name, [mat], smooth)
+    dirs = [
+        V((1, 0, 0)), V((-1, 0, 0)), V((0, 1, 0)), V((0, -1, 0)), V((0, 0, 1)), V((0, 0, -1)),
+        V((1, 1, 1)).normalized(), V((-1, 1, 1)).normalized(), V((1, -1, 1)).normalized(), V((-1, -1, 1)).normalized(),
+        V((1, 1, -1)).normalized(), V((-1, 1, -1)).normalized(), V((1, -1, -1)).normalized(), V((-1, -1, -1)).normalized(),
+    ]
+    for d in dirs:
+        q = V((0, 0, 1)).rotation_difference(d)
+        xf = q.to_matrix().to_4x4() @ Tm((0, 0, radius * 0.55))
+        bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=4, radius1=radius * 0.16, radius2=0.005, depth=radius * 1.1, matrix=xf)
+    return mesh_from(bm, name, [mat], False)
 
 
 def shard_mesh(name, mat):
@@ -274,14 +281,12 @@ def setup():
     M_BALL = fx_material("depot_fx_fireball", (0.85, 0.3, 0.04), 0.9, (1.0, 0.38, 0.06), 1.1)
     SPARK = shard_mesh("fxm_spark", M_SPARK)
     EMBER = shard_mesh("fxm_ember", M_EMBER)
-    PUFF = ico_mesh("fxm_smoke", M_SMOKE, 2, 0.1, True)
     FLAME = flame_mesh("fxm_flame", M_FIRE)
-    CORE = ico_mesh("fxm_core", M_FLASH, 1, 0.0, False, 0.6)
+    CORE = blast_star_mesh("fxm_core", M_FLASH, 0.65)
     SHRED = plate_mesh("fxm_shred", [M_CANVAS, M_BURNT], 0.3)
     SCRAP = plate_mesh("fxm_scrap", [M_SCRAP, M_OLIVE])
     SOOT = disc_mesh("fxm_soot", M_SOOT)
     POOL = disc_mesh("fxm_pool", M_OIL)
-    FIREBALL = ico_mesh("fxm_fireball", M_BALL, 2, 0.12, True)
 
 
 setup()
