@@ -189,6 +189,12 @@ static func _holds(pocket: Dictionary, cells: Array) -> bool:
 func _hopeless(starts: Array, goal: Dictionary, via) -> bool:
 	var start_cells: Array = []
 	for start in starts: start_cells.append(_cell(world(start[0])))
+	# Ground no track bed could ever cross from one end to the other (docs/RAIL_GRID.md): no search, however big.
+	var grid = network.grid
+	if grid != null and grid.regions_ready():
+		var reach_cells: Array = _disc(goal.centre,goal.reach+1.5) if goal.get("states",{}).is_empty() else []
+		for key in goal.get("states",{}): reach_cells.append(_cell(world(Vector2i((key/4)/4000-1000,(key/4)%4000-1000))))
+		if not grid.cells_can_join(start_cells,reach_cells): return true
 	var goal_cells: Array = []
 	var states: Dictionary = goal.get("states",{})
 	if states.is_empty(): goal_cells = _disc(goal.centre,goal.reach)

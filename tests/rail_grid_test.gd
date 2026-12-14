@@ -2,6 +2,23 @@ extends SceneTree
 # Headless, on Two Lakes (docs/RAIL_GRID.md): the cached tile footprints (RailNetwork.cells_for) match the geometric
 # rule except on tiles whose centre lies on a piece's edge, give the same tiles for the same lattice spot however
 # float noise falls, are far cheaper, and every piece the router plans can be laid as shown (no unfit moves).
+const Grid := preload("res://scripts/rails/rail_grid.gd")
+## A small stand-in for the terrain grid: just what RailGrid reads.
+class FakeGround:
+	extends RefCounted
+	var grid_size := Vector2i(12,12)
+	var terrain_cells := PackedByteArray()
+	var tiles: Array = []
+	func _init() -> void:
+		terrain_cells.resize(144)
+		terrain_cells.fill(0)
+		tiles.resize(144)
+		for i in range(144): tiles[i] = {"terrain": 0}
+	func set_terrain(cell: Vector2i, terrain: int) -> void:
+		terrain_cells[cell.y*12+cell.x] = terrain
+		tiles[cell.y*12+cell.x]["terrain"] = terrain
+	func get_terrain(cell: Vector2i) -> int:
+		return int(tiles[cell.y*12+cell.x]["terrain"]) if cell.x >= 0 and cell.y >= 0 and cell.x < 12 and cell.y < 12 else -1
 var game: Node3D
 func _initialize() -> void: call_deferred("run")
 func check(value: bool, message: String) -> bool:
@@ -94,5 +111,46 @@ func run() -> void:
 		if not check(unfit.is_empty(),"%s: a planned piece's tiles are not clear" % mine.name): return
 		rails._set_plan([])
 	if not check(routes >= 4,"Expected at least 4 routes planned, got %d" % routes): return
+	# 5. Regions on a small map: a wall of water splits it; one tile of wall cleared joins it, but only if the gap is wide
+	# enough for a bed (two tiles); a single-tile gap still holds back a 3 m bed.
+	var fake := FakeGround.new()
+	for y in range(12): fake.set_terrain(Vector2i(6,y),1)
+	var small = Grid.new(fake,func(c): return true)
+	small.build_regions()
+	var west: Array = [Vector2i(2,5)]
+	var east: Array = [Vector2i(9,5)]
+	if not check(not small.cells_can_join(west,east),"A wall of water should split the map"): return
+	if not check(small.cells_can_join(west,[Vector2i(3,8)]),"One side of the wall is one region"): return
+	fake.set_terrain(Vector2i(6,5),0)
+	small.join_cleared(Vector2i(6,5))
+	if not check(not small.cells_can_join(west,east),"A one-tile gap is too narrow for a bed and should not join the regions"): return
+	fake.set_terrain(Vector2i(6,6),0)
+	small.join_cleared(Vector2i(6,6))
+	if not check(small.cells_can_join(west,east),"A two-tile gap should join the regions"): return
+	# The same, labelled on a worker thread, with a tile cleared while it ran.
+	var fake2 := FakeGround.new()
+	for y in range(12): fake2.set_terrain(Vector2i(6,y),1)
+	var threaded = Grid.new(fake2,func(c): return true)
+	threaded.start_regions()
+	fake2.set_terrain(Vector2i(6,5),0); fake2.set_terrain(Vector2i(6,6),0)
+	threaded.join_cleared(Vector2i(6,5)); threaded.join_cleared(Vector2i(6,6))
+	var waited := 0
+	while not threaded.regions_ready() and waited < 200: await process_frame; waited += 1
+	if not check(threaded.regions_built and threaded.cells_can_join(west,east),"Tiles cleared while the worker ran should be joined once it is done"): return
+	# 6. On Two Lakes: the four mines nothing can reach are turned down at once; the others are still planned.
+	waited = 0
+	while not rails.grid.regions_ready() and waited < 600: await process_frame; waited += 1
+	if not check(rails.grid.regions_built,"The regions should be labelled"): return
+	var walled := 0
+	for mine in mines:
+		var started := Time.get_ticks_usec()
+		var found: int = rails.suggest_route(depot,mine)
+		var spent := (Time.get_ticks_usec()-started)/1000.0
+		if found == 0:
+			walled += 1
+			if not check(rails._router.last_expanded == 0 and spent < 100.0,"%s has no track: it should be turned down without a search (%d states, %.0f ms)" % [mine.name,rails._router.last_expanded,spent]): return
+		rails._set_plan([])
+	print("%d of %d mines turned down without a search" % [walled,mines.size()])
+	if not check(walled == 4,"Expected 4 unreachable mines, got %d" % walled): return
 	print("RAIL_GRID_TEST_PASSED")
 	quit(0)

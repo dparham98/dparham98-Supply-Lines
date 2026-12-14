@@ -55,7 +55,17 @@ var _target_rings := {}
 var _upkeep_owed := {}
 @onready var ground = get_tree().get_first_node_in_group("terrain_grid")
 @onready var game = get_parent()
-func _ready() -> void: add_to_group("rail_network")
+## The tile grid's regions (docs/RAIL_GRID.md): which ground track could ever join.
+var grid
+func _ready() -> void:
+	add_to_group("rail_network")
+	if ground != null and ground.has_method("is_tile_in_bounds"):
+		grid = preload("res://scripts/rails/rail_grid.gd").new(ground,_tile_open)
+		ground.forest_cleared.connect(grid.join_cleared)
+		grid.start_regions()
+func _tile_open(cell: Vector2i) -> bool:
+	var one: Array[Vector2i] = [cell]
+	return ground_clear(one)
 func _exit_tree() -> void:
 	for p in _probes.values(): p.free()
 	_probes.clear()
