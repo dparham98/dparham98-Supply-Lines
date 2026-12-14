@@ -33,6 +33,8 @@ var period := 5
 ## Per heading and move: {delta: Vector2i lattice offset, heading: int, length, samples: centre-line points
 ## relative to the start}.
 var _moves := {}
+## The furthest any move's centre line reaches from its start.
+var _max_extent := 0.0
 ## Cells a move covers, relative to its start cell, keyed by lattice phase, heading and move.
 var _cells := {}
 ## Per cell for one search: 2 not read yet, 1 where track may be laid (the network's own rule), 0 not.
@@ -60,6 +62,7 @@ func _init(rail_network) -> void:
 			var length: float = piece.length()
 			for i in range(17): samples.append(xf*piece.local_point(length*i/16.0))
 			_moves[heading*3+m] = {delta = Vector2i(roundi(out.position.x/step),roundi(out.position.z/step)), heading = _heading_of(out.out), length = length, samples = samples, transform = xf, extent = _extent(samples)}
+			_max_extent = maxf(_max_extent,_moves[heading*3+m].extent)
 ## How far a move's centre line reaches from its start, across the ground.
 static func _extent(samples: Array[Vector3]) -> float:
 	var far := 0.0
@@ -223,6 +226,37 @@ func _read_clear() -> void:
 	_clear.fill(2)
 	for cell in blocked:
 		if cell.x >= 0 and cell.y >= 0 and cell.x < _size.x and cell.y < _size.y: _clear[cell.y*_size.x+cell.x] = 0
+## _move_clear() for a state whose start tile `base` and phase id base (phase_base) the search has worked out once for
+## all three of its moves.
+func _move_clear_at(point: Vector2i, key: int, base: Vector2i, phase_base: int) -> bool:
+	if not forbidden.is_empty() and forbidden.has(Vector3i(point.x,point.y,key)): return false
+	var id := phase_base+key
+	var entry = _indices.get(id)
+	if entry == null:
+		_move_offsets(Vector2i(posmod(point.x,period),posmod(point.y,period)),key,id)
+		entry = _indices[id]
+	var low: Vector2i = base+(entry[2] as Vector2i)
+	var high: Vector2i = base+(entry[3] as Vector2i)
+	if low.x < 0 or low.y < 0 or high.x >= _size.x or high.y >= _size.y: return false
+	var start := base.y*_size.x+base.x
+	var indices: PackedInt32Array = entry[0]
+	for i in range(indices.size()):
+		var index := start+indices[i]
+		var known := _clear[index]
+		if known == 2:
+			_one[0] = base+(entry[1][i] as Vector2i)
+			known = 1 if network.ground_clear(_one) else 0
+			_clear[index] = known
+		if known == 0: return false
+	return true
+## _touches() from a move start whose world position `origin` is known.
+func _touches_at(origin: Vector3, key: int, centre: Vector3, reach: float) -> bool:
+	var move: Dictionary = _moves[key]
+	if Vector2(origin.x-centre.x,origin.z-centre.z).length() > reach+move.extent: return false
+	for sample in move.samples:
+		var at: Vector3 = origin+sample
+		if Vector2(at.x-centre.x,at.z-centre.z).length() <= reach: return true
+	return false
 ## Whether a move from `point` comes within `reach` of `centre` along its centre line.
 func _touches(point: Vector2i, key: int, centre: Vector3, reach: float) -> bool:
 	var origin := world(point)
@@ -281,19 +315,24 @@ func begin(starts: Array, goal: Dictionary, via = null) -> Dictionary:
 	_read_clear()
 	last_expanded = 0
 	if _hopeless(starts,goal,via): return {done = true, found = {}}
+	_prepare_states()
 	var job := {done = false, found = {}, goal = goal.centre, reach = goal.reach, states = goal.get("states",{}), via = via,
-		tags = {}, heap = [], best_g = {}, came = {}, closed = {}, expanded = 0,
+		tags = {}, expanded = 0, epoch = _epoch,
 		budget = max_expansions if via == null else mini(max_expansions,via_expansions)}
 	var start_passed: bool = via == null
 	for start in starts:
-		var key := _state_key(start[0],start[1])*2+int(start_passed)
+		var key := _flat(start[0],start[1],start_passed)
+		if key < 0: continue
 		# A start may cost something to take (ring_starts, prefer_class). Of two starts on one state the cheaper
 		# stands, or at the same cost the later, as before costs.
 		var cost: float = start[3] if start.size() > 3 else 0.0
-		if job.best_g.has(key) and job.best_g[key] < cost: continue
-		job.best_g[key] = cost
+		if _stamp[key] == _epoch and _g[key] < cost: continue
+		_stamp[key] = _epoch
+		_g[key] = cost
+		_came[key] = -1
+		_closed[key] = 0
 		job.tags[key] = start[2] if start.size() > 2 else null
-		_push(job.heap,[cost+_estimate_via(world(start[0]),job.goal,job.reach,via,start_passed),key,start[0],start[1],start_passed])
+		_heap_push(cost+_estimate_via(world(start[0]),job.goal,job.reach,via,start_passed),key)
 	return job
 ## Works on `job` for about `usec` microseconds (all of it when negative). Returns whether it is done.
 func advance(job: Dictionary, usec: int) -> bool:
@@ -317,50 +356,60 @@ func advance(job: Dictionary, usec: int) -> bool:
 ## goal} for the state after the last piece and the tags of the start and goal, {} when none, or {pending = true}
 ## when `until` (a Time.get_ticks_usec() time; -1 for none) comes first.
 func _search(job: Dictionary, until: int) -> Dictionary:
+	# Another search has begun since: this one is dropped (only one runs at once).
+	if job.epoch != _epoch: return {}
 	var goal: Vector3 = job.goal
 	var reach: float = job.reach
 	var states: Dictionary = job.states
 	var via = job.via
 	var tags: Dictionary = job.tags
-	# Open set as a binary heap of [f, key, point, heading, passed]; the key packs all three.
-	var heap: Array = job.heap
-	var best_g: Dictionary = job.best_g
-	var came: Dictionary = job.came
-	var closed: Dictionary = job.closed
 	var budget: int = job.budget
 	var expanded: int = job.expanded
-	while not heap.is_empty() and expanded < budget:
+	while _heap_k.size() > 0 and expanded < budget:
 		if until >= 0 and expanded%32 == 0 and Time.get_ticks_usec() >= until:
 			job.expanded = expanded
 			return {pending = true}
-		var entry: Array = _pop(heap)
-		var key: int = entry[1]
-		if closed.has(key): continue
-		closed[key] = true
+		var key := _heap_pop()
+		if _closed[key] == 1: continue
+		_closed[key] = 1
 		expanded += 1
 		last_expanded = expanded
-		var point: Vector2i = entry[2]
-		var heading: int = entry[3]
-		var passed: bool = entry[4]
-		var g: float = best_g[key]
+		var passed := (key&1) == 1
+		var heading := (key>>1)&3
+		var cell := key>>3
+		var point := Vector2i(cell/_dim-_origin,cell%_dim-_origin)
+		var g := _g[key]
+		# Worked out once for the state's three moves: where it starts, the tile it starts in, its lattice phase, and
+		# whether the goal ring or the cursor point is near enough for any move to touch it.
+		var origin := world(point)
+		var base := _cell(origin)
+		var phase_base := (posmod(point.x,period)*period+posmod(point.y,period))*12
+		var near_goal := states.is_empty() and Vector2(origin.x-goal.x,origin.z-goal.z).length() <= reach+_max_extent
+		var near_via := via != null and not passed and Vector2(origin.x-via.x,origin.z-via.z).length() <= step+_max_extent
 		for m in range(3):
 			var move_key := heading*3+m
-			if not _move_clear(point,move_key): continue
+			if not _move_clear_at(point,move_key,base,phase_base): continue
 			var move: Dictionary = _moves[move_key]
 			var next: Vector2i = point+move.delta
-			var next_passed: bool = passed or (via != null and _touches(point,move_key,via,step))
-			var next_key := _state_key(next,move.heading)*2+int(next_passed)
+			var next_passed: bool = passed or (near_via and _touches_at(origin,move_key,via,step))
+			var next_key := _flat(next,move.heading,next_passed)
+			if next_key < 0: continue
 			var next_g: float = g+move.length
-			var arrived: bool = states.has(_state_key(next,move.heading)) if not states.is_empty() else _touches(point,move_key,goal,reach)
+			var arrived: bool = states.has(_state_key(next,move.heading)) if not states.is_empty() else (near_goal and _touches_at(origin,move_key,goal,reach))
 			if next_passed and arrived:
-				came[next_key] = [key,point,move_key]
+				_stamp[next_key] = _epoch
+				_came[next_key] = key
+				_came_move[next_key] = move_key
 				var first := next_key
-				while came.has(first): first = came[first][0]
-				return {path = _path(came,next_key), point = next, heading = move.heading, start = tags.get(first), goal = states.get(_state_key(next,move.heading))}
-			if best_g.has(next_key) and best_g[next_key] <= next_g: continue
-			best_g[next_key] = next_g
-			came[next_key] = [key,point,move_key]
-			_push(heap,[next_g+_estimate_via(world(next),goal,reach,via,next_passed),next_key,next,move.heading,next_passed])
+				while _came[first] >= 0: first = _came[first]
+				return {path = _path(next_key), point = next, heading = move.heading, start = tags.get(first), goal = states.get(_state_key(next,move.heading))}
+			if _stamp[next_key] == _epoch and _g[next_key] <= next_g: continue
+			_stamp[next_key] = _epoch
+			_g[next_key] = next_g
+			_closed[next_key] = 0
+			_came[next_key] = key
+			_came_move[next_key] = move_key
+			_heap_push(next_g+_estimate_via(world(next),goal,reach,via,next_passed),next_key)
 	job.expanded = expanded
 	return {}
 ## Admissible estimate: straight to the goal ring, or by way of the via point when it is still to come.
@@ -372,13 +421,14 @@ func _state_key(point: Vector2i, heading: int) -> int:
 	return ((point.x+1000)*4000+(point.y+1000))*4+heading
 func _estimate(at: Vector3, goal: Vector3, reach: float) -> float:
 	return maxf(0.0,Vector2(at.x-goal.x,at.z-goal.z).length()-reach)
-func _path(came: Dictionary, last: int) -> Array[Dictionary]:
+func _path(last: int) -> Array[Dictionary]:
 	var reversed: Array[Dictionary] = []
 	var key := last
-	while came.has(key):
-		var link: Array = came[key]
-		var point: Vector2i = link[1]
-		var move_key: int = link[2]
+	while _came[key] >= 0:
+		var from := _came[key]
+		var cell := from>>3
+		var point := Vector2i(cell/_dim-_origin,cell%_dim-_origin)
+		var move_key: int = _came_move[key]
 		var xf: Transform3D = _moves[move_key].transform
 		xf.origin += world(point)
 		# The cells it covers are known from its lattice phase, so laying it does not work them out again.
@@ -386,30 +436,72 @@ func _path(came: Dictionary, last: int) -> Array[Dictionary]:
 		var cells: Array[Vector2i] = []
 		for offset in _move_cells(point,move_key): cells.append(base+offset)
 		reversed.append({kind = MOVES[move_key%3].kind, transform = xf, cells = cells, move = Vector3i(point.x,point.y,move_key)})
-		key = link[0]
+		key = from
 	reversed.reverse()
 	return reversed
-static func _push(heap: Array, item: Array) -> void:
-	heap.append(item)
-	var i := heap.size()-1
+# ---- search states, in flat arrays (docs/RAIL_GRID.md)
+## A state is a lattice point, a heading and whether the track has passed the cursor point yet. Its index packs them:
+## ((x+origin)*dim + y+origin)*8 + heading*2 + passed. The arrays are kept between searches and told apart by the
+## search's epoch, so starting one clears nothing.
+var _dim := 0
+var _origin := 0
+var _epoch := 0
+var _stamp := PackedInt32Array()
+var _g := PackedFloat64Array()
+var _came := PackedInt32Array()
+var _came_move := PackedByteArray()
+var _closed := PackedByteArray()
+## The open set, a binary heap in two parallel arrays: cost estimate and state.
+var _heap_f := PackedFloat64Array()
+var _heap_k := PackedInt32Array()
+## Sizes the state arrays for the ground (when it has changed) and starts a new epoch with an empty open set.
+func _prepare_states() -> void:
+	var origin := ceili(maxf(_size.x,_size.y)*ground.tile_size*0.5/step)+8
+	if origin != _origin or _stamp.is_empty():
+		_origin = origin
+		_dim = origin*2+1
+		var count := _dim*_dim*8
+		_stamp.resize(count); _stamp.fill(0)
+		_g.resize(count); _came.resize(count); _came_move.resize(count); _closed.resize(count)
+		_epoch = 0
+	_epoch += 1
+	_heap_f.clear()
+	_heap_k.clear()
+## The index of a state, or -1 when its lattice point is off the arrays (off the map, so never a state).
+func _flat(point: Vector2i, heading: int, passed: bool) -> int:
+	var x := point.x+_origin
+	var y := point.y+_origin
+	if x < 0 or y < 0 or x >= _dim or y >= _dim: return -1
+	return ((x*_dim+y)<<3)|(heading<<1)|int(passed)
+func _heap_push(f: float, key: int) -> void:
+	_heap_f.append(f)
+	_heap_k.append(key)
+	var i := _heap_f.size()-1
 	while i > 0:
 		var parent := (i-1)/2
-		if heap[parent][0] <= item[0]: break
-		heap[i] = heap[parent]
+		if _heap_f[parent] <= f: break
+		_heap_f[i] = _heap_f[parent]
+		_heap_k[i] = _heap_k[parent]
 		i = parent
-	heap[i] = item
-static func _pop(heap: Array) -> Array:
-	var top: Array = heap[0]
-	var last: Array = heap.pop_back()
-	if heap.is_empty(): return top
+	_heap_f[i] = f
+	_heap_k[i] = key
+func _heap_pop() -> int:
+	var top := _heap_k[0]
+	var last_f: float = _heap_f[_heap_f.size()-1]
+	var last_k: int = _heap_k[_heap_k.size()-1]
+	_heap_f.resize(_heap_f.size()-1)
+	_heap_k.resize(_heap_k.size()-1)
+	var n := _heap_f.size()
+	if n == 0: return top
 	var i := 0
-	var n := heap.size()
 	while true:
 		var child := i*2+1
 		if child >= n: break
-		if child+1 < n and heap[child+1][0] < heap[child][0]: child += 1
-		if heap[child][0] >= last[0]: break
-		heap[i] = heap[child]
+		if child+1 < n and _heap_f[child+1] < _heap_f[child]: child += 1
+		if _heap_f[child] >= last_f: break
+		_heap_f[i] = _heap_f[child]
+		_heap_k[i] = _heap_k[child]
 		i = child
-	heap[i] = last
+	_heap_f[i] = last_f
+	_heap_k[i] = last_k
 	return top
