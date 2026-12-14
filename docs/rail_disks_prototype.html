@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rail prototype: straights and turn disks</title>
+<style>
+:root{--bg:#10161a;--panel:#162026;--line:#2a3a43;--text:#d9e4e8;--dim:#8aa0aa;--accent:#4fd1c5;--warn:#f0a35e;--bad:#e5604f}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.45 system-ui,"Segoe UI",sans-serif;overflow:hidden}
+#wrap{display:flex;height:100%}
+#stage{flex:1;position:relative;min-width:0}
+canvas{display:block;width:100%;height:100%}
+#panel{width:300px;flex:none;background:var(--panel);border-left:1px solid var(--line);padding:14px 16px;overflow:auto;box-sizing:border-box}
+h1{font-size:15px;margin:0 0 2px}
+.sub{color:var(--dim);font-size:12px;margin:0}
+h2{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:18px 0 6px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button{background:#1e2c34;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on{background:#1f4a47;border-color:var(--accent)}
+label{display:block;margin:10px 0 2px;color:var(--dim)}
+label b{color:var(--text);font-weight:600;float:right}
+input[type=range]{width:100%;accent-color:var(--accent)}
+select{background:#1e2c34;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px;font:inherit}
+.keys{color:var(--dim);font-size:12px;margin:0;padding-left:16px}
+.keys li{margin:3px 0}
+kbd{background:#0d1316;border:1px solid var(--line);border-radius:4px;padding:0 4px;color:var(--text);font:11px ui-monospace,monospace}
+.stat{display:flex;justify-content:space-between}
+.stat span:last-child{font-variant-numeric:tabular-nums}
+.train{border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin-top:6px;font-size:12px}
+.train .head{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.train .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.train .x{padding:0 6px;font-size:11px}
+.dim{color:var(--dim)}
+@media (max-width: 900px){
+  html,body{overflow:auto}
+  #wrap{flex-direction:column;height:auto}
+  #stage{height:64vw;min-height:300px;flex:none}
+  #panel{width:auto;border-left:none;border-top:1px solid var(--line)}
+}
+#msg{position:absolute;left:8px;bottom:8px;font-size:12px;background:#0d1316dd;border:1px solid var(--line);border-radius:6px;padding:6px 10px;color:var(--text);pointer-events:none;max-width:70%}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage"><canvas id="cv"></canvas><div id="msg">Start a line on a building, a disk, a line end or a straight.</div></div>
+  <div id="panel">
+    <h1>Rail prototype</h1>
+    <p class="sub">Straight track between waypoints. A turn disk at every waypoint.</p>
+
+    <h2>Tool</h2>
+    <div class="row">
+      <button id="toolDraw" class="on">Draw track <kbd>D</kbd></button>
+      <button id="toolDel">Remove <kbd>X</kbd></button>
+    </div>
+    <ul class="keys">
+      <li>Start on a building, a disk, a line end or a straight.</li>
+      <li>Click open ground: place a waypoint (a turn disk). Track runs straight from the last one.</li>
+      <li>Click a building, disk, line end or straight: join there. That lays the track and pays for it.</li>
+      <li>A line end or a straight you join becomes a disk.</li>
+      <li><kbd>Backspace</kbd>: undo the last waypoint. <kbd>Esc</kbd> or right-click: cancel.</li>
+      <li>Hold <kbd>Shift</kbd>: snap to 22.5° steps.</li>
+    </ul>
+
+    <h2>Trains</h2>
+    <div class="row">
+      <select id="from"></select><span class="dim">to</span><select id="to"></select>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <button id="addTrain">Add train <kbd>T</kbd></button>
+      <button id="clearTrains">Remove trains</button>
+    </div>
+    <div id="trains"></div>
+
+    <h2>How trains turn</h2>
+    <label>Glide through turns up to <b id="thrV"></b></label>
+    <input id="thr" type="range" min="0" max="150" step="5" value="45">
+    <label>Disk turning speed <b id="rotV"></b></label>
+    <input id="rot" type="range" min="20" max="360" step="10" value="90">
+    <label>Disk diameter <b id="diskV"></b></label>
+    <input id="disk" type="range" min="6" max="16" step="1" value="12">
+    <label>Train top speed <b id="vmaxV"></b></label>
+    <input id="vmax" type="range" min="4" max="30" step="1" value="16">
+    <label>Simulation speed <b id="simV"></b></label>
+    <input id="sim" type="range" min="0.25" max="4" step="0.25" value="1">
+
+    <h2>Track</h2>
+    <div id="stats"></div>
+    <div class="row" style="margin-top:8px"><button id="example">Load example</button><button id="clearTrack">Clear all track</button></div>
+    <div class="row" style="margin-top:8px"><button id="addIron">+500 iron</button></div>
+    <p class="sub" style="margin-top:14px">Iron here: 2 per metre of straight (as today), 25 per new disk (a guess). Line ends are buffer stops: trains back out of them.</p>
+  </div>
+</div>
+<script>
+"use strict";
+// ---------- world ----------
+const W = 140, H = 90;            // metres
+const HALF = 1.8;                 // half the track bed's width
+const CAR_L = 10.25, CAR_W = 3.7; // the cargo car
+const A_ACC = 4, A_BRAKE = 6, A_LAT = 2.5, DWELL = 2;
+const P = {R: 6, thr: 45, rot: 90, vmax: 16, sim: 1};
+let iron = 1500;
+
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const rand = rng(7);
+const lake = {cx: 70, cy: 46, rx: 13, ry: 9};
+const buildings = [
+  {name: "Keep", x: 5, y: 37, w: 15, h: 15, col: "#6d5a3e"},
+  {name: "Iron mine", x: 121, y: 9, w: 14, h: 14, col: "#5b5f66"},
+  {name: "Farm", x: 121, y: 66, w: 14, h: 14, col: "#5f6d3a"},
+];
+const stationDefs = [
+  {name: "Keep", x: 28, y: 44.5, face: 0},
+  {name: "Iron mine", x: 113, y: 25, face: Math.PI},
+  {name: "Farm", x: 113, y: 70, face: Math.PI},
+];
+const trees = [];
+for (const c of [{x:48,y:16,r:8,n:22},{x:88,y:74,r:8,n:22},{x:42,y:76,r:6,n:12},{x:97,y:31,r:5,n:9},{x:74,y:10,r:5,n:8},{x:20,y:16,r:5,n:7},{x:60,y:66,r:3,n:4},{x:104,y:52,r:3,n:4}]) {
+  for (let i = 0; i < c.n; i++) {
+    const a = rand()*Math.PI*2, d = Math.sqrt(rand())*c.r;
+    const t = {x: c.x+Math.cos(a)*d, y: c.y+Math.sin(a)*d, r: 1.1+rand()*0.9};
+    if (stationDefs.some(s => Math.hypot(s.x-t.x, s.y-t.y) < 12)) continue;
+    trees.push(t);
+  }
+}
+
+function blockedAt(x, y, h){
+  if (x < h || y < h || x > W-h || y > H-h) return "the map's edge";
+  const dx = (x-lake.cx)/(lake.rx+h), dy = (y-lake.cy)/(lake.ry+h);
+  if (dx*dx+dy*dy < 1) return "the lake";
+  for (const b of buildings) if (x > b.x-h && x < b.x+b.w+h && y > b.y-h && y < b.y+b.h+h) return "the "+b.name;
+  for (const t of trees) if (Math.hypot(x-t.x, y-t.y) < t.r+h) return "trees";
+  return null;
+}
+
+// ---------- geometry helpers ----------
+const ang = (ax, ay, bx, by) => Math.atan2(by-ay, bx-ax);
+const sdiff = (a, b) => Math.atan2(Math.sin(b-a), Math.cos(b-a));
+const deg = r => r*180/Math.PI;
+function segDist(px, py, ax, ay, bx, by){
+  const vx = bx-ax, vy = by-ay, L2 = vx*vx+vy*vy;
+  let t = L2 ? ((px-ax)*vx+(py-ay)*vy)/L2 : 0; t = Math.max(0, Math.min(1, t));
+  return {d: Math.hypot(px-ax-vx*t, py-ay-vy*t), t, x: ax+vx*t, y: ay+vy*t};
+}
+function orient(ax, ay, bx, by, cx, cy){return (bx-ax)*(cy-ay)-(by-ay)*(cx-ax)}
+function segSeg(a, b, c, d){
+  const o1 = orient(a.x,a.y,b.x,b.y,c.x,c.y), o2 = orient(a.x,a.y,b.x,b.y,d.x,d.y);
+  const o3 = orient(c.x,c.y,d.x,d.y,a.x,a.y), o4 = orient(c.x,c.y,d.x,d.y,b.x,b.y);
+  if (o1*o2 < 0 && o3*o4 < 0) return 0;
+  return Math.min(segDist(a.x,a.y,c.x,c.y,d.x,d.y).d, segDist(b.x,b.y,c.x,c.y,d.x,d.y).d,
+                  segDist(c.x,c.y,a.x,a.y,b.x,b.y).d, segDist(d.x,d.y,a.x,a.y,b.x,b.y).d);
+}
+
+// ---------- network ----------
+let nid = 1;
+const nodes = new Map(), edges = new Map();
+function addNode(x, y, extra){const n = Object.assign({id: nid++, x, y, rot: 0}, extra||{}); nodes.set(n.id, n); return n}
+function addEdge(a, b){const e = {id: nid++, a, b}; edges.set(e.id, e); return e}
+const incident = n => [...edges.values()].filter(e => e.a === n || e.b === n);
+const other = (e, n) => e.a === n ? e.b : e.a;
+const N = id => nodes.get(id);
+const degree = id => incident(id).length;
+const isDisk = id => degree(id) >= 2;
+function edgeLen(e){const a = N(e.a), b = N(e.b); return Math.hypot(b.x-a.x, b.y-a.y)}
+function dirsAt(nodeId){ // directions of the track leaving a node
+  const n = N(nodeId);
+  return incident(nodeId).map(e => {const o = N(other(e, nodeId)); return ang(n.x, n.y, o.x, o.y)});
+}
+const stations = stationDefs.map(s => addNode(s.x, s.y, {station: s.name, face: s.face, rot: s.face}));
+
+function nodeAt(x, y){
+  let best = null, bd = P.R*1.1;
+  for (const n of nodes.values()) {const d = Math.hypot(n.x-x, n.y-y); if (d < bd) {bd = d; best = n}}
+  return best;
+}
+function edgeAt(x, y, tol = 2.4){
+  let best = null, bd = tol;
+  for (const e of edges.values()) {
+    const a = N(e.a), b = N(e.b), s = segDist(x, y, a.x, a.y, b.x, b.y);
+    if (s.d < bd) {bd = s.d; best = {e, x: s.x, y: s.y}}
+  }
+  return best;
+}
+function splitEdge(eid, x, y){
+  const e = edges.get(eid); edges.delete(eid);
+  const n = addNode(x, y); n.rot = ang(N(e.a).x, N(e.a).y, N(e.b).x, N(e.b).y);
+  addEdge(e.a, n.id); addEdge(n.id, e.b);
+  return n.id;
+}
+
+// ---------- drawing state ----------
+let tool = "draw";
+let draft = null;   // {refs: [...]}; a ref is {kind:'node'|'edge'|'free', id?, x, y}
+let mouse = {x: 0, y: 0, in: false}, shift = false;
+let message = "";
+
+function resolve(x, y){
+  if (draft && shift) {
+    const p = draft.refs[draft.refs.length-1], a = ang(p.x, p.y, x, y), d = Math.hypot(x-p.x, y-p.y);
+    const s = Math.round(a/(Math.PI/8))*(Math.PI/8);
+    x = p.x+Math.cos(s)*d; y = p.y+Math.sin(s)*d;
+  }
+  const n = nodeAt(x, y);
+  if (n) return {kind: "node", id: n.id, x: n.x, y: n.y};
+  for (const b of buildings) if (x > b.x-1 && x < b.x+b.w+1 && y > b.y-1 && y < b.y+b.h+1) {
+    const st = stations.find(s => s.station === b.name);
+    return {kind: "node", id: st.id, x: st.x, y: st.y, building: b.name};
+  }
+  const h = edgeAt(x, y);
+  if (h) return {kind: "edge", id: h.e.id, x: h.x, y: h.y};
+  return {kind: "free", x, y};
+}
+
+// Directions already leaving a ref's point (existing track, plus the draft's previous leg).
+function existingDirs(ref, refsBefore){
+  const out = [];
+  if (ref.kind === "node") out.push(...dirsAt(ref.id));
+  if (ref.kind === "edge") {const e = edges.get(ref.id), a = N(e.a), b = N(e.b); const h = ang(a.x, a.y, b.x, b.y); out.push(h, h+Math.PI)}
+  const prev = refsBefore[refsBefore.length-1];
+  if (prev) out.push(ang(ref.x, ref.y, prev.x, prev.y));
+  return out;
+}
+
+function checkRef(ref, refsBefore){
+  if (ref.kind === "node") {
+    const loop = refsBefore.length >= 3 && refsBefore[0].kind === "node" && refsBefore[0].id === ref.id;
+    if (!loop && refsBefore.some(r => r.kind === "node" && r.id === ref.id)) return "already on this line";
+    if (degree(ref.id) === 1) return diskFits(ref.x, ref.y, ref.id, refsBefore);
+    return null;
+  }
+  if (ref.kind === "edge") {
+    const e = edges.get(ref.id);
+    for (const id of [e.a, e.b]) if (Math.hypot(N(id).x-ref.x, N(id).y-ref.y) < 2*P.R+0.5) return "too close to the disk at the end of that straight";
+    if (refsBefore.some(r => r.kind === "edge" && r.id === ref.id)) return "this line already joins that straight";
+    return null;
+  }
+  if (!refsBefore.length) return "start on a building, a disk, a line end or a straight";
+  return diskFits(ref.x, ref.y, null, refsBefore);
+}
+// Whether a turn disk fits at a point: clear ground, room from other disks and other track.
+function diskFits(x, y, selfId, refsBefore){
+  const b = blockedAt(x, y, P.R-0.3);
+  if (b) return "no room for a disk: "+b;
+  for (const n of nodes.values()) if (n.id !== selfId && (isDisk(n.id) || n.station || degree(n.id)) && Math.hypot(n.x-x, n.y-y) < 2*P.R+0.5) return "too close to another disk or line end";
+  for (const r of refsBefore) if (!(r.kind === "node" && r.id === selfId) && Math.hypot(r.x-x, r.y-y) < 2*P.R+0.5) return "too close to another waypoint";
+  for (const e of edges.values()) {
+    if (selfId !== null && (e.a === selfId || e.b === selfId)) continue;
+    const a = N(e.a), c = N(e.b); if (segDist(x, y, a.x, a.y, c.x, c.y).d < P.R+HALF) return "the disk would sit on other track";
+  }
+  return null;
+}
+// Iron for the draft with `last` as its next point: 2 a metre of straight, 25 a new disk.
+function planCost(refs){
+  let len = 0, disks = 0;
+  for (let i = 0; i+1 < refs.length; i++) len += Math.hypot(refs[i+1].x-refs[i].x, refs[i+1].y-refs[i].y);
+  for (const r of refs) if (r.kind === "free" || r.kind === "edge" || (r.kind === "node" && degree(r.id) === 1)) disks++;
+  return {len, disks, iron: Math.ceil(len*2)+disks*25};
+}
+
+// A station with no track yet stays a plain line end; anything else a line touches becomes (or is) a disk.
+const endIsPlain = r => r.kind === "node" && degree(r.id) === 0;
+function checkLeg(p, q, refsBefore){
+  const L = Math.hypot(q.x-p.x, q.y-p.y);
+  if (L < 2*P.R+0.5) return "too short: the disks would touch";
+  const h = ang(p.x, p.y, q.x, q.y);
+  // obstacles along the straight, outside the two disks
+  const s0 = endIsPlain(p) ? 0.5 : P.R, s1 = endIsPlain(q) ? L-0.5 : L-P.R;
+  for (let s = s0; s <= s1; s += 0.5) {
+    const b = blockedAt(p.x+Math.cos(h)*s, p.y+Math.sin(h)*s, HALF);
+    if (b) return "blocked by "+b;
+  }
+  // turn angles at both ends: keep 30° between tracks leaving one disk
+  for (const d of existingDirs(p, refsBefore.slice(0, -1))) if (Math.abs(sdiff(d, h)) < Math.PI/6) return "too sharp: closer than 30° to other track at this disk";
+  if (q.kind !== "free") for (const d of existingDirs(q, [])) if (Math.abs(sdiff(d, h+Math.PI)) < Math.PI/6) return "too sharp where it joins";
+  // other disks and other track
+  const ends = new Set([p, q].filter(r => r.kind === "node").map(r => r.id));
+  for (const n of nodes.values()) {
+    if (ends.has(n.id)) continue;
+    if (segDist(n.x, n.y, p.x, p.y, q.x, q.y).d < P.R+HALF) return "runs over a disk";
+  }
+  const splitIds = new Set([p, q].filter(r => r.kind === "edge").map(r => r.id));
+  for (const e of edges.values()) {
+    if (splitIds.has(e.id) || ends.has(e.a) || ends.has(e.b)) continue;
+    if (segSeg(p, q, N(e.a), N(e.b)) < 2*HALF+0.4) return "crosses or touches other track";
+  }
+  const pts = refsBefore;
+  for (let i = 0; i+1 < pts.length-1; i++) if (segSeg(p, q, pts[i], pts[i+1]) < 2*HALF+0.4) return "crosses this line";
+  return null;
+}
+
+// The draft with the cursor as its next point: the problem with it, if any.
+function previewProblem(ref){
+  if (!draft) return checkRef(ref, []);
+  const prob = checkRef(ref, draft.refs) || checkLeg(draft.refs[draft.refs.length-1], ref, draft.refs);
+  if (prob) return prob;
+  if (ref.kind !== "free" && planCost([...draft.refs, ref]).iron > iron) return "not enough iron";
+  return null;
+}
+
+function commitDraft(){
+  if (!draft || draft.refs.length < 2 || draft.refs[draft.refs.length-1].kind === "free") {draft = null; return}
+  iron -= planCost(draft.refs).iron;
+  const ids = draft.refs.map(r => r.kind === "node" ? r.id : r.kind === "edge" ? splitEdge(r.id, r.x, r.y) : addNode(r.x, r.y).id);
+  for (let i = 0; i+1 < ids.length; i++) addEdge(ids[i], ids[i+1]);
+  for (const id of ids) {const n = N(id); if (!n.station && !n._rotSet) {const d = dirsAt(id); n.rot = d[0]||0; n._rotSet = true}}
+  draft = null;
+  checkTrains();
+}
+
+function clickDraw(x, y){
+  const ref = resolve(x, y);
+  const prob = previewProblem(ref);
+  if (prob) {message = "Can't place it here: "+prob+"."; return}
+  message = "";
+  if (!draft) {draft = {refs: [ref]}; return}
+  draft.refs.push(ref);
+  if (ref.kind !== "free") commitDraft();
+}
+
+function clickDelete(x, y){
+  const n = nodeAt(x, y);
+  if (n) {
+    for (const e of incident(n.id)) edges.delete(e.id);
+    if (!n.station) nodes.delete(n.id);
+  } else {
+    const h = edgeAt(x, y);
+    if (!h) return;
+    edges.delete(h.e.id);
+  }
+  for (const m of [...nodes.values()]) if (!m.station && incident(m.id).length === 0) nodes.delete(m.id);
+  checkTrains();
+}
+
+// ---------- routing ----------
+function turnCost(theta, start, onDisk){
+  if (start) return onDisk && theta > 0.01 ? theta/(P.rot*Math.PI/180) : 0;
+  if (theta > P.thr*Math.PI/180) return P.vmax/A_BRAKE/2+P.vmax/A_ACC/2+theta/(P.rot*Math.PI/180);
+  return theta > 0.02 ? 0.4 : 0;
+}
+function route(fromId, heading, toId){
+  const best = new Map(), open = [{node: fromId, h: heading, edge: null, cost: 0, prev: null}];
+  while (open.length) {
+    open.sort((a, b) => a.cost-b.cost);
+    const s = open.shift(), key = s.node+"|"+s.edge;
+    if (best.has(key)) continue;
+    best.set(key, s);
+    if (s.node === toId && s.edge !== null) {
+      const path = []; let c = s; while (c) {path.unshift(c); c = c.prev}
+      return {nodes: path.map(c => c.node), edges: path.slice(1).map(c => c.edge), cost: s.cost};
+    }
+    const n = N(s.node);
+    for (const e of incident(s.node)) {
+      if (e.id === s.edge && incident(s.node).length > 1 && !n.station) {/* a U-turn on a disk is allowed, but costly */}
+      const o = N(other(e, s.node)), h = ang(n.x, n.y, o.x, o.y);
+      const c = s.cost+turnCost(Math.abs(sdiff(s.h, h)), s.edge === null, isDisk(s.node))+edgeLen(e)/P.vmax;
+      if (!best.has(o.id+"|"+e.id)) open.push({node: o.id, h, edge: e.id, cost: c, prev: s});
+    }
+  }
+  return null;
+}
+
+// Pieces the train drives: runs of straights and glide arcs, with pivots on disks between them.
+function buildPlan(r, heading){
+  const pts = r.nodes.map(N), k = pts.length-1, chunks = [];
+  const dirs = []; for (let i = 0; i < k; i++) dirs.push(ang(pts[i].x, pts[i].y, pts[i+1].x, pts[i+1].y));
+  let run = {type: "run", pieces: []}, cx = pts[0].x, cy = pts[0].y, stops = 0, glides = 0;
+  const line = (bx, by) => {const L = Math.hypot(bx-cx, by-cy); if (L > 1e-3) run.pieces.push({type: "line", ax: cx, ay: cy, h: ang(cx, cy, bx, by), len: L, cap: P.vmax}); cx = bx; cy = by};
+  const d0 = sdiff(heading, dirs[0]);
+  if (Math.abs(d0) > 0.01 && isDisk(pts[0].id)) chunks.push({type: "pivot", node: pts[0].id, x: cx, y: cy, from: heading, to: heading+d0});
+  for (let i = 1; i < k; i++) {
+    const din = dirs[i-1], sd = sdiff(din, dirs[i]), th = Math.abs(sd), p = pts[i];
+    if (th > P.thr*Math.PI/180 + 1e-6) {
+      line(p.x, p.y); chunks.push(run); run = {type: "run", pieces: []};
+      chunks.push({type: "pivot", node: p.id, x: p.x, y: p.y, from: din, to: din+sd}); stops++;
+    } else if (th > 0.017) {
+      const t = P.R*0.9, Rf = t/Math.tan(th/2), sg = Math.sign(sd);
+      const ax = p.x-Math.cos(din)*t, ay = p.y-Math.sin(din)*t;
+      line(ax, ay);
+      const ccx = ax+Math.cos(din+sg*Math.PI/2)*Rf, ccy = ay+Math.sin(din+sg*Math.PI/2)*Rf;
+      run.pieces.push({type: "arc", cx: ccx, cy: ccy, Rf, a0: din-sg*Math.PI/2, sd, h0: din, len: Rf*th, cap: Math.min(P.vmax, Math.sqrt(A_LAT*Rf))});
+      cx = p.x+Math.cos(dirs[i])*t; cy = p.y+Math.sin(dirs[i])*t; glides++;
+    }
+  }
+  line(pts[k].x, pts[k].y); chunks.push(run);
+  let len = 0; for (const c of chunks) if (c.type === "run") for (const q of c.pieces) len += q.len;
+  return {chunks, len, stops, glides};
+}
+function pieceAt(q, s){
+  if (q.type === "line") return {x: q.ax+Math.cos(q.h)*s, y: q.ay+Math.sin(q.h)*s, h: q.h};
+  const u = s/q.len, a = q.a0+q.sd*u;
+  return {x: q.cx+Math.cos(a)*q.Rf, y: q.cy+Math.sin(a)*q.Rf, h: q.h0+q.sd*u};
+}
+
+// ---------- trains ----------
+const COLORS = ["#e8b04a", "#4fa8e8", "#e86a8f", "#9be84f", "#c08bf0"];
+let trains = [], tid = 1;
+function addTrain(fromId, toId){
+  if (fromId === toId) {message = "Pick two different stations."; return}
+  const s = N(fromId);
+  trains.push({id: tid, col: COLORS[(tid-1)%COLORS.length], home: fromId, at: fromId, to: toId, x: s.x, y: s.y, h: s.face,
+               state: "dwell", wait: 0.5, flip: false, chunks: null, ci: 0, pi: 0, s: 0, v: 0, edges: [], last: null, status: "", tripT: 0, plan: null});
+  tid++;
+}
+function checkTrains(){
+  for (const t of trains) if (t.state === "run" && t.edges.some(id => !edges.has(id))) {
+    // its track was taken up: put it back at the station it left
+    const s = N(t.at); Object.assign(t, {x: s.x, y: s.y, state: "dwell", wait: 1, v: 0, status: "track removed under it: back to "+s.station});
+  }
+}
+function stepTrain(t, dt){
+  if (t.state === "dwell") {
+    t.wait -= dt; if (t.wait > 0) return;
+    const r = route(t.at, t.h, t.to);
+    if (!r) {t.status = "no route from "+N(t.at).station+" to "+N(t.to).station; t.wait = 1; return}
+    if (!isDisk(t.at)) {
+      // a plain line end: no disk to turn on, so the train backs out (or sets off nose first)
+      const o = N(r.nodes[1]), d = ang(N(t.at).x, N(t.at).y, o.x, o.y);
+      if (Math.abs(sdiff(t.h, d)) > Math.PI/2) t.flip = !t.flip;
+      t.h = d;
+    }
+    t.plan = buildPlan(r, t.h); t.chunks = t.plan.chunks; t.edges = r.edges;
+    Object.assign(t, {state: "run", ci: 0, pi: 0, s: 0, v: 0, tripT: 0, status: ""});
+  }
+  t.tripT += dt;
+  let budget = dt;
+  while (budget > 1e-6 && t.state === "run") {
+    const c = t.chunks[t.ci];
+    if (!c) {
+      const done = N(t.to);
+      t.last = {from: N(t.at).station, to: done.station, len: t.plan.len, time: t.tripT, stops: t.plan.stops, glides: t.plan.glides};
+      [t.at, t.to] = [t.to, t.at]; t.state = "dwell"; t.wait = DWELL; t.x = done.x; t.y = done.y; return;
+    }
+    if (c.type === "pivot") {
+      const remain = sdiff(t.h, c.to), step = P.rot*Math.PI/180*budget;
+      const n = N(c.node);
+      if (Math.abs(remain) <= step) {t.h = c.to; budget -= Math.abs(remain)/(P.rot*Math.PI/180); t.ci++; t.pi = 0; t.s = 0}
+      else {t.h += Math.sign(remain)*step; budget = 0}
+      n.rot = t.h; t.x = c.x; t.y = c.y;
+      continue;
+    }
+    // a run: accelerate, but keep able to slow for each arc and to stop at the run's end
+    let q = c.pieces[t.pi];
+    if (!q) {t.ci++; t.pi = 0; t.s = 0; t.v = 0; continue}
+    let lim = q.cap, d = q.len-t.s;
+    for (let j = t.pi+1; j < c.pieces.length; j++) {lim = Math.min(lim, Math.sqrt(c.pieces[j].cap**2+2*A_BRAKE*d)); d += c.pieces[j].len}
+    lim = Math.min(lim, Math.sqrt(2*A_BRAKE*d));
+    t.v = Math.min(t.v+A_ACC*budget, lim);
+    if (d < 0.02) t.v = Math.max(t.v, d/budget);
+    else t.v = Math.max(t.v, 0.6);
+    let move = t.v*budget; budget = 0;
+    while (move > 0 && q) {
+      const room = q.len-t.s;
+      if (move < room) {t.s += move; move = 0}
+      else {move -= room; t.pi++; t.s = 0; q = c.pieces[t.pi]; if (!q) {t.ci++; t.pi = 0; t.v = 0; break}}
+    }
+    if (q) {const p = pieceAt(q, t.s); t.x = p.x; t.y = p.y; t.h = p.h}
+    else {const last = c.pieces[c.pieces.length-1], p = pieceAt(last, last.len); t.x = p.x; t.y = p.y; t.h = p.h}
+  }
+}
+
+// ---------- rendering ----------
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+let S = 8, OX = 0, OY = 0, DPR = 1;
+function resize(){
+  DPR = window.devicePixelRatio||1;
+  const r = cv.getBoundingClientRect();
+  cv.width = r.width*DPR; cv.height = r.height*DPR;
+  S = Math.min(r.width/W, r.height/H); OX = (r.width-W*S)/2; OY = (r.height-H*S)/2;
+}
+window.addEventListener("resize", resize);
+const toWorld = (px, py) => ({x: (px-OX)/S, y: (py-OY)/S});
+
+function drawStraight(a, b, ghost, bad, trimA = P.R*0.92, trimB = P.R*0.92){
+  const h = ang(a.x, a.y, b.x, b.y), L = Math.hypot(b.x-a.x, b.y-a.y);
+  ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(h);
+  const s0 = ghost ? 0 : trimA, s1 = ghost ? L : L-trimB;
+  if (ghost) {
+    ctx.globalAlpha = 0.85;
+    ctx.fillStyle = bad ? "rgba(229,96,79,.35)" : "rgba(79,209,197,.28)";
+    ctx.fillRect(0, -HALF, L, HALF*2);
+    ctx.strokeStyle = bad ? "#e5604f" : "#4fd1c5"; ctx.lineWidth = 0.25; ctx.setLineDash([1, 0.6]);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L, 0); ctx.stroke(); ctx.setLineDash([]);
+  } else if (s1 > s0) {
+    ctx.fillStyle = "#3b3833"; ctx.fillRect(s0, -HALF, s1-s0, HALF*2);
+    ctx.fillStyle = "#6b5640";
+    for (let s = s0+0.4; s < s1-0.2; s += 1.0) ctx.fillRect(s, -1.35, 0.45, 2.7);
+    ctx.fillStyle = "#c6cbd0"; ctx.fillRect(s0, -0.82, s1-s0, 0.16); ctx.fillRect(s0, 0.66, s1-s0, 0.16);
+  }
+  ctx.restore();
+}
+function drawDisk(x, y, rot, opts = {}){
+  ctx.save(); ctx.translate(x, y);
+  if (opts.ghost) {
+    ctx.strokeStyle = opts.bad ? "#e5604f" : "#4fd1c5"; ctx.lineWidth = 0.25; ctx.setLineDash([0.8, 0.6]);
+    ctx.beginPath(); ctx.arc(0, 0, P.R, 0, Math.PI*2); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); return;
+  }
+  ctx.fillStyle = "#2a2e32"; ctx.beginPath(); ctx.arc(0, 0, P.R, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = opts.station ? "#e8b04a" : "#8d979d"; ctx.lineWidth = 0.4; ctx.stroke();
+  ctx.strokeStyle = "#3d4348"; ctx.lineWidth = 0.15; ctx.beginPath(); ctx.arc(0, 0, P.R*0.62, 0, Math.PI*2); ctx.stroke();
+  ctx.rotate(rot);
+  ctx.fillStyle = "#4a4f54"; ctx.fillRect(-P.R*0.95, -1.5, P.R*1.9, 3);
+  ctx.fillStyle = "#c6cbd0"; ctx.fillRect(-P.R*0.95, -0.82, P.R*1.9, 0.16); ctx.fillRect(-P.R*0.95, 0.66, P.R*1.9, 0.16);
+  ctx.fillStyle = "#8d979d"; ctx.beginPath(); ctx.arc(0, 0, 0.5, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+function drawBuffer(n){
+  const o = N(other(incident(n.id)[0], n.id)), h = ang(n.x, n.y, o.x, o.y);
+  ctx.save(); ctx.translate(n.x, n.y); ctx.rotate(h);
+  ctx.fillStyle = "#3b3833"; ctx.fillRect(-0.6, -HALF, 0.6, HALF*2);
+  ctx.fillStyle = "#b0402f"; ctx.fillRect(-0.9, -1.4, 0.7, 2.8);
+  ctx.fillStyle = "#e8d8b0"; ctx.fillRect(-1.1, -1.0, 0.25, 0.5); ctx.fillRect(-1.1, 0.5, 0.25, 0.5);
+  ctx.restore();
+}
+function drawTrain(t){
+  ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(t.h+(t.flip ? Math.PI : 0));
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(-CAR_L/2+0.3, -CAR_W/2+0.4, CAR_L, CAR_W);
+  ctx.fillStyle = t.col; ctx.beginPath();
+  ctx.moveTo(-CAR_L/2, -CAR_W/2); ctx.lineTo(CAR_L/2-1.4, -CAR_W/2); ctx.lineTo(CAR_L/2, 0); ctx.lineTo(CAR_L/2-1.4, CAR_W/2); ctx.lineTo(-CAR_L/2, CAR_W/2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.fillRect(-CAR_L/2+1.2, -CAR_W/2+0.6, CAR_L-3.4, CAR_W-1.2);
+  ctx.restore();
+  ctx.fillStyle = "#0d1316"; ctx.font = "bold 2.2px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(t.id), t.x, t.y);
+}
+
+function render(){
+  const r = cv.getBoundingClientRect();
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = "#0c1114"; ctx.fillRect(0, 0, r.width, r.height);
+  ctx.setTransform(DPR*S, 0, 0, DPR*S, DPR*OX, DPR*OY);
+  ctx.fillStyle = "#1c2a20"; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "rgba(255,255,255,.035)"; ctx.lineWidth = 0.1;
+  for (let x = 0; x <= W; x += 10) {ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke()}
+  for (let y = 0; y <= H; y += 10) {ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke()}
+  ctx.fillStyle = "#1f4b63"; ctx.beginPath(); ctx.ellipse(lake.cx, lake.cy, lake.rx, lake.ry, 0, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = "#3a7390"; ctx.lineWidth = 0.4; ctx.stroke();
+  for (const b of buildings) {
+    ctx.fillStyle = b.col; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.strokeStyle = "rgba(0,0,0,.4)"; ctx.lineWidth = 0.3; ctx.strokeRect(b.x, b.y, b.w, b.h);
+    ctx.fillStyle = "#f0ece4"; ctx.font = "600 2.4px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(b.name, b.x+b.w/2, b.y+b.h/2);
+  }
+  for (const t of trees) {ctx.fillStyle = "#183a22"; ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = "#24522f"; ctx.beginPath(); ctx.arc(t.x-0.25*t.r, t.y-0.25*t.r, t.r*0.6, 0, Math.PI*2); ctx.fill()}
+  for (const e of edges.values()) drawStraight(N(e.a), N(e.b), false, false, isDisk(e.a) ? P.R*0.92 : 0, isDisk(e.b) ? P.R*0.92 : 0);
+  for (const n of nodes.values()) {
+    const d = degree(n.id);
+    if (d >= 2) drawDisk(n.x, n.y, n.rot, {station: !!n.station});
+    else if (d === 1) drawBuffer(n);
+    if (n.station && d < 2) {ctx.strokeStyle = "#e8b04a"; ctx.lineWidth = 0.35; ctx.setLineDash([0.7, 0.5]); ctx.beginPath(); ctx.arc(n.x, n.y, 2.6, 0, Math.PI*2); ctx.stroke(); ctx.setLineDash([])}
+  }
+  // the train's planned path, faint
+  for (const t of trains) if (t.state === "run" && t.plan) {
+    ctx.strokeStyle = t.col; ctx.globalAlpha = 0.35; ctx.lineWidth = 0.35; ctx.beginPath(); let first = true;
+    for (const c of t.chunks) if (c.type === "run") for (const q of c.pieces) for (let s = 0; s <= q.len; s += Math.max(0.5, q.len/40)) {const p = pieceAt(q, s); if (first) {ctx.moveTo(p.x, p.y); first = false} else ctx.lineTo(p.x, p.y)}
+    ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  for (const t of trains) drawTrain(t);
+  for (const s of stations) {ctx.fillStyle = "#e8b04a"; ctx.font = "600 2.1px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillText(s.station+" station", s.x, s.y+P.R+0.6)}
+
+  // draft and cursor
+  if (tool === "draw" && mouse.in) {
+    const ref = resolve(mouse.x, mouse.y), prob = previewProblem(ref), bad = !!prob;
+    if (draft) {
+      const refs = draft.refs;
+      for (let i = 0; i+1 < refs.length; i++) drawStraight(refs[i], refs[i+1], true, false);
+      drawStraight(refs[refs.length-1], ref, true, bad);
+      for (const r of refs) if (r.kind === "free" || r.kind === "edge" || (r.kind === "node" && degree(r.id) === 1)) drawDisk(r.x, r.y, 0, {ghost: true});
+    }
+    if (ref.kind === "free" || ref.kind === "edge" || degree(ref.id) === 1) drawDisk(ref.x, ref.y, 0, {ghost: true, bad});
+    else {ctx.strokeStyle = bad ? "#e5604f" : "#4fd1c5"; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.arc(ref.x, ref.y, isDisk(ref.id) ? P.R+0.6 : 3.2, 0, Math.PI*2); ctx.stroke()}
+    // label
+    let label = "";
+    if (draft) {
+      const refs = draft.refs, p = refs[refs.length-1], L = Math.hypot(ref.x-p.x, ref.y-p.y);
+      label = L.toFixed(1)+" m";
+      if (refs.length >= 2) {
+        const q = refs[refs.length-2], th = deg(Math.abs(sdiff(ang(q.x, q.y, p.x, p.y), ang(p.x, p.y, ref.x, ref.y))));
+        label += " · turn "+th.toFixed(0)+"° " + (th > P.thr ? "STOP AND TURN" : th > 1 ? "glide" : "straight on");
+      }
+      if (ref.kind !== "free") label += " · "+planCost([...refs, ref]).iron+" iron · CLICK TO LAY";
+    } else label = ref.kind === "edge" ? "branch off this straight" : ref.kind === "free" ? "" :
+        ref.building ? "start at the "+ref.building : isDisk(ref.id) ? "start from this disk" : degree(ref.id) === 1 ? "extend this line end" : "start at "+N(ref.id).station;
+    if (prob) label = prob.toUpperCase();
+    if (!label) label = " ";
+    ctx.font = "600 2px system-ui"; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+    const w = ctx.measureText(label).width;
+    ctx.fillStyle = "rgba(13,19,22,.85)"; ctx.fillRect(mouse.x+1.6, mouse.y-4.2, w+1.6, 2.8);
+    ctx.fillStyle = bad ? "#f3a093" : "#d9e4e8"; ctx.fillText(label, mouse.x+2.4, mouse.y-1.7);
+  }
+  if (tool === "delete" && mouse.in) {
+    const n = nodeAt(mouse.x, mouse.y), h = n ? null : edgeAt(mouse.x, mouse.y);
+    ctx.strokeStyle = "#e5604f"; ctx.lineWidth = 0.5;
+    if (n) {ctx.beginPath(); ctx.arc(n.x, n.y, P.R+0.6, 0, Math.PI*2); ctx.stroke()}
+    else if (h) {const a = N(h.e.a), b = N(h.e.b); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineWidth = HALF*2.4; ctx.globalAlpha = 0.4; ctx.stroke(); ctx.globalAlpha = 1}
+  }
+}
+
+// ---------- UI ----------
+const $ = id => document.getElementById(id);
+function setTool(t){tool = t; draft = null; $("toolDraw").classList.toggle("on", t === "draw"); $("toolDel").classList.toggle("on", t === "delete"); cv.style.cursor = t === "draw" ? "crosshair" : "pointer"}
+$("toolDraw").onclick = () => setTool("draw");
+$("toolDel").onclick = () => setTool("delete");
+for (const sel of [$("from"), $("to")]) for (const s of stations) {const o = document.createElement("option"); o.value = s.id; o.textContent = s.station; sel.appendChild(o)}
+$("to").selectedIndex = 1;
+$("addTrain").onclick = () => addTrain(+$("from").value, +$("to").value);
+$("clearTrains").onclick = () => {trains = []; tid = 1};
+$("addIron").onclick = () => {iron += 500};
+$("example").onclick = () => {
+  edges.clear(); for (const n of [...nodes.values()]) if (!n.station) nodes.delete(n.id); draft = null; trains = []; tid = 1; iron = Math.max(iron, 1500);
+  const [k, m, f] = stations;
+  for (const [x, y] of [[k.x, k.y], [40, 30], [64, 28], [84, 22], [m.x, m.y], [84, 22], [92, 44], [96, 57], [f.x, f.y]]) clickDraw(x, y);
+  addTrain(k.id, m.id); addTrain(k.id, f.id); message = "";
+};
+$("clearTrack").onclick = () => {edges.clear(); for (const n of [...nodes.values()]) if (!n.station) nodes.delete(n.id); draft = null; checkTrains()};
+function bindRange(id, key, fmt, after){
+  const el = $(id), out = $(id+"V");
+  const upd = () => {P[key] = key === "R" ? +el.value/2 : +el.value; out.textContent = fmt(+el.value); if (after) after()};
+  el.oninput = upd; upd();
+}
+bindRange("thr", "thr", v => v === 0 ? "never (always stop)" : v+"°");
+bindRange("rot", "rot", v => v+"°/s");
+bindRange("disk", "R", v => v+" m");
+bindRange("vmax", "vmax", v => v+" m/s");
+bindRange("sim", "sim", v => v+"×");
+
+cv.addEventListener("mousemove", ev => {const r = cv.getBoundingClientRect(); const w = toWorld(ev.clientX-r.left, ev.clientY-r.top); mouse = {x: w.x, y: w.y, in: true}; shift = ev.shiftKey});
+cv.addEventListener("mouseleave", () => mouse.in = false);
+cv.addEventListener("contextmenu", ev => ev.preventDefault());
+cv.addEventListener("mousedown", ev => {
+  const r = cv.getBoundingClientRect(), w = toWorld(ev.clientX-r.left, ev.clientY-r.top); shift = ev.shiftKey;
+  if (ev.button === 2) {draft = null; return}
+  if (ev.button !== 0) return;
+  message = "";
+  if (tool === "draw") clickDraw(w.x, w.y); else clickDelete(w.x, w.y);
+});
+window.addEventListener("keydown", ev => {
+  if (ev.key === "Shift") shift = true;
+  if (ev.target.tagName === "SELECT" || ev.target.tagName === "INPUT") {if (ev.key !== "Escape") return}
+  const k = ev.key.toLowerCase();
+  if (k === "escape") draft = null;
+  else if (k === "backspace") {ev.preventDefault(); if (draft) {draft.refs.pop(); if (!draft.refs.length) draft = null}}
+  else if (k === "d") setTool("draw");
+  else if (k === "x") setTool("delete");
+  else if (k === "t") addTrain(+$("from").value, +$("to").value);
+});
+window.addEventListener("keyup", ev => {if (ev.key === "Shift") shift = false});
+
+function updatePanel(){
+  let len = 0; for (const e of edges.values()) len += edgeLen(e);
+  const disks = [...nodes.values()].filter(n => isDisk(n.id)).length;
+  $("stats").innerHTML =
+    `<div class="stat"><span>Straight track</span><span>${len.toFixed(0)} m</span></div>`+
+    `<div class="stat"><span>Turn disks</span><span>${disks}</span></div>`+
+    `<div class="stat"><span>Iron spent on track</span><span>${Math.ceil(len*2)+disks*25}</span></div>`+
+    `<div class="stat"><span>Iron in stock</span><span>${iron}</span></div>`;
+  $("trains").innerHTML = trains.map(t => {
+    const now = t.state === "run" ? `${N(t.at).station} → ${N(t.to).station}` : t.status || `waiting at ${N(t.at).station}`;
+    const last = t.last ? `<div class="dim">Last trip: ${t.last.len.toFixed(0)} m in ${t.last.time.toFixed(1)} s · ${t.last.stops} stop${t.last.stops === 1 ? "" : "s"}, ${t.last.glides} glide${t.last.glides === 1 ? "" : "s"}</div>` : "";
+    return `<div class="train"><div class="head"><span><span class="sw" style="background:${t.col}"></span>Train ${t.id}: ${now}</span><button class="x" data-id="${t.id}">✕</button></div>${last}</div>`;
+  }).join("");
+  for (const b of $("trains").querySelectorAll("button.x")) b.onclick = () => {trains = trains.filter(t => t.id !== +b.dataset.id)};
+  $("msg").textContent = message || (draft ? "Click open ground for each corner. Click a building, disk, line end or straight to join and lay it. Esc cancels." : tool === "draw" ? "Start a line on a building, a disk, a line end or a straight." : "Click a straight or a disk to remove it.");
+}
+
+let lastT = performance.now(), panelT = 0;
+function frame(now){
+  const dt = Math.min(0.05, (now-lastT)/1000)*P.sim; lastT = now;
+  for (const t of trains) stepTrain(t, dt);
+  render();
+  panelT -= dt; if (panelT <= 0) {updatePanel(); panelT = 0.2}
+  requestAnimationFrame(frame);
+}
+resize(); requestAnimationFrame(frame);
+window.proto = {nodes, edges, stations, clickDraw, commitDraft, addTrain, trains: () => trains, P, msg: () => message, draft: () => draft, tick: (dt, n) => {for (let i = 0; i < n; i++) for (const t of trains) stepTrain(t, dt); render(); updatePanel()}};
+</script>
+</body>
+</html>
