@@ -151,7 +151,7 @@ func nearest_piece(point: Vector3, limit := INF) -> Dictionary:
 # ---- registration
 ## Tiles whose centres lie on a piece of `kind` at transform `xf`: within half the width of the
 ## centre line and between the ends, so joined pieces never share a tile.
-func cells_for(kind: String, xf: Transform3D) -> Array[Vector2i]:
+func cells_for_geometric(kind: String, xf: Transform3D) -> Array[Vector2i]:
 	var p: Node3D = probe(kind)
 	var found := {}
 	var reach: float = p.half_width()
@@ -173,6 +173,43 @@ func cells_for(kind: String, xf: Transform3D) -> Array[Vector2i]:
 					if p.local_inside(inverse*ground.tile_to_world(cell)): found[cell] = true
 	var result: Array[Vector2i] = []
 	for cell in found: result.append(cell)
+	return result
+## Footprints worked out once, {key: tile offsets from the piece's start tile}; see cells_for().
+var _footprints := {}
+const FOOTPRINT_CACHE_LIMIT := 4096
+## The tiles under a piece (docs/RAIL_GRID.md). A piece's tiles depend only on its kind, its facing and where its
+## start sits inside a tile, so they are worked out once per such case (cells_for_geometric at a canonical spot,
+## the start at that fraction of a tile, rounded to a millimetre) and shifted to where the piece is. The search, the
+## plan and the laid piece therefore always agree on a tile that lies on a piece's edge, which the geometric rule
+## could round either way. Off a plain ground transform the geometric rule is used.
+func cells_for(kind: String, xf: Transform3D) -> Array[Vector2i]:
+	var ground_xf: Transform3D = ground.global_transform
+	if not ground_xf.basis.is_equal_approx(Basis.IDENTITY) or absf(ground.tile_size-1.0) > 0.0001: return cells_for_geometric(kind,xf)
+	var corner: Vector3 = ground_xf.origin-Vector3(ground.grid_size.x,0,ground.grid_size.y)*0.5
+	var at: Vector3 = (xf.origin-corner)
+	var base := Vector2i(floori(at.x),floori(at.z))
+	var fx := roundi((at.x-base.x)*1000.0)
+	var fz := roundi((at.z-base.y)*1000.0)
+	var facing := xf.basis
+	var key := [kind,fx,fz,roundi(facing.x.x*1000.0),roundi(facing.x.z*1000.0),roundi(facing.z.x*1000.0),roundi(facing.z.z*1000.0)]
+	if not _footprints.has(key):
+		if _footprints.size() >= FOOTPRINT_CACHE_LIMIT: _footprints.clear()
+		var middle := Vector2i(ground.grid_size.x/2,ground.grid_size.y/2)
+		# The facing is rounded to the key's millimetres, so float noise in a quarter turn cannot decide a tile. The
+		# piece is also moved a hair toward its own -X, which makes the bed's side edges half-open, [-w, w): a tile
+		# whose centre lies exactly on the left edge is under the track and one on the right edge is not, so a bed of
+		# width w covers w tiles whichever way it faces and wherever its centre line lies.
+		var square := Basis(Vector3(roundf(facing.x.x*1000.0)*0.001,0,roundf(facing.x.z*1000.0)*0.001),Vector3.UP,Vector3(roundf(facing.z.x*1000.0)*0.001,0,roundf(facing.z.z*1000.0)*0.001)).orthonormalized()
+		var canonical := Transform3D(square,corner+Vector3(middle.x+fx*0.001,0,middle.y+fz*0.001)-square.x*0.0002)
+		canonical.origin.y = xf.origin.y
+		var offsets: Array[Vector2i] = []
+		for cell in cells_for_geometric(kind,canonical): offsets.append(cell-middle)
+		_footprints[key] = offsets
+	var result: Array[Vector2i] = []
+	var offsets: Array[Vector2i] = _footprints[key]
+	for offset in offsets:
+		var cell := base+offset
+		if ground.is_tile_in_bounds(cell): result.append(cell)
 	return result
 ## Open buildable land for every tile under the piece, with no other track there.
 func ground_clear(cells: Array[Vector2i], ignore = null) -> bool:
