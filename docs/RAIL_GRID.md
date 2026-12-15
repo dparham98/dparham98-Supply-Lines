@@ -163,3 +163,11 @@ now reach. All 75 other rail, train and exercise-map tests pass unchanged.
 
 Pictures (Depot to Mine13, `tests/rail_shape_screenshots.gd`): `docs/images/rail_shape_standard.png` (old shape),
 `rail_shape_compact.png`, `rail_shape_compact_8heading.png`.
+
+## Rail playtest map
+
+`scenes/maps/rail_playtest.tscn` (built by `scripts/tools/build_rail_playtest.gd`): Two Lakes with three player Depots
+(20,000 iron, 5,000 energy, 400 wood and coal each), 34 pieces of track already laid from the West Depot to Mine07 and
+Mine13, a train at the Depot and the enemy player off. Open it from the Godot editor (F6) or
+`godot --path . scenes/maps/rail_playtest.tscn`. `scripts/tools/playtest_logger.gd` writes `playtest_logs/<map>_<time>.log`
+(frame times each 5 s and every spike over 50 ms, track laid or removed, Depot stock, HUD messages) for review afterwards.
