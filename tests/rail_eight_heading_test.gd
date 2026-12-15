@@ -49,7 +49,7 @@ func run() -> void:
 		var tan: Vector3 = (p.local_tangent(p.length()) as Vector3)
 		if not check(absf(tan.dot(Vector3(sign,0,1).normalized())-1.0) < 0.001,"%s should leave at 45 degrees: %s" % [kind,tan]): return
 		if not check(close(p.local_point(p.length()),e.position,0.001),"%s end mismatch" % kind): return
-		if not check(absf(p.length()-11.09) < 0.01,"%s length %f" % [kind,p.length()]): return
+		if not check(absf(p.length()-11.09*1.25) < 0.01,"%s length %f" % [kind,p.length()]): return
 	print("geometry ok")
 	var mines := get_nodes_in_group("mines")
 	mines.sort_custom(func(a,b): return a.global_position.distance_to(depot.global_position) < b.global_position.distance_to(depot.global_position))

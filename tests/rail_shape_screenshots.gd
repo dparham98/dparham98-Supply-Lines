@@ -28,10 +28,9 @@ func run() -> void:
 	for fog in get_nodes_in_group("fog_of_war"): fog.queue_free()
 	var fog_node := game.find_child("FogOfWar",true,false)
 	if fog_node != null: fog_node.queue_free()
-	var runs := [["standard",false,false],["compact",true,false],["compact_8heading",true,true]]
+	var runs := [["compact",false],["compact_8heading",true]]
 	for r in runs:
-		rails.compact_shape = r[1]
-		rails.eight_headings = r[2]
+		rails.eight_headings = r[1]
 		var n: int = rails.suggest_route(depot,mine)
 		var iron: int = rails.plan_cost()
 		var laid: Array = rails.commit_plan()

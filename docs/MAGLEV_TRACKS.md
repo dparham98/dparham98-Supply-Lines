@@ -4,11 +4,13 @@ Rails are no longer one-tile squares. The network is built from the authored mag
 
 ## Pieces
 
+Since the compact-shape migration (docs/RAIL_GRID.md) the set is 6 m straights, 15 m curves and a 2.4 m bed, which halves the router's search; the figures below are the current ones. The art is placeholder (scaled chords of the straight model; see RAIL_GRID.md).
+
 | Piece | Authored | In game (0.6) | Cost (2 iron per metre) |
 | --- | --- | --- | --- |
-| Straight | 8 m long, 5 m wide | 4.8 m long, 3 m wide | 10 iron |
-| Curve | radius 20 m, quarter turn | radius 12 m, arc 18.85 m | 38 iron |
-| Fork (left or right) | 24 m straight leg, radius 20 m branch | 14.4 m stem, arc 18.85 m | 67 iron (both lanes) |
+| Straight | 10 m long, 4 m wide | 6 m long, 2.4 m wide | 12 iron |
+| Curve | radius 25 m, quarter turn | radius 15 m, arc 23.56 m | 48 iron |
+| Fork (left or right) | 30 m straight leg, radius 25 m branch | 18 m stem, arc 23.56 m | 84 iron (both lanes) |
 
 - A piece's centre line runs from end 0 to end 1; each end has an outward heading. Pieces connect where an end meets another piece's end head-on (within 5 cm, headings opposed). The curve bends toward its local +X, the left of its travel; laid mirrored it is traversed from end 1 and bends right.
 - Each piece marks the tiles whose centres lie within half the track width of its centre line, so buildings and plans keep off (`is_footprint_valid` still refuses tiles carrying `rail`). Ground units cross tracks freely.

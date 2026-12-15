@@ -12,9 +12,13 @@ material = SubResource("owner_mat")
 [node name="TrackStraight" type="Node3D"]
 script = ExtResource("piece")
 kind = "straight"
+straight_length = 10.0
+curve_radius = 25.0
+track_width = 4.0
+fork_straight_length = 30.0
 [node name="Visuals" type="Node3D" parent="."]
 [node name="Model" parent="Visuals" instance=ExtResource("model")]
-transform = Transform3D(0.6,0,0,0,0.6,0,0,0,0.6,0,0,0)
+transform = Transform3D(0.48,0,0,0,0.6,0,0,0,0.75,0,0,0)
 [node name="Owner" type="MeshInstance3D" parent="Visuals"]
-position = Vector3(-1.257,0.332,2.4)
+position = Vector3(-1,0.332,3)
 mesh = SubResource("owner_mesh")

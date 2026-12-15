@@ -31,17 +31,17 @@ script = ExtResource("wreck")
 [node name="Visuals" type="Node3D" parent="."]
 [node name="Straight" parent="Visuals" instance=ExtResource("straight")]
 visible = false
-transform = Transform3D(0.5986,0,0.0419,0.0037,0.5977,-0.0523,-0.0418,0.0524,0.5963,0.25,-0.04,0)
+transform = Transform3D(0.4789,0.0000,0.0524,0.0030,0.5977,-0.0654,-0.0334,0.0524,0.7454,0.25,-0.04,0)
 [node name="track_straight" parent="Visuals/Straight"]
 material_override = SubResource("wreck_mat")
 [node name="Curve" parent="Visuals" instance=ExtResource("curve")]
 visible = false
-transform = Transform3D(0.5986,0,0.0419,0.0037,0.5977,-0.0523,-0.0418,0.0524,0.5963,0.25,-0.04,0)
+transform = Transform3D(0.7483,0.0000,0.0524,0.0046,0.7471,-0.0654,-0.0522,0.0655,0.7454,0.25,-0.04,0)
 [node name="track_curve" parent="Visuals/Curve"]
 material_override = SubResource("wreck_mat")
 [node name="ForkLeft" parent="Visuals" instance=ExtResource("fork_left")]
 visible = false
-transform = Transform3D(0.5986,0,0.0419,0.0037,0.5977,-0.0523,-0.0418,0.0524,0.5963,0.25,-0.04,0)
+transform = Transform3D(0.7483,0.0000,0.0524,0.0046,0.7471,-0.0654,-0.0522,0.0655,0.7454,0.25,-0.04,0)
 [node name="track_fork_left" parent="Visuals/ForkLeft"]
 material_override = SubResource("wreck_mat")
 [node name="track_fork_left_blade_branch" parent="Visuals/ForkLeft/track_fork_left"]
@@ -50,7 +50,7 @@ material_override = SubResource("wreck_mat")
 material_override = SubResource("wreck_mat")
 [node name="ForkRight" parent="Visuals" instance=ExtResource("fork_right")]
 visible = false
-transform = Transform3D(0.5986,0,0.0419,0.0037,0.5977,-0.0523,-0.0418,0.0524,0.5963,0.25,-0.04,0)
+transform = Transform3D(0.7483,0.0000,0.0524,0.0046,0.7471,-0.0654,-0.0522,0.0655,0.7454,0.25,-0.04,0)
 [node name="track_fork_right" parent="Visuals/ForkRight"]
 material_override = SubResource("wreck_mat")
 [node name="track_fork_right_blade_branch" parent="Visuals/ForkRight/track_fork_right"]

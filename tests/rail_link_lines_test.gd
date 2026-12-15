@@ -75,7 +75,7 @@ func run() -> void:
 	var line_a: Array[Node3D] = []
 	var line_b: Array[Node3D] = []
 	for heading in [Vector3(1,0,0),Vector3(-1,0,0),Vector3(0,0,1),Vector3(0,0,-1)]:
-		var far := site_near(depot.global_position+heading*65.0)
+		var far := site_near(depot.global_position+heading*85.0)
 		if far == null: continue
 		line_a = lay(depot,far)
 		# Track between buildings only prefers the planner's class (rail_router.gd, prefer_class): where the ground
@@ -83,7 +83,7 @@ func run() -> void:
 		if line_a.size() < 8 or lattice_class(line_a) != rails._router.CLASS: take_up(line_a); line_a = []; far.queue_free(); continue
 		for side in [Vector3(-heading.z,0,heading.x),Vector3(heading.z,0,-heading.x)]:
 			var one := site_near(depot.global_position+side*40.0+heading*15.0)
-			var two := site_near(depot.global_position+side*40.0+heading*70.0) if one != null else null
+			var two := site_near(depot.global_position+side*40.0+heading*90.0) if one != null else null
 			if two != null: line_b = lay(one,two)
 			if line_b.size() >= 8 and lattice_class(line_b) == rails._router.CLASS: break
 			take_up(line_b)
@@ -135,7 +135,7 @@ func run() -> void:
 	var side := Vector3(-heading.z,0,heading.x)
 	if ends[2].global_position.dot(side) > depot.global_position.dot(side): side = -side
 	var three := site_near(depot.global_position+side*40.0+heading*15.0)
-	var four := site_near(depot.global_position+side*40.0+heading*70.0) if three != null else null
+	var four := site_near(depot.global_position+side*40.0+heading*90.0) if three != null else null
 	if not check(four != null,"No sites for the out-of-step line"): return
 	var width: float = rails.probe("straight").half_width()
 	var other: Array = router.ring_starts(three.global_position,rails.target_reach(three)+width).filter(func(start): return router.class_of(start[0],start[1]) == 3-router.CLASS)

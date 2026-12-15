@@ -19,31 +19,31 @@ position = Vector3(200,0,150)
 initial_energy = 0
 [node name="Rails" type="Node3D" parent="Entities" index="2"]
 [node name="Track0" parent="Entities/Rails" instance=ExtResource("rail")]
-position = Vector3(168.1,0,156.5)
+position = Vector3(165.1,0,156.5)
 rotation_degrees = Vector3(0,90,0)
 assigned_depot_path = NodePath("../../Buildings/Depot")
 [node name="Track1" parent="Entities/Rails" instance=ExtResource("rail")]
-position = Vector3(172.9,0,156.5)
+position = Vector3(171.1,0,156.5)
 rotation_degrees = Vector3(0,90,0)
 assigned_depot_path = NodePath("../../Buildings/Depot")
 [node name="Track2" parent="Entities/Rails" instance=ExtResource("rail")]
-position = Vector3(177.7,0,156.5)
+position = Vector3(177.1,0,156.5)
 rotation_degrees = Vector3(0,90,0)
 assigned_depot_path = NodePath("../../Buildings/Depot")
 [node name="Track3" parent="Entities/Rails" instance=ExtResource("rail")]
-position = Vector3(182.5,0,156.5)
+position = Vector3(183.1,0,156.5)
 rotation_degrees = Vector3(0,90,0)
 assigned_depot_path = NodePath("../../Buildings/Depot")
 [node name="Track4" parent="Entities/Rails" instance=ExtResource("rail")]
-position = Vector3(187.3,0,156.5)
+position = Vector3(189.1,0,156.5)
 rotation_degrees = Vector3(0,90,0)
 assigned_depot_path = NodePath("../../Buildings/EastDepot")
 [node name="Track5" parent="Entities/Rails" instance=ExtResource("rail")]
-position = Vector3(192.1,0,156.5)
+position = Vector3(195.1,0,156.5)
 rotation_degrees = Vector3(0,90,0)
 assigned_depot_path = NodePath("../../Buildings/EastDepot")
 [node name="Track6" parent="Entities/Rails" instance=ExtResource("rail")]
-position = Vector3(196.9,0,156.5)
+position = Vector3(201.1,0,156.5)
 rotation_degrees = Vector3(0,90,0)
 assigned_depot_path = NodePath("../../Buildings/EastDepot")
 [node name="Train" parent="Entities/Units" instance=ExtResource("train")]

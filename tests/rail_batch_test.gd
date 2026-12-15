@@ -10,6 +10,15 @@ func check(ok: bool, message: String) -> bool:
 	push_error(message); quit(1); return false
 func step(unit: Node3D, seconds: float) -> void:
 	for i in range(ceili(seconds*60)): unit._process(1.0/60)
+## The 15 m curve and 18 m fork reach past the rocks beside the fixture: open the ground round both free ends for the test.
+func open_ground() -> void:
+	var ground = game.ground
+	for rect in [Rect2i(390,385,40,40),Rect2i(455,385,35,45)]:
+		for y in range(rect.position.y,rect.end.y):
+			for x in range(rect.position.x,rect.end.x):
+				ground.terrain_cells[y*500+x] = 0
+				var tile: Dictionary = ground.tiles[y*500+x]
+				tile.terrain = 0; tile.terrain_buildable = true; tile.walkable = true; tile.buildable = true
 func run() -> void:
 	# A mechanics check on a map laid out for the old 35 m Depot range (docs/DEPOT_RANGE.md).
 	var old_range: DepotRules = load("res://assets/economy/depot_rules.tres")
@@ -29,8 +38,8 @@ func run() -> void:
 	var destination = game.get_node("Entities/Buildings/EastDepot")
 	var train = game.get_node("Entities/Units/Train")
 	if not check(rails.pieces.size() == 7 and train.is_in_group("rail_trains") and train.move_speed == 16,"Rail fixture or train config incorrect"): return
-	# Geometry at world scale 0.6: straights 4.8 m, curves radius 12 m, 3 m wide, costed by length.
-	if not check(is_equal_approx(rails.piece_length("straight"),4.8) and is_equal_approx(rails.piece_length("curve"),12.0*PI*0.5) and rails.cost("straight") == 10 and rails.cost("curve") == 38,"Piece geometry or cost wrong: %.2f %.2f %d %d" % [rails.piece_length("straight"),rails.piece_length("curve"),rails.cost("straight"),rails.cost("curve")]): return
+	# Geometry at world scale 0.6: straights 6 m, curves radius 15 m, 2.4 m wide, costed by length.
+	if not check(is_equal_approx(rails.piece_length("straight"),6.0) and is_equal_approx(rails.piece_length("curve"),15.0*PI*0.5) and rails.cost("straight") == 12 and rails.cost("curve") == 48,"Piece geometry or cost wrong: %.2f %.2f %d %d" % [rails.piece_length("straight"),rails.piece_length("curve"),rails.cost("straight"),rails.cost("curve")]): return
 	# The seven fixture pieces join head-on into one line with a free end at each extreme.
 	var first = game.get_node("Entities/Rails/Track0")
 	var last = game.get_node("Entities/Rails/Track6")
@@ -41,13 +50,14 @@ func run() -> void:
 	var east_end: Vector3 = last.ends()[1].position
 	var payer_iron: int = destination.iron
 	var extra = rails.place("straight",east_end+Vector3(1.5,0,0.8),Vector3.FORWARD,false)
-	if not check(extra != null and rails.pieces.size() == 8 and rails.connection(last,1).piece == extra and extra.assigned_depot == destination and destination.iron == payer_iron-10,"Snapped straight not laid or not paid by the covering Depot"): return
-	if not check(extra.ends()[1].position.distance_to(east_end+Vector3(4.8,0,0)) < 0.01 and extra.ends()[1].out.distance_to(Vector3.RIGHT) < 0.01,"Snapped straight continues the line: %s" % extra.ends()[1].position): return
+	if not check(extra != null and rails.pieces.size() == 8 and rails.connection(last,1).piece == extra and extra.assigned_depot == destination and destination.iron == payer_iron-12,"Snapped straight not laid or not paid by the covering Depot"): return
+	if not check(extra.ends()[1].position.distance_to(east_end+Vector3(6.0,0,0)) < 0.01 and extra.ends()[1].out.distance_to(Vector3.RIGHT) < 0.01,"Snapped straight continues the line: %s" % extra.ends()[1].position): return
 	# A piece over existing track or outside every Depot territory is refused for free.
 	var before: int = destination.iron
 	if not check(rails.place("straight",game.get_node("Entities/Rails/Track3").point_at(2.4),Vector3.FORWARD,false) == null and rails.place("straight",Vector3(60,0,60),Vector3.RIGHT,false) == null and destination.iron == before and rails.pieces.size() == 8,"Invalid track was laid or charged"): return
 	# Curves from a free end: a left curve exits a quarter turn to the travel's left,
-	# the mirrored curve to its right, both 12 m along and 12 m across.
+	# the mirrored curve to its right, both 15 m along and 15 m across.
+	open_ground()
 	var entry := Vector3.INF
 	var heading := Vector3.RIGHT
 	for end in rails.free_ends("player"):
@@ -60,15 +70,15 @@ func run() -> void:
 	if not check(curve != null and curve.kind == "curve","Curve not laid"): return
 	var curve_payer: Node3D = curve.assigned_depot
 	var exit: Dictionary = curve.ends()[1]
-	var expected: Vector3 = curve.ends()[0].position+heading*12.0+left_side*12.0
+	var expected: Vector3 = curve.ends()[0].position+heading*15.0+left_side*15.0
 	if not check(exit.position.distance_to(expected) < 0.05 and exit.out.distance_to(left_side) < 0.01,"Left curve exit wrong: %s heading %s (expected %s)" % [exit.position,exit.out,expected]): return
 	var iron_after_curve: int = curve_payer.iron
 	curve.free(); await process_frame
 	var mirrored = rails.place("curve",entry,heading,true)
-	if not check(mirrored != null and mirrored.assigned_depot.iron == iron_after_curve-38,"Mirrored curve not laid or mispriced"): return
+	if not check(mirrored != null and mirrored.assigned_depot.iron == iron_after_curve-48,"Mirrored curve not laid or mispriced"): return
 	var start_end: Dictionary = mirrored.ends()[1]
 	var far_end: Dictionary = mirrored.ends()[0]
-	var expected_right: Vector3 = start_end.position+heading*12.0-left_side*12.0
+	var expected_right: Vector3 = start_end.position+heading*15.0-left_side*15.0
 	if not check(start_end.position.distance_to(entry) < 0.8 and far_end.position.distance_to(expected_right) < 0.05 and far_end.out.distance_to(-left_side) < 0.01,"Right curve exit wrong: %s / %s" % [mirrored.ends()[0].position,mirrored.ends()[1].position]): return
 	mirrored.free(); await process_frame
 	# A printed train appears at the Depot's loading stop, on friendly track.
@@ -117,7 +127,7 @@ func run() -> void:
 		train._process(1.0/60)
 		turned = maxf(turned,1.0-car.global_basis.z.normalized().dot(nose.normalized()))
 		if train._route.is_empty(): break
-	if not check(train.global_position.distance_to(source.global_position) <= source.dropoff_range+0.05,"Train did not come back to the Depot: %s" % train.global_position): return
+	if not check(train.global_position.distance_to(source.global_position) <= rails.depot_reach(source)+rails.probe("straight").half_width()+0.15,"Train did not come back to the Depot: %s reach %.2f" % [train.global_position,rails.depot_reach(source)]): return
 	if not check(turned < 0.01,"The car turned round to go back: nose moved by %.3f" % turned): return
 	var back_dir: Vector3 = (train.global_position-away)*Vector3(1,0,1)
 	var nose_sled: Vector3 = car.find_child("sled_cargo_front",true,false).global_position

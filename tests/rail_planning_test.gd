@@ -126,14 +126,14 @@ func run() -> void:
 	var mines := get_nodes_in_group("mines")
 	if not check(not mines.is_empty() and rails.plan_target_candidates().has(mines[0]),"Mines should be rail targets"): return
 	if not check(rails.target_reach(mines[0]) > rails.rules.connect_reach,"A mine's reach should include its footprint"): return
-	# Track connects once its edge touches the ring: a straight beside the Depot whose centre line is 1 m outside
+	# Track connects once its edge touches the ring: a straight beside the Depot whose centre line is 0.6 m outside
 	# the loading range connects, and one 2.5 m outside does not.
 	var touched := 0
 	for side in [Vector3.RIGHT,Vector3.LEFT,Vector3.FORWARD,Vector3.BACK]:
 		var along := Vector3(-side.z,0,side.x)
 		var results := []
-		for gap in [1.0,2.5]:
-			var from: Vector3 = depot.global_position+side*(rails.depot_reach(depot)+gap)-along*2.4
+		for gap in [0.6,2.5]:
+			var from: Vector3 = depot.global_position+side*(rails.depot_reach(depot)+gap)-along*3.0
 			rails.clear_plan()
 			if rails.placement("straight",from,along).snapped or not rails.plan_piece("straight",from,along).is_empty(): break
 			results.append(rails.plan_targets().has(depot))
@@ -160,7 +160,7 @@ func run() -> void:
 	var mid: Vector3 = (depot.global_position+far_site.global_position)*0.5
 	var side := Vector3(-(far_site.global_position-depot.global_position).z,0,(far_site.global_position-depot.global_position).x).normalized()
 	var pulled := Vector3.INF
-	for distance in [18.0,-18.0,12.0,-12.0,24.0,-24.0]:
+	for distance in [30.0,-30.0,24.0,-24.0,18.0,-18.0,12.0,-12.0]:
 		if rails.drag_route(mid+side*distance): pulled = mid+side*distance; break
 	if not check(pulled != Vector3.INF,"No drag point found beside the path"): return
 	if not check(rails.near_plan(pulled,rails.probe("straight").length()*0.5+0.1) and rails.pending.size() > shortest and rails.pending_free_ends().size() == 2,"A dragged track should pass the cursor in one joined line: %d pieces" % rails.pending.size()): return
@@ -172,10 +172,13 @@ func run() -> void:
 	if not check(rails.route_via == null and not rails.route_blocked and rails.pending.size() == shortest,"The cursor over a picked building should give the shortest path back: %d pieces" % rails.pending.size()): return
 	rails._follow_left = 0.0
 	rails.follow_cursor(pulled,0.0)
+	var slices := 0
+	while not rails._follow_search.is_empty() and slices < 2000:
+		rails.follow_cursor(pulled,0.0); slices += 1
 	if not check(rails.route_via != null and rails.near_plan(pulled,rails.probe("straight").length()*0.5+0.1),"The cursor away from the track should pull it through: %s" % rails.route_via): return
 	# Over the track itself it keeps its shape.
 	var shape: int = rails.pending.size()
-	var on_track: Vector3 = (rails.pending[0].transform as Transform3D).origin
+	var on_track: Vector3 = (rails.pending[rails.pending.size()/2].transform as Transform3D).origin
 	rails._follow_left = 0.0
 	rails.follow_cursor(on_track,0.0)
 	if not check(rails.pending.size() == shape and rails.route_via != null,"The cursor on the track should keep its shape"): return

@@ -16,6 +16,15 @@ func add_piece(kind: String, xf: Transform3D, payer: Node3D) -> Node3D:
 func open_tile(cell: Vector2i) -> void:
 	var tile: Dictionary = game.ground.tiles[cell.y*500+cell.x]
 	tile.terrain = 0; tile.buildable = true
+## The 15 m curve and 18 m fork reach past the rocks beside the fixture: open the ground round both free ends for the test.
+func open_ground() -> void:
+	var ground = game.ground
+	for rect in [Rect2i(390,385,40,40),Rect2i(455,385,35,45)]:
+		for y in range(rect.position.y,rect.end.y):
+			for x in range(rect.position.x,rect.end.x):
+				ground.terrain_cells[y*500+x] = 0
+				var tile: Dictionary = ground.tiles[y*500+x]
+				tile.terrain = 0; tile.terrain_buildable = true; tile.walkable = true; tile.buildable = true
 func run() -> void:
 	game = load("res://scenes/maps/rail_exercise.tscn").instantiate()
 	root.add_child(game)
@@ -33,7 +42,7 @@ func run() -> void:
 	game.vehicle_fuel_required = true
 	if not check(train.get_node("Visuals/Model").cars().size() == 1 and train.fuel_rules == null and not train.fuel_active() and rails.rules.cargo_capacity == 300,"Train should be one fuel-free car carrying 300"): return
 	# Fork geometry and price: both lanes count, and every end can be the one that joins the track.
-	if not check(is_equal_approx(rails.piece_length("fork_left"),14.4+12.0*PI*0.5) and rails.cost("fork_left") == 67 and rails.cost("fork_right") == 67,"Fork length or price wrong: %.2f %d" % [rails.piece_length("fork_left"),rails.cost("fork_left")]): return
+	if not check(is_equal_approx(rails.piece_length("fork_left"),18.0+15.0*PI*0.5) and rails.cost("fork_left") == 84 and rails.cost("fork_right") == 84,"Fork length or price wrong: %.2f %d" % [rails.piece_length("fork_left"),rails.cost("fork_left")]): return
 	for kind in ["fork_left","fork_right"]:
 		for join in range(3):
 			var at := Vector3(10,0,20)
@@ -48,6 +57,7 @@ func run() -> void:
 	if not check(rails.connects("straight",near_xf) and not rails.connects("straight",far_xf) and not rails.can_place("straight",far_xf,source,false),"Connection rule wrong"): return
 	# A fork on a free end, with a straight on each exit.
 	# The fixture's west end has room for the fork; its exits run onto terrain cleared here for the test.
+	open_ground()
 	var open: Dictionary = {}
 	for end in rails.free_ends("player"):
 		if rails.ground_clear(rails.cells_for("fork_left",rails.transform_for("fork_left",end.position,end.out))): open = end
@@ -58,8 +68,8 @@ func run() -> void:
 	var fork_ends: Array[Dictionary] = fork.ends()
 	var left: Vector3 = Vector3.UP.cross(open.out)*(1.0 if fork_kind == "fork_left" else -1.0)
 	if not check(rails.pieces.has(fork) and rails.connection(fork,0).piece == open.piece,"Fork did not join the line"): return
-	if not check(fork_ends[1].position.distance_to(open.position+open.out*14.4) < 0.05 and fork_ends[1].out.distance_to(open.out) < 0.01,"Fork straight exit wrong: %s" % fork_ends[1].position): return
-	if not check(fork_ends[2].position.distance_to(open.position+open.out*12.0+left*12.0) < 0.05 and fork_ends[2].out.distance_to(left) < 0.01,"Fork branch exit wrong: %s" % fork_ends[2].position): return
+	if not check(fork_ends[1].position.distance_to(open.position+open.out*18.0) < 0.05 and fork_ends[1].out.distance_to(open.out) < 0.01,"Fork straight exit wrong: %s" % fork_ends[1].position): return
+	if not check(fork_ends[2].position.distance_to(open.position+open.out*15.0+left*15.0) < 0.05 and fork_ends[2].out.distance_to(left) < 0.01,"Fork branch exit wrong: %s" % fork_ends[2].position): return
 	var exit_xfs: Array[Transform3D] = [rails.transform_for("straight",fork_ends[1].position,fork_ends[1].out),rails.transform_for("straight",fork_ends[2].position,fork_ends[2].out)]
 	for xf in exit_xfs:
 		for cell in rails.cells_for("straight",xf): open_tile(cell)

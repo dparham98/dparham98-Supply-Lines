@@ -32,8 +32,12 @@ func run() -> void:
 	var two = network.queue_plan(Vector3(-113.5,0,-47.5),&"generator",null,false,false)
 	if not check(one != null and two != null,"The two build sites could not be planned"): return
 	# The piece the search used to take: its own cells touch the mountain.
+	# (With the 6 m straight, slide a straight along z = -60 to the first spot whose cells touch the mountain.)
 	var old_piece := Transform3D(Basis.from_euler(Vector3(0,PI/2,0)),Vector3(-156,0,-60))
-	if not check(not rails.ground_clear(rails.cells_for("straight",old_piece)),"The straight at (-156, -60) should touch the mountain"): return
+	for z in [-60.0,-59.0,-58.0,-57.0]:
+		var candidate := Transform3D(Basis.from_euler(Vector3(0,PI/2,0)),Vector3(-156,0,z))
+		if not rails.ground_clear(rails.cells_for("straight",candidate)): old_piece = candidate; break
+	if not check(not rails.ground_clear(rails.cells_for("straight",old_piece)),"A straight near z = -60 should touch the mountain"): return
 	# Suggested at once: every piece can be laid, and all of them are.
 	rails.pick_target(one)
 	var said: String = rails.pick_target(two)

@@ -185,13 +185,13 @@ position = Vector3(192.5,0,-15.5)
 [node name="RailPreview" type="Node3D" parent="."]
 visible = false
 [node name="Straight" parent="RailPreview" instance=ExtResource("ghost_straight")]
-transform = Transform3D(0.6,0,0,0,0.6,0,0,0,0.6,0,0,0)
+transform = Transform3D(0.48,0,0,0,0.6,0,0,0,0.75,0,0,0)
 [node name="Curve" parent="RailPreview" instance=ExtResource("ghost_curve")]
-transform = Transform3D(0.6,0,0,0,0.6,0,0,0,0.6,0,0,0)
+transform = Transform3D(0.75,0,0,0,0.75,0,0,0,0.75,0,0,0)
 [node name="ForkLeft" parent="RailPreview" instance=ExtResource("ghost_fork_left")]
-transform = Transform3D(0.6,0,0,0,0.6,0,0,0,0.6,0,0,0)
+transform = Transform3D(0.75,0,0,0,0.75,0,0,0,0.75,0,0,0)
 [node name="ForkRight" parent="RailPreview" instance=ExtResource("ghost_fork_right")]
-transform = Transform3D(0.6,0,0,0,0.6,0,0,0,0.6,0,0,0)
+transform = Transform3D(0.75,0,0,0,0.75,0,0,0,0.75,0,0,0)
 [node name="Interface" parent="." instance=ExtResource("hud")]
 [node name="Terrain" parent="Interface/Bottom/Body/Row/MapColumn/Map" index="0"]
 texture = ExtResource("layout")

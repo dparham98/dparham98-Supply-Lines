@@ -15,52 +15,43 @@ position = Vector3(-185, 0, 1)
 assigned_depot_path = NodePath("../Depot")
 [node name="Rails" type="Node3D" parent="Entities" index="2"]
 [node name="Track0" parent="Entities/Rails" instance=ExtResource("straight")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -170.4, 0, -7.2)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -171, 0, -3)
 assigned_depot_path = NodePath("../../Buildings/Depot")
 [node name="Track1" parent="Entities/Rails" instance=ExtResource("straight")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -165.6, 0, -7.2)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -165, 0, -3)
 assigned_depot_path = NodePath("../../Buildings/Depot")
 [node name="Track2" parent="Entities/Rails" instance=ExtResource("straight")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -160.8, 0, -7.2)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -159, 0, -3)
 assigned_depot_path = NodePath("../../Buildings/Depot")
 [node name="Track3" parent="Entities/Rails" instance=ExtResource("straight")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -156, 0, -7.2)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -153, 0, -3)
 assigned_depot_path = NodePath("../../Buildings/Depot")
-[node name="Track4" parent="Entities/Rails" instance=ExtResource("straight")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -151.2, 0, -7.2)
+[node name="Track4" parent="Entities/Rails" instance=ExtResource("curve")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -147, 0, -3)
 assigned_depot_path = NodePath("../../Buildings/Depot")
 [node name="Track5" parent="Entities/Rails" instance=ExtResource("straight")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -146.4, 0, -7.2)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -132, 0, -18)
 assigned_depot_path = NodePath("../../Buildings/Depot")
-[node name="Track6" parent="Entities/Rails" instance=ExtResource("curve")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -141.6, 0, -7.2)
+[node name="Track6" parent="Entities/Rails" instance=ExtResource("straight")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -132, 0, -24)
 assigned_depot_path = NodePath("../../Buildings/Depot")
 [node name="Track7" parent="Entities/Rails" instance=ExtResource("straight")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -129.6, 0, -19.2)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -132, 0, -30)
 assigned_depot_path = NodePath("../../Buildings/Depot")
 [node name="Track8" parent="Entities/Rails" instance=ExtResource("straight")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -129.6, 0, -24)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -132, 0, -36)
 assigned_depot_path = NodePath("../../Buildings/Depot")
 [node name="Track9" parent="Entities/Rails" instance=ExtResource("straight")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -129.6, 0, -28.8)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -132, 0, -42)
 assigned_depot_path = NodePath("../../Buildings/Depot")
 [node name="Track10" parent="Entities/Rails" instance=ExtResource("straight")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -129.6, 0, -33.6)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -132, 0, -48)
 assigned_depot_path = NodePath("../../Buildings/Depot")
 [node name="Track11" parent="Entities/Rails" instance=ExtResource("straight")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -129.6, 0, -38.4)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -132, 0, -54)
 assigned_depot_path = NodePath("../../Buildings/Depot")
 [node name="Track12" parent="Entities/Rails" instance=ExtResource("straight")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -129.6, 0, -43.2)
-assigned_depot_path = NodePath("../../Buildings/Depot")
-[node name="Track13" parent="Entities/Rails" instance=ExtResource("straight")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -129.6, 0, -48)
-assigned_depot_path = NodePath("../../Buildings/Depot")
-[node name="Track14" parent="Entities/Rails" instance=ExtResource("straight")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -129.6, 0, -52.8)
-assigned_depot_path = NodePath("../../Buildings/Depot")
-[node name="Track15" parent="Entities/Rails" instance=ExtResource("curve")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -129.6, 0, -57.6)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -132, 0, -60)
 assigned_depot_path = NodePath("../../Buildings/Depot")
 [node name="Train" parent="Entities/Units" instance=ExtResource("train")]
-position = Vector3(-170.4, 0, -7.2)
+position = Vector3(-171, 0, -3)

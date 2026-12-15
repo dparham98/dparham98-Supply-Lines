@@ -64,7 +64,7 @@ func run() -> void:
 						if not check(on_edge(rails,kind,xf,cell),"%s heading %d at %s: geometric tile %s is missing and not an edge tile" % [kind,heading,spot,cell]): return
 						edge_ties += 1
 	print("%d pieces compared, %d edge-tile differences" % [compared,edge_ties])
-	# A 3 m bed covers 3 tiles across, whichever way it faces and wherever its centre line lies (tile edge or centre).
+	# A 2.4 m bed covers 2 or 3 tiles across, whichever way it faces and wherever its centre line lies (tile edge or centre).
 	for heading in range(4):
 		for offset in [0.0,0.25,0.5,0.75]:
 			var spot := Vector3(40.0+offset,0,40.0+offset*0.5)
@@ -75,7 +75,7 @@ func run() -> void:
 				var line: int = cell.x if heading%2 == 0 else cell.y
 				along[line] = along.get(line,0)+1
 			var best: int = along.values().max()
-			if not check(best == 3,"A straight facing %d at offset %.2f covers %d tiles across, not 3" % [heading,offset,best]): return
+			if not check(best == 2 or best == 3,"A straight facing %d at offset %.2f covers %d tiles across, not 2 or 3" % [heading,offset,best]): return
 	# 2. The same lattice spot gives the same tiles whatever float noise lies on its transform.
 	for i in range(200):
 		var spot := Vector3(roundf(rng.randf_range(-200,200)/step)*step,0,roundf(rng.randf_range(-200,200)/step)*step)

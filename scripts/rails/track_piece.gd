@@ -8,10 +8,10 @@ extends Node3D
 ## World scale of the authored set (true-scale metres times this).
 @export var world_scale := 0.6
 ## Authored dimensions in metres: straight length, curve radius, track width, fork straight leg.
-@export var straight_length := 8.0
-@export var curve_radius := 20.0
-@export var track_width := 5.0
-@export var fork_straight_length := 24.0
+@export var straight_length := 10.0
+@export var curve_radius := 25.0
+@export var track_width := 4.0
+@export var fork_straight_length := 30.0
 ## The 45-degree pieces of the eight-heading router (docs/RAIL_GRID.md, Curves). Lengths follow the straight, so they
 ## stay on the lattice of half a straight: `diagonal` moves one half-straight each way; a `turn45` is a 45-degree arc
 ## followed by a short straight that moves (turn45_b, turn45_b - turn45_a) half-straights, so its radius is
